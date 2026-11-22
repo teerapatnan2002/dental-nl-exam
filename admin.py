@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, case, func
+from sqlalchemy import BigInteger, and_, case, cast, func, literal
 from sqlalchemy.orm import Session
 
 import models
@@ -114,8 +114,15 @@ def _normalize_unix_sec(ts: Optional[int]) -> Optional[int]:
 
 
 def _normalized_ts_sql(col):
-    """Dialect-safe SQL expression normalizing 13-digit Unix ms timestamps to seconds."""
-    return case((col > 10_000_000_000, col / 1000), else_=col)
+    """Dialect-safe SQL expression normalizing 13-digit Unix ms timestamps to seconds.
+
+    Casts both sides to BIGINT so PostgreSQL binds 10_000_000_000 as int8 instead of int4.
+    """
+    big_col = cast(col, BigInteger)
+    return case(
+        (big_col > literal(10_000_000_000, BigInteger), cast(big_col / 1000, BigInteger)),
+        else_=big_col,
+    )
 
 
 def _bkk_date_str(unix_ts: int) -> str:

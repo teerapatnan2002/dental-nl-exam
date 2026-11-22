@@ -704,6 +704,21 @@ class AdminDashboardPhase1Tests(unittest.TestCase):
             else:
                 os.environ["ENABLE_LIVE_AI"] = prev_flag
 
+    def test_normalized_ts_sql_uses_bigint_for_postgresql(self):
+        from sqlalchemy.dialects import postgresql
+        import admin as admin_mod
+
+        expr = admin_mod._normalized_ts_sql(models.ExamSession.start_time)
+        compiled = expr.compile(dialect=postgresql.dialect())
+        sql_str = str(compiled)
+        self.assertIn("CAST(exam_sessions.start_time AS BIGINT)", sql_str)
+        found_threshold = False
+        for bind in compiled.binds.values():
+            if bind.value == 10_000_000_000:
+                found_threshold = True
+                self.assertEqual(bind.type.__class__.__name__, "BigInteger")
+        self.assertTrue(found_threshold)
+
 
 if __name__ == "__main__":
     unittest.main()
