@@ -502,9 +502,13 @@ _CAUSAL_SPLIT_REGEX = re.compile(
     r"(?:\n+|(?=(?:\(\d+\)|\b\d\.\s+[ก-ฮA-Z]))|(?<=[.!?])\s+(?=[A-Zก-ฮ0-9]))"
 )
 
+_PROTECTED_ABBR_RE = re.compile(
+    r"(?i)(ศ\.ป\.ท\.|พ\.ร\.บ\.|พ\.ร\.ฎ\.|พ\.ร\.ก\.|พ\.ศ\.|ค\.ศ\.|ป\.พ\.พ\.|ป\.วิ\.พ\.|ป\.วิ\.อ\.|ป\.อ\.|สสจ\.|สบส\.|สปสช\.|รพ\.สต\.|รพ\.|กทม\.|สธ\.|อย\.|มม\.|ซม\.|ชม\.|กก\.|ม\.|ด\.ร\.|ดร\.|ผศ\.|รศ\.|ศ\.|นพ\.|ทพ\.|ทพญ\.|อสม\.|ฯลฯ|etc\.|e\.g\.|i\.e\.|vs\.|approx\.|Dr\.|Fig\.)"
+)
+
 # Split ONLY on whitespace-preceded Thai clause transitions (never mid-phrase or after negations like "เพื่อไม่|กระตุ้นให้")
 _CLAUSE_SPLIT_REGEX = re.compile(
-    r"\s+(?=(?:ดังนั้น|นอกจากนี้|ส่วน(?:คุณสมบัติ|กรณี|ในกรณี|ข้อ|อีก|การ|ใหญ่)|อย่างไรก็ตาม|ต่อมา|จากนั้น|ขั้นตอนที่|ลำดับแรก|ลำดับต่อมา|ในกรณีที่|หากพบว่า|แต่หาก|แต่ถ้า|ข้อควรระวัง|สรุปคือ|สรุปได้ว่า|โดยสรุป|แนวทางการรักษา|แนวทางจัดการ|การรักษาคือ))"
+    r"\s+(?=(?:ดังนั้น|เพราะฉะนั้น|นอกจากนี้|สำหรับการประเมิน|สำหรับกรณี|ส่วน(?:คุณสมบัติ|กรณี|ในกรณี|ข้อ|อีก|การ|ใหญ่)|อย่างไรก็ตาม|ต่อมา|จากนั้น|ขั้นตอนที่|ลำดับแรก|ลำดับต่อมา|ในกรณีที่|หากพบว่า|แต่หาก|แต่ถ้า|ข้อควรระวัง|สรุปคือ|สรุปได้ว่า|โดยสรุป|แนวทางการรักษา|แนวทางจัดการ|การรักษาคือ))"
 )
 
 
@@ -533,7 +537,9 @@ def build_pathway_from_question(q: Any, parsed_exp: Dict[str, Any], tb_title: st
     if not core and not takeaway:
         return None
 
-    raw_segments = [s.strip() for s in _CAUSAL_SPLIT_REGEX.split(core) if s.strip()]
+    protected_core = _PROTECTED_ABBR_RE.sub(lambda m: m.group(0).replace(".", "\u0000"), core)
+    protected_core = re.sub(r"(?<=\d)\.(?=\d)", "\u0000", protected_core)
+    raw_segments = [s.replace("\u0000", ".").strip() for s in _CAUSAL_SPLIT_REGEX.split(protected_core) if s.strip()]
     # If core is a single dense paragraph, split along Thai causal/procedural connectors
     if len(raw_segments) == 1 and len(raw_segments[0]) > 140:
         clause_splits = [c.strip() for c in _CLAUSE_SPLIT_REGEX.split(raw_segments[0]) if c.strip()]

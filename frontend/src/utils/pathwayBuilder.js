@@ -6,17 +6,21 @@
 
 // Lookbehind-free sentence & numbered-step splitter for cross-browser compatibility (incl. Safari < 16.4)
 const LINE_OR_NUMBERED_SPLIT = /\n+|(?=(?:\(\d+\)|\b\d+\.\s+[ก-ฮA-Z]))/g;
+const PROTECTED_ABBR_RE = /(ศ\.ป\.ท\.|พ\.ร\.บ\.|พ\.ร\.ฎ\.|พ\.ร\.ก\.|พ\.ศ\.|ค\.ศ\.|ป\.พ\.พ\.|ป\.วิ\.พ\.|ป\.วิ\.อ\.|ป\.อ\.|สสจ\.|สบส\.|สปสช\.|รพ\.สต\.|รพ\.|กทม\.|สธ\.|อย\.|มม\.|ซม\.|ชม\.|กก\.|ม\.|ด\.ร\.|ดร\.|ผศ\.|รศ\.|ศ\.|นพ\.|ทพ\.|ทพญ\.|อสม\.|ฯลฯ|etc\.|e\.g\.|i\.e\.|vs\.|approx\.|Dr\.|Fig\.)/gi;
 
 function splitLinesAndSentences(text) {
-  return String(text || '')
+  const safe = String(text || '')
+    .replace(PROTECTED_ABBR_RE, m => m.replace(/\./g, '\u0000'))
+    .replace(/(\d)\.(\d)/g, '$1\u0000$2');
+  return safe
     .replace(/([.!?])\s+(?=[A-Zก-ฮ0-9])/g, '$1\n')
     .split(LINE_OR_NUMBERED_SPLIT)
-    .map(s => s.trim())
+    .map(s => s.replace(/\u0000/g, '.').trim())
     .filter(Boolean);
 }
 
 // Split ONLY on whitespace-preceded Thai clause transitions (never mid-phrase or after negations like "เพื่อไม่|กระตุ้นให้")
-const THAI_CAUSAL_SPLIT = /\s+(?=(?:ดังนั้น|นอกจากนี้|ส่วน(?:คุณสมบัติ|กรณี|ในกรณี|ข้อ|อีก|การ|ใหญ่)|อย่างไรก็ตาม|ต่อมา|จากนั้น|ขั้นตอนที่|ลำดับแรก|ลำดับต่อมา|ในกรณีที่|หากพบว่า|แต่หาก|แต่ถ้า|ข้อควรระวัง|สรุปคือ|สรุปได้ว่า|โดยสรุป|แนวทางการรักษา|แนวทางจัดการ|การรักษาคือ))/g;
+const THAI_CAUSAL_SPLIT = /\s+(?=(?:ดังนั้น|เพราะฉะนั้น|นอกจากนี้|สำหรับการประเมิน|สำหรับกรณี|ส่วน(?:คุณสมบัติ|กรณี|ในกรณี|ข้อ|อีก|การ|ใหญ่)|อย่างไรก็ตาม|ต่อมา|จากนั้น|ขั้นตอนที่|ลำดับแรก|ลำดับต่อมา|ในกรณีที่|หากพบว่า|แต่หาก|แต่ถ้า|ข้อควรระวัง|สรุปคือ|สรุปได้ว่า|โดยสรุป|แนวทางการรักษา|แนวทางจัดการ|การรักษาคือ))/g;
 
 function inferNodeMeta(text, idx, total, isLegal = false) {
   const low = String(text || '').toLowerCase();

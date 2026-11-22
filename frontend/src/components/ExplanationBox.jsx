@@ -87,10 +87,13 @@ function splitReadableSteps(text) {
   // Split long single paragraph every ~2-3 sentences or on numbered list tokens (1) (2)
   const numberedSplit = trimmed.split(/(?=(?:\(\d+\)|\b\d\.\s+[ก-ฮA-Z]))/).map(s => s.trim()).filter(Boolean);
   if (numberedSplit.length >= 2) return numberedSplit;
-  const sentences = trimmed
+  const protectedText = trimmed
+    .replace(/(ศ\.ป\.ท\.|พ\.ร\.บ\.|พ\.ร\.ฎ\.|พ\.ร\.ก\.|พ\.ศ\.|ค\.ศ\.|ป\.พ\.พ\.|ป\.วิ\.พ\.|ป\.วิ\.อ\.|ป\.อ\.|สสจ\.|สบส\.|สปสช\.|รพ\.สต\.|รพ\.|กทม\.|สธ\.|อย\.|มม\.|ซม\.|ชม\.|กก\.|ม\.|ด\.ร\.|ดร\.|ผศ\.|รศ\.|ศ\.|นพ\.|ทพ\.|ทพญ\.|อสม\.|ฯลฯ|etc\.|e\.g\.|i\.e\.|vs\.|approx\.|Dr\.|Fig\.)/gi, m => m.replace(/\./g, '\u0000'))
+    .replace(/(\d)\.(\d)/g, '$1\u0000$2');
+  const sentences = protectedText
     .replace(/\.\s+(?=[A-Zก-ฮ0-9])/g, '.\n')
     .split('\n')
-    .map(s => s.trim())
+    .map(s => s.replace(/\u0000/g, '.').trim())
     .filter(Boolean);
   if (sentences.length <= 2) return [trimmed];
   const chunks = [];
