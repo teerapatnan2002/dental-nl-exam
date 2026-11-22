@@ -502,8 +502,9 @@ _CAUSAL_SPLIT_REGEX = re.compile(
     r"(?:\n+|(?=(?:\(\d+\)|\b\d\.\s+[ก-ฮA-Z]))|(?<=[.!?])\s+(?=[A-Zก-ฮ0-9]))"
 )
 
+# Split ONLY on whitespace-preceded Thai clause transitions (never mid-phrase or after negations like "เพื่อไม่|กระตุ้นให้")
 _CLAUSE_SPLIT_REGEX = re.compile(
-    r"(?=(?:เกิดจาก|ไปกระตุ้น|เหนี่ยวนำให้|ส่งผลให้|ทำให้เกิด|นำไปสู่|ลุกลาม|ต่อมา|จากนั้น|ขั้นตอนที่|จึงต้อง|ควรจัดการ|แนะนำให้|สามารถจัดการโดย|เพื่อให้|เพื่อลด|ป้องกันไม่ให้|ผลลัพธ์คือ))"
+    r"\s+(?=(?:ดังนั้น|นอกจากนี้|ส่วน(?:คุณสมบัติ|กรณี|ในกรณี|ข้อ|อีก|การ|ใหญ่)|อย่างไรก็ตาม|ต่อมา|จากนั้น|ขั้นตอนที่|ลำดับแรก|ลำดับต่อมา|ในกรณีที่|หากพบว่า|แต่หาก|แต่ถ้า|ข้อควรระวัง|สรุปคือ|สรุปได้ว่า|โดยสรุป|แนวทางการรักษา|แนวทางจัดการ|การรักษาคือ))"
 )
 
 
@@ -550,23 +551,25 @@ def build_pathway_from_question(q: Any, parsed_exp: Dict[str, Any], tb_title: st
         if len(merged) >= 2:
             raw_segments = merged
 
+    # Merge overflow mechanism segments into step 5 instead of dropping trailing explanation text
+    if len(raw_segments) > 5:
+        raw_segments = raw_segments[:4] + [" ".join(raw_segments[4:])]
+
     if takeaway and (not raw_segments or takeaway[:40] not in raw_segments[-1]):
         raw_segments.append(f"สรุปคำตอบเป้าหมาย: {takeaway}")
 
     if len(raw_segments) < 2:
         return None
 
-    raw_segments = raw_segments[:6]
     steps = []
     total = len(raw_segments)
     for idx, seg in enumerate(raw_segments):
         meta = _infer_stage_meta(seg, idx, total)
-        short_title = seg[:70].rstrip("., ") + ("..." if len(seg) > 70 else "")
         steps.append(
             _node(
                 step_num=idx + 1,
                 stage=meta["stage"],
-                title=short_title,
+                title="",
                 detail=seg,
                 node_type=meta["node_type"],
             )

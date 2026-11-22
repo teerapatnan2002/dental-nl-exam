@@ -344,7 +344,7 @@ export default function ClinicalPathwayDiagram({
                 onClick={() => {
                   if (stepByStep) setUnlockedCount(idx + 1);
                 }}
-                title={s.title}
+                title={s.title || s.stage}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -361,7 +361,7 @@ export default function ClinicalPathwayDiagram({
                 }}
               >
                 <span>{rMeta.icon}</span>
-                <span>{idx + 1}. {s.stage?.split('(')[0]?.trim()?.slice(0, 18)}</span>
+                <span>{idx + 1}. {s.stage?.split(/[/(]/)[0]?.trim()}</span>
               </button>
               {idx < steps.length - 1 && (
                 <ArrowRight size={12} color="var(--text-muted)" style={{ flexShrink: 0, opacity: 0.6 }} />
@@ -422,26 +422,40 @@ export default function ClinicalPathwayDiagram({
                   </div>
                 </div>
 
-                {/* Title & Detail */}
-                {step.title && step.title !== step.detail && (
-                  <div style={{
-                    fontSize: compact ? '0.88rem' : '0.96rem',
-                    fontWeight: 800,
-                    color: 'var(--text)',
-                    marginBottom: '0.3rem',
-                    lineHeight: 1.45,
-                  }}>
-                    {step.title}
-                  </div>
-                )}
-                <div style={{
-                  fontSize: compact ? '0.83rem' : '0.88rem',
-                  color: step.title && step.title !== step.detail ? 'var(--text-sub)' : 'var(--text)',
-                  fontWeight: step.title && step.title !== step.detail ? 400 : 600,
-                  lineHeight: 1.65,
-                }}>
-                  {step.detail}
-                </div>
+                {/* Title & Detail (hide redundant auto-truncated prefix titles ending in ...) */}
+                {(() => {
+                  const rawTitle = (step.title || '').trim();
+                  const rawDetail = (step.detail || '').trim();
+                  const strippedTitle = rawTitle.replace(/(\.{3}|…)+$/, '').trim();
+                  const isRedundantPrefix =
+                    !rawTitle ||
+                    rawTitle === rawDetail ||
+                    (strippedTitle.length >= 12 && rawDetail.startsWith(strippedTitle));
+                  const showDistinctTitle = !isRedundantPrefix;
+                  return (
+                    <>
+                      {showDistinctTitle && (
+                        <div style={{
+                          fontSize: compact ? '0.88rem' : '0.96rem',
+                          fontWeight: 800,
+                          color: 'var(--text)',
+                          marginBottom: '0.3rem',
+                          lineHeight: 1.45,
+                        }}>
+                          {rawTitle}
+                        </div>
+                      )}
+                      <div style={{
+                        fontSize: compact ? '0.84rem' : '0.9rem',
+                        color: showDistinctTitle ? 'var(--text-sub)' : 'var(--text)',
+                        fontWeight: showDistinctTitle ? 400 : 500,
+                        lineHeight: 1.7,
+                      }}>
+                        {step.detail}
+                      </div>
+                    </>
+                  );
+                })()}
 
                 {/* Decision Branches Fork Cards (Static Overview OR Interactive Branching Simulator) */}
                 {step.branches && step.branches.length > 0 && (

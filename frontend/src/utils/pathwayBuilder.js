@@ -15,8 +15,8 @@ function splitLinesAndSentences(text) {
     .filter(Boolean);
 }
 
-// Thai causal, sequential, diagnostic & clinical protocol connectors
-const THAI_CAUSAL_SPLIT = /(?=(?:เกิดจาก|มีสาเหตุจาก|ไปกระตุ้น|เหนี่ยวนำให้|กระตุ้นให้|ส่งผลให้|ทำให้เกิด|นำไปสู่|ลุกลาม|ต่อมา|จากนั้น|ขั้นตอนที่|ลำดับแรก|ดังนั้น|จึงต้อง|จึงควร|สามารถจัดการโดย|แนวทางการรักษา|แนวทางจัดการ|การรักษาคือ|เลือกใช้|เพื่อให้|เพื่อป้องกัน|เพื่อลด|ผลลัพธ์คือ|ในกรณีที่|หากพบว่า|แต่หาก|ส่วนกรณี|ข้อควรระวัง|ห้ามทำ|ควรหลีกเลี่ยง))/g;
+// Split ONLY on whitespace-preceded Thai clause transitions (never mid-phrase or after negations like "เพื่อไม่|กระตุ้นให้")
+const THAI_CAUSAL_SPLIT = /\s+(?=(?:ดังนั้น|นอกจากนี้|ส่วน(?:คุณสมบัติ|กรณี|ในกรณี|ข้อ|อีก|การ|ใหญ่)|อย่างไรก็ตาม|ต่อมา|จากนั้น|ขั้นตอนที่|ลำดับแรก|ลำดับต่อมา|ในกรณีที่|หากพบว่า|แต่หาก|แต่ถ้า|ข้อควรระวัง|สรุปคือ|สรุปได้ว่า|โดยสรุป|แนวทางการรักษา|แนวทางจัดการ|การรักษาคือ))/g;
 
 function inferNodeMeta(text, idx, total, isLegal = false) {
   const low = String(text || '').toLowerCase();
@@ -60,16 +60,6 @@ function inferNodeMeta(text, idx, total, isLegal = false) {
     stage: isLegal ? 'หลักเกณฑ์พิจารณา' : 'กลไก & กระบวนการเกิด (Pathogenesis / Mechanism)',
     node_type: 'mechanism',
   };
-}
-
-function makeShortTitle(text) {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim();
-  if (clean.length <= 68) return clean;
-  // Try breaking gently on space before char 72
-  const cut = clean.slice(0, 72);
-  const lastSpace = cut.lastIndexOf(' ');
-  const idx = lastSpace > 42 ? lastSpace : 68;
-  return clean.slice(0, idx).replace(/[,:;.\-]+$/, '') + '...';
 }
 
 function mergeTinySegments(segments) {
@@ -122,12 +112,27 @@ export function buildDynamicPathwayFromText({
   }
   segments = mergeTinySegments(refined);
 
-  // If still 1 long block > 160 chars, split neatly at mid-sentence spaces/commas
-  if (segments.length === 1 && segments[0].length > 150) {
+  // If still 1 very long block (> 240 chars), split neatly on a space outside parentheses
+  if (segments.length === 1 && segments[0].length > 240) {
     const one = segments[0];
-    const approxMid = one.indexOf(' ', Math.floor(one.length * 0.45));
-    if (approxMid > 30 && approxMid < one.length - 30) {
-      segments = [one.slice(0, approxMid).trim(), one.slice(approxMid + 1).trim()];
+    const targetPos = Math.floor(one.length * 0.48);
+    let depth = 0;
+    let bestSplit = -1;
+    let bestDist = Infinity;
+    for (let i = 0; i < one.length; i++) {
+      const ch = one[i];
+      if (ch === '(') depth++;
+      else if (ch === ')' && depth > 0) depth--;
+      else if (ch === ' ' && depth === 0 && i > 60 && i < one.length - 60) {
+        const dist = Math.abs(i - targetPos);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestSplit = i;
+        }
+      }
+    }
+    if (bestSplit !== -1) {
+      segments = [one.slice(0, bestSplit).trim(), one.slice(bestSplit + 1).trim()];
     }
   }
 
@@ -157,11 +162,12 @@ export function buildDynamicPathwayFromText({
     const meta = isFinalTakeaway
       ? { stage: 'คำตอบเป้าหมาย & กฎจำเข้าห้องสอบ', node_type: 'outcome' }
       : inferNodeMeta(txt, idx, total, isLegal);
+    const fullDetail = txt.replace(/^🎯 สรุปข้อบ่งชี้ & คำตอบหลัก:\s*/, '');
     return {
       step_num: idx + 1,
       stage: meta.stage,
-      title: makeShortTitle(txt.replace(/^🎯 สรุปข้อบ่งชี้ & คำตอบหลัก:\s*/, '')),
-      detail: txt.replace(/^🎯 สรุปข้อบ่งชี้ & คำตอบหลัก:\s*/, ''),
+      title: '',
+      detail: fullDetail,
       node_type: meta.node_type,
     };
   });
@@ -170,7 +176,7 @@ export function buildDynamicPathwayFromText({
     steps.push({
       step_num: steps.length + 1,
       stage: 'กับดักข้อสอบที่มักสับสน (Pitfall Guard)',
-      title: makeShortTitle(commonPitfall),
+      title: '',
       detail: commonPitfall,
       node_type: 'warning',
     });
@@ -204,7 +210,7 @@ export function buildPathwayFromThaiProtocol(thaiProtocol) {
     return {
       step_num: idx + 1,
       stage: `เกณฑ์มาตรฐานไทย ข้อที่ ${idx + 1}`,
-      title: makeShortTitle(clean),
+      title: '',
       detail: clean,
       node_type: meta.node_type === 'trigger' ? 'action' : meta.node_type,
     };

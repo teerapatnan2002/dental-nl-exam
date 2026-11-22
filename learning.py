@@ -1143,18 +1143,18 @@ def _build_cloze_flashcard(
 
     hidden_answers: List[str] = []
     if best_span:
-        window = _trim_to_sentence_window(chosen_sent, best_span["start"], best_span["end"], max_len=260)
+        window = _trim_to_sentence_window(chosen_sent, best_span["start"], best_span["end"], max_len=360)
         target = best_span["target"]
         if target in window:
             masked_front = window.replace(target, "【 ____?____ 】", 1)
             hidden_answers = [target]
-            back_text = window
+            back_text = chosen_sent
         else:
             masked_front = window
-            back_text = window
+            back_text = chosen_sent
     else:
-        back_text = _trim_to_sentence_window(chosen_sent, 0, min(40, len(chosen_sent)), max_len=260)
-        masked_front = back_text
+        back_text = chosen_sent
+        masked_front = _trim_to_sentence_window(chosen_sent, 0, min(40, len(chosen_sent)), max_len=360)
 
     mode = "cloze" if hidden_answers else "q_to_rule"
     if mode == "q_to_rule":
@@ -2320,16 +2320,16 @@ _RULE_SENTENCE_BOOST_RE = re.compile(
 )
 
 
-def _trim_core_excerpt(core_text: str, max_len: int = 260) -> str:
+def _trim_core_excerpt(core_text: str, max_len: int = 520) -> str:
     """Return the first non-vignette rule sentence from core_principle for post-answer context."""
     sents = _split_clean_sentences(core_text)
     if not sents:
         return ""
     for sent in sents:
         if not _VIGNETTE_SENTENCE_START_RE.match(sent):
-            return _trim_to_sentence_window(sent, 0, min(40, len(sent)), max_len=max_len)
+            return sent if len(sent) <= max_len else _trim_to_sentence_window(sent, 0, min(40, len(sent)), max_len=max_len)
     last_s = sents[-1]
-    return _trim_to_sentence_window(last_s, 0, min(40, len(last_s)), max_len=max_len)
+    return last_s if len(last_s) <= max_len else _trim_to_sentence_window(last_s, 0, min(40, len(last_s)), max_len=max_len)
 
 
 def _extract_cloze_candidate(q: models.Question, exp: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -2438,7 +2438,7 @@ def _extract_cloze_candidate(q: models.Question, exp: Dict[str, Any]) -> Optiona
         "prompt_masked": prompt_masked,
         "missing_answer": target,
         "blank_kind": best_choice["kind"],
-        "full_explanation": window,
+        "full_explanation": full_clean,
         "source_field": best_choice["src_name"],
         "extra_insight": _trim_core_excerpt(exp.get("core_principle") or ""),
     }
