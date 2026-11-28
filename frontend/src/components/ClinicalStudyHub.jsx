@@ -5,7 +5,8 @@ import {
   CheckCircle2, XCircle, Compass, Award, Bookmark, 
   Layers, ChevronRight, ChevronLeft, ChevronUp, ChevronDown, Play, BookMarked, Share2, 
   Lightbulb, X, GraduationCap, Brain, FileText, Eye, Check, Filter,
-  RotateCcw, Zap, Stethoscope, Shuffle, Target, GitBranch
+  RotateCcw, Zap, Stethoscope, Shuffle, Target, GitBranch,
+  Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, Type
 } from 'lucide-react';
 import { API_BASE } from '../config';
 import { useAuth } from '../contexts/AuthContext';
@@ -13,14 +14,20 @@ import ClinicalPathwayDiagram from './ClinicalPathwayDiagram';
 import VisualAtlas from './VisualAtlas';
 import CalcSimulator from './CalcSimulator';
 import ClozePitfallArena from './ClozePitfallArena';
+import RichLectureText from './RichLectureText';
+import MasterclassLectureCard from './MasterclassLectureCard';
+import LectureQuickCheck from './LectureQuickCheck';
+import LectureWeakPointBanner from './LectureWeakPointBanner';
+import SpecialtyDirectoryView from './SpecialtyDirectoryView';
 import {
   buildDynamicPathwayFromText,
   buildPathwayFromThaiProtocol,
 } from '../utils/pathwayBuilder';
-import { 
-  SPECIALTY_CATEGORIES, 
-  CLINICAL_STUDY_GUIDES 
-} from '../data/clinicalStudyGuides';
+import {
+  SPECIALTY_CATEGORIES,
+  GUIDE_MATCH_INDEX,
+  TOTAL_STUDY_GUIDES,
+} from '../data/studyGuideMeta';
 
 const SPECIALTY_COLOR_MAP = {
   'วิทยาเอ็นโดดอนต์': '#e11d48',
@@ -156,6 +163,8 @@ function highlightClinicalClues(text, enabled) {
   return parts.length > 0 ? parts : text;
 }
 
+const FONT_SCALES = [0.9, 1, 1.12, 1.24];
+
 export default function ClinicalStudyHub({ 
   onBack, 
   onStartExam, 
@@ -187,9 +196,7 @@ export default function ClinicalStudyHub({
   const [selectedTopicId, setSelectedTopicId] = useState(initialTopicId || 'Endo-Pulp-Periapical-Diagnosis');
   const [selectedTextbookId, setSelectedTextbookId] = useState('cohen-endodontics');
   const [selectedMasterclassId, setSelectedMasterclassId] = useState(
-    initialTopicId && CLINICAL_STUDY_GUIDES[initialTopicId] 
-      ? initialTopicId 
-      : Object.keys(CLINICAL_STUDY_GUIDES)[0]
+    initialTopicId || 'Endo-Pulp-Periapical-Diagnosis'
   );
 
   // Active Module Data from /api/learning/topic/{id} or /api/learning/textbook/{id}
@@ -197,30 +204,32 @@ export default function ClinicalStudyHub({
   const [loadingModule, setLoadingModule] = useState(false);
   const [authRequiredModule, setAuthRequiredModule] = useState(false);
 
-  // Lazy-load extended 64 Masterclass guides (completing all 83/83 Must-Know Topics)
-  const [extraGuides, setExtraGuides] = useState({});
+  // Lazy-load all 89 curated Masterclass guides across Main + Extra1 + Extra2
+  const [allStudyGuides, setAllStudyGuides] = useState({});
+  const [loadingGuides, setLoadingGuides] = useState(true);
   useEffect(() => {
     let cancelled = false;
     Promise.all([
+      import('../data/clinicalStudyGuides'),
       import('../data/clinicalStudyGuidesExtra1'),
       import('../data/clinicalStudyGuidesExtra2'),
     ])
-      .then(([m1, m2]) => {
+      .then(([m0, m1, m2]) => {
         if (!cancelled) {
-          setExtraGuides({
+          setAllStudyGuides({
+            ...(m0.CLINICAL_STUDY_GUIDES || {}),
             ...(m1.CLINICAL_STUDY_GUIDES_EXTRA_1 || m1.default || {}),
             ...(m2.CLINICAL_STUDY_GUIDES_EXTRA_2 || m2.default || {}),
           });
+          setLoadingGuides(false);
         }
       })
-      .catch((err) => console.error('Failed to lazy-load extended study guides:', err));
+      .catch((err) => {
+        console.error('Failed to lazy-load study guides:', err);
+        if (!cancelled) setLoadingGuides(false);
+      });
     return () => { cancelled = true; };
   }, []);
-
-  const allStudyGuides = useMemo(
-    () => ({ ...CLINICAL_STUDY_GUIDES, ...extraGuides }),
-    [extraGuides]
-  );
 
   // Classroom Sub-Tabs: 'synthesized' | 'guided_teacher' | 'pathways' | 'flashcards' | 'cheat_sheet' | 'differential' | 'pearls_traps'
   const [classroomTab, setClassroomTab] = useState(initialClassroomTab || 'synthesized');
@@ -251,13 +260,32 @@ export default function ClinicalStudyHub({
   const [selectedChoice, setSelectedChoice] = useState(null);
   const [copiedNotification, setCopiedNotification] = useState(false);
 
-  // Pathway Visualization State
+  // Pathway Visualization & Focus Reader State
   const [lessonPathwayIds, setLessonPathwayIds] = useState({});
   const [guidedTheoryAsPathway, setGuidedTheoryAsPathway] = useState(true);
-  const [masterclassAsPathway, setMasterclassAsPathway] = useState(true);
+  const [masterclassAsPathway, setMasterclassAsPathway] = useState(false);
   const [selectedPathwayFilter, setSelectedPathwayFilter] = useState('all');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [showModalSidebar, setShowModalSidebar] = useState(false);
+  const [focusReaderMode, setFocusReaderMode] = useState(() => {
+    try {
+      return localStorage.getItem('nl_lecture_focus_mode_v1') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false);
+  const [lectureFontScale, setLectureFontScale] = useState(() => {
+    try {
+      const parsed = parseFloat(localStorage.getItem('nl_lecture_font_scale_v1') || '1');
+      return FONT_SCALES.includes(parsed) ? parsed : 1;
+    } catch {
+      return 1;
+    }
+  });
+  const [readingProgress, setReadingProgress] = useState(0);
+  const [calcLabDomain, setCalcLabDomain] = useState('all');
+  const classroomPanelRef = useRef(null);
   const [focusedQuestionPathwayOpen, setFocusedQuestionPathwayOpen] = useState(true);
   const focusedQuestionRef = useRef(null);
   const initialQuestionIdRef = useRef(initialQuestionId || initialQuestion?.id || null);
@@ -500,7 +528,7 @@ export default function ClinicalStudyHub({
           if (existsInDb) {
             setSelectedTopicId(initialTopicId);
             setHubMode('exam_topics');
-          } else if (allStudyGuides[initialTopicId]) {
+          } else if (allStudyGuides[initialTopicId] || GUIDE_MATCH_INDEX.some(g => g.id === initialTopicId)) {
             setSelectedMasterclassId(initialTopicId);
             setHubMode('masterclass');
           }
@@ -946,12 +974,60 @@ export default function ClinicalStudyHub({
     setCardFlipped(false);
   };
 
-  // Filtered Mistake Clinic cases
+  // Filtered Mistake Clinic cases & per-topic Weak-Point Overlay indices
   const filteredClinicCases = useMemo(() => {
     const cases = mistakeClinicData?.wrong_cases || [];
     if (selectedClinicTopicId === 'all') return cases;
     return cases.filter(c => c.topic_id === selectedClinicTopicId);
   }, [mistakeClinicData, selectedClinicTopicId]);
+
+  const weakTopicById = useMemo(() => {
+    const map = {};
+    (mistakeClinicData?.weak_topics || []).forEach(wt => {
+      if (wt?.topic_id) map[wt.topic_id] = wt;
+    });
+    return map;
+  }, [mistakeClinicData]);
+
+  const wrongCountByTopic = useMemo(() => {
+    const counts = {};
+    (mistakeClinicData?.weak_topics || []).forEach(wt => {
+      if (wt?.topic_id && wt.wrong_count > 0) {
+        counts[wt.topic_id] = wt.wrong_count;
+      }
+    });
+    (mistakeClinicData?.wrong_cases || []).forEach(wc => {
+      if (wc?.topic_id && !(wc.topic_id in weakTopicById)) {
+        counts[wc.topic_id] = (counts[wc.topic_id] || 0) + 1;
+      }
+    });
+    return counts;
+  }, [mistakeClinicData, weakTopicById]);
+
+  const activeLectureTopicId =
+    hubMode === 'masterclass' ? selectedMasterclassId : selectedTopicId;
+  const activeWeakTopic = activeLectureTopicId
+    ? weakTopicById[activeLectureTopicId] || null
+    : null;
+  const activeTopicWrongCases = useMemo(() => {
+    if (!activeLectureTopicId || !mistakeClinicData?.wrong_cases) return [];
+    return mistakeClinicData.wrong_cases.filter(
+      wc => wc.topic_id === activeLectureTopicId
+    );
+  }, [mistakeClinicData, activeLectureTopicId]);
+
+  const handleOpenTopicMistakes = useCallback(
+    (topicId) => {
+      setSelectedClinicTopicId(topicId || 'all');
+      setFocusReaderMode(false);
+      setHubMode('mistake_clinic');
+      if (token) fetchMistakeClinic();
+      if (!isModal && typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [token, fetchMistakeClinic, isModal]
+  );
 
   const handleDrillQuestions = (questionsList) => {
     if (!onStartExam || !questionsList || questionsList.length === 0) return;
@@ -1024,6 +1100,119 @@ export default function ClinicalStudyHub({
   };
 
   const modalBodyRef = useRef(null);
+
+  const toggleFocusReaderMode = useCallback(() => {
+    setFocusReaderMode(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem('nl_lecture_focus_mode_v1', String(next));
+      } catch {
+        // Ignore storage error
+      }
+      return next;
+    });
+  }, []);
+
+  const stepLectureFontScale = useCallback((delta) => {
+    setLectureFontScale(prev => {
+      const idx = FONT_SCALES.indexOf(prev);
+      const baseIdx = idx === -1 ? 1 : idx;
+      const next = FONT_SCALES[Math.max(0, Math.min(FONT_SCALES.length - 1, baseIdx + delta))];
+      try {
+        localStorage.setItem('nl_lecture_font_scale_v1', String(next));
+      } catch {
+        // Ignore storage error
+      }
+      return next;
+    });
+  }, []);
+
+  const isReadingClassroom =
+    hubMode === 'exam_topics' || hubMode === 'textbooks' || hubMode === 'masterclass';
+  const isFocusActive = !isModal && isReadingClassroom && focusReaderMode;
+  const hideDesktopSidebar =
+    !isModal && isReadingClassroom && (desktopSidebarCollapsed || isFocusActive);
+
+  useEffect(() => {
+    setReadingProgress(0);
+  }, [selectedTopicId, selectedMasterclassId, selectedTextbookId, classroomTab, hubMode]);
+
+  useEffect(() => {
+    if (!isReadingClassroom) {
+      setReadingProgress(0);
+      return undefined;
+    }
+    let rafId = null;
+    const computeProgress = () => {
+      rafId = null;
+      if (isModal) {
+        const el = modalBodyRef.current;
+        if (!el) return;
+        const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+        if (maxScroll <= 16) {
+          setReadingProgress(0);
+          return;
+        }
+        setReadingProgress(
+          Math.min(100, Math.max(0, Math.round((el.scrollTop / maxScroll) * 100)))
+        );
+        return;
+      }
+      const docEl = document.documentElement;
+      const scrollTop = window.scrollY || docEl.scrollTop || 0;
+      const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
+      if (maxScroll <= 16) {
+        setReadingProgress(0);
+        return;
+      }
+      setReadingProgress(
+        Math.min(100, Math.max(0, Math.round((scrollTop / maxScroll) * 100)))
+      );
+    };
+
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(computeProgress);
+    };
+
+    const target = isModal ? modalBodyRef.current : window;
+    if (target) {
+      target.addEventListener('scroll', onScroll, { passive: true });
+    }
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (target) target.removeEventListener('scroll', onScroll);
+    };
+  }, [
+    isModal,
+    isReadingClassroom,
+    selectedTopicId,
+    selectedMasterclassId,
+    selectedTextbookId,
+    classroomTab,
+    hubMode,
+  ]);
+
+  const handleOpenLabLink = useCallback(
+    (link) => {
+      if (!link) return;
+      setFocusReaderMode(false);
+      if (link.type === 'calc_lab') {
+        setCalcLabDomain(link.domain || 'all');
+        setHubMode('calc_lab');
+      } else if (link.type === 'visual_atlas') {
+        setSelectedSpecialty(link.specialty || 'all');
+        setHubMode('visual_atlas');
+      } else if (link.type === 'cloze_arena') {
+        setSelectedSpecialty(link.specialty || 'all');
+        setHubMode('cloze_arena');
+      }
+      if (!isModal && typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [isModal]
+  );
 
   useEffect(() => {
     if (!isModal) return;
@@ -1505,14 +1694,125 @@ export default function ClinicalStudyHub({
         onClick={isModal ? (e) => e.stopPropagation() : undefined}
       >
         
+        {isFocusActive && (
+          <div className="lecture-reader-toolbar">
+            <div className="lecture-reader-toolbar-inner">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0, flex: '1 1 220px' }}>
+                <button
+                  type="button"
+                  onClick={toggleFocusReaderMode}
+                  className="btn btn-secondary btn-sm"
+                  style={{ fontSize: '0.76rem', fontWeight: 700, padding: '0.3rem 0.7rem', display: 'inline-flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}
+                >
+                  <Minimize2 size={14} /> ออกจากโหมดโฟกัส
+                </button>
+                <span style={{
+                  fontSize: '0.86rem',
+                  fontWeight: 700,
+                  color: 'var(--text)',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}>
+                  {moduleData?.module_info?.title_th || matchingMasterclass?.title || selectedMasterclassId}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                {currentSpecialtyNav && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={!currentSpecialtyNav.prevItem}
+                      onClick={() => currentSpecialtyNav.prevItem && handleSelectNavChapter(currentSpecialtyNav.prevItem.id, currentSpecialtyNav.specSec.id)}
+                      className="btn btn-secondary btn-sm"
+                      style={{
+                        fontSize: '0.74rem',
+                        fontWeight: 700,
+                        padding: '0.26rem 0.6rem',
+                        opacity: currentSpecialtyNav.prevItem ? 1 : 0.45,
+                        cursor: currentSpecialtyNav.prevItem ? 'pointer' : 'not-allowed',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '3px',
+                      }}
+                    >
+                      <ChevronLeft size={14} /> บทก่อนหน้า
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!currentSpecialtyNav.nextItem}
+                      onClick={() => currentSpecialtyNav.nextItem && handleSelectNavChapter(currentSpecialtyNav.nextItem.id, currentSpecialtyNav.specSec.id)}
+                      className="btn btn-primary btn-sm"
+                      style={{
+                        fontSize: '0.74rem',
+                        fontWeight: 700,
+                        padding: '0.26rem 0.65rem',
+                        background: currentSpecialtyNav.specSec.color,
+                        border: 'none',
+                        opacity: currentSpecialtyNav.nextItem ? 1 : 0.45,
+                        cursor: currentSpecialtyNav.nextItem ? 'pointer' : 'not-allowed',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '3px',
+                      }}
+                    >
+                      บทถัดไป <ChevronRight size={14} />
+                    </button>
+                  </>
+                )}
+
+                <div className="lecture-font-controls" role="group" aria-label="ปรับขนาดตัวอักษร">
+                  <button
+                    type="button"
+                    onClick={() => stepLectureFontScale(-1)}
+                    disabled={lectureFontScale <= FONT_SCALES[0]}
+                    className="lecture-font-btn"
+                    title="ลดขนาดตัวอักษร"
+                  >
+                    A-
+                  </button>
+                  <span className="lecture-font-scale-label">
+                    {Math.round(lectureFontScale * 100)}%
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => stepLectureFontScale(1)}
+                    disabled={lectureFontScale >= FONT_SCALES[FONT_SCALES.length - 1]}
+                    className="lecture-font-btn"
+                    title="เพิ่มขนาดตัวอักษร"
+                  >
+                    A+
+                  </button>
+                </div>
+
+                <span className="lecture-progress-pill" title="ความคืบหน้าการอ่านบทนี้">
+                  {readingProgress}%
+                </span>
+              </div>
+            </div>
+            <div className="lecture-reading-progress">
+              <div
+                className="lecture-reading-progress-fill"
+                style={{ width: `${readingProgress}%` }}
+              />
+            </div>
+          </div>
+        )}
+
         {/* ══════════════════════════════════════════════════════════════════
             1. PINNED TITLE HEADER
         ══════════════════════════════════════════════════════════════════ */}
+        {!isFocusActive && (
         <div style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: isModal ? '0.8rem 1.25rem' : '1rem 1.5rem',
+          padding: isModal
+            ? '0.8rem 1.25rem'
+            : isReadingClassroom
+            ? '0.65rem 1.25rem'
+            : '1rem 1.5rem',
           borderBottom: '1px solid var(--border)',
           background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(2, 132, 199, 0.05))',
           flexShrink: 0,
@@ -1530,9 +1830,9 @@ export default function ClinicalStudyHub({
               )}
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
                 <div style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '12px',
+                  width: isReadingClassroom && !isModal ? '34px' : '40px',
+                  height: isReadingClassroom && !isModal ? '34px' : '40px',
+                  borderRadius: '10px',
                   background: 'linear-gradient(135deg, var(--primary), var(--accent))',
                   display: 'flex',
                   alignItems: 'center',
@@ -1541,15 +1841,17 @@ export default function ClinicalStudyHub({
                   boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
                   flexShrink: 0,
                 }}>
-                  <GraduationCap size={22} />
+                  <GraduationCap size={isReadingClassroom && !isModal ? 18 : 22} />
                 </div>
                 <div style={{ minWidth: 0 }}>
-                  <h2 style={{ fontSize: 'clamp(1rem, 2.2vw, 1.18rem)', fontWeight: 800, margin: 0, color: 'var(--text)', lineHeight: 1.3 }}>
+                  <h2 style={{ fontSize: 'clamp(0.95rem, 2vw, 1.15rem)', fontWeight: 800, margin: 0, color: 'var(--text)', lineHeight: 1.3 }}>
                     ระบบการเรียนรู้จากข้อสอบด้วย Textbook & Evidence (Exam-Driven Academy)
                   </h2>
-                  <span className="clinical-header-subtitle" style={{ fontSize: '0.8rem', color: 'var(--text-sub)', display: 'block', marginTop: '0.15rem' }}>
-                    สกัดเนื้อหา ทฤษฎี และกลไกจากข้อสอบจริง {overviewData?.summary?.total_questions?.toLocaleString() || '2,249'} ข้อ ครบ {overviewData?.summary?.total_topics || 83} หัวข้อ มาสอนตามตำราอ้างอิงมาตรฐาน
-                  </span>
+                  {(!isReadingClassroom || isModal) && (
+                    <span className="clinical-header-subtitle" style={{ fontSize: '0.8rem', color: 'var(--text-sub)', display: 'block', marginTop: '0.15rem' }}>
+                      สกัดเนื้อหา ทฤษฎี และกลไกจากข้อสอบจริง {overviewData?.summary?.total_questions?.toLocaleString() || '2,249'} ข้อ ครบ {overviewData?.summary?.total_topics || 83} หัวข้อ มาสอนตามตำราอ้างอิงมาตรฐาน
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -1578,6 +1880,7 @@ export default function ClinicalStudyHub({
             </div>
           </div>
         </div>
+        )}
 
         {/* Unified scrollable body (mode switcher, filters, and lesson content all scroll smoothly) */}
         <div
@@ -1596,182 +1899,198 @@ export default function ClinicalStudyHub({
           } : undefined}
         >
           {/* Mode Switcher Pills */}
+          {!isFocusActive && (
           <div
-            className="study-mode-tabs"
+            className="study-mode-tabs study-mode-groups"
             style={{
-              padding: '0.75rem 1.35rem',
+              padding: '0.7rem 1.35rem',
               borderBottom: '1px solid var(--border)',
               background: 'var(--bg-panel)',
             }}
           >
-            <button
-              onClick={() => setHubMode('by_specialty')}
-              style={{
-                padding: '0.45rem 0.95rem',
-                borderRadius: '10px',
-                fontSize: '0.82rem',
-                fontWeight: 800,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: hubMode === 'by_specialty' ? 'var(--primary)' : 'var(--surface-card)',
-                color: hubMode === 'by_specialty' ? '#fff' : 'var(--text-sub)',
-                border: hubMode === 'by_specialty' ? '1px solid var(--primary)' : '1px solid var(--border)',
-              }}
-            >
-              <Layers size={15} /> แยกตามสาขาวิชา (11 สาขา)
-            </button>
+            <div className="study-mode-group">
+              <span className="study-mode-group-label">📖 เลกเชอร์:</span>
+              <button
+                onClick={() => setHubMode('by_specialty')}
+                title="สารบัญแยกตามสาขาวิชาทันตแพทยศาสตร์ (11 สาขา)"
+                style={{
+                  padding: '0.4rem 0.85rem',
+                  borderRadius: '10px',
+                  fontSize: '0.8rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  background: hubMode === 'by_specialty' ? 'var(--primary)' : 'var(--surface-card)',
+                  color: hubMode === 'by_specialty' ? '#fff' : 'var(--text-sub)',
+                  border: hubMode === 'by_specialty' ? '1px solid var(--primary)' : '1px solid var(--border)',
+                }}
+              >
+                <Layers size={14} /> แยกตามสาขา (11)
+              </button>
 
-            <button
-              onClick={() => setHubMode('exam_topics')}
-              style={{
-                padding: '0.45rem 0.9rem',
-                borderRadius: '10px',
-                fontSize: '0.82rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: hubMode === 'exam_topics' ? 'var(--primary)' : 'var(--surface-card)',
-                color: hubMode === 'exam_topics' ? '#fff' : 'var(--text-sub)',
-                border: hubMode === 'exam_topics' ? '1px solid var(--primary)' : '1px solid var(--border)',
-              }}
-            >
-              เรียนตามหัวข้อข้อสอบ ({overviewData?.summary?.total_topics || 83} Topics)
-            </button>
+              <button
+                onClick={() => setHubMode('exam_topics')}
+                title="เรียนตามหัวข้อข้อสอบ (83 Topics)"
+                style={{
+                  padding: '0.4rem 0.82rem',
+                  borderRadius: '10px',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  background: hubMode === 'exam_topics' ? 'var(--primary)' : 'var(--surface-card)',
+                  color: hubMode === 'exam_topics' ? '#fff' : 'var(--text-sub)',
+                  border: hubMode === 'exam_topics' ? '1px solid var(--primary)' : '1px solid var(--border)',
+                }}
+              >
+                บทเรียนข้อสอบ ({overviewData?.summary?.total_topics || 83})
+              </button>
 
-            <button
-              onClick={() => setHubMode('textbooks')}
-              style={{
-                padding: '0.45rem 0.9rem',
-                borderRadius: '10px',
-                fontSize: '0.82rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: hubMode === 'textbooks' ? '#10b981' : 'var(--surface-card)',
-                color: hubMode === 'textbooks' ? '#fff' : 'var(--text-sub)',
-                border: hubMode === 'textbooks' ? '1px solid var(--primary)' : '1px solid var(--border)',
-              }}
-            >
-              ตำราสากล & เกณฑ์สมาคมทันตแพทย์ไทย ({overviewData?.summary?.total_textbooks || 14} ชุด)
-            </button>
+              <button
+                onClick={() => setHubMode('masterclass')}
+                title="ตารางสรุป Masterclass (89 Guides)"
+                style={{
+                  padding: '0.4rem 0.82rem',
+                  borderRadius: '10px',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  background: hubMode === 'masterclass' ? 'var(--primary)' : 'var(--surface-card)',
+                  color: hubMode === 'masterclass' ? '#fff' : 'var(--text-sub)',
+                  border: hubMode === 'masterclass' ? '1px solid var(--primary)' : '1px solid var(--border)',
+                }}
+              >
+                ตาราง Masterclass ({Object.keys(allStudyGuides).length || TOTAL_STUDY_GUIDES})
+              </button>
 
-            <button
-              onClick={() => setHubMode('masterclass')}
-              style={{
-                padding: '0.45rem 0.9rem',
-                borderRadius: '10px',
-                fontSize: '0.82rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: hubMode === 'masterclass' ? 'var(--primary)' : 'var(--surface-card)',
-                color: hubMode === 'masterclass' ? '#fff' : 'var(--text-sub)',
-                border: hubMode === 'masterclass' ? '1px solid var(--primary)' : '1px solid var(--border)',
-              }}
-            >
-              ตารางสรุป Masterclass ({Object.keys(allStudyGuides).length} Guides)
-            </button>
+              <button
+                onClick={() => setHubMode('textbooks')}
+                title="ตำราสากล & เกณฑ์สมาคมทันตแพทย์ไทย (14 ชุด)"
+                style={{
+                  padding: '0.4rem 0.82rem',
+                  borderRadius: '10px',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  background: hubMode === 'textbooks' ? '#10b981' : 'var(--surface-card)',
+                  color: hubMode === 'textbooks' ? '#fff' : 'var(--text-sub)',
+                  border: hubMode === 'textbooks' ? '1px solid var(--primary)' : '1px solid var(--border)',
+                }}
+              >
+                ตำรา & เกณฑ์ไทย ({overviewData?.summary?.total_textbooks || 14})
+              </button>
+            </div>
 
             {!isModal && (
               <>
-                <button
-                  onClick={() => setHubMode('visual_atlas')}
-                  style={{
-                    padding: '0.45rem 0.9rem',
-                    borderRadius: '10px',
-                    fontSize: '0.82rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    background: hubMode === 'visual_atlas' ? '#0284c7' : 'rgba(56,189,248,0.1)',
-                    color: hubMode === 'visual_atlas' ? '#fff' : 'var(--ink-sky)',
-                    border: hubMode === 'visual_atlas' ? '1px solid #0284c7' : '1px solid rgba(56,189,248,0.32)',
-                  }}
-                >
-                  คลังภาพวินิจฉัย (112 ภาพ)
-                </button>
-
-                <button
-                  onClick={() => setHubMode('calc_lab')}
-                  style={{
-                    padding: '0.45rem 0.9rem',
-                    borderRadius: '10px',
-                    fontSize: '0.82rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    background: hubMode === 'calc_lab' ? '#059669' : 'rgba(16,185,129,0.1)',
-                    color: hubMode === 'calc_lab' ? '#fff' : 'var(--ink-emerald)',
-                    border: hubMode === 'calc_lab' ? '1px solid #059669' : '1px solid rgba(16,185,129,0.32)',
-                  }}
-                >
-                  ห้องฝึกคำนวณคลินิก
-                </button>
-
-                <button
-                  onClick={() => setHubMode('cloze_arena')}
-                  style={{
-                    padding: '0.45rem 0.9rem',
-                    borderRadius: '10px',
-                    fontSize: '0.82rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    background: hubMode === 'cloze_arena' ? 'var(--primary)' : 'var(--surface-card)',
-                    color: hubMode === 'cloze_arena' ? '#fff' : 'var(--text-sub)',
-                    border: hubMode === 'cloze_arena' ? '1px solid var(--primary)' : '1px solid var(--border)',
-                  }}
-                >
-                  Cloze & กับดักข้อสอบ
-                </button>
-
-                <button
-                  onClick={() => {
-                    setHubMode('mistake_clinic');
-                    if (token) fetchMistakeClinic();
-                  }}
-                  style={{
-                    padding: '0.45rem 0.9rem',
-                    borderRadius: '10px',
-                    fontSize: '0.82rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    background: hubMode === 'mistake_clinic' ? '#f43f5e' : 'rgba(244,63,94,0.1)',
-                    color: hubMode === 'mistake_clinic' ? '#fff' : 'var(--ink-rose)',
-                    border: hubMode === 'mistake_clinic' ? '1px solid #f43f5e' : '1px solid rgba(244,63,94,0.32)',
-                  }}
-                >
-                  <Stethoscope size={15} /> คลินิกซ่อมจุดอ่อน
-                  {mistakeClinicData?.total_wrong_unique > 0 && (
-                    <span style={{
-                      fontSize: '0.7rem',
-                      fontWeight: 800,
-                      padding: '0.05rem 0.45rem',
+                <span className="study-mode-divider" aria-hidden="true" />
+                <div className="study-mode-group">
+                  <span className="study-mode-group-label">🛠️ ห้องฝึก:</span>
+                  <button
+                    onClick={() => setHubMode('visual_atlas')}
+                    title="คลังภาพวินิจฉัย (112 ภาพ)"
+                    style={{
+                      padding: '0.4rem 0.8rem',
                       borderRadius: '10px',
-                      background: hubMode === 'mistake_clinic' ? 'rgba(255,255,255,0.25)' : '#f43f5e',
-                      color: '#fff',
-                    }}>
-                      {mistakeClinicData.total_wrong_unique}
-                    </span>
-                  )}
-                </button>
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      background: hubMode === 'visual_atlas' ? '#0284c7' : 'rgba(56,189,248,0.1)',
+                      color: hubMode === 'visual_atlas' ? '#fff' : 'var(--ink-sky)',
+                      border: hubMode === 'visual_atlas' ? '1px solid #0284c7' : '1px solid rgba(56,189,248,0.32)',
+                    }}
+                  >
+                    คลังภาพ (112)
+                  </button>
+
+                  <button
+                    onClick={() => setHubMode('calc_lab')}
+                    title="ห้องฝึกคำนวณคลินิก"
+                    style={{
+                      padding: '0.4rem 0.8rem',
+                      borderRadius: '10px',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      background: hubMode === 'calc_lab' ? '#059669' : 'rgba(16,185,129,0.1)',
+                      color: hubMode === 'calc_lab' ? '#fff' : 'var(--ink-emerald)',
+                      border: hubMode === 'calc_lab' ? '1px solid #059669' : '1px solid rgba(16,185,129,0.32)',
+                    }}
+                  >
+                    ฝึกคำนวณ
+                  </button>
+
+                  <button
+                    onClick={() => setHubMode('cloze_arena')}
+                    title="Cloze & กับดักข้อสอบ"
+                    style={{
+                      padding: '0.4rem 0.8rem',
+                      borderRadius: '10px',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      background: hubMode === 'cloze_arena' ? 'var(--primary)' : 'var(--surface-card)',
+                      color: hubMode === 'cloze_arena' ? '#fff' : 'var(--text-sub)',
+                      border: hubMode === 'cloze_arena' ? '1px solid var(--primary)' : '1px solid var(--border)',
+                    }}
+                  >
+                    Cloze & กับดัก
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setHubMode('mistake_clinic');
+                      if (token) fetchMistakeClinic();
+                    }}
+                    title="คลินิกซ่อมจุดอ่อน"
+                    style={{
+                      padding: '0.4rem 0.8rem',
+                      borderRadius: '10px',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      background: hubMode === 'mistake_clinic' ? '#f43f5e' : 'rgba(244,63,94,0.1)',
+                      color: hubMode === 'mistake_clinic' ? '#fff' : 'var(--ink-rose)',
+                      border: hubMode === 'mistake_clinic' ? '1px solid #f43f5e' : '1px solid rgba(244,63,94,0.32)',
+                    }}
+                  >
+                    <Stethoscope size={14} /> คลินิกจุดอ่อน
+                    {mistakeClinicData?.total_wrong_unique > 0 && (
+                      <span style={{
+                        fontSize: '0.68rem',
+                        fontWeight: 800,
+                        padding: '0.05rem 0.42rem',
+                        borderRadius: '10px',
+                        background: hubMode === 'mistake_clinic' ? 'rgba(255,255,255,0.25)' : '#f43f5e',
+                        color: '#fff',
+                      }}>
+                        {mistakeClinicData.total_wrong_unique}
+                      </span>
+                    )}
+                  </button>
+                </div>
               </>
             )}
 
@@ -1781,11 +2100,12 @@ export default function ClinicalStudyHub({
               </span>
             )}
           </div>
+          )}
 
         {/* ══════════════════════════════════════════════════════════════════
             2. SEARCH & SPECIALTY PILL FILTERS
         ══════════════════════════════════════════════════════════════════ */}
-        {(!isModal || showModalSidebar) && (
+        {!isFocusActive && (!isModal || showModalSidebar) && (
         <div
           className={`clinical-filter-bar ${(hubMode === 'exam_topics' || hubMode === 'textbooks' || hubMode === 'masterclass' || hubMode === 'mistake_clinic') && !mobileSidebarOpen ? 'is-collapsed-mobile' : ''}`}
           style={{
@@ -1892,390 +2212,36 @@ export default function ClinicalStudyHub({
             3. MAIN SPLIT LAYOUT OR INTERACTIVE FULL-WIDTH LABS
         ══════════════════════════════════════════════════════════════════ */}
         {hubMode === 'by_specialty' ? (
-          <div style={{ padding: 'clamp(1rem, 2.5vw, 1.75rem)', background: 'var(--bg-surface)' }}>
-            <div style={{ maxWidth: '1220px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
-              {/* Top Directory Intro Banner */}
-              <div style={{
-                padding: '1.15rem 1.35rem',
-                borderRadius: '14px',
-                background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(2, 132, 199, 0.04))',
-                border: '1px solid rgba(37, 99, 235, 0.22)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '0.85rem',
-              }}>
-                <div>
-                  <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.1rem', fontWeight: 800, color: 'var(--text)' }}>
-                    📚 สารบัญเลกเชอร์แยกตามสาขาวิชาทันตแพทยศาสตร์ (11 สาขาวิชา)
-                  </h3>
-                  <div style={{ fontSize: '0.84rem', color: 'var(--text-sub)', lineHeight: 1.5 }}>
-                    แยกบทเรียน ทฤษฎี กลไกพยาธิสรีรวิทยา และตารางเปรียบเทียบออกเป็นแต่ละสาขา เรียงลำดับบทที่ 1 ➔ บทสุดท้ายตามสัดส่วนข้อสอบจริง เพื่อให้อ่านเข้าใจจบเป็นรายวิชา
-                  </div>
-                </div>
-                {selectedSpecialty !== 'all' && (
-                  <button
-                    type="button"
-                    onClick={() => handleSelectSpecialty('all')}
-                    className="btn btn-secondary btn-sm"
-                    style={{ fontWeight: 700 }}
-                  >
-                    แสดงครบทั้ง 11 สาขาวิชา
-                  </button>
-                )}
-              </div>
-
-              {/* Quick Specialty Jump Cards Row when viewing all */}
-              {selectedSpecialty === 'all' && !searchQuery.trim() && (
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
-                  gap: '0.65rem',
-                }}>
-                  {specialtySections.map((sec) => (
-                    <button
-                      key={`jump-${sec.id}`}
-                      type="button"
-                      onClick={() => {
-                        const el = document.getElementById(`specialty-section-${sec.index}`);
-                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }}
-                      style={{
-                        textAlign: 'left',
-                        padding: '0.7rem 0.85rem',
-                        borderRadius: '12px',
-                        background: 'var(--surface-card)',
-                        border: '1px solid var(--border)',
-                        borderLeft: `4px solid ${sec.color}`,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '0.25rem',
-                        transition: 'transform 0.15s ease, border-color 0.15s ease',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
-                        <span style={{ fontSize: '0.68rem', fontWeight: 800, color: sec.color }}>
-                          สาขาที่ {sec.index}
-                        </span>
-                        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)' }}>
-                          {sec.topics.length} บท • {sec.totalQuestions} ข้อ
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '0.83rem', fontWeight: 700, color: 'var(--text)', lineHeight: 1.35, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {sec.id}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {/* 11 Specialty Curriculum Sections */}
-              {visibleSpecialtySections.length === 0 ? (
-                <div style={{ padding: '3rem 1rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-                  ไม่พบหัวข้อบทเรียนที่ตรงกับคำค้นหา "{searchQuery}"
-                </div>
-              ) : (
-                visibleSpecialtySections.map((sec) => (
-                  <section
-                    key={sec.id}
-                    id={`specialty-section-${sec.index}`}
-                    style={{
-                      borderRadius: '16px',
-                      background: 'var(--surface-card)',
-                      border: `1px solid ${sec.color}38`,
-                      borderTop: `4px solid ${sec.color}`,
-                      overflow: 'hidden',
-                      boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)',
-                    }}
-                  >
-                    {/* Specialty Section Header */}
-                    <div style={{
-                      padding: '1.15rem 1.35rem',
-                      background: `linear-gradient(135deg, ${sec.color}14, transparent)`,
-                      borderBottom: '1px solid var(--border)',
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: '0.85rem',
-                    }}>
-                      <div style={{ minWidth: 0, flex: '1 1 320px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
-                          <span style={{
-                            fontSize: '0.72rem',
-                            fontWeight: 800,
-                            padding: '0.18rem 0.6rem',
-                            borderRadius: '999px',
-                            background: sec.color,
-                            color: '#ffffff',
-                          }}>
-                            สาขาที่ {sec.index} / 11
-                          </span>
-                          <span style={{
-                            fontSize: '0.75rem',
-                            fontWeight: 700,
-                            padding: '0.18rem 0.6rem',
-                            borderRadius: '999px',
-                            background: `${sec.color}18`,
-                            color: sec.color,
-                          }}>
-                            {sec.topics.length} บทเรียนหลัก
-                          </span>
-                          {sec.totalQuestions > 0 && (
-                            <span style={{
-                              fontSize: '0.75rem',
-                              fontWeight: 700,
-                              padding: '0.18rem 0.6rem',
-                              borderRadius: '999px',
-                              background: 'var(--surface-subtle)',
-                              color: 'var(--text-sub)',
-                              border: '1px solid var(--border)',
-                            }}>
-                              ออกสอบจริงรวม {sec.totalQuestions} ข้อ
-                            </span>
-                          )}
-                          {sec.masteryCounts.green > 0 && (
-                            <span style={{
-                              fontSize: '0.73rem',
-                              fontWeight: 700,
-                              padding: '0.18rem 0.6rem',
-                              borderRadius: '999px',
-                              background: MASTERY_META.green.bg,
-                              color: MASTERY_META.green.color,
-                              border: `1px solid ${MASTERY_META.green.border}`,
-                            }}>
-                              ✓ พร้อมสอบ {sec.masteryCounts.green}/{sec.topics.length} บท
-                            </span>
-                          )}
-                        </div>
-
-                        <h3 style={{ margin: '0 0 0.35rem 0', fontSize: '1.22rem', fontWeight: 800, color: 'var(--text)', lineHeight: 1.35 }}>
-                          {sec.name}
-                        </h3>
-
-                        {sec.textbooks.length > 0 && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
-                            <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)' }}>
-                              📖 ตำราหลักประจำสาขา:
-                            </span>
-                            {sec.textbooks.map(tb => (
-                              <button
-                                key={tb.id}
-                                type="button"
-                                onClick={() => {
-                                  setSelectedSpecialty(sec.id);
-                                  setSelectedTextbookId(tb.id);
-                                  setHubMode('textbooks');
-                                }}
-                                style={{
-                                  fontSize: '0.73rem',
-                                  fontWeight: 600,
-                                  padding: '0.15rem 0.55rem',
-                                  borderRadius: '6px',
-                                  background: 'var(--surface-subtle)',
-                                  border: '1px solid var(--border)',
-                                  color: 'var(--text-sub)',
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                {tb.icon} {tb.title}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        {sec.topics.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedSpecialty(sec.id);
-                              setSelectedTopicId(sec.topics[0].id);
-                              if (allStudyGuides[sec.topics[0].id]) {
-                                setSelectedMasterclassId(sec.topics[0].id);
-                              }
-                              setHubMode('exam_topics');
-                              setClassroomTab('synthesized');
-                            }}
-                            className="btn btn-primary btn-sm"
-                            style={{
-                              background: sec.color,
-                              border: 'none',
-                              fontWeight: 800,
-                              padding: '0.48rem 0.95rem',
-                              borderRadius: '10px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '6px',
-                            }}
-                          >
-                            <BookOpen size={15} /> เริ่มอ่านสาขานี้ (บทที่ 1 ➔ {sec.topics.length})
-                          </button>
-                        )}
-                        {sec.guides.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedSpecialty(sec.id);
-                              setSelectedMasterclassId(sec.guides[0].id);
-                              setHubMode('masterclass');
-                            }}
-                            className="btn btn-secondary btn-sm"
-                            style={{
-                              fontWeight: 700,
-                              padding: '0.45rem 0.85rem',
-                              borderRadius: '10px',
-                            }}
-                          >
-                            ตารางสรุป Masterclass ({sec.guides.length})
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Numbered Chapters Grid inside this Specialty */}
-                    <div style={{
-                      padding: '1rem 1.25rem 1.25rem',
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))',
-                      gap: '0.75rem',
-                    }}>
-                      {sec.topics.map((topic, tIdx) => {
-                        const guide = allStudyGuides[topic.id];
-                        const mLvl = topicMastery[topic.id];
-                        return (
-                          <div
-                            key={topic.id}
-                            onClick={() => {
-                              setSelectedSpecialty(sec.id);
-                              setSelectedTopicId(topic.id);
-                              if (guide) setSelectedMasterclassId(topic.id);
-                              setHubMode('exam_topics');
-                              setClassroomTab('synthesized');
-                            }}
-                            style={{
-                              padding: '0.85rem 1rem',
-                              borderRadius: '12px',
-                              background: 'var(--surface-subtle)',
-                              border: '1px solid var(--border)',
-                              borderLeft: `4px solid ${sec.color}`,
-                              cursor: 'pointer',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              justifyContent: 'space-between',
-                              gap: '0.5rem',
-                              transition: 'all 0.15s ease',
-                            }}
-                          >
-                            <div>
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '0.35rem' }}>
-                                <span style={{
-                                  fontSize: '0.7rem',
-                                  fontWeight: 800,
-                                  padding: '0.12rem 0.5rem',
-                                  borderRadius: '6px',
-                                  background: `${sec.color}18`,
-                                  color: sec.color,
-                                }}>
-                                  บทที่ {tIdx + 1}
-                                </span>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                                  {mLvl && MASTERY_META[mLvl] && (
-                                    <span style={{
-                                      fontSize: '0.66rem',
-                                      fontWeight: 700,
-                                      padding: '0.08rem 0.42rem',
-                                      borderRadius: '6px',
-                                      background: MASTERY_META[mLvl].bg,
-                                      color: MASTERY_META[mLvl].color,
-                                      border: `1px solid ${MASTERY_META[mLvl].border}`,
-                                    }}>
-                                      {MASTERY_META[mLvl].label}
-                                    </span>
-                                  )}
-                                  {topic.question_count > 0 && (
-                                    <span style={{
-                                      fontSize: '0.7rem',
-                                      fontWeight: 800,
-                                      color: 'var(--text-muted)',
-                                      background: 'var(--surface-card)',
-                                      padding: '0.1rem 0.45rem',
-                                      borderRadius: '8px',
-                                      border: '1px solid var(--border)',
-                                    }}>
-                                      {topic.question_count} ข้อ
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-
-                              <div style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--text)', lineHeight: 1.4, marginBottom: '0.2rem' }}>
-                                {topic.title_th}
-                              </div>
-                              <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginBottom: guide?.overview ? '0.35rem' : 0 }}>
-                                {topic.title_en || topic.id}
-                              </div>
-
-                              {guide?.overview && (
-                                <div style={{
-                                  fontSize: '0.78rem',
-                                  color: 'var(--text-sub)',
-                                  lineHeight: 1.45,
-                                  display: '-webkit-box',
-                                  WebkitLineClamp: 2,
-                                  WebkitBoxOrient: 'vertical',
-                                  overflow: 'hidden',
-                                }}>
-                                  {guide.overview}
-                                </div>
-                              )}
-                            </div>
-
-                            <div style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: '6px',
-                              paddingTop: '0.4rem',
-                              borderTop: '1px dashed var(--border)',
-                              marginTop: '0.15rem',
-                            }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
-                                {topic.cognitive_counts && (topic.cognitive_counts.R + topic.cognitive_counts.A + topic.cognitive_counts.P > 0) && (
-                                  <>
-                                    <span style={{ fontSize: '0.64rem', padding: '0.04rem 0.32rem', borderRadius: '4px', background: 'rgba(16,185,129,0.12)', color: 'var(--ink-emerald)' }}>
-                                      R:{topic.cognitive_counts.R || 0}
-                                    </span>
-                                    <span style={{ fontSize: '0.64rem', padding: '0.04rem 0.32rem', borderRadius: '4px', background: 'rgba(59,130,246,0.12)', color: '#60a5fa' }}>
-                                      A:{topic.cognitive_counts.A || 0}
-                                    </span>
-                                    <span style={{ fontSize: '0.64rem', padding: '0.04rem 0.32rem', borderRadius: '4px', background: 'rgba(239,68,68,0.12)', color: 'var(--ink-rose)' }}>
-                                      P:{topic.cognitive_counts.P || 0}
-                                    </span>
-                                  </>
-                                )}
-                                {guide?.matrix_rows && (
-                                  <span style={{ fontSize: '0.65rem', padding: '0.04rem 0.38rem', borderRadius: '4px', background: 'rgba(37, 99, 235, 0.12)', color: 'var(--primary-light)', fontWeight: 700 }}>
-                                    มีตารางเปรียบเทียบ
-                                  </span>
-                                )}
-                              </div>
-                              <span style={{ fontSize: '0.75rem', fontWeight: 800, color: sec.color, display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
-                                อ่านบทนี้ <ChevronRight size={14} />
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </section>
-                ))
-              )}
-            </div>
-          </div>
+          <SpecialtyDirectoryView
+            specialtySections={specialtySections}
+            visibleSpecialtySections={visibleSpecialtySections}
+            selectedSpecialty={selectedSpecialty}
+            searchQuery={searchQuery}
+            allStudyGuides={allStudyGuides}
+            topicMastery={topicMastery}
+            masteryMeta={MASTERY_META}
+            wrongCountByTopic={wrongCountByTopic}
+            onSelectSpecialty={handleSelectSpecialty}
+            onOpenTextbook={(specId, tbId) => {
+              setSelectedSpecialty(specId);
+              setSelectedTextbookId(tbId);
+              setHubMode('textbooks');
+            }}
+            onOpenTopic={(specId, topicId) => {
+              setSelectedSpecialty(specId);
+              setSelectedTopicId(topicId);
+              if (allStudyGuides[topicId]) {
+                setSelectedMasterclassId(topicId);
+              }
+              setHubMode('exam_topics');
+              setClassroomTab('synthesized');
+            }}
+            onOpenMasterclass={(specId, guideId) => {
+              setSelectedSpecialty(specId);
+              setSelectedMasterclassId(guideId);
+              setHubMode('masterclass');
+            }}
+          />
         ) : hubMode === 'visual_atlas' ? (
           <div>
           <VisualAtlas
@@ -2297,6 +2263,7 @@ export default function ClinicalStudyHub({
         ) : hubMode === 'calc_lab' ? (
           <div style={{ padding: '1.25rem' }}>
             <CalcSimulator
+              initialDomain={calcLabDomain}
               onOpenTopic={(topicId) => {
                 setSelectedSpecialty('all');
                 setSelectedTopicId(topicId);
@@ -2346,18 +2313,18 @@ export default function ClinicalStudyHub({
           display: 'grid',
           gridTemplateColumns: isModal
             ? (showModalSidebar ? 'minmax(240px, 280px) minmax(0, 1fr)' : 'minmax(0, 1fr)')
-            : '320px minmax(0, 1fr)',
+            : (hideDesktopSidebar ? 'minmax(0, 1fr)' : '320px minmax(0, 1fr)'),
           alignItems: isModal ? 'start' : undefined,
           minHeight: isModal ? 0 : '780px',
           height: 'auto',
           width: '100%',
           maxWidth: '100%',
           boxSizing: 'border-box',
-          overflow: isModal ? 'visible' : 'hidden'
-        }} className="clinical-study-grid">
+          overflow: isModal ? 'visible' : 'clip'
+        }} className={`clinical-study-grid ${hideDesktopSidebar ? 'is-sidebar-hidden' : ''}`}>
           
           {/* ── LEFT COLUMN: CURRICULUM NAVIGATOR ───────────────────────── */}
-          {(!isModal || showModalSidebar || mobileSidebarOpen) && (
+          {(!isModal || showModalSidebar || mobileSidebarOpen) && (!hideDesktopSidebar || mobileSidebarOpen) && (
           <div
             className={`clinical-sidebar-panel ${mobileSidebarOpen ? '' : 'is-collapsed-mobile'}`}
             style={{
@@ -2536,6 +2503,11 @@ export default function ClinicalStudyHub({
                                     ตาราง Masterclass
                                   </span>
                                 )}
+                                {wrongCountByTopic[topic.id] > 0 && (
+                                  <span className="lecture-wrong-badge">
+                                    พลาด {wrongCountByTopic[topic.id]}
+                                  </span>
+                                )}
                                 {topicMastery[topic.id] && MASTERY_META[topicMastery[topic.id]] && (
                                   <span style={{
                                     display: 'inline-flex',
@@ -2632,9 +2604,13 @@ export default function ClinicalStudyHub({
             {hubMode === 'masterclass' && (
               <>
                 <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', padding: '0.25rem 0.5rem' }}>
-                  คัมภีร์สรุป Masterclass ({filteredMasterclass.length} บทเรียน)
+                  คัมภีร์สรุป Masterclass ({filteredMasterclass.length || TOTAL_STUDY_GUIDES} บทเรียน)
                 </div>
-                {groupedMasterclassBySpecialty.map(group => {
+                {loadingGuides && Object.keys(allStudyGuides).length === 0 ? (
+                  <div style={{ padding: '1.5rem 0.75rem', textAlign: 'center', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                    กำลังโหลดคัมภีร์สรุป 89 บทเรียน...
+                  </div>
+                ) : groupedMasterclassBySpecialty.map(group => {
                   const isGroupCollapsed = Boolean(collapsedSidebarSpecs[`mc_${group.id}`]);
                   const hasActiveInGroup = group.items.some(g => g.id === selectedMasterclassId);
                   return (
@@ -2700,8 +2676,15 @@ export default function ClinicalStudyHub({
                               borderLeft: `4px solid ${guide.badgeColor || group.color || 'var(--primary)'}`,
                             }}
                           >
-                            <div style={{ fontSize: '0.68rem', fontWeight: 800, color: guide.badgeColor || group.color, marginBottom: '0.25rem' }}>
-                              บทที่ {chapterIdx + 1} • {guide.specialty}
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px', marginBottom: '0.25rem' }}>
+                              <span style={{ fontSize: '0.68rem', fontWeight: 800, color: guide.badgeColor || group.color }}>
+                                บทที่ {chapterIdx + 1} • {guide.specialty}
+                              </span>
+                              {wrongCountByTopic[guide.id] > 0 && (
+                                <span className="lecture-wrong-badge">
+                                  พลาด {wrongCountByTopic[guide.id]}
+                                </span>
+                              )}
                             </div>
                             <div style={{ fontSize: '0.86rem', fontWeight: isSelected ? 700 : 600, color: 'var(--text)', lineHeight: 1.4 }}>
                               {guide.title}
@@ -2786,19 +2769,88 @@ export default function ClinicalStudyHub({
 
           {/* ── RIGHT COLUMN: INTERACTIVE PEDAGOGICAL CLASSROOM ─────────── */}
           <div
+            ref={classroomPanelRef}
             className="clinical-classroom-panel"
             style={{
-              overflowY: isModal ? 'visible' : 'auto',
-              overflowX: 'hidden',
+              overflowY: 'visible',
+              overflowX: 'clip',
               minHeight: 0,
               minWidth: 0,
               maxWidth: '100%',
               width: '100%',
               boxSizing: 'border-box',
-              padding: isModal ? '1.15rem 1.35rem 2rem' : '1.75rem 2.25rem',
+              padding: isModal ? '1.15rem 1.35rem 2rem' : '1.35rem 2rem 2.25rem',
               background: 'var(--bg-surface)',
+              '--lecture-font-scale': lectureFontScale,
             }}
           >
+            {isReadingClassroom && !isFocusActive && (
+              <>
+                {!isModal && (
+                  <div className="lecture-reading-progress is-inline-sticky" aria-hidden="true">
+                    <div
+                      className="lecture-reading-progress-fill"
+                      style={{ width: `${readingProgress}%` }}
+                    />
+                  </div>
+                )}
+                <div className="lecture-classroom-controls">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                    {!isModal && (
+                      <button
+                        type="button"
+                        onClick={() => setDesktopSidebarCollapsed(prev => !prev)}
+                        className="btn btn-secondary btn-sm clinical-desktop-only"
+                        style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.28rem 0.65rem', alignItems: 'center', gap: '5px' }}
+                      >
+                        {desktopSidebarCollapsed ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
+                        {desktopSidebarCollapsed ? 'แสดงสารบัญ' : 'ซ่อนสารบัญ'}
+                      </button>
+                    )}
+                    {!isModal && (
+                      <button
+                        type="button"
+                        onClick={toggleFocusReaderMode}
+                        className="btn btn-secondary btn-sm"
+                        style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.28rem 0.65rem', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                      >
+                        <Maximize2 size={14} /> โหมดอ่านเต็มจอ
+                      </button>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                    <div className="lecture-font-controls" role="group" aria-label="ปรับขนาดตัวอักษร">
+                      <Type size={13} style={{ color: 'var(--text-muted)', marginLeft: '4px' }} />
+                      <button
+                        type="button"
+                        onClick={() => stepLectureFontScale(-1)}
+                        disabled={lectureFontScale <= FONT_SCALES[0]}
+                        className="lecture-font-btn"
+                        title="ลดขนาดตัวอักษร"
+                      >
+                        A-
+                      </button>
+                      <span className="lecture-font-scale-label">
+                        {Math.round(lectureFontScale * 100)}%
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => stepLectureFontScale(1)}
+                        disabled={lectureFontScale >= FONT_SCALES[FONT_SCALES.length - 1]}
+                        className="lecture-font-btn"
+                        title="เพิ่มขนาดตัวอักษร"
+                      >
+                        A+
+                      </button>
+                    </div>
+                    <span className="lecture-progress-pill" title="ความคืบหน้าการอ่านบทนี้">
+                      อ่านแล้ว {readingProgress}%
+                    </span>
+                  </div>
+                </div>
+              </>
+            )}
             {/* ══════════════════════════════════════════════════════════════
                 MODES 1 & 2: EXAM-DRIVEN & TEXTBOOK-DRIVEN CLASSROOM
             ══════════════════════════════════════════════════════════════ */}
@@ -2817,6 +2869,16 @@ export default function ClinicalStudyHub({
                 <div style={{ maxWidth: '960px', width: '100%', minWidth: 0, boxSizing: 'border-box', margin: '0 auto' }}>
                   {hubMode === 'exam_topics' && renderFocusedQuestionLessonCard(true)}
                   {hubMode === 'exam_topics' && renderSpecialtyChapterBar()}
+                  {hubMode === 'exam_topics' && token && mistakeClinicData && (
+                    <LectureWeakPointBanner
+                      topicId={selectedTopicId}
+                      weakTopic={activeWeakTopic}
+                      wrongCases={activeTopicWrongCases}
+                      canOpenInTeacher={true}
+                      onOpenInTeacher={handleOpenCaseInTeacher}
+                      onOpenMistakeClinic={handleOpenTopicMistakes}
+                    />
+                  )}
                   
                   {/* ── Classroom Topic/Textbook Header Banner ── */}
                   <div id="topic-overview-anchor" style={{
@@ -3077,60 +3139,16 @@ export default function ClinicalStudyHub({
                     <div>
                       {/* If matching curated Masterclass Decision Matrix exists, show it at top! */}
                       {matchingMasterclass && (
-                        <div style={{
-                          marginBottom: '2rem',
-                          padding: '1.5rem',
-                          borderRadius: '14px',
-                          background: 'rgba(37, 99, 235, 0.05)',
-                          border: '1px solid rgba(37, 99, 235, 0.25)'
-                        }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--primary-light)', fontWeight: 800, fontSize: '1.05rem', marginBottom: '0.75rem' }}>
-                            <Sparkles size={18} /> สรุปโครงสร้างหลักและตารางเปรียบเทียบ Masterclass (Decision Matrix)
-                          </div>
-                          <div style={{
-                            color: 'var(--text-sub)',
-                            fontSize: '0.92rem',
-                            lineHeight: 1.75,
-                            whiteSpace: 'pre-wrap',
-                            background: 'var(--surface)',
-                            padding: '1.25rem',
-                            borderRadius: '10px',
-                            border: '1px solid var(--border)',
-                            marginBottom: '1.25rem'
-                          }}>
-                            {matchingMasterclass.core_mechanism}
-                          </div>
-
-                          {matchingMasterclass.matrix_headers && matchingMasterclass.matrix_rows && (
-                            <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: '10px' }}>
-                              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem', textAlign: 'left' }}>
-                                <thead>
-                                  <tr style={{ background: 'rgba(255,255,255,0.05)', borderBottom: '1px solid var(--border)' }}>
-                                    {matchingMasterclass.matrix_headers.map((h, i) => (
-                                      <th key={i} style={{ padding: '0.75rem 0.9rem', color: 'var(--text)', fontWeight: 700 }}>{h}</th>
-                                    ))}
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {matchingMasterclass.matrix_rows.map((row, rIdx) => (
-                                    <tr key={rIdx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                                      {row.map((cell, cIdx) => (
-                                        <td key={cIdx} style={{ padding: '0.75rem 0.9rem', color: cIdx === 0 ? 'var(--text)' : 'var(--text-sub)', fontWeight: cIdx === 0 ? 700 : 400 }}>
-                                          {cell}
-                                        </td>
-                                      ))}
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-                          )}
-                          {matchingMasterclass.reference && (
-                            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.9rem', lineHeight: 1.5 }}>
-                              📚 <strong style={{ color: 'var(--text)' }}>แหล่งอ้างอิง:</strong> {matchingMasterclass.reference}
-                            </div>
-                          )}
-                        </div>
+                        <MasterclassLectureCard
+                          guide={matchingMasterclass}
+                          guideId={selectedTopicId}
+                          variant="embedded"
+                          masterclassPathway={masterclassPathway}
+                          showAsPathway={masterclassAsPathway}
+                          onTogglePathway={() => setMasterclassAsPathway(prev => !prev)}
+                          onOpenLab={!isModal ? handleOpenLabLink : null}
+                          quickCheckAnchorId="lecture-quickcheck-anchor"
+                        />
                       )}
 
                       {/* Task Filter Pills */}
@@ -3348,19 +3366,18 @@ export default function ClinicalStudyHub({
                                     return lp ? (
                                       <ClinicalPathwayDiagram pathway={lp} compact={true} />
                                     ) : (
-                                      <div style={{ color: 'var(--text-sub)', fontSize: '0.92rem', lineHeight: 1.75, whiteSpace: 'pre-wrap' }}>
-                                        {lesson.core_principle}
+                                      <div className="lecture-lesson-prose">
+                                        <RichLectureText text={lesson.core_principle} highlightNumbers />
                                       </div>
                                     );
                                   })() : (
-                                    <div style={{
-                                      color: 'var(--text-sub)',
-                                      fontSize: '0.92rem',
-                                      lineHeight: 1.75,
-                                      whiteSpace: 'pre-wrap',
-                                      marginBottom: (lesson.clinical_pearl || lesson.common_pitfall) ? '0.85rem' : 0
-                                    }}>
-                                      {lesson.core_principle}
+                                    <div
+                                      className="lecture-lesson-prose"
+                                      style={{
+                                        marginBottom: (lesson.clinical_pearl || lesson.common_pitfall) ? '0.85rem' : 0,
+                                      }}
+                                    >
+                                      <RichLectureText text={lesson.core_principle} highlightNumbers />
                                     </div>
                                   )}
 
@@ -3403,6 +3420,17 @@ export default function ClinicalStudyHub({
                             </div>
                           </div>
                         ))}
+
+                      <div id="lecture-quickcheck-anchor" className="lecture-anchor-target">
+                        <LectureQuickCheck
+                          topicId={selectedTopicId}
+                          guide={matchingMasterclass}
+                          guidedCases={moduleData.guided_cases}
+                          topicMasteryValue={topicMastery[selectedTopicId]}
+                          onUpdateMastery={updateTopicMastery}
+                          onOpenGuidedCase={handleOpenCaseInTeacher}
+                        />
+                      </div>
                     </div>
                   )}
 
@@ -4641,115 +4669,26 @@ export default function ClinicalStudyHub({
                   {hubMode === 'exam_topics' && renderSpecialtyChapterBar()}
 
                   {hubMode === 'exam_topics' && matchingMasterclass && (
-                    <div id="topic-overview-anchor" style={{
-                      marginBottom: '1.5rem',
-                      padding: '1.35rem 1.5rem',
-                      borderRadius: '14px',
-                      background: 'var(--surface-card)',
-                      border: `1px solid ${matchingMasterclass.badgeColor || '#2563eb'}35`,
-                      borderTop: `4px solid ${matchingMasterclass.badgeColor || '#2563eb'}`
-                    }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
-                        <span style={{
-                          fontSize: '0.76rem',
-                          fontWeight: 800,
-                          padding: '0.2rem 0.65rem',
-                          borderRadius: '12px',
-                          background: `${matchingMasterclass.badgeColor || '#2563eb'}22`,
-                          color: matchingMasterclass.badgeColor || '#2563eb',
-                        }}>
-                          {matchingMasterclass.specialty}
-                        </span>
-                        <span style={{ fontSize: '0.74rem', color: 'var(--ink-emerald)', fontWeight: 700 }}>
-                          📖 เลกเชอร์สรุปทฤษฎีประจำบทเรียน (อ่านได้ทันทีตามลำดับสาขา)
-                        </span>
-                      </div>
+                    <MasterclassLectureCard
+                      guide={matchingMasterclass}
+                      guideId={selectedTopicId}
+                      variant="guest"
+                      masterclassPathway={masterclassPathway}
+                      showAsPathway={masterclassAsPathway}
+                      onTogglePathway={() => setMasterclassAsPathway(prev => !prev)}
+                      onOpenLab={!isModal ? handleOpenLabLink : null}
+                      quickCheckAnchorId="lecture-quickcheck-anchor"
+                    />
+                  )}
 
-                      <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text)', margin: '0 0 0.75rem 0', lineHeight: 1.35 }}>
-                        {matchingMasterclass.title}
-                      </h2>
-
-                      <div style={{
-                        background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(2, 132, 199, 0.04))',
-                        borderLeft: `4px solid ${matchingMasterclass.badgeColor || 'var(--primary)'}`,
-                        borderRadius: '8px',
-                        padding: '0.9rem 1.1rem',
-                        color: 'var(--text)',
-                        fontSize: '0.9rem',
-                        lineHeight: 1.65,
-                        marginBottom: '1.1rem'
-                      }}>
-                        <strong>Clinical Overview:</strong> {matchingMasterclass.overview}
-                      </div>
-
-                      {matchingMasterclass.core_mechanism && (
-                        <div style={{ marginBottom: '1.15rem' }}>
-                          <div style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--primary-light)', marginBottom: '0.45rem' }}>
-                            1. กลไกพยาธิสรีรวิทยาและหลักการคิดเชิงลึก (Core Mechanism)
-                          </div>
-                          <div style={{
-                            color: 'var(--text-sub)',
-                            fontSize: '0.88rem',
-                            lineHeight: 1.75,
-                            whiteSpace: 'pre-wrap',
-                            background: 'var(--surface-subtle)',
-                            border: '1px solid var(--border)',
-                            borderRadius: '10px',
-                            padding: '1rem 1.15rem'
-                          }}>
-                            {matchingMasterclass.core_mechanism}
-                          </div>
-                        </div>
-                      )}
-
-                      {matchingMasterclass.matrix_headers && matchingMasterclass.matrix_rows && (
-                        <div style={{ marginBottom: '1.15rem' }}>
-                          <div style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--accent)', marginBottom: '0.45rem' }}>
-                            2. ตารางเปรียบเทียบการวินิจฉัยและการรักษา (Clinical Decision Matrix)
-                          </div>
-                          <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: '10px' }}>
-                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.83rem', textAlign: 'left' }}>
-                              <thead>
-                                <tr style={{ background: 'var(--surface-subtle)', borderBottom: '1px solid var(--border)' }}>
-                                  {matchingMasterclass.matrix_headers.map((h, i) => (
-                                    <th key={i} style={{ padding: '0.65rem 0.85rem', color: 'var(--text)', fontWeight: 700 }}>{h}</th>
-                                  ))}
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {matchingMasterclass.matrix_rows.map((row, rIdx) => (
-                                  <tr key={rIdx} style={{ borderBottom: '1px solid var(--border)' }}>
-                                    {row.map((cell, cIdx) => (
-                                      <td key={cIdx} style={{ padding: '0.65rem 0.85rem', color: cIdx === 0 ? 'var(--text)' : 'var(--text-sub)', fontWeight: cIdx === 0 ? 700 : 400 }}>
-                                        {cell}
-                                      </td>
-                                    ))}
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        </div>
-                      )}
-
-                      {(matchingMasterclass.high_yield_pearl || matchingMasterclass.pearl) && (
-                        <div style={{
-                          padding: '0.85rem 1.1rem',
-                          borderRadius: '10px',
-                          background: 'rgba(16, 185, 129, 0.08)',
-                          border: '1px solid rgba(16, 185, 129, 0.28)',
-                          fontSize: '0.86rem',
-                          color: 'var(--text)',
-                          lineHeight: 1.6
-                        }}>
-                          <strong style={{ color: 'var(--ink-emerald)' }}>💎 High-Yield Exam Pearl:</strong> {matchingMasterclass.high_yield_pearl || matchingMasterclass.pearl}
-                        </div>
-                      )}
-                      {matchingMasterclass.reference && (
-                        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', paddingTop: '0.25rem' }}>
-                          📚 <strong style={{ color: 'var(--text)' }}>แหล่งอ้างอิง:</strong> {matchingMasterclass.reference}
-                        </div>
-                      )}
+                  {hubMode === 'exam_topics' && matchingMasterclass && (
+                    <div id="lecture-quickcheck-anchor" className="lecture-anchor-target">
+                      <LectureQuickCheck
+                        topicId={selectedTopicId}
+                        guide={matchingMasterclass}
+                        topicMasteryValue={topicMastery[selectedTopicId]}
+                        onUpdateMastery={updateTopicMastery}
+                      />
                     </div>
                   )}
 
@@ -4791,181 +4730,48 @@ export default function ClinicalStudyHub({
             {/* ══════════════════════════════════════════════════════════════
                 MODE 3: CURATED MASTERCLASS GUIDES & DECISION MATRICES
             ══════════════════════════════════════════════════════════════ */}
+            {hubMode === 'masterclass' && loadingGuides && !matchingMasterclass && (
+              <div style={{ padding: '4rem 1rem', textAlign: 'center', color: 'var(--text-sub)' }}>
+                <div style={{ fontSize: '1.9rem', marginBottom: '0.65rem' }}>📚</div>
+                <div style={{ fontWeight: 700, fontSize: '1rem' }}>
+                  กำลังโหลดตารางสรุป Masterclass...
+                </div>
+              </div>
+            )}
             {hubMode === 'masterclass' && matchingMasterclass && (
               <div style={{ maxWidth: '920px', width: '100%', minWidth: 0, boxSizing: 'border-box', margin: '0 auto' }}>
                 {renderSpecialtyChapterBar()}
-                <div style={{ marginBottom: '1.75rem', paddingBottom: '1.25rem', borderBottom: '1px solid var(--border)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
-                    <span style={{
-                      fontSize: '0.78rem',
-                      fontWeight: 700,
-                      padding: '0.2rem 0.65rem',
-                      borderRadius: '12px',
-                      background: `${matchingMasterclass.badgeColor}25`,
-                      color: matchingMasterclass.badgeColor,
-                    }}>
-                      {matchingMasterclass.specialty}
-                    </span>
-
-                    <button
-                      onClick={() => {
-                        setSelectedTopicId(selectedMasterclassId);
-                        setHubMode('exam_topics');
-                      }}
-                      className="btn btn-primary btn-sm"
-                      style={{ fontWeight: 700 }}
-                    >
-                      🎓 เปิดบทเรียนสกัดจากข้อสอบจริงในหัวข้อนี้
-                    </button>
-                  </div>
-
-                  <h1 style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--text)', marginBottom: '0.85rem' }}>
-                    {matchingMasterclass.title}
-                  </h1>
-
-                  <div style={{
-                    background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.07), rgba(2, 132, 199, 0.04))',
-                    borderLeft: '4px solid var(--primary)',
-                    borderRadius: '8px',
-                    padding: '1rem 1.25rem',
-                    color: 'var(--text)',
-                    fontSize: '0.95rem',
-                    lineHeight: 1.7
-                  }}>
-                    <strong>Clinical Overview:</strong> {matchingMasterclass.overview}
-                  </div>
+                {token && mistakeClinicData && (
+                  <LectureWeakPointBanner
+                    topicId={selectedMasterclassId}
+                    weakTopic={activeWeakTopic}
+                    wrongCases={activeTopicWrongCases}
+                    canOpenInTeacher={false}
+                    onOpenMistakeClinic={handleOpenTopicMistakes}
+                  />
+                )}
+                <MasterclassLectureCard
+                  guide={matchingMasterclass}
+                  guideId={selectedMasterclassId}
+                  variant="standalone"
+                  masterclassPathway={masterclassPathway}
+                  showAsPathway={masterclassAsPathway}
+                  onTogglePathway={() => setMasterclassAsPathway(prev => !prev)}
+                  onOpenLab={!isModal ? handleOpenLabLink : null}
+                  quickCheckAnchorId="lecture-quickcheck-anchor"
+                  onOpenExamTopic={() => {
+                    setSelectedTopicId(selectedMasterclassId);
+                    setHubMode('exam_topics');
+                  }}
+                />
+                <div id="lecture-quickcheck-anchor" className="lecture-anchor-target">
+                  <LectureQuickCheck
+                    topicId={selectedMasterclassId}
+                    guide={matchingMasterclass}
+                    topicMasteryValue={topicMastery[selectedMasterclassId]}
+                    onUpdateMastery={updateTopicMastery}
+                  />
                 </div>
-
-                <div style={{ marginBottom: '2rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.6rem', marginBottom: '0.75rem' }}>
-                    <h3 style={{ color: 'var(--primary-light)', fontSize: '1.1rem', margin: 0 }}>
-                      1. กลไกพยาธิสรีรวิทยาและหลักการคิดเชิงลึก (Core Mechanism)
-                    </h3>
-                    {masterclassPathway && (
-                      <button
-                        type="button"
-                        onClick={() => setMasterclassAsPathway(prev => !prev)}
-                        style={{
-                          padding: '0.32rem 0.78rem',
-                          borderRadius: '20px',
-                          fontSize: '0.78rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.4rem',
-                          border: masterclassAsPathway ? '1px solid rgba(56, 189, 248, 0.5)' : '1px solid rgba(255,255,255,0.16)',
-                          background: masterclassAsPathway ? 'rgba(14, 165, 233, 0.2)' : 'var(--surface-card)',
-                          color: masterclassAsPathway ? 'var(--ink-sky)' : 'var(--text-sub)'
-                        }}
-                      >
-                        <GitBranch size={14} />
-                        {masterclassAsPathway ? '🔀 ดูเป็นแผนผัง Pathway' : '📄 อ่านแบบข้อความ'}
-                      </button>
-                    )}
-                  </div>
-                  {masterclassAsPathway && masterclassPathway ? (
-                    <ClinicalPathwayDiagram pathway={masterclassPathway} compact={false} />
-                  ) : (
-                    <div style={{
-                      color: 'var(--text-sub)',
-                      fontSize: '0.95rem',
-                      lineHeight: 1.8,
-                      whiteSpace: 'pre-wrap',
-                      background: 'var(--surface-subtle)',
-                      border: '1px solid var(--border)',
-                      borderRadius: '12px',
-                      padding: '1.4rem'
-                    }}>
-                      {matchingMasterclass.core_mechanism}
-                    </div>
-                  )}
-                </div>
-
-                {matchingMasterclass.matrix_headers && matchingMasterclass.matrix_rows && (
-                  <div style={{ marginBottom: '2rem' }}>
-                    <h3 style={{ color: 'var(--accent)', fontSize: '1.1rem', marginBottom: '0.75rem' }}>
-                      2. ตารางเปรียบเทียบการวินิจฉัยและการรักษา (Clinical Decision Matrix)
-                    </h3>
-                    <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: '12px' }}>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem', textAlign: 'left' }}>
-                        <thead>
-                          <tr style={{ background: 'var(--surface-card)', borderBottom: '1px solid var(--border)' }}>
-                            {matchingMasterclass.matrix_headers.map((h, i) => (
-                              <th key={i} style={{ padding: '0.85rem 1rem', color: 'var(--text)', fontWeight: 700 }}>{h}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {matchingMasterclass.matrix_rows.map((row, rIdx) => (
-                            <tr key={rIdx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                              {row.map((cell, cIdx) => (
-                                <td key={cIdx} style={{ padding: '0.85rem 1rem', color: cIdx === 0 ? 'var(--text)' : 'var(--text-sub)', fontWeight: cIdx === 0 ? 700 : 400 }}>
-                                  {cell}
-                                </td>
-                              ))}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
-
-                {matchingMasterclass.pitfalls && (
-                  <div style={{ marginBottom: '2rem' }}>
-                    <h3 style={{ color: 'var(--warning)', fontSize: '1.1rem', marginBottom: '0.75rem' }}>
-                      3. หลุมพรางข้อสอบ (Common Traps)
-                    </h3>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                      {matchingMasterclass.pitfalls.map((p, idx) => (
-                        <div key={idx} style={{
-                          background: 'rgba(245, 158, 11, 0.06)',
-                          border: '1px solid rgba(245, 158, 11, 0.25)',
-                          borderLeft: '4px solid var(--warning)',
-                          borderRadius: '10px',
-                          padding: '1rem',
-                          color: 'var(--text-sub)',
-                          fontSize: '0.92rem',
-                          lineHeight: 1.65
-                        }}>
-                          {p}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {(matchingMasterclass.pearl || matchingMasterclass.high_yield_pearl) && (
-                  <div style={{
-                    background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.09), rgba(2, 132, 199, 0.06))',
-                    border: '1px solid rgba(37, 99, 235, 0.28)',
-                    borderRadius: '12px',
-                    padding: '1.25rem',
-                    marginBottom: matchingMasterclass.reference ? '1rem' : '1.5rem'
-                  }}>
-                    <strong style={{ color: 'var(--primary-light)', display: 'block', marginBottom: '0.35rem' }}>
-                      ✨ Clinical Board Pearl:
-                    </strong>
-                    <div style={{ color: 'var(--text)', fontWeight: 600, lineHeight: 1.65 }}>
-                      {matchingMasterclass.pearl || matchingMasterclass.high_yield_pearl}
-                    </div>
-                  </div>
-                )}
-                {matchingMasterclass.reference && (
-                  <div style={{
-                    fontSize: '0.82rem',
-                    color: 'var(--text-muted)',
-                    padding: '0.75rem 1rem',
-                    borderRadius: '10px',
-                    background: 'rgba(255, 255, 255, 0.02)',
-                    border: '1px solid rgba(148, 163, 184, 0.16)',
-                    marginBottom: '1.5rem',
-                    lineHeight: 1.55
-                  }}>
-                    📚 <strong style={{ color: 'var(--text)' }}>แหล่งอ้างอิงหลักฐานเชิงประจักษ์:</strong> {matchingMasterclass.reference}
-                  </div>
-                )}
               </div>
             )}
 

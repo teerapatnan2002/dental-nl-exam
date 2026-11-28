@@ -1,23 +1,12 @@
 /**
  * Clinical Masterclass & Study Hub Data
- * 25 Comprehensive, Deep-Dive Clinical Lecture Guides across 10 Dental Specialties + Dental Law & Forensics
+ * 25 Comprehensive, Deep-Dive Clinical Lecture Guides across 11 Dental Specialties + Dental Law & Forensics
  * Based on official ศ.ป.ท. manual2020.pdf and Gold Standard Dental Textbooks.
  */
 
-export const SPECIALTY_CATEGORIES = [
-  { id: 'all', name: 'ทั้งหมด (All Disciplines)', icon: '', color: '#0d9488' },
-  { id: 'วิทยาเอ็นโดดอนต์', name: 'วิทยาเอ็นโดดอนต์ (Endodontics)', icon: '', color: '#e11d48' },
-  { id: 'ศัลยศาสตร์ช่องปาก', name: 'ศัลยศาสตร์ช่องปาก (Oral Surgery)', icon: '', color: '#d97706' },
-  { id: 'ทันตกรรมประดิษฐ์', name: 'ทันตกรรมประดิษฐ์ (Prosthodontics)', icon: '', color: '#0284c7' },
-  { id: 'ปริทันตวิทยา', name: 'ปริทันตวิทยา (Periodontology)', icon: '', color: '#059669' },
-  { id: 'ทันตกรรมบูรณะ/หัตถการ', name: 'ทันตกรรมบูรณะ/หัตถการ (Operative)', icon: '', color: '#0d9488' },
-  { id: 'ทันตกรรมสำหรับเด็ก', name: 'ทันตกรรมสำหรับเด็ก (Pedodontics)', icon: '', color: '#0ea5e9' },
-  { id: 'วิทยาการวินิจฉัยและเวชศาสตร์ช่องปาก', name: 'วิทยาการวินิจฉัยและเวชศาสตร์ช่องปาก (Oral Med & Diag)', icon: '', color: '#14b8a6' },
-  { id: 'ทันตกรรมบดเคี้ยวและอาการปวดบริเวณช่องปากและใบหน้า', name: 'บดเคี้ยวและอาการปวดใบหน้า (Occlusion & TMD)', icon: '', color: '#0891b2' },
-  { id: 'ทันตกรรมจัดฟัน', name: 'ทันตกรรมจัดฟัน (Orthodontics)', icon: '', color: '#d97706' },
-  { id: 'ทันตกรรมชุมชน', name: 'ทันตกรรมชุมชน (Community & Biostat)', icon: '', color: '#059669' },
-  { id: 'กฎหมายและจรรยาบรรณ', name: 'กฎหมายและจรรยาบรรณวิชาชีพ (Dental Law & Ethics)', icon: '', color: '#e11d48' }
-];
+import { SPECIALTY_CATEGORIES, findGuideForQuestion } from './studyGuideMeta.js';
+
+export { SPECIALTY_CATEGORIES, findGuideForQuestion };
 
 export const CLINICAL_STUDY_GUIDES = {
   "Endo-Pulp-Periapical-Diagnosis": {
@@ -90,51 +79,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "กับดักศัพท์ใหม่ vs ข้อสอบ NL: แม้ร่างใหม่ AAE/ESE (2025–2026) จะเริ่มใช้คำว่า Mild Pulpitis / Severe Pulpitis / Apical Hypersensitivity / Inconclusive แต่**ข้อสอบ ศ.ท.ส. (NL) ปัจจุบันยังคงออกและเฉลยตาม AAE 2009** (Reversible / SIP / AIP / SAP / AAP / AAA / CAA) อย่าสับสนเวลาเลือกช้อยส์!"
     ],
     "pearl": "แกนเฉลย NL (AAE 2009): Cold ตกค้าง + เคาะเจ็บ + มีเงาดำ = SIP with SAP | ส่วนแนวทางใหม่ AAE/ESE (2025–2026 Draft) เปลี่ยนกรอบเป็น Mild/Severe Pulpitis (รองรับ VPT แม้ใน Severe) + เพิ่ม Hypersensitive Pulp, Apical Hypersensitivity (ไม่ใช่พัลพ์ ห้าม RCT!) และ Inconclusive (ให้เฝ้าติดตาม)",
-    "reference": "Hargreaves KM, Berman LH. Cohen's Pathways of the Pulp, 12th ed. Elsevier, 2021 (AAE 2009 Consensus Terminology — มาตรฐานเฉลยข้อสอบ NL); ข้อมูลวิชาการเพิ่มเติม: AAE & ESE Joint Special Committee on Diagnostic Terminology — Proposed Update & Stakeholder Input (2025–2026).",
-    "decision_matrix": [
-      {
-        "col_0": "Reversible Pulpitis",
-        "col_1": "เสียวแปล๊บ หายทันทีใน 1-2 วินาที",
-        "col_2": "ไม่เจ็บ (-)",
-        "col_3": "ปกติ หรือพบรอยผุชิดพัลพ์",
-        "col_4": "กำจัดสิ่งกระตุ้น, กรอผุ, อุดฟัน (Caries removal & Restoration)"
-      },
-      {
-        "col_0": "Symptomatic Irreversible Pulpitis (SIP)",
-        "col_1": "ปวดแปล๊บตกค้างนาน (>10-15 วินาที) / Spontaneous pain",
-        "col_2": "ไม่เจ็บ หรือเจ็บเล็กน้อย",
-        "col_3": "ปกติ หรือ PDL หนาตัวเล็กน้อย",
-        "col_4": "รักษารากฟัน (Root Canal Treatment - RCT)"
-      },
-      {
-        "col_0": "Asymptomatic Irreversible Pulpitis (AIP)",
-        "col_1": "ตอบสนองปกติหรือลดลง (ไม่มีอาการปวด)",
-        "col_2": "ไม่เจ็บ (-)",
-        "col_3": "พบรอยผุลึกทะลุโพรงฟัน หรือ Internal resorption",
-        "col_4": "รักษารากฟัน (RCT)"
-      },
-      {
-        "col_0": "Pulp Necrosis",
-        "col_1": "ไม่ตอบสนองเลย (No response)",
-        "col_2": "ขึ้นกับสภาวะปลายรากฟัน",
-        "col_3": "ปกติ หรือมีเงาดำโปร่งรังสีปลายราก",
-        "col_4": "รักษารากฟัน (RCT) หรือ ถอนฟัน"
-      },
-      {
-        "col_0": "Acute Apical Abscess (AAA)",
-        "col_1": "ไม่ตอบสนอง (Pulp necrotic)",
-        "col_2": "เจ็บรุนแรงมาก (+++), มีอาการบวมเฉียบพลัน",
-        "col_3": "มีหรือไม่มีเงาดำปลายรากก็ได้",
-        "col_4": "กรีดระบายหนอง (I&D) + Pulpectomy + ยาแก้ปวด (ยาฆ่าเชื้อเมื่อมีไข้หรือบวมลาม)"
-      },
-      {
-        "col_0": "Chronic Apical Abscess (CAA)",
-        "col_1": "ไม่ตอบสนอง (Pulp necrotic)",
-        "col_2": "ไม่เจ็บ หรือเจ็บเล็กน้อย, มี Sinus tract ระบายหนอง",
-        "col_3": "มีเงาดำโปร่งรังสีปลายรากชัดเจน",
-        "col_4": "ทำ GP Tracing หาซี่ต้นเหตุ + RCT (ไม่ต้องให้ยาปฏิชีวนะ)"
-      }
-    ]
+    "reference": "Hargreaves KM, Berman LH. Cohen's Pathways of the Pulp, 12th ed. Elsevier, 2021 (AAE 2009 Consensus Terminology — มาตรฐานเฉลยข้อสอบ NL); ข้อมูลวิชาการเพิ่มเติม: AAE & ESE Joint Special Committee on Diagnostic Terminology — Proposed Update & Stakeholder Input (2025–2026)."
   },
   "Endo-Vital-Pulp-Therapy": {
     "title": "การบำบัดรักษาโพรงประสาทฟันที่มีชีวิตและการจัดการปลายรากเปิด (VPT & Apexogenesis)",
@@ -193,39 +138,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "สารห้ามเลือดในการทำ Pulpotomy ในฟันแท้ต้องใช้ NaOCl 2.5-5.0% ห้ามใช้ Epinephrine เม็ดกลมหรือ Ferric sulfate เพราะการหยุดเลือดด้วยกลไกทางเคมีดังกล่าวจะบดบังภาวะการอักเสบที่แท้จริงของพัลพ์"
     ],
     "pearl": "การทดสอบความสำเร็จของการทำ Cvek Pulpotomy ในคลินิก: ใช้สำลีชุบ 2.5% NaOCl กดแผลพัลพ์เบาๆ 5 นาที เลือดต้องหยุดสนิทและเห็นเนื้อเยื่อพัลพ์เป็นสีชมพู (สอดคล้องกับแนวคิด Vital Pulp Preservation ในร่าง AAE/ESE 2025–2026 ที่แม้อักเสบมาก [Severe Pulpitis] ยังอาจทำ Pulpotomy ได้; อย่างไรก็ตาม ข้อสอบ NL ยังคงเฉลยคำศัพท์วินิจฉัยตาม AAE 2009)",
-    "reference": "American Association of Endodontists (AAE). Clinical Guidance: Treatment of the Open Apex. J Endod, 2021; AAE Position Statement on Vital Pulp Therapy & AAE/ESE Diagnostic Terminology Stakeholder Input (2025–2026 Draft).",
-    "decision_matrix": [
-      {
-        "col_0": "สภาวะของโพรงประสาท (Pulp Status)",
-        "col_1": "มีชีวิต (Vital pulp: Cvek / Pulpotomy)",
-        "col_2": "ตายแล้ว (Necrotic pulp)",
-        "col_3": "ตายแล้ว (Necrotic pulp)"
-      },
-      {
-        "col_0": "เป้าหมายหลักทางชีววิทยา",
-        "col_1": "รักษา Odontoblast ให้สร้างรากต่อตามธรรมชาติ",
-        "col_2": "สร้างสิ่งกีดขวางเทียมที่ปลายราก (Mechanical barrier)",
-        "col_3": "ดึงเซลล์ต้นกำเนิด SCAP เข้ามาสร้างเนื้อเยื่อใหม่"
-      },
-      {
-        "col_0": "ผลลัพธ์ต่อความยาวราก (Root Length)",
-        "col_1": "รากยาวขึ้นสมบูรณ์ (Physiological lengthening)",
-        "col_2": "รากไม่ยาวขึ้น (No lengthening)",
-        "col_3": "มีโอกาสรากยาวขึ้นได้"
-      },
-      {
-        "col_0": "ผลลัพธ์ต่อความหนาของผนังราก",
-        "col_1": "ผนังรากหนาขึ้นแข็งแรง ป้องกันรากหัก",
-        "col_2": "ผนังรากบางเท่าเดิม เสี่ยงต่อรากหักในอนาคต",
-        "col_3": "ผนังรากหนาตัวขึ้นได้ (Thickening)"
-      },
-      {
-        "col_0": "วัสดุที่ใช้",
-        "col_1": "MTA / Biodentine ปิดทับพัลพ์",
-        "col_2": "MTA ปิดปลายรากหนา 3-5 มม. + อุดคลองราก",
-        "col_3": "Ca(OH)2 / TAP + Blood clot + MTA/Biodentine plug"
-      }
-    ]
+    "reference": "American Association of Endodontists (AAE). Clinical Guidance: Treatment of the Open Apex. J Endod, 2021; AAE Position Statement on Vital Pulp Therapy & AAE/ESE Diagnostic Terminology Stakeholder Input (2025–2026 Draft)."
   },
   "Endo-Canal-Anatomy-Irrigants": {
     "title": "กายวิภาคคลองรากฟัน สารล้างคลองราก และอุบัติเหตุโซเดียมไฮโปคลอไรต์ (Canal Anatomy & Irrigants)",
@@ -283,37 +196,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "ข้อสอบชอบถามว่า \"เมื่อเกิด NaOCl accident ควรประคบอุ่นทันทีหรือไม่?\" -> คำตอบคือ \"ผิด\"! ใน 24 ชั่วโมงแรกต้องประคบเย็นเพื่อลดการบวมและลดการกระจายตัวของสารเคมี หลังพ้น 24 ชั่วโมงจึงประคบอุ่นเพื่อเพิ่มการไหลเวียนเลือดช่วยสลายรอยช้ำ!"
     ],
     "pearl": "การป้องกัน NaOCl accident ที่ได้ผล 100%: ใช้เข็มชนิดเปิดข้าง (Side-vented needle) ใส่เข็มหลวมๆ ไม่ให้ติดแน่นกับผนังคลองราก (Loose fit) และวัดความยาวเข็มให้อยู่ห่างจาก Working Length อย่างน้อย 2-3 มม. เสมอ!",
-    "reference": "Cohen's Pathways of the Pulp, 12th ed. Elsevier, 2021 (Chapter 6: Cleaning and Shaping of the Root Canal System); AAE Colleagues for Excellence: Endodontic Irrigation.",
-    "decision_matrix": [
-      {
-        "col_0": "NaOCl (2.5 - 5.25%)",
-        "col_1": "ฆ่าเชื้อแบคทีเรียยอดเยี่ยม, ละลายเนื้อเยื่อเน่า",
-        "col_2": "ทำได้สมบูรณ์ (Gold standard)",
-        "col_3": "ทำไม่ได้ (ไม่ละลาย Inorganic)",
-        "col_4": "ฉีดทะลุปลายรากทำให้เนื้อเยื่อตายเฉียบพลัน (NaOCl Accident)"
-      },
-      {
-        "col_0": "17% EDTA",
-        "col_1": "Chelating agent กำจัดแร่ธาตุแคลเซียม",
-        "col_2": "ทำไม่ได้",
-        "col_3": "ทำได้สมบูรณ์ (เปิด Dentinal tubules)",
-        "col_4": "กัดกร่อนเนื้อฟันหากแช่นานเกิน 1-2 นาที"
-      },
-      {
-        "col_0": "2% Chlorhexidine (CHX)",
-        "col_1": "มีฤทธิ์ Substantivity ตกค้างฆ่าเชื้อนาน",
-        "col_2": "ทำไม่ได้",
-        "col_3": "ทำไม่ได้",
-        "col_4": "ห้ามผสม NaOCl เพราะเกิดตะกอนพิษ Para-chloroaniline (PCA)"
-      },
-      {
-        "col_0": "Citric Acid (10-50%)",
-        "col_1": "กรดอินทรีย์ละลายแร่ธาตุ กำจัดสเมียร์เลเยอร์",
-        "col_2": "ทำไม่ได้",
-        "col_3": "ทำได้ดี",
-        "col_4": "มีฤทธิ์เป็นกรด อาจระคายเคืองเนื้อเยื่อปลายราก"
-      }
-    ]
+    "reference": "Cohen's Pathways of the Pulp, 12th ed. Elsevier, 2021 (Chapter 6: Cleaning and Shaping of the Root Canal System); AAE Colleagues for Excellence: Endodontic Irrigation."
   },
   "OMFS-Local-Anesthesia-Pharmacology": {
     "title": "เภสัชวิทยาของยาชาเฉพาะที่ การคำนวณขนาดยาสูงสุด และภาวะแทรกซ้อน (LA Pharmacology & MRD)",
@@ -366,33 +249,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "Prilocaine และ Benzocaine สัมพันธ์กับการเกิดภาวะ Methemoglobinemia (เลือดเปลี่ยนเป็นสีน้ำตาลช็อกโกแลต SpO2 ตก) รักษาด้วยการให้ 1% Methylene blue ขนาด 1-2 mg/kg ทางหลอดเลือดดำช้าๆ"
     ],
     "pearl": "สูตรคิดจำนวนหลอดแบบรวดเร็วในห้องสอบ (1.8 mL/หลอด): 2% = 36 mg/หลอด, 3% = 54 mg/หลอด, 4% = 72 mg/หลอด • ข้อสอบเด็ก (AAPD) มักใช้ 4.4 mg/kg เช่น เด็ก 25 kg ใช้ 2% Mepivacaine = 110 mg → สูงสุด 3 หลอด (108 mg) ขณะที่ Malamed 7th ed. ปรับผู้ใหญ่ Lidocaine w/ Epi เป็น 7.0 mg/kg (max 500 mg) และ Mepivacaine เป็น 6.6 mg/kg (max 400 mg)",
-    "reference": "Malamed SF. Handbook of Local Anesthesia, 7th ed. Elsevier, 2020 (Chapters 2, 4 & 17) & AAPD Guideline.",
-    "decision_matrix": [
-      {
-        "col_0": "2% Lidocaine c 1:100,000 Epinephrine",
-        "col_1": "7.0 mg/kg / max 500 mg (Malamed 7th) | 4.4 mg/kg max 300 mg (Plain & AAPD เด็ก)",
-        "col_2": "36 mg Lidocaine + 18 mcg Epinephrine",
-        "col_3": "ยาชามาตรฐานตัวเลือกแรก (Gold standard) ในผู้ป่วยทั่วไป"
-      },
-      {
-        "col_0": "4% Articaine c 1:100,000 Epinephrine",
-        "col_1": "7.0 mg/kg / สูงสุดไม่เกิน 500 mg (เลี่ยง < 4 ปี)",
-        "col_2": "72 mg Articaine + 18 mcg Epinephrine",
-        "col_3": "ซึมผ่านกระดูกทึบได้ดีเยี่ยม (Buccal infiltration ฟันกรามล่างสำเร็จสูง)"
-      },
-      {
-        "col_0": "3% Mepivacaine Plain / 2% c 1:100,000 Epi",
-        "col_1": "6.6 mg/kg max 400 mg (Malamed 7th) | 4.4 mg/kg max 300 mg (AAPD/ข้อสอบเด็ก)",
-        "col_2": "54 mg (3% Plain) / 36 mg (2% + Epi)",
-        "col_3": "3% Plain ใช้ในผู้ป่วยที่ห้ามใช้ Vasoconstrictor"
-      },
-      {
-        "col_0": "0.5% Bupivacaine c 1:200,000 Epinephrine",
-        "col_1": "2.0 mg/kg / สูงสุดไม่เกิน 90 mg (ไม่แนะนำในเด็กเล็ก)",
-        "col_2": "9 mg Bupivacaine + 9 mcg Epinephrine",
-        "col_3": "ออกฤทธิ์นาน 6-8 ชม. เหมาะกับการผ่าตัดใหญ่และระงับปวดหลังผ่าตัด"
-      }
-    ]
+    "reference": "Malamed SF. Handbook of Local Anesthesia, 7th ed. Elsevier, 2020 (Chapters 2, 4 & 17) & AAPD Guideline."
   },
   "OMFS-Fascial-Space-Infections": {
     "title": "การติดเชื้อในช่องว่างใบหน้าและลำคอ และภาวะฉุกเฉิน Ludwig’s Angina (Fascial Spaces & Cellulitis)",
@@ -445,33 +302,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "ADA 2019 Antibiotic Stewardship: ห้ามจ่ายยาปฏิชีวนะในผู้ป่วยภูมิคุ้มกันปกติที่ปวดหรือบวมเฉพาะที่โดยไม่มีอาการลุกลามเข้า Fascial space หรืออาการระบบทั่วไป (ไข้, Trismus, ต่อมน้ำเหลืองโต) — การระบายหนอง (I&D) และกำจัดฟันต้นเหตุคือหัวใจหลัก; หากติดเชื้อลุกลามใช้ Amoxicillin (หรือ Clindamycin เมื่อแพ้ Penicillin + รักษา, แต่ห้ามใช้ Clindamycin ใน IE Prophylaxis!)"
     ],
     "pearl": "การแพร่กระจายของการติดเชื้อจากฟันเขี้ยวบน (Maxillary Canine) รากที่ยาวมากจะอยู่เหนือแนว Levator anguli oris ทำให้เกิดการติดเชื้อเข้าสู่ Canine Space ส่งผลให้ร่องแก้มหาย (Obliteration of nasolabial fold) และตาบวมปิด ซึ่งเสี่ยงต่อการลุกลามเข้า Angular vein สู่ Cavernous sinus thrombosis! • ฟันคุดล่างอักเสบลุกลามเข้า Masticator space (Submasseteric / Pterygomandibular) ทำให้เกิด Trismus รุนแรง",
-    "reference": "Hupp JR, Ellis E, Tucker MR. Contemporary Oral and Maxillofacial Surgery, 7th ed. Elsevier, 2019 (Chapter 16: Odontogenic Infections); ADA Antibiotic Guideline 2019.",
-    "decision_matrix": [
-      {
-        "col_0": "Sublingual Space",
-        "col_1": "ฟันหน้าล่าง, เขี้ยว, กรามน้อย, กรามซี่ที่ 1 (เหนือ Mylohyoid line)",
-        "col_2": "พื้นปากบวมยก ลิ้นถูกดันไปข้างตรงข้าม พูดไม่ชัด",
-        "col_3": "ลุกลามข้ามไปอีกข้างกลายเป็น Ludwig’s Angina"
-      },
-      {
-        "col_0": "Submandibular Space",
-        "col_1": "ฟันกรามล่างซี่ที่ 2 และ 3 (ใต้ Mylohyoid line)",
-        "col_2": "ใต้ขากรรไกรบวมแน่น คลำไม่พบขอบล่างกระดูก Mandible",
-        "col_3": "ลุกลามลงสู่ Parapharyngeal และ Retropharyngeal space"
-      },
-      {
-        "col_0": "Ludwig’s Angina",
-        "col_1": "ฟันกรามล่างซี่ 2 หรือ 3 ลุกลามสองข้าง",
-        "col_2": "คอบวมแข็ง ลิ้นยกอุดเพดาน มีเสียงหายใจหวีด (Stridor)",
-        "col_3": "ทางเดินหายใจอุดกั้นเฉียบพลัน ขาดอากาศหายใจเสียชีวิต"
-      },
-      {
-        "col_0": "Canine Space",
-        "col_1": "ฟันเขี้ยวบน (รากยาวเหนือ Levator anguli oris)",
-        "col_2": "ร่องแก้มหาย (Obliteration of nasolabial fold), หนังตาบวมปิด",
-        "col_3": "เชื้อแพร่กระจายผ่าน Angular vein สู่ Cavernous sinus thrombosis"
-      }
-    ]
+    "reference": "Hupp JR, Ellis E, Tucker MR. Contemporary Oral and Maxillofacial Surgery, 7th ed. Elsevier, 2019 (Chapter 16: Odontogenic Infections); ADA Antibiotic Guideline 2019."
   },
   "OMFS-Medical-Emergencies": {
     "title": "การจัดการภาวะฉุกเฉินทางการแพทย์ในคลินิกทันตกรรม (Medical Emergencies in Dental Office)",
@@ -530,39 +361,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "กับดัก Hypoglycemia หมดสติ vs Hyperventilation: ผู้ป่วยเบาหวานที่มีเหงื่อออก กระสับกระส่าย และหมดสติ ต้องฉีด 50% Dextrose IV (ห้ามเอาถุงคลุมจมูก/ปากหรืออมน้ำตาลเด็ดขาด!) | สำลักสิ่งแปลกปลอมแต่ยังไอแรงดี ห้ามทำ Heimlich ให้กระตุ้นไอต่อ (AHA 2025)"
     ],
     "pearl": "Anaphylaxis ใช้ 1:1,000 IM ต้นขา 0.3–0.5 mg | CPR ผู้ใหญ่ (AHA 2020/2025): ลึก 5–6 cm ปล่อยอกคืนตัวสุด 100–120 ครั้ง/นาที | Hypoglycemia หมดสติ = IV 50% Dextrose!",
-    "reference": "Malamed SF. Medical Emergencies in the Dental Office, 8th ed. Elsevier, 2023; AHA BLS & ECC Guidelines (2020/2025).",
-    "decision_matrix": [
-      {
-        "col_0": "Vasovagal Syncope",
-        "col_1": "หน้าซีด เหงื่อแตก ชีพจรช้า วูบหมดสติ",
-        "col_2": "Trendelenburg (หัวต่ำ ขาสูง)",
-        "col_3": "ไม่ต้องใช้ยา, ปรับท่าหัวต่ำ + 100% O2"
-      },
-      {
-        "col_0": "Anaphylaxis",
-        "col_1": "ผื่นลมพิษ หลอดลมตีบ หายใจหวีด ความดันตก",
-        "col_2": "นอนหงายยกขาสูง (ถ้านั่งจะความดันตก)",
-        "col_3": "Epinephrine 1:1,000 (0.3-0.5 mg) IM ต้นขา"
-      },
-      {
-        "col_0": "Angina Pectoris",
-        "col_1": "เจ็บแน่นหน้าอกเหมือนมีอะไรทับ ร้าวไปกราม/แขนซ้าย",
-        "col_2": "นั่งพักท่าครึ่งนั่งครึ่งนอน (Upright/Fowler)",
-        "col_3": "Nitroglycerin 0.4 mg อมใต้ลิ้น (ห้ามใช้ถ้ากิน Viagra)"
-      },
-      {
-        "col_0": "Hypoglycemia (หมดสติ)",
-        "col_1": "เหงื่อกาฬแตก ตัวเย็น สับสน หมดสติ",
-        "col_2": "นอนตะแคงป้องกันสำลัก",
-        "col_3": "IV 50% Dextrose (50 mL) หรือ Glucagon 1 mg IM"
-      },
-      {
-        "col_0": "LAST (พิษยาชา)",
-        "col_1": "หูอื้อ ลิ้นชา ชักเกร็ง หัวใจเต้นผิดจังหวะ",
-        "col_2": "นอนหงายช่วยหายใจ",
-        "col_3": "100% O2 + Midazolam (คุมชัก) + 20% Intralipid"
-      }
-    ]
+    "reference": "Malamed SF. Medical Emergencies in the Dental Office, 8th ed. Elsevier, 2023; AHA BLS & ECC Guidelines (2020/2025)."
   },
   "Pros-Complete-Denture-Anatomy": {
     "title": "กายวิภาคศาสตร์ช่องปากสำหรับฟันเทียมทั้งปาก (Complete Denture Anatomy & Stress-Bearing Areas)",
@@ -615,33 +414,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "ข้อสอบมักถามว่า \"หากคนไข้ใส่ฟันเทียมล่างแล้วมีอาการชาที่ริมฝีปากล่าง เกิดจากสาเหตุใด?\" -> เกิดจากขอบฟันเทียมกดทับ Mental Foramen เนื่องจากสันเหงือกละลายตัวมาก ต้องแก้ไขโดยการกรอ relief บริเวณฟันกรามน้อยล่างด้านแก้ม"
     ],
     "pearl": "การตรวจ Vibrating line ให้คนไข้พูดออกเสียง \"อา-อา\" สั้นๆ รอยต่อที่กระเพื่อมขึ้นลงคือ Anterior vibrating line ส่วน Posterior vibrating line จะสิ้นสุดที่รอยบุ๋ม Hamular notch สองข้าง เชื่อมตัดผ่านตุ่ม Fovea palatinae ไปข้างหน้า 1-2 มม.!",
-    "reference": "Zarb GA, Hobkirk JA, Eckert SE, Jacob RF. Prosthodontic Treatment for Edentulous Patients, 13th/14th ed. Elsevier; ACP Evidence-Based Complete Denture Guidelines & GPT-10 (2023).",
-    "decision_matrix": [
-      {
-        "col_0": "Primary Stress-Bearing",
-        "col_1": "Hard palate (Palatal shelves แนวนอน)",
-        "col_2": "Buccal Shelf Area & Retromolar Pad",
-        "col_3": "หากไม่ใช้จุดนี้ กระดูกสันเหงือกจะละลายตัวรวดเร็ว"
-      },
-      {
-        "col_0": "Secondary Stress-Bearing",
-        "col_1": "Palatine Rugae & Slopes of ridge",
-        "col_2": "Slopes of residual ridge",
-        "col_3": "ช่วยเสริมความเสถียร (Stability) ต้านแรงเฉือน"
-      },
-      {
-        "col_0": "Relief Areas",
-        "col_1": "Incisive Papilla & Mid-palatine suture",
-        "col_2": "Crest of ridge (คมมีด), Mental foramen",
-        "col_3": "กดทับทำให้เกิดอาการแสบชา หรือฟันเทียมกระดกหัก"
-      },
-      {
-        "col_0": "Peripheral Seal",
-        "col_1": "Vibrating line & Hamular notches (PPS)",
-        "col_2": "Retromylohyoid fossa & Alveololingual sulcus",
-        "col_3": "ขอบรั่ว ฟันเทียมจะหลุดร่วง ขาดความอยู่แน่น (Loss of retention)"
-      }
-    ]
+    "reference": "Zarb GA, Hobkirk JA, Eckert SE, Jacob RF. Prosthodontic Treatment for Edentulous Patients, 13th/14th ed. Elsevier; ACP Evidence-Based Complete Denture Guidelines & GPT-10 (2023)."
   },
   "Pros-RPD-Design-Biomechanics": {
     "title": "การจำแนกประเภทและการออกแบบโครงสร้างฟันเทียมบางส่วนถอดได้ (RPD Biomechanics & Design)",
@@ -694,33 +467,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "การเลือก Lingual bar: ข้อสอบมักให้ความลึกของพื้นปาก (วัดด้วย Periodontal probe จากขอบเหงือกอิสระ Marginal gingiva ถึงพื้นปาก/Lingual frenum) มา เช่น 5–6 มม. แล้วถามว่าจะเลือก Major connector ชนิดใด? ตอบทันทีว่า Lingual Plate เพราะความลึกไม่ถึงเกณฑ์ 7–8 มม.!"
     ],
     "pearl": "ข้อห้ามเด็ดขาดของ Cast Circumferential Clasp (Akers): ห้ามวางบนฟันหลักปลายสุดของ Kennedy Class I และ II โดยมี Rest อยู่ด้าน Distal เพราะแรงเคี้ยวจะทำให้ปลายตะของัดตัวฟันขึ้นจนฟันหลักหลุดโยก (Class I Lever destructive action)!",
-    "reference": "Carr AB, Brown DT. McCracken's Removable Partial Prosthodontics, 13th/14th ed. Elsevier, 2021 (Chapters 3, 4, 8 & 12).",
-    "decision_matrix": [
-      {
-        "col_0": "Kennedy Class I",
-        "col_1": "ปลายว่างสองข้าง (Bilateral free-end)",
-        "col_2": "Tooth-tissue supported",
-        "col_3": "ระบบ RPI / RPA หรือ Combination Clasp (Wrought-wire)"
-      },
-      {
-        "col_0": "Kennedy Class II",
-        "col_1": "ปลายว่างข้างเดียว (Unilateral free-end)",
-        "col_2": "Tooth-tissue supported",
-        "col_3": "ด้านปลายว่างใช้ RPI, ด้าน bounded ใช้ Cast circumferential clasp"
-      },
-      {
-        "col_0": "Kennedy Class III",
-        "col_1": "ช่องว่างมีฟันหัวท้ายกั้น (Tooth-bounded)",
-        "col_2": "Tooth supported 100%",
-        "col_3": "Akers / Cast circumferential clasp (Rest วางชิดช่องว่างได้)"
-      },
-      {
-        "col_0": "Kennedy Class IV",
-        "col_1": "ช่องว่างด้านหน้าข้ามกึ่งกลาง (ห้ามมี mod)",
-        "col_2": "Tooth supported หรือ Tooth-tissue",
-        "col_3": "Rest วางบนฟันกรามน้อยสองข้าง, Fulcrum line อยู่ด้านหลัง"
-      }
-    ]
+    "reference": "Carr AB, Brown DT. McCracken's Removable Partial Prosthodontics, 13th/14th ed. Elsevier, 2021 (Chapters 3, 4, 8 & 12)."
   },
   "Pros-Fixed-Ferrule-Preparation": {
     "title": "ชีวกลศาสตร์ของการกรอฟันหลัก ปรากฏการณ์ปลอกรัด และการบูรณะเดือยฟัน (Fixed Prostho & Ferrule Effect)",
@@ -773,33 +520,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "การใส่เดือยฟันไม่ได้ช่วยเพิ่มความแข็งแรงให้เนื้อฟัน (Post does NOT reinforce tooth structure) หน้าที่ของเดือยฟันมีเพียงข้อเดียวคือ \"ช่วยยึดแกนฟันเทียม (Retain the core buildup)\" เท่านั้น!"
     ],
     "pearl": "การวัด Ferrule effect ต้องวัดจากเนื้อฟันแท้ที่แข็งแรง (Sound dentin) เท่านั้น ไม่นับรวมเนื้อฟันผุ สารอุดเดิม หรือเนื้อฟันที่บางกว่า 1 มม.!",
-    "reference": "Rosenstiel SF, Land MF, Walter R. Contemporary Fixed Prosthodontics, 6th ed. Elsevier, 2022; Shillingburg HT. Fundamentals of Fixed Prosthodontics, 4th ed.",
-    "decision_matrix": [
-      {
-        "col_0": "มุมสอบผนัง (TOC)",
-        "col_1": "6° - 10° (ข้างละ 3°-5°)",
-        "col_2": "ให้ Retention & Resistance สูงสุดโดยไม่เกิด Undercut",
-        "col_3": "มุมป้านเกินไป (>15°) ครอบฟันจะหลุดง่ายมาก"
-      },
-      {
-        "col_0": "Ferrule Height",
-        "col_1": "1.5 - 2.0 มม. (หนา >= 1 มม.)",
-        "col_2": "ปลอกรัดต้านทานแรงงัด ป้องกันรากฟันแตกแนวตั้ง",
-        "col_3": "หากขาด Ferrule ฟันจะแตกหักแนวตั้งจนต้องถอน"
-      },
-      {
-        "col_0": "Apical Gutta-Percha",
-        "col_1": "เหลือไว้อย่างน้อย 4 - 5 มม.",
-        "col_2": "คงสภาพผนึกของปลายรากฟัน ป้องกันเชื้อโรคเล็ดลอด",
-        "col_3": "เหลือน้อยกว่า 3 มม. จะเกิด Apical periodontitis ล้มเหลว"
-      },
-      {
-        "col_0": "Functional Cusp Bevel",
-        "col_1": "เอียง 45° ลดลง 1.5 - 2.0 มม.",
-        "col_2": "ให้ความหนาของวัสดุในแนวรับแรงบดเคี้ยวหลัก",
-        "col_3": "เซรามิกจะบางจนแตกทะลุ หรือฟันสบสูง"
-      }
-    ]
+    "reference": "Rosenstiel SF, Land MF, Walter R. Contemporary Fixed Prosthodontics, 6th ed. Elsevier, 2022; Shillingburg HT. Fundamentals of Fixed Prosthodontics, 4th ed."
   },
   "Perio-Classification-2017": {
     "title": "ระบบจำแนกโรคปริทันต์ (AAP/EFP 2018 / TAP 2023) และพยากรณ์โรคปริทันต์ (TAP 2025)",
@@ -858,37 +579,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "กับดัก Grade และ Tooth-level Modifier: หากคำนวณ %Bone loss / Age ได้ 0.40 (Grade B, ไม่ใช่ A เพราะ A คือ < 0.25!) แต่สูบบุหรี่ ≥ 10 มวน/วัน หรือ HbA1c ≥ 7.0% ➔ Grading ปรับเป็น Grade C ทันที และ Tooth-level Prognosis จาก Questionable ต้องปรับเป็น Unfavorable ทันที (ส่วนระดับซี่ฟันไม่มีคำว่า Fair/Poor แล้ว!)"
     ],
     "pearl": "Gingivitis ต้องมี BOP ≥ 10% (Intact: PD ≤ 3 mm; Reduced stable: ไม่มี CAL/RBL เพิ่มเติม) | Reduced Periodontium ที่ถือว่า Health (Stable): BOP < 10% และไม่มีจุด PD ≥ 4 mm ที่มี BOP+ | Stage คงที่ตลอดชีวิต แต่ Prognosis ต้องทำ Re-prognosis ทุกครั้งที่รักษา!",
-    "reference": "Caton JG, et al. J Periodontol 2018;89(Suppl 1):S1-S8; สมาคมปริทันตวิทยาแห่งประเทศไทย: Workshop: Update on New Classification of Periodontal Diseases and Conditions (E-book 2023 / พ.ศ. 2562) และ TAP Guideline 2025: An Update in Periodontal Prognosis (พ.ศ. 2568).",
-    "decision_matrix": [
-      {
-        "col_0": "Stage I (Initial)",
-        "col_1": "1 - 2 มม.",
-        "col_2": "< 15% (Coronal third)",
-        "col_3": "0 ซี่",
-        "col_4": "PD <= 4 มม., แนวนอนทั้งหมด ไม่มี vertical defect | Patient-level: Good"
-      },
-      {
-        "col_0": "Stage II (Moderate)",
-        "col_1": "3 - 4 มม.",
-        "col_2": "15% - 33% (Coronal third)",
-        "col_3": "0 ซี่",
-        "col_4": "PD <= 5 มม., แนวนอนเป็นส่วนใหญ่ | Patient-level: Good"
-      },
-      {
-        "col_0": "Stage III (Severe)",
-        "col_1": ">= 5 มม.",
-        "col_2": "ลามถึง Middle หรือ Apical third",
-        "col_3": "<= 4 ซี่",
-        "col_4": "PD >= 6 มม., Vertical defect >= 3 มม., Furcation II-III | Patient-level: Fair"
-      },
-      {
-        "col_0": "Stage IV (Advanced)",
-        "col_1": ">= 5 มม.",
-        "col_2": "ลามถึง Middle หรือ Apical third",
-        "col_3": ">= 5 ซี่",
-        "col_4": "สบฟันล้มเหลว (Bite collapse), < 20 ซี่ (< 10 คู่สบ) | Patient-level: Poor"
-      }
-    ]
+    "reference": "Caton JG, et al. J Periodontol 2018;89(Suppl 1):S1-S8; สมาคมปริทันตวิทยาแห่งประเทศไทย: Workshop: Update on New Classification of Periodontal Diseases and Conditions (E-book 2023 / พ.ศ. 2562) และ TAP Guideline 2025: An Update in Periodontal Prognosis (พ.ศ. 2568)."
   },
   "Perio-Surgical-Crown-Lengthening": {
     "title": "ระยะชีวภาพและการผ่าตัดเพิ่มความยาวตัวฟันทางคลินิก (Biologic Width & Crown Lengthening)",
@@ -935,27 +626,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "ระยะเวลารอคอยหลังทำ CLS: ในฟันหลังควรรออย่างน้อย 6-8 สัปดาห์ก่อนกรอครอบฟันตัวจริง แต่ในฟันหน้าโซนความสวยงาม (Esthetic Zone) ต้องรอนานอย่างน้อย 3 ถึง 6 เดือนเพื่อให้ระดับขอบเหงือกเข้าที่คงที่สมบูรณ์!"
     ],
     "pearl": "การตรวจ Bone Sounding: ภายใต้ยาชาเฉพาะที่ ใช้ Periodontal probe แทงทะลุก้นร่องเหงือกจนชนยอดกระดูกเบ้าฟัน หากระยะที่วัดได้สั้นกว่า 3 มม. เมื่อเทียบกับขอบรอยผุ ยืนยันได้ทันทีว่า \"ต้องกรอกระดูก (Ostectomy)\"!",
-    "reference": "Newman and Carranza's Clinical Periodontology, 13th ed. Elsevier, 2018 (Chapter 59: Periodontal and Restorative Interrelationships); Gargiulo AW et al., J Periodontol 1961.",
-    "decision_matrix": [
-      {
-        "col_0": "Gingivectomy (ตัดเหงือกล้วน)",
-        "col_1": "ขอบผุห่างยอดกระดูก >3 มม. อยู่แล้ว, เหงือกบวมหนา",
-        "col_2": "ต้องมี Attached gingiva เหลือกว้าง (>3 มม.)",
-        "col_3": "ไม่กรอกระดูกเด็ดขาด"
-      },
-      {
-        "col_0": "Flap c Osseous Reduction (CLS)",
-        "col_1": "ขอบผุ/ครอบฟันห่างยอดกระดูก <3 มม.",
-        "col_2": "รักษา Attached gingiva เดิมไว้ได้ (ย้ายไปทางปลายราก)",
-        "col_3": "กรอกระดูก (Ostectomy) ให้ห่างขอบผุอย่างน้อย 3 มม."
-      },
-      {
-        "col_0": "Orthodontic Extrusion (ดึงฟันทางทันตกรรมจัดฟัน)",
-        "col_1": "ฟันหน้าหักใต้เหงือกที่ต้องการคงระดับขอบเหงือกสวยงาม",
-        "col_2": "ช่วยดึงระดับกระดูกและเหงือกขึ้นมาด้วย",
-        "col_3": "มักทำ Fibrotomy ร่วมด้วยเพื่อไม่ให้เหงือกตามมา"
-      }
-    ]
+    "reference": "Newman and Carranza's Clinical Periodontology, 13th ed. Elsevier, 2018 (Chapter 59: Periodontal and Restorative Interrelationships); Gargiulo AW et al., J Periodontol 1961."
   },
   "Operative-Composite-Resins": {
     "title": "ชีววัสดุเรซินคอมโพสิต ปัจจัย C-Factor และกลไกการยึดติด (Composites, C-Factor & Adhesives)",
@@ -1013,37 +684,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "การฟอกสีฟัน (Bleaching) ปลดปล่อย Free radical oxygen ตกค้างในเนื้อฟัน ซึ่งยับยั้งกระบวนการ Free-radical polymerization ของสารยึดติดและคอมโพสิตอย่างรุนแรง ทำให้ Bond strength ลดลงมากกว่า 50% \"ต้องรออย่างน้อย 7-14 วันหลังฟอกสีฟันเสร็จสิ้น\" จึงจะทำหัตถการอุดฟันคอมโพสิตได้!"
     ],
     "pearl": "การยึดเกาะของ 10-MDP ไม่เพียงแต่ดีเลิศกับเนื้อฟันและเคลือบฟันเท่านั้น แต่โมเลกุล 10-MDP ยังสามารถจับกับ Zirconia (Zirconium dioxide) ได้อย่างเหนียวแน่น จึงเป็นสารประกอบหลักใน Primer สำหรับยึดครอบฟันเซอร์โคเนีย!",
-    "reference": "Ritter AV, Boushell LW, Walter R. Sturdevant's Art and Science of Operative Dentistry, 7th ed. Elsevier, 2018 (Chapters 5 & 7).",
-    "decision_matrix": [
-      {
-        "col_0": "Class I (Occlusal)",
-        "col_1": "5 ผนัง (B, L, M, D, Pulpal)",
-        "col_2": "1 ด้าน (Occlusal)",
-        "col_3": "5.0 (สูงสุด)",
-        "col_4": "วิกฤตสูงสุด! ต้องอุดแบบ Oblique incremental"
-      },
-      {
-        "col_0": "Class II (MO / DO)",
-        "col_1": "4 ผนัง",
-        "col_2": "2 ด้าน (Occlusal + Proximal)",
-        "col_3": "2.0",
-        "col_4": "ปานกลาง สร้าง Proximal wall แปลงเป็น Class I ก่อน"
-      },
-      {
-        "col_0": "Class III (Proximal ฟันหน้า)",
-        "col_1": "3 ผนัง",
-        "col_2": "3 ด้าน",
-        "col_3": "1.0",
-        "col_4": "ต่ำ"
-      },
-      {
-        "col_0": "Class IV (Inciso-proximal)",
-        "col_1": "1-2 ผนัง",
-        "col_2": "4-5 ด้าน",
-        "col_3": "0.2 - 0.25 (ต่ำสุด)",
-        "col_4": "ปลอดภัยต่อการหดตัวที่สุด ผิวอิสระไหลชดเชยได้ดี"
-      }
-    ]
+    "reference": "Ritter AV, Boushell LW, Walter R. Sturdevant's Art and Science of Operative Dentistry, 7th ed. Elsevier, 2018 (Chapters 5 & 7)."
   },
   "Operative-Pulp-Protection-Adhesive": {
     "title": "การปกป้องโพรงประสาทฟัน ความหนาเนื้อฟันที่เหลือ และการกรอผุแบบอนุรักษ์ (Pulp Protection & RDT)",
@@ -1096,33 +737,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "Zinc Oxide Eugenol (ZOE): Eugenol จะยับยั้งกระบวนการ Free-radical polymerization ของคอมโพสิตเรซินอย่างรุนแรง \"ห้ามใช้ ZOE เป็นเบสรองพื้นใต้คอมโพสิตเรซินเด็ดขาด\"!"
     ],
     "pearl": "ทฤษฎี Brännström Hydrodynamic Theory: อาการเสียวฟันหลังอุดคอมโพสิตเกิดจาก Microgap ทำให้น้ำในท่อเนื้อฟันขยับกระตุ้น A-delta fibers การผนึกท่อเนื้อฟันด้วยสารยึดติดที่มี 10-MDP (Self-etch) หรือสารลดเสียวฟันกลุ่ม Glutaraldehyde/HEMA (เช่น Gluma) ช่วยป้องกันปัญหานี้ได้!",
-    "reference": "ADA Restorative Carious Lesions Guideline (JADA 2023); ESE Position Statement on Deep Caries (IEJ 2019); Sturdevant's Art and Science of Operative Dentistry, 7th ed.",
-    "decision_matrix": [
-      {
-        "col_0": "RDT ≥ 2.0 มม.",
-        "col_1": "ปลอดภัย สมบูรณ์",
-        "col_2": "ไม่ต้องใส่ Base หรือ Liner ใดๆ",
-        "col_3": "Adhesive + Composite / Amalgam (เลี่ยงใน <15 ปี/ตั้งครรภ์ ตาม Minamata; phase-out 2034)"
-      },
-      {
-        "col_0": "RDT 0.5 - < 2.0 มม.",
-        "col_1": "ท่อเนื้อฟันกว้างขึ้น",
-        "col_2": "ใส่ Thermal / Chemical Base รองพื้น (จำเป็นใต้ Amalgam; หรือใต้ Composite เฉพาะจุดลึก)",
-        "col_3": "RMGIC (Fuji II LC) หรือ Conventional GIC"
-      },
-      {
-        "col_0": "RDT < 0.5 มม. (ลึกมาก)",
-        "col_1": "เสี่ยงทะลุโพรงประสาท",
-        "col_2": "วาง Bioceramic / Sub-base เฉพาะจุดลึก + ทับด้วย RMGIC (1-step Selective Removal)",
-        "col_3": "MTA / Biodentine / Ca(OH)2 (แนวทาง NL เก่า) + RMGIC Base"
-      },
-      {
-        "col_0": "จุดทะลุขนาดเล็ก (<1 มม.) สด",
-        "col_1": "Vital Pulp exposure",
-        "col_2": "Direct Pulp Capping (ห้ามเลือด ≤ 5 นาทีด้วย NaOCl/NSS)",
-        "col_3": "MTA หรือ Biodentine (ESE 2019 Gold Standard) + RMGIC Base"
-      }
-    ]
+    "reference": "ADA Restorative Carious Lesions Guideline (JADA 2023); ESE Position Statement on Deep Caries (IEJ 2019); Sturdevant's Art and Science of Operative Dentistry, 7th ed."
   },
   "Pedia-Primary-Pulp-Therapy": {
     "title": "การบำบัดรักษาโพรงประสาทฟันในฟันน้ำนม (AAPD 2024–2025 Pulp Therapy Guidelines)",
@@ -1179,37 +794,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "กับดัก DPC ในฟันน้ำนม & ตอราก RR: ห้ามทำ DPC ในจุดทะลุจากฟันผุ และห้ามทำ Pulpotomy ในฟันที่ปวดเรื้อรังและผุหมดเหลือแต่ตอราก (RR)"
     ],
     "pearl": "AAPD 2024–2025: Pulpotomy เลือก MTA/Biodentine ก่อน Formocresol | Pulpectomy ใช้ ZOE/Vitapex ห้าม GP และห้ามทำหากมี Facial Cellulitis!",
-    "reference": "AAPD Reference Manual: Guideline on Pulp Therapy for Primary and Immature Permanent Teeth (2024–2025); McDonald & Avery 11th ed., 2022.",
-    "decision_matrix": [
-      {
-        "col_0": "Indirect Pulp Treatment (IPT/IPC)",
-        "col_1": "Vital (ผุลึก ไม่ปวดเอง ไม่มี Furcation lesion)",
-        "col_2": "ไม่ทะลุพัลพ์",
-        "col_3": "RMGIC หรือ MTA / Biodentine",
-        "col_4": "Stainless Steel Crown (SSC)"
-      },
-      {
-        "col_0": "Pulpotomy",
-        "col_1": "Vital carious exposure (พัลพ์ในรากยังดี)",
-        "col_2": "เลือดหยุดสนิทใน 3–5 นาที",
-        "col_3": "MTA / Biodentine (แนะนำสูงสุด) / Ferric Sulfate",
-        "col_4": "Stainless Steel Crown (SSC)"
-      },
-      {
-        "col_0": "Pulpectomy",
-        "col_1": "Irreversible / Necrotic (ไม่มี Cellulitis)",
-        "col_2": "รากละลาย < 1/3, ฟันยังบูรณะได้",
-        "col_3": "1% NaOCl + ZOE หรือ Vitapex/Metapex (ห้าม GP!)",
-        "col_4": "Stainless Steel Crown (SSC)"
-      },
-      {
-        "col_0": "Extraction + Space Maintainer",
-        "col_1": "Acute Facial Cellulitis (บวมแก้ม), เหลือตอราก (RR)",
-        "col_2": "รากละลาย > 1/3 หรือทำลายหน่อถาวร",
-        "col_3": "ถอนกำจัดแหล่งเชื้อ (+ Systemic ATB หากมีไข้/Cellulitis)",
-        "col_4": "ใส่ Space Maintainer ตามตำแหน่ง"
-      }
-    ]
+    "reference": "AAPD Reference Manual: Guideline on Pulp Therapy for Primary and Immature Permanent Teeth (2024–2025); McDonald & Avery 11th ed., 2022."
   },
   "Pedia-Space-Maintenance": {
     "title": "การจัดการช่องว่างในขากรรไกร การสลับฟันล่าง และ Space Maintainers",
@@ -1261,33 +846,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "กับดัก LLHA: ห้ามใส่ก่อนฟันตัดแท้ล่าง 31–42 ขึ้น; และห้ามใส่ Distal Shoe ในเด็ก Hemophilia หรือ Cyanotic CHD!"
     ],
     "pearl": "กฎ 3/4 ของการขึ้นฟันแท้: ฟันแท้โผล่พ้นเหงือกเมื่อสร้างราก ≥ 75% (Nolla ≥ 7) | ฟันน้ำนมหน้าล่างโยก 1°–2° กับฟันแท้ขึ้นด้านลิ้น ➔ Observe รอหลุดเอง!",
-    "reference": "Dean JA. McDonald and Avery's Dentistry for the Child and Adolescent, 11th ed. Elsevier, 2022.",
-    "decision_matrix": [
-      {
-        "col_0": "สูญเสียฟัน D ข้างเดียว",
-        "col_1": "ขึ้นแล้วหรือยังไม่ขึ้น",
-        "col_2": "Band and Loop (สวมที่ซี่ E)",
-        "col_3": "ต้องตรวจดูการขยับและรอยผุใต้ปลอกทุก 6 เดือน"
-      },
-      {
-        "col_0": "สูญเสียฟัน E ก่อนซี่ 6 ขึ้น",
-        "col_1": "ยังไม่ขึ้น (Unerupted under bone)",
-        "col_2": "Distal Shoe Space Maintainer",
-        "col_3": "ห้ามใช้ในคนไข้โรคหัวใจเสี่ยง IE, Hemophilia หรือภูมิคุ้มกันต่ำ"
-      },
-      {
-        "col_0": "สูญเสียฟัน E หลังซี่ 6 ขึ้นแล้ว (บน)",
-        "col_1": "ขึ้นเต็มที่แล้ว",
-        "col_2": "Nance Holding Arch หรือ TPA",
-        "col_3": "ระวัง Acrylic button กดเพดานปากอักเสบ"
-      },
-      {
-        "col_0": "สูญเสียฟัน E หลังซี่ 6 ขึ้นแล้ว (ล่าง)",
-        "col_1": "ขึ้นเต็มที่แล้ว",
-        "col_2": "Lower Lingual Holding Arch (LLHA)",
-        "col_3": "ห้ามติดก่อนฟันตัดแท้ล่างขึ้น เพราะจะขัดขวางทิศทางการขึ้น"
-      }
-    ]
+    "reference": "Dean JA. McDonald and Avery's Dentistry for the Child and Adolescent, 11th ed. Elsevier, 2022."
   },
   "Pedia-Dental-Traumatology": {
     "title": "การบาดเจ็บต่อฟันน้ำนมและฟันแท้ตามเกณฑ์สากล (IADT 2020 Guidelines)",
@@ -1339,33 +898,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "กับดักฟันน้ำนมเปลี่ยนสีไม่มีหนอง: ตาม IADT 2020 สีเทาหรือเหลืองที่ไม่มีอาการ/หนอง/เงาปลายราก ให้ Follow-up ยังไม่ทำ Pulpectomy ทันที; ยาปฏิชีวนะใน Avulsion ฟันแท้ใช้ Doxycycline (>8 ปี) หรือ Amoxicillin (<=8 ปี)"
     ],
     "pearl": "Primary Avulsion = ห้าม Replant! | Primary Lateral Luxation ไม่ขวางสบ = ปล่อยคืนที่เอง ไม่ Splint! | Permanent Avulsion = เก็บ HBSS/นมเย็น ห้ามขูดราก Flexible Splint 2 สัปดาห์!",
-    "reference": "International Association of Dental Traumatology (IADT). Guidelines for the Management of Traumatic Dental Injuries. Dent Traumatol, 2020;36:314-358.",
-    "decision_matrix": [
-      {
-        "col_0": "Avulsion (หลุดออกจากเบ้า)",
-        "col_1": "ห้ามใส่กลับคืนเด็ดขาด (Never replant)",
-        "col_2": "จับ Crown ใส่กลับทันที (ห้ามขูดราก!)",
-        "col_3": "2 สัปดาห์ (<60 นาที) / 4 สัปดาห์ (>60 นาที)"
-      },
-      {
-        "col_0": "Lateral Luxation / Subluxation",
-        "col_1": "ไม่ขวางสบ = ปล่อยคืนที่เอง (Spontaneous repositioning); ไม่ Splint!",
-        "col_2": "ดันฟันกลับเข้าที่ + Flexible splint",
-        "col_3": "2 สัปดาห์ (Subluxation) / 4 สัปดาห์ (Lateral lux.)"
-      },
-      {
-        "col_0": "Intrusion (กระแทกจมเบ้า)",
-        "col_1": "เบนออกแก้ม = รอขึ้นเอง | เบนเข้าเพดาน = พิจารณาถอน",
-        "col_2": "ปลายรากเปิด = รอขึ้นเอง | ปิด = ดึงกลับ + RCT 2 สัปดาห์",
-        "col_3": "ขึ้นกับวิธีดึงกลับ"
-      },
-      {
-        "col_0": "ฟันเปลี่ยนสี (Discoloration ไม่มีหนอง)",
-        "col_1": "IADT 2020: Monitor/Follow-up ไม่ทำ Pulpectomy จากสีอย่างเดียว",
-        "col_2": "ทดสอบความมีชีวิตซ้ำ & ติดตามภาพรังสี (ระวัง False negative)",
-        "col_3": "-"
-      }
-    ]
+    "reference": "International Association of Dental Traumatology (IADT). Guidelines for the Management of Traumatic Dental Injuries. Dent Traumatol, 2020;36:314-358."
   },
   "OralMed-Premalignant-Malignancy": {
     "title": "รอยโรคก่อนมะเร็งและมะเร็งเยื่อบุช่องปากชนิดสความัส (WHO OPMD 2020/2021 & OSCC)",
@@ -1424,39 +957,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "ข้อสอบชอบถามว่า \"รอยโรค OPMDs ชนิดใดมีอัตราการกลายพันธุ์เป็นมะเร็งสูงที่สุด?\" คำตอบคือ **Erythroplakia** ไม่ใช่ Leukoplakia!"
     ],
     "pearl": "กฎ 14 วัน (The 2-Week Rule): แผลในช่องปากใดๆ ที่กำจัดสาเหตุระคายเคือง (เช่น กรอฟันคม ถอดฟันเทียม) แล้วยังไม่หายภายใน 14 วัน \"ต้องได้รับการตัดชิ้นเนื้อตรวจ (Incisional Biopsy) ทุกรายโดยไม่มีข้อยกเว้น\"!",
-    "reference": "Warnakulasuriya S, et al. Oral potentially malignant disorders: A consensus report (WHO Collaborating Centre, 2020/2021); WHO Classification of Head and Neck Tumours, 5th ed. (2022); Neville BW, et al. Oral and Maxillofacial Pathology, 5th ed. Elsevier, 2024.",
-    "decision_matrix": [
-      {
-        "col_0": "Erythroplakia",
-        "col_1": "แผ่นแดงเรียบหรือกำมะหยี่ ไม่เจ็บ",
-        "col_2": "สูงที่สุด (>85-90% เป็นมะเร็ง)",
-        "col_3": "ตัดตรวจชิ้นเนื้อ (Biopsy) ทันทีโดยไม่รีรอ"
-      },
-      {
-        "col_0": "Non-homogeneous Leukoplakia",
-        "col_1": "แผ่นขาวขรุขระ ตุ่มนูน มีจุดแดงปน (Speckled)",
-        "col_2": "สูง (15 - 30%)",
-        "col_3": "Biopsy ทันที และผ่าตัดกำจัดรอยโรคออก"
-      },
-      {
-        "col_0": "Homogeneous Leukoplakia",
-        "col_1": "แผ่นขาวเรียบสม่ำเสมอ แบนราบ",
-        "col_2": "ต่ำ (1 - 5%)",
-        "col_3": "งดบุหรี่/สุรา, ติดตาม 2-4 สัปดาห์ ถ้าไม่หายต้อง Biopsy"
-      },
-      {
-        "col_0": "Reticular Lichen Planus",
-        "col_1": "เส้นร่างแหขาวสมมาตรสองข้าง (Wickham striae)",
-        "col_2": "ต่ำ (<1-2%)",
-        "col_3": "ไม่ต้องรักษาถ้าไม่มีอาการ ติดตามผลประจำปี"
-      },
-      {
-        "col_0": "Erosive Lichen Planus",
-        "col_1": "แผลถลอกแดง แสบเคือง มีเส้นขาวล้อมรอบ",
-        "col_2": "ต่ำถึงปานกลาง (~1-2%)",
-        "col_3": "Topical Corticosteroid (Fluocinonide/Clobetasol) + ติดตาม"
-      }
-    ]
+    "reference": "Warnakulasuriya S, et al. Oral potentially malignant disorders: A consensus report (WHO Collaborating Centre, 2020/2021); WHO Classification of Head and Neck Tumours, 5th ed. (2022); Neville BW, et al. Oral and Maxillofacial Pathology, 5th ed. Elsevier, 2024."
   },
   "OralMed-Medically-Compromised-CVD": {
     "title": "การดูแลผู้ป่วยโรคหัวใจ หลอดเลือด และเกณฑ์ป้องกันเยื่อบุหัวใจอักเสบ (AHA 2021 IE Guidelines & CVD)",
@@ -1509,33 +1010,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "คนไข้เปลี่ยนข้อสะโพก/ข้อเข่าเทียม (Prosthetic Joint Replacement): ตามแนวทางร่วม ADA/AAOS ปัจจุบัน **ไม่จำเป็นต้องให้ยาปฏิชีวนะป้องกันก่อนทำฟันเป็นกิจวัตรอีกต่อไป** เว้นแต่มีภาวะภูมิคุ้มกันบกพร่องรุนแรงและแพทย์ศัลยกรรมกระดูกสั่งการเฉพาะราย!"
     ],
     "pearl": "ผู้ป่วยหลังทำฟันมีอาการบ้านหมุน ใจสั่น ตาลาย (Orthostatic hypotension / Vasovagal presyncope): ให้รีบปรับเก้าอี้นอนราบ (Supine) และยกขาสูงทันที ตามหลัก Malamed และนัดทำฟันผู้ป่วยเบาหวานในตอนเช้าหลังกินข้าว-ยาปกติ!",
-    "reference": "American Heart Association (AHA) 2021 Update (Circulation 2021;143:e963-e978); ACC/AHA 2017 & 2025 High Blood Pressure Guidelines; Little and Falace’s Dental Management of the Medically Compromised Patient, 10th ed. Elsevier, 2023.",
-    "decision_matrix": [
-      {
-        "col_0": "Infective Endocarditis Risk",
-        "col_1": "ลิ้นหัวใจเทียม, เคยเป็น IE, โรคหัวใจเขียว",
-        "col_2": "Amoxicillin 2g (แพ้เพนให้ Azithromycin 500mg)",
-        "col_3": "ห้ามจ่าย Clindamycin (AHA 2021 ตัดออกแล้ว)"
-      },
-      {
-        "col_0": "Hypertension Crisis",
-        "col_1": "BP >= 180/110 mmHg",
-        "col_2": "ห้ามทำฟันเด็ดขาด ส่งพบแพทย์ทันที",
-        "col_3": "เสี่ยง Stroke และ Acute MI ฉุกเฉินบนเก้าอี้ทำฟัน"
-      },
-      {
-        "col_0": "Warfarin Therapy",
-        "col_1": "ตรวจค่า INR ภายใน 24-72 ชม.",
-        "col_2": "ถ้า INR <= 3.5 ทำฟันได้โดยไม่ต้องหยุดยา",
-        "col_3": "ห้ามหยุดยาเอง เสี่ยงลิ่มเลือดอุดตันในสมอง"
-      },
-      {
-        "col_0": "Aspirin / Plavix (Antiplatelets)",
-        "col_1": "ทานยาต้านเกล็ดเลือดประจำ",
-        "col_2": "ทำฟันได้เลย ห้ามสั่งหยุดยา ใช้ Local hemostasis",
-        "col_3": "การหยุดยาทำให้เกิด Stent thrombosis เสียชีวิตได้"
-      }
-    ]
+    "reference": "American Heart Association (AHA) 2021 Update (Circulation 2021;143:e963-e978); ACC/AHA 2017 & 2025 High Blood Pressure Guidelines; Little and Falace’s Dental Management of the Medically Compromised Patient, 10th ed. Elsevier, 2023."
   },
   "OralMed-Odontogenic-Cysts-Tumors": {
     "title": "ถุงน้ำและเนื้องอกที่มีกำเนิดจากเนื้อเยื่อสร้างฟัน (Odontogenic Cysts & Tumors)",
@@ -1588,37 +1063,11 @@ export const CLINICAL_STUDY_GUIDES = {
       "การวินิจฉัย Radicular cyst vs Dentigerous cyst: ต้องทดสอบความมีชีวิตของฟัน (Vitality test) เสมอ Radicular cyst เกิดจากฟันที่ตายแล้ว (Pulp necrosis) เท่านั้น ส่วน Dentigerous cyst สัมพันธ์กับฟันที่ยังไม่ขึ้น!"
     ],
     "pearl": "จำความสัมพันธ์ของยีน PTCH1 กับ Gorlin-Goltz Syndrome และ BRAF V600E กับ Ameloblastoma (เกณฑ์ Vickers-Gorlin) พร้อมจำ WHO 2022 5th ed. ที่เพิ่ม Adenoid ameloblastoma & Surgical ciliated cyst!",
-    "reference": "WHO Classification of Head and Neck Tumours, 5th ed. IARC, 2022; Neville BW, et al. Oral and Maxillofacial Pathology, 5th ed. Elsevier, 2024 (Chapter 15: Odontogenic Cysts and Tumors).",
-    "decision_matrix": [
-      {
-        "col_0": "Dentigerous Cyst",
-        "col_1": "เงาดำเกาะยึดที่ระดับ CEJ รอบฟันคุด",
-        "col_2": "เยื่อบุบาง 2-4 ชั้น Non-keratinized",
-        "col_3": "Enucleation เลาะถุงน้ำพร้อมถอนฟันคุด"
-      },
-      {
-        "col_0": "Odontogenic Keratocyst (OKC)",
-        "col_1": "เงาดำห้องเดี่ยว/หลายห้อง ลามตามแนวยาวกระดูก",
-        "col_2": "Parakeratin 6-8 ชั้น, Palisaded basal (Tombstone)",
-        "col_3": "Enucleation + Carnoy’s solution หรือ Decompression"
-      },
-      {
-        "col_0": "Ameloblastoma",
-        "col_1": "Multilocular soap-bubble, Knife-cut resorption",
-        "col_2": "Reverse nuclear polarity + Stellate reticulum",
-        "col_3": "Wide surgical resection (Safe margin 1.0-1.5 ซม.)"
-      },
-      {
-        "col_0": "Radicular (Periapical) Cyst",
-        "col_1": "เงาดำที่ปลายรากฟันตาย (Non-vital tooth)",
-        "col_2": "Stratified squamous, มี Rushton bodies และ Cholesterol",
-        "col_3": "รักษารากฟัน (RCT) หรือ ผ่าตัดปลายราก (Apicoectomy)"
-      }
-    ]
+    "reference": "WHO Classification of Head and Neck Tumours, 5th ed. IARC, 2022; Neville BW, et al. Oral and Maxillofacial Pathology, 5th ed. Elsevier, 2024 (Chapter 15: Odontogenic Cysts and Tumors)."
   },
   "TMD-DC-TMD-Diagnostic-Criteria": {
     "title": "เกณฑ์การตรวจวินิจฉัยความผิดปกติของข้อต่อขากรรไกรและกล้ามเนื้อบดเคี้ยว (DC/TMD Diagnostic Criteria)",
-    "specialty": "ทันตกรรมบดเคี้ยวและอาการปวดใบหน้า",
+    "specialty": "ทันตกรรมบดเคี้ยวและอาการปวดบริเวณช่องปากและใบหน้า",
     "category": "ทันตกรรมบดเคี้ยวและอาการปวดบริเวณช่องปากและใบหน้า",
     "badgeColor": "#06b6d4",
     "must_know_topics": [
@@ -1667,33 +1116,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "ความแตกต่างระหว่าง Deviation vs Deflection: Deviation คืออ้าปากแล้วคางเบนออกไปข้างหนึ่งแล้วกลับมาตรงกึ่งกลางเมื่ออ้าสุด (พบใน DDwR) ส่วน Deflection คือคางเฉออกไปข้างที่มีรอยโรคแล้วไม่กลับมาตรงกึ่งกลางเลย (พบใน Closed Lock)!"
     ],
     "pearl": "เสียง Crepitus (เสียงกรอบแกรบเหมือนเดินเหยียบก้อนกรวด) เป็นอาการแสดงจำเพาะ (Pathognomonic sign) ของโรคข้อเสื่อม Degenerative Joint Disease (Osteoarthritis) หากได้ยินเสียงนี้ ตอบ DJD ทันที!",
-    "reference": "Schiffman E, et al. Diagnostic Criteria for Temporomandibular Disorders (DC/TMD) for Clinical and Research Applications. J Oral Facial Pain Headache, 2014;28(1):6-27; de Leeuw R, Klasser GD. AAOP Guidelines, 7th ed. 2023; Okeson JP. Management of Temporomandibular Disorders and Occlusion, 8th ed. Elsevier, 2020.",
-    "decision_matrix": [
-      {
-        "col_0": "Disc Displacement c Reduction",
-        "col_1": "เสียงคลิก (Clicking) ไป-กลับ",
-        "col_2": "อ้าปากได้กว้างปกติ (>40 มม.), S-shaped deviation",
-        "col_3": "กระดูก Condyle รูปทรงปกติ"
-      },
-      {
-        "col_0": "Disc Displacement s Reduction (Lock)",
-        "col_1": "ไม่มีเสียง (เสียงคลิกหายไป)",
-        "col_2": "อ้าปากติดขัดรุนแรง (<40 มม.), Deflection ไปข้างที่เป็น",
-        "col_3": "หมอนรองอยู่หน้า Condyle ตลอดเวลา"
-      },
-      {
-        "col_0": "Degenerative Joint Disease (DJD)",
-        "col_1": "เสียงกรอบแกรบ/บดทราย (Crepitus)",
-        "col_2": "อาจอ้าปากได้น้อย มีอาการเจ็บตึง",
-        "col_3": "Condyle แบน, มีจะงอยกระดูกงอก (Osteophyte)"
-      },
-      {
-        "col_0": "Local Myalgia",
-        "col_1": "ไม่มีเสียงในข้อต่อ",
-        "col_2": "อ้าปากได้ตามปกติ หรือติดเล็กน้อยจากกล้ามเนื้อเกร็ง",
-        "col_3": "ข้อต่อขากรรไกรปกติ"
-      }
-    ]
+    "reference": "Schiffman E, et al. Diagnostic Criteria for Temporomandibular Disorders (DC/TMD) for Clinical and Research Applications. J Oral Facial Pain Headache, 2014;28(1):6-27; de Leeuw R, Klasser GD. AAOP Guidelines, 7th ed. 2023; Okeson JP. Management of Temporomandibular Disorders and Occlusion, 8th ed. Elsevier, 2020."
   },
   "Ortho-Biomechanics-Tooth-Movement": {
     "title": "ชีวกลศาสตร์การเคลื่อนฟัน อัตราส่วนโมเมนต์ต่อแรง และการตอบสนองของเนื้อเยื่อ (Ortho Biomechanics & M/F Ratio)",
@@ -1746,33 +1169,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "การใช้แรงหนักไม่ได้ทำให้ฟันเคลื่อนที่เร็วขึ้น! ในทางตรงกันข้าม แรงที่หนักเกินไปจะทำให้เกิด Hyalinization และ Undermining resorption ฟันจะหยุดนิ่งไม่ขยับเป็นเวลาหลายสัปดาห์ และเพิ่มความเสี่ยงรากฟันละลาย!"
     ],
     "pearl": "ฟันที่มีการละลายของกระดูกเบ้าฟัน (Bone loss): จุด Center of Resistance จะเลื่อนลงไปทาง Apical ทำให้ค่า Moment of Force (M = F x d) มีค่าสูงขึ้นมาก ทันตแพทย์จึงต้องลดแรงดึง (Force) ลงให้เบาเป็นพิเศษเพื่อป้องกันการล้มเอียงของตัวฟัน!",
-    "reference": "Proffit WR, Fields HW, Larson B, Sarver DM. Contemporary Orthodontics, 6th ed. Elsevier, 2019 (Chapters 4, 8 & 9).",
-    "decision_matrix": [
-      {
-        "col_0": "M/F = 0:1",
-        "col_1": "Uncontrolled Tipping",
-        "col_2": "ใต้ Cres เล็กน้อย (กลางราก)",
-        "col_3": "ตัวฟันไปทางแรง ปลายรากเตะไปทิศตรงข้าม"
-      },
-      {
-        "col_0": "M/F = 5:1 - 7:1",
-        "col_1": "Controlled Tipping",
-        "col_2": "อยู่ที่ปลายรากฟัน (Apex)",
-        "col_3": "ตัวฟันเอียงไป ปลายรากฟันอยู่นิ่ง"
-      },
-      {
-        "col_0": "M/F = 10:1",
-        "col_1": "Bodily Translation",
-        "col_2": "อยู่ที่ระยะอนันต์ (Infinity)",
-        "col_3": "ตัวฟันและรากฟันเคลื่อนที่ขนานไปพร้อมกัน"
-      },
-      {
-        "col_0": "M/F = 12:1",
-        "col_1": "Root Torque",
-        "col_2": "อยู่ที่ตัวฟัน / แบร็กเก็ต",
-        "col_3": "ตัวฟันอยู่นิ่ง ปลายรากฟันเคลื่อนที่"
-      }
-    ]
+    "reference": "Proffit WR, Fields HW, Larson B, Sarver DM. Contemporary Orthodontics, 6th ed. Elsevier, 2019 (Chapters 4, 8 & 9)."
   },
   "Community-Biostatistics-Diagnostic-Tests": {
     "title": "ชีวสถิติ การประเมินชุดตรวจวินิจฉัย และการควบคุมการติดเชื้อ (Biostatistics & Infection Control)",
@@ -1825,33 +1222,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "สปอร์ทดสอบเครื่อง Autoclave: ข้อสอบชอบสลับระหว่าง *Geobacillus stearothermophilus* (ใช้กับไอน้ำ) กับ *Bacillus atrophaeus* (ใช้กับความร้อนแห้ง) จำคู่นี้ให้แม่นยำ!"
     ],
     "pearl": "กฎการนับ DMFT (WHO 5th ed., 2013): ประเมินฟันแท้ 32 ซี่ (28 ซี่เฉพาะโปรโตคอลไม่รวมฟันคุด); D = cavitated dentin caries เท่านั้น; อายุ < 30 ปี M = Code 4 (ถอนจากฟันผุเท่านั้น) และ ≥ 30 ปี M = Code 4 + Code 5!",
-    "reference": "Burt BA, Eklund SA. Dentistry, Dental Practice, and the Community, 7th ed. Elsevier, 2020; WHO Oral Health Surveys: Basic Methods, 5th ed.; CDC Guidelines for Infection Control in Dental Health-Care Settings.",
-    "decision_matrix": [
-      {
-        "col_0": "Sensitivity (ความไว)",
-        "col_1": "TP / (TP + FN)",
-        "col_2": "ไม่เปลี่ยนตามความชุก",
-        "col_3": "ใช้คัดกรองเบื้องต้นเพื่อคัดคนป่วยออก (Screening)"
-      },
-      {
-        "col_0": "Specificity (ความจำเพาะ)",
-        "col_1": "TN / (TN + FP)",
-        "col_2": "ไม่เปลี่ยนตามความชุก",
-        "col_3": "ใช้ตรวจยืนยันโรค ลดผลบวกลวง (Confirmation)"
-      },
-      {
-        "col_0": "PPV (ค่าทำนายผลบวก)",
-        "col_1": "TP / (TP + FP)",
-        "col_2": "แปรผันตามความชุก (ชุกน้อย PPV ตกฮวบ)",
-        "col_3": "บอกความน่าจะเป็นที่คนผลบวกจะเป็นโรคจริง"
-      },
-      {
-        "col_0": "NPV (ค่าทำนายผลลบ)",
-        "col_1": "TN / (TN + FN)",
-        "col_2": "แปรผกผันกับความชุก (ชุกน้อย NPV สูง)",
-        "col_3": "บอกความมั่นใจว่าคนผลลบจะปลอดภัยจริง"
-      }
-    ]
+    "reference": "Burt BA, Eklund SA. Dentistry, Dental Practice, and the Community, 7th ed. Elsevier, 2020; WHO Oral Health Surveys: Basic Methods, 5th ed.; CDC Guidelines for Infection Control in Dental Health-Care Settings."
   },
   "Law-Sanatorium-Act": {
     "title": "พระราชบัญญัติสถานพยาบาล บทบาทผู้รับอนุญาต ผู้ดำเนินการ และการโฆษณา (Sanatorium Act B.E. 2541)",
@@ -1904,33 +1275,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "ผู้ดำเนินการสถานพยาบาล: ทันตแพทย์ทำงานประจำ รพ.รัฐ สามารถเป็นผู้ดำเนินการคลินิกเอกชนตอนเย็นได้หรือไม่? ได้ แต่ต้องไม่ทับซ้อนเวลาปฏิบัติงานราชการ และสามารถเป็นผู้ดำเนินการได้เพียง 1 คลินิกเท่านั้น!"
     ],
     "pearl": "จำตัวเลขสำคัญของ พ.ร.บ. สถานพยาบาล: ใบอนุญาตประกอบกิจการ = 10 ปี, ใบอนุญาตผู้ดำเนินการ = 5 ปี, เป็นผู้ดำเนินการได้ = 1 แห่ง, เก็บเวชระเบียน = อย่างน้อย 5 ปี, โทษคลินิกเถื่อน = คุกไม่เกิน 5 ปี ปรับไม่เกิน 1 แสนบาท!",
-    "reference": "พระราชบัญญัติสถานพยาบาล พ.ศ. 2541 และที่แก้ไขเพิ่มเติม (ฉบับที่ 4) พ.ศ. 2559; ประกาศกระทรวงสาธารณสุขว่าด้วยหลักเกณฑ์ วิธีการ และเงื่อนไขการโฆษณาสถานพยาบาล.",
-    "decision_matrix": [
-      {
-        "col_0": "คุณสมบัติ",
-        "col_1": "บุคคลธรรมดา หรือนิติบุคคล (ไม่จำเป็นต้องเป็นหมอ)",
-        "col_2": "ต้องเป็นทันตแพทย์ที่มีใบอนุญาตวิชาชีพเท่านั้น",
-        "col_3": "เป็นหมอเถื่อน = คุกไม่เกิน 3 ปี ปรับไม่เกิน 3 หมื่น"
-      },
-      {
-        "col_0": "อายุใบอนุญาต",
-        "col_1": "10 ปี",
-        "col_2": "5 ปีตามปีปฏิทิน",
-        "col_3": "ดำเนินกิจการโดยใบอนุญาตหมดอายุ ปรับตามกฎหมาย"
-      },
-      {
-        "col_0": "จำนวนแห่งที่คุมได้",
-        "col_1": "กี่แห่งก็ได้ (ตามกำลังทุน)",
-        "col_2": "เป็นได้เพียง \"1 แห่งเท่านั้นในเวลาเดียวกัน\"",
-        "col_3": "ฝ่าฝืนมีความผิดและเพิกถอนใบอนุญาตผู้ดำเนินการ"
-      },
-      {
-        "col_0": "การโฆษณาคลินิก",
-        "col_1": "ต้องขออนุมัติข้อความล่วงหน้า",
-        "col_2": "ร่วมรับผิดชอบเนื้อหาโฆษณาที่ผิดกฎหมาย",
-        "col_3": "โฆษณาโอ้อวด/ลดแลกแจกแถม ปรับไม่เกิน 2 หมื่น + วันละหมื่น"
-      }
-    ]
+    "reference": "พระราชบัญญัติสถานพยาบาล พ.ศ. 2541 และที่แก้ไขเพิ่มเติม (ฉบับที่ 4) พ.ศ. 2559; ประกาศกระทรวงสาธารณสุขว่าด้วยหลักเกณฑ์ วิธีการ และเงื่อนไขการโฆษณาสถานพยาบาล."
   },
   "Law-Dental-Council-Ethics-DVI": {
     "title": "จรรยาบรรณวิชาชีพ กระบวนการพิจารณาโทษ และนิติวิทยาศาสตร์ทางทันตกรรม (Ethics & Forensic Odontology)",
@@ -1983,33 +1328,7 @@ export const CLINICAL_STUDY_GUIDES = {
       "กับดักอำนาจทันตแพทยสภา: หากโจทย์ถามว่า \"ทันตแพทยสภามีอำนาจลงโทษปรับเงินทันตแพทย์ผู้กระทำผิดจรรยาบรรณเป็นเงิน 50,000 บาท หรือไม่?\" คำตอบคือ \"ไม่มีอำนาจเด็ดขาด\" โทษสภามีเพียง 5 สถานตามมาตรา 39 เท่านั้น!"
     ],
     "pearl": "การเก็บข้อมูล Ante-Mortem (ก่อนตาย) ของฟัน: คลินิกทันตกรรมทุกแห่งมีหน้าที่ตามกฎหมายในการส่งมอบเวชระเบียนและฟิล์มเอกซเรย์เดิมของคนไข้ให้แก่พนักงานสอบสวนหรือทีม DVI เพื่อใช้ในการเปรียบเทียบยืนยันเอกลักษณ์บุคคลตามหลักสิทธิมนุษยชนสากล!",
-    "reference": "พ.ร.บ. วิชาชีพทันตกรรม พ.ศ. 2537; ข้อบังคับทันตแพทยสภาว่าด้วยจรรยาบรรณแห่งวิชาชีพทันตกรรม พ.ศ. 2538; INTERPOL Disaster Victim Identification (DVI) Guide; Senn DR, Weems RA. Manual of Forensic Odontology, 5th ed.",
-    "decision_matrix": [
-      {
-        "col_0": "DVI Primary Identifiers",
-        "col_1": "1) ฟัน/ภาพรังสี 2) ลายนิ้วมือ 3) DNA",
-        "col_2": "เพียงข้อเดียวสามารถยืนยันเอกลักษณ์บุคคลได้สมบูรณ์",
-        "col_3": "รอยสัก/เสื้อผ้า/บัตรประชาชน เป็น Secondary ไม่พอยืนยัน"
-      },
-      {
-        "col_0": "Adult Age Estimation",
-        "col_1": "Gustafson’s 6 Criteria (Bang & Ramm)",
-        "col_2": "Root Translucency (ความโปร่งใสรากฟัน) แม่นยำสูงสุด",
-        "col_3": "การสึกของฟัน (Attrition) แปรผันตามอาหาร จึงแม่นยำน้อยกว่า"
-      },
-      {
-        "col_0": "Child Age Estimation",
-        "col_1": "Demirjian’s Method (7 ซี่ล่างซ้าย Stage A-H)",
-        "col_2": "ดูการสะสมแคลเซียมของหน่อฟันแท้ ไม่ดูฟันผุ",
-        "col_3": "ใช้ Schour & Massler ดูการงอกของฟัน"
-      },
-      {
-        "col_0": "โทษจรรยาบรรณสภา",
-        "col_1": "ตักเตือน, ภาคทัณฑ์, พักใช้ (<=2ปี), เพิกถอน",
-        "col_2": "สภาไม่มีอำนาจสั่งปรับเงินหรือจำคุก",
-        "col_3": "ลวงว่าสภาสั่งให้หมอจ่ายค่าทำขวัญหรือจำคุก"
-      }
-    ]
+    "reference": "พ.ร.บ. วิชาชีพทันตกรรม พ.ศ. 2537; ข้อบังคับทันตแพทยสภาว่าด้วยจรรยาบรรณแห่งวิชาชีพทันตกรรม พ.ศ. 2538; INTERPOL Disaster Victim Identification (DVI) Guide; Senn DR, Weems RA. Manual of Forensic Odontology, 5th ed."
   },
   "Law-Dental-Nurses-MOPH-Scope": {
     "title": "ขอบเขตหน้าที่ของทันตาภิบาลและเงื่อนไขการมอบหมายงาน (MOPH Regulations on Dental Nurses)",
@@ -2061,73 +1380,9 @@ export const CLINICAL_STUDY_GUIDES = {
       "จำสับสนเรื่องคลินิกเอกชน: ข้อสอบมักลวงว่า \"คลินิกเอกชนในพื้นที่ชนบทห่างไกล ขาดแคลนทันตแพทย์ สามารถขออนุมัติให้ทันตาภิบาลมาช่วยขูดหินปูนได้\" -> ผิด 100%! กฎหมายยกเว้นให้เฉพาะหน่วยงานของรัฐเท่านั้น คลินิกเอกชนทำไม่ได้ทุกกรณี"
     ],
     "pearl": "จำ 3 ข้อห้ามเด็ดขาดของทันตาภิบาล: 1) ห้ามทำในเอกชน 2) ห้ามถอนฟันแท้ที่ไม่โยก 3) ห้ามนอกขอบเขตถ้าไม่มีหนังสือสั่งการลายลักษณ์อักษร!",
-    "reference": "ระเบียบกระทรวงสาธารณสุขว่าด้วยบุคคลซึ่งกระทรวงฯ มอบหมายให้ประกอบวิชาชีพทันตกรรม (ฉบับที่ 2) พ.ศ. 2559 และ พ.ร.บ. วิชาชีพทันตกรรม พ.ศ. 2537 มาตรา 28",
-    "decision_matrix": [
-      {
-        "col_0": "ขูดหินน้ำลาย / อุดฟันไม่ซับซ้อน",
-        "col_1": "ทำได้ (ตามระเบียบข้อ 4.3)",
-        "col_2": "ห้ามทำเด็ดขาด (ผิด ม.50 หมอเถื่อน)",
-        "col_3": "ต้องอยู่ใต้การกำกับดูแลของทันตแพทย์"
-      },
-      {
-        "col_0": "ถอนฟันน้ำนม",
-        "col_1": "ทำได้ทุกซี่",
-        "col_2": "ห้ามทำเด็ดขาด",
-        "col_3": "ตามระเบียบข้อ 4.3"
-      },
-      {
-        "col_0": "ถอนฟันแท้",
-        "col_1": "ทำได้เฉพาะฟันแท้ที่ \"โยกมาก\"",
-        "col_2": "ห้ามทำเด็ดขาด",
-        "col_3": "ฟันแท้ที่แน่นปกติ ห้ามถอนเด็ดขาด"
-      },
-      {
-        "col_0": "งานนอกเหนือขอบเขตปกติ",
-        "col_1": "ทำได้เฉพาะมี \"คำสั่งลายลักษณ์อักษร\"",
-        "col_2": "ห้ามทำเด็ดขาด",
-        "col_3": "คำสั่งวาจาหรือคำยินยอมคนไข้ใช้ไม่ได้"
-      }
-    ]
+    "reference": "ระเบียบกระทรวงสาธารณสุขว่าด้วยบุคคลซึ่งกระทรวงฯ มอบหมายให้ประกอบวิชาชีพทันตกรรม (ฉบับที่ 2) พ.ศ. 2559 และ พ.ร.บ. วิชาชีพทันตกรรม พ.ศ. 2537 มาตรา 28"
   }
 };
-
-/**
- * Find matching study guide by must-know topic or category
- */
-export function findGuideForQuestion(q) {
-  if (!q) return null;
-  const topic = q.must_know_topic || '';
-  const cat = q.category || '';
-  const stem = (q.stem || '') + ' ' + (q.question_text || '');
-
-  // 1. Direct match on must_know_topics array
-  for (const [id, guide] of Object.entries(CLINICAL_STUDY_GUIDES)) {
-    if (guide.must_know_topics && guide.must_know_topics.some(t => topic.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(topic.toLowerCase()))) {
-      return { id, ...guide };
-    }
-  }
-
-  // 2. Keyword heuristic match in stem / topic
-  const stemLower = stem.toLowerCase();
-  const topicLower = topic.toLowerCase();
-
-  for (const [id, guide] of Object.entries(CLINICAL_STUDY_GUIDES)) {
-    if (guide.category === cat) {
-      if (guide.must_know_topics && guide.must_know_topics.some(t => stemLower.includes(t.toLowerCase()) || topicLower.includes(t.toLowerCase()))) {
-        return { id, ...guide };
-      }
-    }
-  }
-
-  // 3. Category fallback
-  for (const [id, guide] of Object.entries(CLINICAL_STUDY_GUIDES)) {
-    if (guide.category === cat) {
-      return { id, ...guide };
-    }
-  }
-
-  return null;
-}
 
 /**
  * Get all guides filtered by specialty

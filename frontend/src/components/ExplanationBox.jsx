@@ -5,7 +5,7 @@ import {
   BookmarkCheck, Hash, ShieldCheck, FileText, ChevronDown, ChevronUp, Loader2
 } from 'lucide-react';
 import { API_BASE } from '../config';
-import { findGuideForQuestion } from '../data/clinicalStudyGuides';
+import { findGuideForQuestion } from '../data/studyGuideMeta';
 import { buildDynamicPathwayFromText } from '../utils/pathwayBuilder';
 import ClinicalPathwayDiagram from './ClinicalPathwayDiagram';
 import ClinicalStudyHub from './ClinicalStudyHub';

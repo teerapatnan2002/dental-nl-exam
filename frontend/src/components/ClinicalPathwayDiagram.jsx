@@ -3,6 +3,7 @@ import {
   GitBranch, ArrowDown, ArrowRight, ChevronRight, RotateCcw,
   AlertTriangle, CheckCircle2, Sparkles, BookOpen, Layers, ShieldAlert, Play
 } from 'lucide-react';
+import { renderInlineMarkdown } from './RichLectureText';
 
 const PATHWAY_TYPE_META = {
   pathogenesis: {
@@ -256,7 +257,7 @@ export default function ClinicalPathwayDiagram({
               marginTop: '0.25rem',
               lineHeight: 1.5,
             }}>
-              {pathway.subtitle}
+              {renderInlineMarkdown(pathway.subtitle, { highlightNumbers: false })}
             </div>
           )}
         </div>
@@ -442,7 +443,7 @@ export default function ClinicalPathwayDiagram({
                           marginBottom: '0.3rem',
                           lineHeight: 1.45,
                         }}>
-                          {rawTitle}
+                          {renderInlineMarkdown(rawTitle, { highlightNumbers: false })}
                         </div>
                       )}
                       <div style={{
@@ -451,7 +452,7 @@ export default function ClinicalPathwayDiagram({
                         fontWeight: showDistinctTitle ? 400 : 500,
                         lineHeight: 1.7,
                       }}>
-                        {step.detail}
+                        {renderInlineMarkdown(step.detail, { highlightNumbers: false })}
                       </div>
                     </>
                   );
@@ -510,7 +511,7 @@ export default function ClinicalPathwayDiagram({
                               </div>
                             </div>
                             <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--ink-amber)', lineHeight: 1.5 }}>
-                              ◆ สถานการณ์ที่พบ: “{targetBr.condition}”
+                              ◆ สถานการณ์ที่พบ: “{renderInlineMarkdown(targetBr.condition, { highlightNumbers: false })}”
                             </div>
                             <div style={{ fontSize: '0.76rem', color: 'var(--text-sub)', marginTop: '0.2rem' }}>
                               เลือกแนวทางจัดการ / การวินิจฉัยที่ถูกต้องที่สุดสำหรับกรณีนี้:
@@ -567,7 +568,7 @@ export default function ClinicalPathwayDiagram({
                                   {isCorrectChoice ? '✓' : isTriedWrong ? '✗' : optLetter}
                                 </span>
                                 <span style={{ fontSize: '0.82rem', lineHeight: 1.5, fontWeight: isCorrectChoice ? 700 : 500 }}>
-                                  {opt.outcome}
+                                  {renderInlineMarkdown(opt.outcome, { highlightNumbers: false })}
                                 </span>
                               </button>
                             );
@@ -590,7 +591,7 @@ export default function ClinicalPathwayDiagram({
                               <span>🚨 Clinical Consequence Alert — เลือกผิดแนวทาง!</span>
                             </div>
                             <div style={{ fontSize: '0.79rem', color: '#fecaca', lineHeight: 1.55 }}>
-                              แนวทางที่คุณเลือกใช้เฉพาะเมื่อพบกรณี: <strong>“{alertInfo.chosenCondition}”</strong> แต่สถานการณ์จำลองนี้คือ <strong>“{alertInfo.targetCondition}”</strong> — การเลือกผิดทางอาจเสี่ยงต่อการรักษาล้มเหลว วินิจฉัยผิดซี่ หรือเกิดภาวะแทรกซ้อนทางคลินิก! กรุณาเลือกใหม่
+                              แนวทางที่คุณเลือกใช้เฉพาะเมื่อพบกรณี: <strong>“{renderInlineMarkdown(alertInfo.chosenCondition, { highlightNumbers: false })}”</strong> แต่สถานการณ์จำลองนี้คือ <strong>“{renderInlineMarkdown(alertInfo.targetCondition, { highlightNumbers: false })}”</strong> — การเลือกผิดทางอาจเสี่ยงต่อการรักษาล้มเหลว วินิจฉัยผิดซี่ หรือเกิดภาวะแทรกซ้อนทางคลินิก! กรุณาเลือกใหม่
                             </div>
                             <button
                               type="button"
@@ -623,7 +624,7 @@ export default function ClinicalPathwayDiagram({
                             color: '#6ee7b7',
                             fontWeight: 700,
                           }}>
-                            ✅ ตัดสินใจถูกต้อง! กรณี “{targetBr.condition}” ➔ {targetBr.outcome}
+                            ✅ ตัดสินใจถูกต้อง! กรณี “{renderInlineMarkdown(targetBr.condition, { highlightNumbers: false })}” ➔ {renderInlineMarkdown(targetBr.outcome, { highlightNumbers: false })}
                           </div>
                         )}
                       </div>
@@ -659,7 +660,7 @@ export default function ClinicalPathwayDiagram({
                             gap: '4px',
                           }}>
                             <span>◆ กรณี:</span>
-                            <span>{br.condition}</span>
+                            <span>{renderInlineMarkdown(br.condition, { highlightNumbers: false })}</span>
                           </div>
                           <div style={{
                             fontSize: '0.8rem',
@@ -670,7 +671,7 @@ export default function ClinicalPathwayDiagram({
                             gap: '5px',
                           }}>
                             <span style={{ color: bColor, fontWeight: 900, marginTop: '1px' }}>➔</span>
-                            <span>{br.outcome}</span>
+                            <span>{renderInlineMarkdown(br.outcome, { highlightNumbers: false })}</span>
                           </div>
                         </div>
                       );

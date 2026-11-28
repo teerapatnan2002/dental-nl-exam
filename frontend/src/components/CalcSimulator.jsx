@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import {
   Calculator, RefreshCw, CheckCircle2, XCircle, AlertTriangle,
   BookOpen, ChevronDown, ChevronUp, Sparkles, Flame, Target
@@ -676,12 +676,27 @@ const FORMULA_CHEAT_SHEET = [
 
 export default function CalcSimulator({
   onOpenTopic = null,
+  initialDomain = 'all',
 }) {
-  const [selectedDomain, setSelectedDomain] = useState('all');
-  const [problem, setProblem] = useState(() => generateProblem('all'));
+  const validInitial = DOMAIN_META[initialDomain] ? initialDomain : 'all';
+  const [selectedDomain, setSelectedDomain] = useState(validInitial);
+  const [problem, setProblem] = useState(() => generateProblem(validInitial));
   const [userInput, setUserInput] = useState('');
   const [submittedResult, setSubmittedResult] = useState(null); // { isCorrect, numericVal }
   const [showCheatSheet, setShowCheatSheet] = useState(false);
+  const isFirstMountRef = useRef(true);
+
+  useEffect(() => {
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
+      return;
+    }
+    const nextDom = DOMAIN_META[initialDomain] ? initialDomain : 'all';
+    setSelectedDomain(nextDom);
+    setProblem(generateProblem(nextDom));
+    setUserInput('');
+    setSubmittedResult(null);
+  }, [initialDomain]);
 
   // Session counters
   const [stats, setStats] = useState({ attempted: 0, correct: 0, streak: 0, bestStreak: 0 });
