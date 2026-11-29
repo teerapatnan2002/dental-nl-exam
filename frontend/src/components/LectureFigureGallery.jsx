@@ -1,9 +1,30 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Image as ImageIcon, ZoomIn, ZoomOut, X, BookOpen, ExternalLink } from 'lucide-react';
+import {
+  Image as ImageIcon,
+  ZoomIn,
+  ZoomOut,
+  X,
+  BookOpen,
+  ExternalLink,
+  SlidersHorizontal,
+  Contrast,
+} from 'lucide-react';
 import LectureSvgDiagram from './LectureSvgDiagrams';
 
-function FigureVisualStage({ figure, className = '' }) {
+const MEDIA_KIND_META = {
+  diagram: { label: '📐 แผนภาพแนวคิด', className: 'is-diagram' },
+  clinical: { label: '📸 ภาพคลินิก', className: 'is-clinical' },
+  radiograph: { label: '🩻 ภาพรังสี', className: 'is-radiograph' },
+  histopath: { label: '🔬 จุลพยาธิวิทยา', className: 'is-histopath' },
+};
+
+function FigureVisualStage({
+  figure,
+  className = '',
+  xrayContrast = false,
+  xrayInvert = false,
+}) {
   const [imgFailed, setImgFailed] = useState(false);
 
   if (figure.type === 'svg') {
@@ -15,14 +36,24 @@ function FigureVisualStage({ figure, className = '' }) {
   }
 
   if (figure.type === 'photo' && figure.imageUrl && !imgFailed) {
+    const photoClasses = [
+      'lecture-figure-photo',
+      xrayContrast ? 'is-xray-contrast' : '',
+      xrayInvert ? 'is-xray-invert' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
     return (
-      <div className={`lecture-figure-photo-stage ${className}`}>
+      <div
+        className={`lecture-figure-photo-stage ${figure.isRadiograph ? 'is-radiograph' : ''} ${className}`}
+      >
         <img
           src={figure.imageUrl}
           alt={figure.title}
           loading="lazy"
           onError={() => setImgFailed(true)}
-          className="lecture-figure-photo"
+          className={photoClasses}
         />
       </div>
     );
@@ -35,31 +66,63 @@ function FigureVisualStage({ figure, className = '' }) {
   );
 }
 
-function FigureCitationBox({ citation }) {
+function FigureCitationBox({ figure }) {
+  const citation = figure?.citation;
   if (!citation) return null;
+  const isPhoto = figure.type === 'photo';
+
   return (
     <div className="lecture-figure-citation">
       <BookOpen size={13} style={{ flexShrink: 0, marginTop: '2px', color: 'var(--primary-light)' }} />
       <div style={{ minWidth: 0 }}>
-        <div>
-          <strong>อ้างอิง / ดัดแปลงจาก:</strong> {citation.adaptedFrom}
-        </div>
-        <div className="lecture-figure-license">
-          {citation.license}
-          {citation.sourceUrl && (
-            <>
-              {' • '}
-              <a
-                href={citation.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="lecture-figure-source-link"
-              >
-                แหล่งอ้างอิง <ExternalLink size={11} />
-              </a>
-            </>
-          )}
-        </div>
+        {isPhoto ? (
+          <>
+            <div>
+              <strong>ภาพโดย:</strong> {citation.author || 'Open License Contributor'}{' '}
+              <span className="lecture-figure-license-inline">({citation.license})</span>
+              {citation.sourceUrl && (
+                <>
+                  {' • '}
+                  <a
+                    href={citation.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="lecture-figure-source-link"
+                  >
+                    {citation.sourceName || 'แหล่งต้นฉบับ'} <ExternalLink size={11} />
+                  </a>
+                </>
+              )}
+            </div>
+            {citation.adaptedFrom && (
+              <div className="lecture-figure-license">
+                <strong>อ้างอิงเนื้อหาคลินิก:</strong> {citation.adaptedFrom}
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div>
+              <strong>อ้างอิง / ดัดแปลงจาก:</strong> {citation.adaptedFrom}
+            </div>
+            <div className="lecture-figure-license">
+              {citation.license}
+              {citation.sourceUrl && (
+                <>
+                  {' • '}
+                  <a
+                    href={citation.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="lecture-figure-source-link"
+                  >
+                    แหล่งอ้างอิง <ExternalLink size={11} />
+                  </a>
+                </>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
@@ -68,10 +131,18 @@ function FigureCitationBox({ citation }) {
 export default function LectureFigureGallery({ figures = [], anchorId, compact = false }) {
   const [activeFigure, setActiveFigure] = useState(null);
   const [zoomed, setZoomed] = useState(false);
+  const [xrayContrast, setXrayContrast] = useState(false);
+  const [xrayInvert, setXrayInvert] = useState(false);
 
-  useEffect(() => {
+  const closeLightbox = () => {
     setActiveFigure(null);
     setZoomed(false);
+    setXrayContrast(false);
+    setXrayInvert(false);
+  };
+
+  useEffect(() => {
+    closeLightbox();
   }, [anchorId]);
 
   useEffect(() => {
@@ -81,8 +152,7 @@ export default function LectureFigureGallery({ figures = [], anchorId, compact =
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
-        setActiveFigure(null);
-        setZoomed(false);
+        closeLightbox();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -108,59 +178,70 @@ export default function LectureFigureGallery({ figures = [], anchorId, compact =
       </div>
 
       <div className={`lecture-figures-grid ${isSingle ? 'is-single' : ''}`}>
-        {figures.map((fig, idx) => (
-          <figure key={fig.id} className="lecture-figure-card">
-            <div className="lecture-figure-topbar">
-              <div className="lecture-figure-badges">
-                <span className="lecture-figure-code">Figure {idx + 1}</span>
-                {fig.specialtyBadge && (
-                  <span className="lecture-figure-spec">{fig.specialtyBadge}</span>
-                )}
+        {figures.map((fig, idx) => {
+          const kindKey = fig.mediaKind || (fig.type === 'svg' ? 'diagram' : 'clinical');
+          const kindMeta = MEDIA_KIND_META[kindKey] || MEDIA_KIND_META.diagram;
+          return (
+            <figure key={fig.id} className="lecture-figure-card">
+              <div className="lecture-figure-topbar">
+                <div className="lecture-figure-badges">
+                  <span className="lecture-figure-code">Figure {idx + 1}</span>
+                  <span className={`lecture-figure-kind-pill ${kindMeta.className}`}>
+                    {kindMeta.label}
+                  </span>
+                  {fig.specialtyBadge && (
+                    <span className="lecture-figure-spec">{fig.specialtyBadge}</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setZoomed(false);
+                    setXrayContrast(false);
+                    setXrayInvert(false);
+                    setActiveFigure({ fig, num: idx + 1 });
+                  }}
+                  className="lecture-figure-zoom-btn"
+                  title="ขยายภาพเต็มจอ"
+                >
+                  <ZoomIn size={13} /> ขยายเต็มจอ
+                </button>
               </div>
+
               <button
                 type="button"
                 onClick={() => {
                   setZoomed(false);
+                  setXrayContrast(false);
+                  setXrayInvert(false);
                   setActiveFigure({ fig, num: idx + 1 });
                 }}
-                className="lecture-figure-zoom-btn"
-                title="ขยายภาพเต็มจอ"
+                className="lecture-figure-canvas-btn"
+                aria-label={`ขยายดู ${fig.title}`}
               >
-                <ZoomIn size={13} /> ขยายเต็มจอ
+                <FigureVisualStage figure={fig} />
               </button>
-            </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setZoomed(false);
-                setActiveFigure({ fig, num: idx + 1 });
-              }}
-              className="lecture-figure-canvas-btn"
-              aria-label={`ขยายดู ${fig.title}`}
-            >
-              <FigureVisualStage figure={fig} />
-            </button>
+              <figcaption className="lecture-figure-caption">
+                <div className="lecture-figure-title">{fig.title}</div>
+                <p className="lecture-figure-desc">{fig.caption}</p>
 
-            <figcaption className="lecture-figure-caption">
-              <div className="lecture-figure-title">{fig.title}</div>
-              <p className="lecture-figure-desc">{fig.caption}</p>
+                {Array.isArray(fig.keyPoints) && fig.keyPoints.length > 0 && (
+                  <div className="lecture-figure-keypoints">
+                    <div className="lecture-figure-keypoints-label">🎯 จุดสังเกตออกสอบ:</div>
+                    <ul>
+                      {fig.keyPoints.map((pt, i) => (
+                        <li key={i}>{pt}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
-              {Array.isArray(fig.keyPoints) && fig.keyPoints.length > 0 && (
-                <div className="lecture-figure-keypoints">
-                  <div className="lecture-figure-keypoints-label">🎯 จุดสังเกตออกสอบ:</div>
-                  <ul>
-                    {fig.keyPoints.map((pt, i) => (
-                      <li key={i}>{pt}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <FigureCitationBox citation={fig.citation} />
-            </figcaption>
-          </figure>
-        ))}
+                <FigureCitationBox figure={fig} />
+              </figcaption>
+            </figure>
+          );
+        })}
       </div>
 
       {activeFigure &&
@@ -171,10 +252,7 @@ export default function LectureFigureGallery({ figures = [], anchorId, compact =
             role="dialog"
             aria-modal="true"
             aria-label={activeFigure.fig.title}
-            onClick={() => {
-              setActiveFigure(null);
-              setZoomed(false);
-            }}
+            onClick={closeLightbox}
           >
             <div
               className="lecture-figure-lightbox-dialog"
@@ -187,7 +265,29 @@ export default function LectureFigureGallery({ figures = [], anchorId, compact =
                     {activeFigure.fig.title}
                   </strong>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.45rem', flexShrink: 0 }}>
+                  {activeFigure.fig.isRadiograph && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setXrayContrast((c) => !c)}
+                        aria-pressed={xrayContrast}
+                        className={`btn btn-sm ${xrayContrast ? 'btn-primary' : 'btn-secondary'}`}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 700 }}
+                      >
+                        <SlidersHorizontal size={13} /> ปรับคอนทราสต์
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setXrayInvert((v) => !v)}
+                        aria-pressed={xrayInvert}
+                        className={`btn btn-sm ${xrayInvert ? 'btn-primary' : 'btn-secondary'}`}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 700 }}
+                      >
+                        <Contrast size={13} /> กลับสีฟิล์ม
+                      </button>
+                    </>
+                  )}
                   <button
                     type="button"
                     onClick={() => setZoomed((z) => !z)}
@@ -199,10 +299,7 @@ export default function LectureFigureGallery({ figures = [], anchorId, compact =
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setActiveFigure(null);
-                      setZoomed(false);
-                    }}
+                    onClick={closeLightbox}
                     className="btn btn-secondary btn-sm"
                     aria-label="ปิดหน้าต่างขยายภาพ"
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 700 }}
@@ -214,7 +311,12 @@ export default function LectureFigureGallery({ figures = [], anchorId, compact =
 
               <div className="lecture-figure-lightbox-body">
                 <div className={`lecture-figure-lightbox-stage ${zoomed ? 'is-zoomed' : ''}`}>
-                  <FigureVisualStage figure={activeFigure.fig} className="is-lightbox" />
+                  <FigureVisualStage
+                    figure={activeFigure.fig}
+                    className="is-lightbox"
+                    xrayContrast={xrayContrast}
+                    xrayInvert={xrayInvert}
+                  />
                 </div>
 
                 <div className="lecture-figure-lightbox-meta">
@@ -229,7 +331,7 @@ export default function LectureFigureGallery({ figures = [], anchorId, compact =
                       </ul>
                     </div>
                   )}
-                  <FigureCitationBox citation={activeFigure.fig.citation} />
+                  <FigureCitationBox figure={activeFigure.fig} />
                 </div>
               </div>
             </div>
