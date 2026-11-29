@@ -91,45 +91,45 @@ function OrthoCephLandmarksSvg({ title }) {
 
       {/* Right Norms Cards */}
       <rect x="454" y="14" width="290" height="106" rx="12" fill="#0284c7" fillOpacity="0.1" stroke="#0284c7" strokeOpacity="0.45" />
-      <text x="470" y="38" fontSize="12" fontWeight="800" fill="#0284c7">
+      <text x="466" y="38" fontSize="11.2" fontWeight="800" fill="#0284c7">
         1. Sagittal Skeletal (Steiner Norms)
       </text>
-      <text x="470" y="59" fontSize="11" fontWeight="700" fill="var(--text)">
-        • SNA = 82° ± 2° (ตำแหน่ง Maxilla เทียบฐานกะโหลก)
+      <text x="466" y="59" fontSize="9.8" fontWeight="700" fill="var(--text)">
+        • SNA = 82° ± 2° (Maxilla เทียบ S–N)
       </text>
-      <text x="470" y="79" fontSize="11" fontWeight="700" fill="var(--text)">
-        • SNB = 80° ± 2° (ตำแหน่ง Mandible)
+      <text x="466" y="79" fontSize="9.8" fontWeight="700" fill="var(--text)">
+        • SNB = 80° ± 2° (Mandible เทียบ S–N)
       </text>
-      <text x="470" y="99" fontSize="11" fontWeight="800" fill="#d97706">
-        • ANB = 2° ± 2° (0°–4° Class I | &gt;4° II | &lt;0° III)
+      <text x="466" y="99" fontSize="9.8" fontWeight="800" fill="#d97706">
+        • ANB = 2°±2° (0–4° I | &gt;4° II | &lt;0° III)
       </text>
 
       <rect x="454" y="130" width="290" height="102" rx="12" fill="#6366f1" fillOpacity="0.1" stroke="#6366f1" strokeOpacity="0.45" />
-      <text x="470" y="154" fontSize="12" fontWeight="800" fill="#6366f1">
+      <text x="466" y="154" fontSize="11.2" fontWeight="800" fill="#6366f1">
         2. Vertical Skeletal Divergence
       </text>
-      <text x="470" y="175" fontSize="11" fontWeight="700" fill="var(--text)">
+      <text x="466" y="175" fontSize="10" fontWeight="700" fill="var(--text)">
         • SN–MP ≈ 32° | FMA (FH–MP) ≈ 25°
       </text>
-      <text x="470" y="195" fontSize="10.5" fill="var(--text-sub)">
-        • สูงกว่าปกติ = Hyperdivergent (หน้ายาว / Open bite)
+      <text x="466" y="195" fontSize="9.6" fill="var(--text-sub)">
+        • สูงกว่าปกติ = Hyperdivergent (Open bite)
       </text>
-      <text x="470" y="214" fontSize="10.5" fill="var(--text-sub)">
-        • ต่ำกว่าปกติ = Hypodivergent (หน้าสั้น / Deep bite)
+      <text x="466" y="214" fontSize="9.6" fill="var(--text-sub)">
+        • ต่ำกว่าปกติ = Hypodivergent (Deep bite)
       </text>
 
       <rect x="454" y="242" width="290" height="109" rx="12" fill="#059669" fillOpacity="0.1" stroke="#10b981" strokeOpacity="0.45" />
-      <text x="470" y="266" fontSize="12" fontWeight="800" fill="#059669">
+      <text x="466" y="266" fontSize="11.2" fontWeight="800" fill="#059669">
         3. Dental Inclination &amp; Wits Trap
       </text>
-      <text x="470" y="287" fontSize="10.8" fontWeight="700" fill="var(--text)">
+      <text x="466" y="287" fontSize="10" fontWeight="700" fill="var(--text)">
         • U1–SN ≈ 104° | U1–NA (22° / 4 mm)
       </text>
-      <text x="470" y="306" fontSize="10.8" fontWeight="700" fill="var(--text)">
+      <text x="466" y="306" fontSize="10" fontWeight="700" fill="var(--text)">
         • L1–NB (25° / 4 mm) | IMPA ≈ 90°
       </text>
-      <text x="470" y="326" fontSize="10.2" fill="var(--text-sub)">
-        • ใช้ Wits Appraisal เมื่อ SN เอียงหรือ Nasion ยื่นผิดปกติ
+      <text x="466" y="326" fontSize="9.4" fill="var(--text-sub)">
+        • ใช้ Wits เมื่อ S–N เอียง หรือ Nasion ยื่นผิดปกติ
       </text>
     </svg>
   );
@@ -221,42 +221,42 @@ function OrthoScammonGrowthSvg({ title }) {
 
       {/* Right High-Yield Notes */}
       <rect x="462" y="28" width="282" height="106" rx="12" fill="#0284c7" fillOpacity="0.1" stroke="#0284c7" strokeOpacity="0.45" />
-      <text x="478" y="51" fontSize="12" fontWeight="800" fill="#0284c7">
+      <text x="474" y="51" fontSize="11.2" fontWeight="800" fill="#0284c7">
         Maxilla vs Mandible ตามกราฟ
       </text>
-      <text x="478" y="72" fontSize="10.8" fill="var(--text-sub)">
-        • Cranial Vault = Neural (โตเกือบเต็ม 90% @ 6–7 ปี)
+      <text x="474" y="72" fontSize="9.8" fill="var(--text-sub)">
+        • Cranial Vault = Neural (โต ~90% @ 6–7 ปี)
       </text>
-      <text x="478" y="92" fontSize="10.8" fill="var(--text-sub)">
+      <text x="474" y="92" fontSize="9.8" fill="var(--text-sub)">
         • Maxilla = Intermediate (Neural + General)
       </text>
-      <text x="478" y="112" fontSize="10.8" fontWeight="800" fill="#059669">
-        • Mandible = General (พุ่งช่วง Pubertal Spurt!)
+      <text x="474" y="112" fontSize="9.8" fontWeight="800" fill="#059669">
+        • Mandible = General (พุ่งช่วง Pubertal Spurt)
       </text>
 
       <rect x="462" y="144" width="282" height="104" rx="12" fill="#6366f1" fillOpacity="0.1" stroke="#6366f1" strokeOpacity="0.45" />
-      <text x="478" y="167" fontSize="12" fontWeight="800" fill="#6366f1">
+      <text x="474" y="167" fontSize="11.2" fontWeight="800" fill="#6366f1">
         ลำดับการหยุดเจริญ &amp; Synchondrosis
       </text>
-      <text x="478" y="188" fontSize="11" fontWeight="800" fill="var(--text)">
-        • หยุดโตตามลำดับ: Transverse ➔ AP ➔ Vertical
+      <text x="474" y="188" fontSize="10" fontWeight="800" fill="var(--text)">
+        • หยุดตามลำดับ: Transverse ➔ AP ➔ Vertical
       </text>
-      <text x="478" y="208" fontSize="10.5" fill="var(--text-sub)">
-        • Spheno-occipital Synchondrosis ปิดช้าสุด (~15–20 ปี)
+      <text x="474" y="208" fontSize="9.8" fill="var(--text-sub)">
+        • Spheno-occipital ปิดช้าสุด (~15–20 ปี)
       </text>
-      <text x="478" y="227" fontSize="10.5" fill="var(--text-sub)">
-        • รักษา Class II Growth Mod ทำก่อน Peak Spurt!
+      <text x="474" y="227" fontSize="9.8" fill="var(--text-sub)">
+        • รักษา Class II Growth Mod ก่อน Peak Spurt
       </text>
 
       <rect x="462" y="258" width="282" height="88" rx="12" fill="#e11d48" fillOpacity="0.1" stroke="#f43f5e" strokeOpacity="0.45" />
-      <text x="478" y="281" fontSize="11.5" fontWeight="800" fill="#e11d48">
+      <text x="474" y="281" fontSize="11" fontWeight="800" fill="#e11d48">
         หลุมพรางข้อสอบ Lymphoid Curve
       </text>
-      <text x="478" y="301" fontSize="10.5" fill="var(--text-sub)">
-        • Adenoids / Tonsils โตสูงสุด ~190–200% ตอนอายุ 10–12 ปี
+      <text x="474" y="301" fontSize="9.8" fill="var(--text-sub)">
+        • Adenoids / Tonsils พีค ~190–200% @ 10–12 ปี
       </text>
-      <text x="478" y="320" fontSize="10.5" fill="var(--text-sub)">
-        แล้วค่อยฝ่อลงเอง (Involution) หลังเข้าสู่วัยรุ่น
+      <text x="474" y="320" fontSize="9.8" fill="var(--text-sub)">
+        แล้วฝ่อลงเอง (Involution) หลังเข้าสู่วัยรุ่น
       </text>
     </svg>
   );
@@ -328,52 +328,52 @@ function ProsKennedyRpiSvg({ title }) {
 
       {/* Premolar Abutment & Free-end Saddles */}
       <path d="M 455 82 Q 485 68 515 82 L 518 148 L 452 148 Z" fill="#fbbf24" fillOpacity="0.25" stroke="#d97706" strokeWidth="1.6" />
-      <rect x="520" y="114" width="128" height="36" rx="6" fill="#e11d48" fillOpacity="0.16" stroke="#e11d48" strokeWidth="1.4" />
-      <text x="584" y="136" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#e11d48">
+      <rect x="524" y="114" width="180" height="36" rx="6" fill="#e11d48" fillOpacity="0.16" stroke="#e11d48" strokeWidth="1.4" />
+      <text x="614" y="136" textAnchor="middle" fontSize="10" fontWeight="800" fill="#e11d48">
         Distal Extension Base (กดลง)
       </text>
 
       {/* R: Mesial Rest */}
       <circle cx="462" cy="79" r="6" fill="#059669" />
-      <text x="448" y="64" textAnchor="end" fontSize="10.2" fontWeight="800" fill="#059669">
+      <text x="448" y="64" textAnchor="end" fontSize="9.8" fontWeight="800" fill="#059669">
         R: Mesial Rest
       </text>
-      <text x="448" y="77" textAnchor="end" fontSize="9.3" fill="var(--text-sub)">
+      <text x="448" y="77" textAnchor="end" fontSize="9" fill="var(--text-sub)">
         (จุดหมุน Fulcrum)
       </text>
 
       {/* P: Distal Proximal Plate */}
       <rect x="515" y="84" width="6" height="44" rx="2" fill="#6366f1" />
-      <text x="530" y="95" fontSize="10.2" fontWeight="800" fill="#6366f1">
+      <text x="530" y="95" fontSize="9.8" fontWeight="800" fill="#6366f1">
         P: Distal Proximal Plate
       </text>
-      <text x="530" y="108" fontSize="9.3" fill="var(--text-sub)">
+      <text x="530" y="108" fontSize="9" fill="var(--text-sub)">
         (เลื่อนลงหลุดจาก Guide Plane)
       </text>
 
       {/* I: I-bar */}
       <path d="M 484 126 L 484 176 L 560 176" fill="none" stroke="#0284c7" strokeWidth="3" strokeLinecap="round" />
       <circle cx="484" cy="122" r="5" fill="#0284c7" />
-      <text x="484" y="196" textAnchor="middle" fontSize="10.2" fontWeight="800" fill="#0284c7">
-        I: I-Bar (0.01&quot; @ Mid-B/MB Undercut ➔ Release เมื่อกดฐาน)
+      <text x="565" y="196" textAnchor="middle" fontSize="9.8" fontWeight="800" fill="#0284c7">
+        I: I-Bar (0.01&quot; @ Mid-B/MB ➔ Release เมื่อกดฐาน)
       </text>
-      <text x="565" y="216" textAnchor="middle" fontSize="9.8" fill="var(--text-muted)">
-        * ถ้าเป็น RPI มี Lingual Undercut น้อย/เนื้อเยื่อลึกลง ใช้ RPA (Akers) แทน I-bar
+      <text x="565" y="216" textAnchor="middle" fontSize="9.2" fill="var(--text-muted)">
+        * ถ้ามี Undercut/เนื้อเยื่อลึกมาก ➔ ใช้ RPA (Akers) แทน I-bar
       </text>
 
       {/* Bottom Right: Major Connector 7-8mm Rule */}
       <rect x="384" y="242" width="362" height="110" rx="12" fill="#059669" fillOpacity="0.1" stroke="#10b981" strokeOpacity="0.45" />
-      <text x="400" y="264" fontSize="11.5" fontWeight="800" fill="#059669">
-        Major Connector ล่าง: กฎ 7–8 mm (Marginal Gingiva ➔ Floor of Mouth)
+      <text x="396" y="264" fontSize="10.4" fontWeight="800" fill="#059669">
+        Major Connector ล่าง: กฎ 7–8 mm (GM ➔ Floor)
       </text>
-      <text x="400" y="286" fontSize="10.8" fontWeight="700" fill="var(--text)">
-        • Lingual Bar: ต้องมีพื้นที่ ≥ 7–8 mm (ห่างขอบเหงือก ≥ 3–4 mm + กว้าง ≥ 4 mm)
+      <text x="396" y="286" fontSize="9.6" fontWeight="700" fill="var(--text)">
+        • Lingual Bar: พื้นที่ ≥ 7–8 mm (ห่างเหงือก 3–4 + กว้าง 4 mm)
       </text>
-      <text x="400" y="306" fontSize="10.8" fontWeight="700" fill="#d97706">
-        • Lingual Plate: เลือกใช้เมื่อพื้นที่ &lt; 7–8 mm (เช่น 6 mm), Torus ใหญ่, ฟันล่างโยก
+      <text x="396" y="306" fontSize="9.6" fontWeight="700" fill="#d97706">
+        • Lingual Plate: &lt; 7–8 mm (เช่น 6 mm), Torus ใหญ่, ฟันโยก
       </text>
-      <text x="400" y="326" fontSize="10.2" fill="var(--text-sub)">
-        • บน Maxilla: Palatal Strap กว้างสั้น vs U-shaped (เฉพาะ Torus Palatinus ยาวถึง Posterior)
+      <text x="396" y="326" fontSize="9.4" fill="var(--text-sub)">
+        • บน Maxilla: Palatal Strap vs U-shaped (Torus ยาวหลัง)
       </text>
     </svg>
   );
@@ -434,11 +434,11 @@ function ProsImplant3dSafetySvg({ title }) {
       </text>
 
       {/* Buccal Bone & Platform Callout */}
-      <text x="232" y="322" textAnchor="middle" fontSize="10.2" fontWeight="700" fill="var(--text)">
-        • Buccal Plate ≥ 2.0 mm | Depth: 3–4 mm ใต้ Free Gingival Margin
+      <text x="232" y="322" textAnchor="middle" fontSize="9.8" fontWeight="700" fill="var(--text)">
+        • Buccal Plate ≥ 2.0 mm | Depth: 3–4 mm ใต้ขอบเหงือก
       </text>
-      <text x="232" y="339" textAnchor="middle" fontSize="10" fill="var(--text-muted)">
-        • ข้อสอบชอบถาม: ไม่มี PDL (No Shock Absorption, ไม่มี Tactile Proprioception เท่าฟันจริง)
+      <text x="232" y="339" textAnchor="middle" fontSize="9.6" fill="var(--text-muted)">
+        • ต่างจากฟัน: ไม่มี PDL (ไม่มี Shock Absorption &amp; Proprioception)
       </text>
 
       {/* Right Box: Stability Dip Chart */}
@@ -474,11 +474,11 @@ function ProsImplant3dSafetySvg({ title }) {
         เกิด Osseointegration (Bone Remodeling)
       </text>
 
-      <text x="482" y="314" fontSize="10.5" fontWeight="800" fill="#0284c7">
-        ★ ช่วงสัปดาห์ที่ 2–4 อ่อนแอสุด ห้ามรับแรงบดเคี้ยว!
+      <text x="478" y="314" fontSize="9.8" fontWeight="800" fill="#0284c7">
+        ★ สัปดาห์ที่ 2–4 อ่อนแอสุด ห้ามรับแรงบดเคี้ยว!
       </text>
-      <text x="482" y="334" fontSize="10" fill="var(--text-muted)">
-        • Peri-implant Mucositis vs Peri-implantitis (มี Bone loss)
+      <text x="478" y="334" fontSize="9.5" fill="var(--text-muted)">
+        • Mucositis (ไม่เสียกระดูก) vs Peri-implantitis
       </text>
     </svg>
   );
@@ -548,56 +548,56 @@ function OmfsLefortFracturesSvg({ title }) {
         Le Fort I
       </text>
 
-      <text x="205" y="302" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="var(--text)">
+      <text x="205" y="302" textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--text)">
         ★ ทุกระดับ (I, II, III) ต้องแตกผ่าน Pterygoid Plates เสมอ!
       </text>
-      <text x="205" y="324" textAnchor="middle" fontSize="10" fill="var(--text-muted)">
-        ตรวจคลินิก: จับ Anterior Maxilla โยกดูตำแหน่งการขยับของดั้งจมูก &amp; ขอบเบ้าตา
+      <text x="205" y="324" textAnchor="middle" fontSize="9.4" fill="var(--text-muted)">
+        ตรวจ: จับ Maxilla โยกดูการขยับของดั้งจมูก &amp; ขอบเบ้าตา
       </text>
 
       {/* Right Summary Cards */}
       <rect x="410" y="14" width="336" height="76" rx="10" fill="#e11d48" fillOpacity="0.1" stroke="#e11d48" strokeOpacity="0.45" />
-      <text x="424" y="36" fontSize="11.5" fontWeight="800" fill="#e11d48">
+      <text x="420" y="36" fontSize="10.8" fontWeight="800" fill="#e11d48">
         Le Fort I (Horizontal / Guérin / Floating Palate)
       </text>
-      <text x="424" y="55" fontSize="10.5" fill="var(--text-sub)">
-        • แนวแตกเหนือรากฟันบน ผ่าน Piriform aperture ➔ Maxillary sinus ➔ Pterygoid
+      <text x="420" y="55" fontSize="9.5" fill="var(--text-sub)">
+        • เหนือรากฟันบน ➔ Piriform ➔ Sinus ➔ Pterygoid
       </text>
-      <text x="424" y="73" fontSize="10.5" fontWeight="700" fill="var(--text)">
-        • ขยับเฉพาะ Alveolar process &amp; Hard palate (เกิด Anterior Open Bite)
+      <text x="420" y="73" fontSize="9.5" fontWeight="700" fill="var(--text)">
+        • ขยับเฉพาะ Alveolar &amp; Palate (Anterior Open Bite)
       </text>
 
       <rect x="410" y="100" width="336" height="76" rx="10" fill="#d97706" fillOpacity="0.1" stroke="#d97706" strokeOpacity="0.45" />
-      <text x="424" y="122" fontSize="11.5" fontWeight="800" fill="#d97706">
+      <text x="420" y="122" fontSize="10.8" fontWeight="800" fill="#d97706">
         Le Fort II (Pyramidal Fracture)
       </text>
-      <text x="424" y="141" fontSize="10.5" fill="var(--text-sub)">
-        • ผ่าน Nasofrontal suture ➔ Medial &amp; Inferior orbital rim (Infraorbital n. ชา!)
+      <text x="420" y="141" fontSize="9.5" fill="var(--text-sub)">
+        • Nasofrontal ➔ Medial/Inf. rim (ชา Infraorbital n.)
       </text>
-      <text x="424" y="159" fontSize="10.5" fontWeight="700" fill="var(--text)">
-        • จับโยกแล้วดั้งจมูก + ขอบเบ้าตาล่างขยับตาม (ไม่ขยับ Zygoma)
+      <text x="420" y="159" fontSize="9.5" fontWeight="700" fill="var(--text)">
+        • ดั้งจมูก + ขอบเบ้าตาล่างขยับตาม (ไม่ขยับ Zygoma)
       </text>
 
       <rect x="410" y="186" width="336" height="76" rx="10" fill="#6366f1" fillOpacity="0.1" stroke="#6366f1" strokeOpacity="0.45" />
-      <text x="424" y="208" fontSize="11.5" fontWeight="800" fill="#6366f1">
+      <text x="420" y="208" fontSize="10.8" fontWeight="800" fill="#6366f1">
         Le Fort III (Craniofacial Dysjunction)
       </text>
-      <text x="424" y="227" fontSize="10.5" fill="var(--text-sub)">
-        • แยกใบหน้าออกจากฐานกะโหลก: ผ่าน Nasofrontal + Lateral orbital rim + Zygomatic arch
+      <text x="420" y="227" fontSize="9.4" fill="var(--text-sub)">
+        • แยกหน้าจากฐานกะโหลก: Nasofrontal + Lat. Orbit + Zygoma
       </text>
-      <text x="424" y="245" fontSize="10.5" fontWeight="700" fill="var(--text)">
-        • เสี่ยง CSF Rhinorrhea (Halo Sign!), Racoon eyes, Battle’s sign
+      <text x="420" y="245" fontSize="9.5" fontWeight="700" fill="var(--text)">
+        • เสี่ยง CSF Rhinorrhea (Halo Sign), Raccoon eyes
       </text>
 
       <rect x="410" y="272" width="336" height="79" rx="10" fill="#059669" fillOpacity="0.1" stroke="#10b981" strokeOpacity="0.45" />
-      <text x="424" y="294" fontSize="11.5" fontWeight="800" fill="#059669">
+      <text x="420" y="294" fontSize="10.8" fontWeight="800" fill="#059669">
         ATLS Priority &amp; ZMC Tripod Alert
       </text>
-      <text x="424" y="314" fontSize="10.5" fill="var(--text-sub)">
-        • Trauma เริ่มจาก ABCDE เสมอ (Airway + C-Spine Protection ก่อนจัดกระดูก!)
+      <text x="420" y="314" fontSize="9.5" fill="var(--text-sub)">
+        • ATLS ABCDE: Airway + C-Spine Protection ก่อนจัดกระดูก
       </text>
-      <text x="424" y="333" fontSize="10.5" fill="var(--text-sub)">
-        • ถ้าตากระตุก/มองเห็นภาพซ้อน + ชาแก้มด้านเดียว (ZMC) ➔ ห้ามสั่งน้ำมูก (SubQ Emphysema)
+      <text x="420" y="333" fontSize="9.4" fill="var(--text-sub)">
+        • ZMC: มองภาพซ้อน + ชาแก้ม ➔ ห้ามสั่งน้ำมูก (Emphysema)
       </text>
     </svg>
   );
@@ -710,8 +710,8 @@ function PerioCairoGtrSvg({ title }) {
       {/* Left: Cairo 2018 Recession Classification */}
       <rect x="14" y="14" width="356" height="337" rx="12" fill="var(--surface-card)" stroke="var(--border)" />
       <rect x="26" y="24" width="332" height="24" rx="6" fill="#059669" />
-      <text x="192" y="40" textAnchor="middle" fontSize="11.2" fontWeight="800" fill="#ffffff">
-        Cairo (2018) Gingival Recession (เทียบ Interproximal CAL)
+      <text x="192" y="40" textAnchor="middle" fontSize="10.4" fontWeight="800" fill="#ffffff">
+        Cairo (2018) Recession (เทียบ Interproximal CAL)
       </text>
 
       {[
@@ -735,21 +735,21 @@ function PerioCairoGtrSvg({ title }) {
       ))}
 
       <rect x="28" y="272" width="328" height="66" rx="9" fill="var(--surface-subtle)" stroke="var(--border)" />
-      <text x="42" y="294" fontSize="11" fontWeight="800" fill="#0284c7">
+      <text x="38" y="294" fontSize="10.5" fontWeight="800" fill="#0284c7">
         เลือก Graft ให้ตรงข้อสอบ:
       </text>
-      <text x="42" y="312" fontSize="10.2" fill="var(--text-sub)">
-        • SCTG (Subepithelial Connective Tissue Graft) = Gold Standard ปิดรากฟัน
+      <text x="38" y="312" fontSize="9.5" fill="var(--text-sub)">
+        • SCTG = Gold Standard ปิดรากฟัน (Root Coverage)
       </text>
-      <text x="42" y="329" fontSize="10.2" fill="var(--text-sub)">
-        • FGG (Free Gingival Graft) = เพิ่ม Keratinized Attached Gingiva (ไม่เน้นความงาม)
+      <text x="38" y="329" fontSize="9.5" fill="var(--text-sub)">
+        • FGG = เพิ่ม Keratinized Attached Gingiva (ไม่เน้นความงาม)
       </text>
 
       {/* Right: Intrabony Defects & GTR */}
       <rect x="386" y="14" width="360" height="337" rx="12" fill="var(--surface-card)" stroke="var(--border)" />
       <rect x="398" y="24" width="336" height="24" rx="6" fill="#0284c7" />
-      <text x="566" y="40" textAnchor="middle" fontSize="11.2" fontWeight="800" fill="#ffffff">
-        Intrabony Defects (1–3 Walls) &amp; GTR Epithelial Exclusion
+      <text x="566" y="40" textAnchor="middle" fontSize="10.4" fontWeight="800" fill="#ffffff">
+        Intrabony Defects (1–3 Walls) &amp; GTR
       </text>
 
       {/* 3-Wall, 2-Wall, 1-Wall mini icons */}
@@ -776,23 +776,23 @@ function PerioCairoGtrSvg({ title }) {
       ))}
 
       <rect x="402" y="196" width="328" height="142" rx="10" fill="#0284c7" fillOpacity="0.08" stroke="#0284c7" strokeOpacity="0.35" />
-      <text x="416" y="219" fontSize="11.5" fontWeight="800" fill="#0284c7">
+      <text x="412" y="219" fontSize="10.6" fontWeight="800" fill="#0284c7">
         หลักการ GTR (Melcher’s Compartmentalization)
       </text>
-      <text x="416" y="240" fontSize="10.4" fill="var(--text-sub)">
-        • ใช้ Membrane กั้น Epithelium &amp; Gingival CT (ที่โตเร็วกว่า)
+      <text x="412" y="240" fontSize="9.5" fill="var(--text-sub)">
+        • ใช้ Membrane กั้น Epithelium &amp; CT (ที่โตไวกว่า)
       </text>
-      <text x="416" y="258" fontSize="10.4" fontWeight="800" fill="#059669">
-        ➔ เปิดโอกาสให้ PDL Cells &amp; Bone Cells สร้าง New Attachment!
+      <text x="412" y="258" fontSize="9.5" fontWeight="800" fill="#059669">
+        ➔ ให้ PDL &amp; Bone Cells สร้าง New Attachment!
       </text>
-      <text x="416" y="282" fontSize="10.5" fontWeight="800" fill="var(--text)">
+      <text x="412" y="282" fontSize="10" fontWeight="800" fill="var(--text)">
         ชนิด Bone Graft ที่ต้องแยกให้ออก:
       </text>
-      <text x="416" y="301" fontSize="10.2" fill="var(--text-sub)">
-        • Autograft = Osteogenesis + Osteoinduction + Osteoconduction
+      <text x="412" y="301" fontSize="9.5" fill="var(--text-sub)">
+        • Autograft = Osteogenesis + Induction + Conduction
       </text>
-      <text x="416" y="320" fontSize="10.2" fill="var(--text-sub)">
-        • DFDBA = Osteoinductive (BMPs) | FDBA &amp; Xenograft = Osteoconductive
+      <text x="412" y="320" fontSize="9.5" fill="var(--text-sub)">
+        • DFDBA = Osteoinductive | FDBA/Xenograft = Conductive
       </text>
     </svg>
   );
@@ -809,48 +809,48 @@ function LawForensicDviConsentSvg({ title }) {
       </text>
 
       <rect x="28" y="58" width="328" height="72" rx="9" fill="#e11d48" fillOpacity="0.1" stroke="#e11d48" strokeOpacity="0.4" />
-      <text x="42" y="79" fontSize="11" fontWeight="800" fill="#e11d48">
+      <text x="38" y="79" fontSize="10.6" fontWeight="800" fill="#e11d48">
         3 Primary Identifiers (ใช้ยืนยันบุคคลเดี่ยวได้!)
       </text>
-      <text x="42" y="99" fontSize="11.2" fontWeight="800" fill="var(--text)">
+      <text x="38" y="99" fontSize="10.6" fontWeight="800" fill="var(--text)">
         1. Dental Records   2. Fingerprints   3. DNA
       </text>
-      <text x="42" y="118" fontSize="10" fill="var(--text-sub)">
-        * สีแบบฟอร์ม: Antemortem (AM) = สีเหลือง | Postmortem (PM) = สีชมพู
+      <text x="38" y="118" fontSize="9.5" fill="var(--text-sub)">
+        * แบบฟอร์ม: AM (Antemortem) เหลือง | PM ชมพู
       </text>
 
       <rect x="28" y="140" width="328" height="82" rx="9" fill="#d97706" fillOpacity="0.1" stroke="#d97706" strokeOpacity="0.4" />
-      <text x="42" y="161" fontSize="11" fontWeight="800" fill="#d97706">
+      <text x="38" y="161" fontSize="10.6" fontWeight="800" fill="#d97706">
         กฎเทียบ AM vs PM Discrepancy
       </text>
-      <text x="42" y="180" fontSize="10.2" fill="var(--text-sub)">
-        • Explainable: AM มีฟัน แต่ PM ถอนแล้ว (เป็นไปได้ตามเวลา)
+      <text x="38" y="180" fontSize="9.5" fill="var(--text-sub)">
+        • Explainable: AM มีฟัน แต่ PM ถอนแล้ว (เป็นไปได้)
       </text>
-      <text x="42" y="198" fontSize="10.4" fontWeight="800" fill="#e11d48">
-        • Non-explainable: AM เคยถอนซี่ 16 แล้ว แต่ PM ยังมีซี่ 16 ➔ Exclude!
+      <text x="38" y="198" fontSize="9.5" fontWeight="800" fill="#e11d48">
+        • Non-explainable: AM ถอน #16 แต่ PM ยังมี ➔ Exclude!
       </text>
-      <text x="42" y="214" fontSize="9.8" fill="var(--text-muted)">
-        (พบความขัดแย้งที่อธิบายไม่ได้แม้แต่ซี่เดียว = ตัดออกทันที!)
+      <text x="38" y="214" fontSize="9.3" fill="var(--text-muted)">
+        (พบความขัดแย้งที่อธิบายไม่ได้แม้แต่ซี่เดียว = ตัดออกทันที)
       </text>
 
       <rect x="28" y="232" width="328" height="106" rx="9" fill="#0284c7" fillOpacity="0.1" stroke="#0284c7" strokeOpacity="0.4" />
-      <text x="42" y="253" fontSize="11" fontWeight="800" fill="#0284c7">
+      <text x="38" y="253" fontSize="10.6" fontWeight="800" fill="#0284c7">
         การประมาณอายุจากฟัน (Age Estimation)
       </text>
-      <text x="42" y="274" fontSize="10.4" fontWeight="700" fill="var(--text)">
-        • เด็ก/วัยรุ่น (&lt; 18 ปี): Demirjian 8-Stage (ประเมิน Calcification แม่นสุด)
+      <text x="38" y="274" fontSize="9.5" fontWeight="700" fill="var(--text)">
+        • &lt; 18 ปี: Demirjian 8-Stage (Calcification แม่นสุด)
       </text>
-      <text x="42" y="294" fontSize="10.4" fontWeight="700" fill="var(--text)">
-        • ผู้ใหญ่: Gustafson 6 Criteria (ต้องถอนฟันตัดดู Root Translucency แม่นสุด!)
+      <text x="38" y="294" fontSize="9.5" fontWeight="700" fill="var(--text)">
+        • ผู้ใหญ่: Gustafson 6 Criteria (Root Translucency แม่นสุด)
       </text>
-      <text x="42" y="314" fontSize="10" fill="var(--text-sub)">
-        • กรณีมีชีวิต/ห้ามถอนฟันผู้ใหญ่ ➔ Kvaal’s Radiograph Method
+      <text x="38" y="314" fontSize="9.5" fill="var(--text-sub)">
+        • ห้ามถอนฟัน (มีชีวิต) ➔ Kvaal’s Radiograph Method
       </text>
 
       {/* Right: Thai Dental Law Key Statutes */}
       <rect x="386" y="14" width="360" height="337" rx="12" fill="var(--surface-card)" stroke="var(--border)" />
       <rect x="398" y="24" width="336" height="24" rx="6" fill="#059669" />
-      <text x="566" y="40" textAnchor="middle" fontSize="11.2" fontWeight="800" fill="#ffffff">
+      <text x="566" y="40" textAnchor="middle" fontSize="10.8" fontWeight="800" fill="#ffffff">
         มาตรากฎหมายวิชาชีพ &amp; PDPA ที่ออกสอบซ้ำบ่อย
       </text>
 
@@ -859,40 +859,40 @@ function LawForensicDviConsentSvg({ title }) {
           y: 60,
           color: '#0284c7',
           title: 'พ.ร.บ. สุขภาพแห่งชาติ พ.ศ. 2550 (ม.7, ม.8, ม.12)',
-          line1: '• ม.7: ข้อมูลสุขภาพเป็นความลับ | ม.8: Informed Consent ก่อนรักษา',
-          line2: '• ม.12: Living Will (หนังสือแสดงเจตนาไม่รับบริการวาระสุดท้าย)',
+          line1: '• ม.7: ความลับสุขภาพ | ม.8: Informed Consent',
+          line2: '• ม.12: Living Will (ปฏิเสธการรักษาวาระสุดท้าย)',
         },
         {
           y: 132,
           color: '#e11d48',
-          title: 'ความลับวิชาชีพ & ข้อมูลอ่อนไหว (ป.อาญา ม.323 + PDPA ม.26)',
-          line1: '• ป.อาญา ม.323: เปิดเผยความลับผู้ป่วยให้เสียหาย (ยอมความได้)',
-          line2: '• PDPA ม.26: ข้อมูลสุขภาพ/รูปหน้า/X-ray เป็น Sensitive Data ต้องขอ Explicit Consent',
+          title: 'ความลับวิชาชีพ & PDPA (ป.อาญา ม.323 + PDPA ม.26)',
+          line1: '• ป.อาญา ม.323: เปิดเผยความลับผู้ป่วย (ยอมความได้)',
+          line2: '• PDPA ม.26: ข้อมูลสุขภาพ/รูป/X-ray ➔ Explicit Consent',
         },
         {
           y: 204,
           color: '#d97706',
-          title: 'พ.ร.บ. สถานพยาบาล พ.ศ. 2541 (แก้ไข พ.ศ. 2559)',
-          line1: '• เก็บเวชระเบียนผู้ป่วยไม่น้อยกว่า 5 ปี นับแต่วันมารับบริการครั้งสุดท้าย',
-          line2: '• โฆษณา ม.38: ต้องขออนุญาต สบส. และห้ามโอ้อวด/Before-After ชักจูง',
+          title: 'พ.ร.บ. สถานพยาบาล พ.ศ. 2541 (แก้ไข 2559)',
+          line1: '• เก็บเวชระเบียน ≥ 5 ปี นับจากมารับบริการครั้งสุดท้าย',
+          line2: '• โฆษณา ม.38: ขออนุญาต สบส., ห้าม Before-After ชักจูง',
         },
         {
           y: 276,
           color: '#059669',
-          title: 'พ.ร.บ. วิชาชีพทันตกรรม & ขอบเขตบุคลากร (ม.28, ม.29)',
-          line1: '• ม.28: ห้ามผู้ไม่มีใบอนุญาตประกอบวิชาชีพฯ | ต่ออายุทุก 5 ปี (100 CE)',
-          line2: '• ทันตสาธารณสุข/นทพ.: ทำตามคำสั่ง/ระเบียบ ม.29 (ห้ามเปิดคลินิกเอกชนทำเอง)',
+          title: 'พ.ร.บ. วิชาชีพทันตกรรม & บุคลากร (ม.28, ม.29)',
+          line1: '• ม.28: ห้ามไร้ใบอนุญาตฯ | ต่ออายุทุก 5 ปี (100 CE)',
+          line2: '• ทันตสาธารณสุข: ทำตาม ม.29 (ห้ามทำเองในคลินิกเอกชน)',
         },
       ].map((b) => (
         <g key={b.title}>
           <rect x="400" y={b.y} width="332" height="63" rx="9" fill={b.color} fillOpacity="0.09" stroke={b.color} strokeOpacity="0.38" />
-          <text x="412" y={b.y + 19} fontSize="10.6" fontWeight="800" fill={b.color}>
+          <text x="410" y={b.y + 19} fontSize="10" fontWeight="800" fill={b.color}>
             {b.title}
           </text>
-          <text x="412" y={b.y + 37} fontSize="9.8" fill="var(--text)">
+          <text x="410" y={b.y + 37} fontSize="9.3" fill="var(--text)">
             {b.line1}
           </text>
-          <text x="412" y={b.y + 53} fontSize="9.8" fill="var(--text-sub)">
+          <text x="410" y={b.y + 53} fontSize="9.3" fill="var(--text-sub)">
             {b.line2}
           </text>
         </g>
