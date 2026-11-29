@@ -835,6 +835,157 @@ export const LECTURE_FIGURES = [
       license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
     },
   },
+  {
+    id: 'fig-community-ottawa-cpi',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'community-ottawa-cpi-rose',
+    topicIds: [
+      'Community-Health-Promotion-Ottawa',
+      'Community-Epidemiological-Indices',
+      'Community-Health-Systems-Insurance',
+    ],
+    specialtyBadge: 'Community Dentistry',
+    title: 'Ottawa Charter 5 ด้าน • WHO CPI Probe & Codes • Rose’s Prevention Strategy',
+    caption:
+      'สรุปแนวคิดส่งเสริมสุขภาพช่องปากตามกฎบัตรออตตาวา (Ottawa Charter), เกณฑ์การตรวจปริทันต์ WHO CPI 0–4 พร้อมระดับความจำเป็นในการรักษา (TN) และกลยุทธ์ป้องกันโรคแบบ Population vs High-Risk',
+    keyPoints: [
+      'Ottawa Charter 5 Action Areas: 1) นโยบายสาธารณะ (ภาษีน้ำตาล) 2) สิ่งแวดล้อมเอื้อ (ฟลูออไรด์น้ำ) 3) ชุมชนเข้มแข็ง 4) ทักษะส่วนบุคคล 5) ปรับระบบบริการเน้นป้องกัน',
+      'WHO CPI Probe มีแถบดำที่ 3.5–5.5 mm: Code 3 (จมครึ่ง = Pocket 4–5 mm → TN 2), Code 4 (จมมิด = Pocket ≥ 6 mm → TN 3 รักษาซับซ้อน)',
+      'Rose’s Strategy: Population Strategy ลดความเสี่ยงทั้งสังคม จึงลดภาระโรคโดยรวมได้มากกว่า High-Risk Strategy ที่คัดกรองเฉพาะกลุ่มเสี่ยงสูง',
+    ],
+    citation: {
+      adaptedFrom:
+        'WHO Ottawa Charter for Health Promotion (1986); WHO Oral Health Surveys: Basic Methods (5th ed.); Burt BA, Eklund SA. Dentistry, Dental Practice, and the Community (7th ed.)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-law-profession-scope',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'law-profession-act-scope',
+    topicIds: [
+      'Law-Dental-Profession-Act',
+      'Law-Ethics-Code-Advertising',
+      'Law-Dental-Nurses-MOPH-Scope',
+    ],
+    specialtyBadge: 'Dental Law & Ethics',
+    title: 'พ.ร.บ. วิชาชีพทันตกรรม 2537 • ขอบเขตทันตาภิบาล • จรรยาบรรณโฆษณา & เวชระเบียน',
+    caption:
+      'รวมหลักกฎหมายทันตแพทยศาสตร์ที่ออกสอบบ่อย: บทลงโทษมาตรา 28–29 ขอบเขตการปฏิบัติงานของเจ้าพนักงานทันตสาธารณสุข โทษจรรยาบรรณ 4 ระดับ หลักโฆษณา และอายุการจัดเก็บเวชระเบียน',
+    keyPoints: [
+      'มาตรา 28 (ไม่มีใบอนุญาต/หมอฟันเถื่อน): จำคุก ≤ 3 ปี หรือปรับ ≤ 30,000 บาท; มาตรา 29 (แอบอ้างใช้คำ ทพ.): จำคุก ≤ 1 ปี หรือปรับ ≤ 10,000 บาท',
+      'เจ้าพนักงานทันตสาธารณสุข (กฎกระทรวง): ขูดหินปูน ถอนฟันน้ำนม และอุดฟัน Simple Class I/V ได้ใต้การควบคุมในภาครัฐ แต่ห้ามถอนฟันแท้ รักษาราก หรือทำครอบ/สะพานฟัน',
+      'โทษจริยธรรม 4 ขั้น: ว่ากล่าวตักเตือน → ภาคทัณฑ์ → พักใช้ใบอนุญาต (≤ 2 ปี) → เพิกถอน (ขอขึ้นทะเบียนใหม่ได้หลังพ้น 2 ปี) และต้องเก็บเวชระเบียน ≥ 5 ปี',
+    ],
+    citation: {
+      adaptedFrom:
+        'พ.ร.บ. วิชาชีพทันตกรรม พ.ศ. 2537; ข้อบังคับทันตแพทยสภาว่าด้วยจรรยาบรรณแห่งวิชาชีพทันตกรรม; พ.ร.บ. สถานพยาบาล',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากกฎหมายไทย)',
+    },
+  },
+  {
+    id: 'fig-endo-apical-vrf',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'endo-apical-vrf-errors',
+    topicIds: [
+      'Endo-Instrumentation-Obturation',
+      'Endo-Complications-Fractures',
+      'Endo-Open-Apex-Management',
+      'Endo-Vital-Pulp-Therapy',
+    ],
+    specialtyBadge: 'Endodontics',
+    title: 'Apical Terminus & Open Apex • Procedural Errors & Vertical Root Fracture (VRF)',
+    caption:
+      'เปรียบเทียบกายวิภาคปลายรากฟัน (Apical Constriction vs Major Foramen), การรักษาฟันรากเปิด (Apexogenesis vs Apexification), ข้อผิดพลาดขณะขยายคลองราก และลักษณะจำเพาะของ VRF',
+    keyPoints: [
+      'Working Length สิ้นสุดที่ Apical Constriction (0.5–1.0 mm สั้นกว่าปลายรากฟิล์ม) และควรขยาย MAF อย่างน้อย 3 sizes เหนือ IAF; ห้ามผสม NaOCl กับ CHX โดยตรงเพราะเกิดตะกอนสีน้ำตาล PCA',
+      'Open Apex: ถ้าเนื้อเยื่อในยังมีชีวิตทำ Apexogenesis (Vital pulp therapy) เพื่อให้รากยาวและผนังหนาต่อ; ถ้าฟันตายทำ Apexification (MTA apical plug 4–5 mm) หรือ REP',
+      'Vertical Root Fracture (VRF): ภาพรังสีเห็น J-shaped / Halo radiolucency ร่วมกับ Isolated deep narrow pocket และ Sinus tract ตำแหน่ง Coronal → พยากรณ์ Hopeless (ถอนฟัน)',
+    ],
+    citation: {
+      adaptedFrom:
+        'Berman LH, Hargreaves KM. Cohen’s Pathways of the Pulp (12th ed.); Torabinejad M et al. Endodontics: Principles and Practice (6th ed.)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-oralmed-systemic-coag',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'oralmed-systemic-coagulation',
+    topicIds: [
+      'OralMed-Medically-Compromised-Bleeding',
+      'OralMed-Medically-Compromised-CVD',
+      'OralMed-Medically-Compromised-Endo-Renal',
+    ],
+    specialtyBadge: 'Oral Medicine',
+    title: 'การจัดการผู้ป่วยโรคระบบ: Bleeding/INR • BP & Cardiac Limit • IE Prophylaxis • ไตวาย',
+    caption:
+      'ตารางเกณฑ์ตัวเลขทางห้องปฏิบัติการและสัญญาณชีพที่ต้องจำ: Platelet, PT/INR, BP cutoff, ปริมาณ Epinephrine สูงสุด, ยาป้องกัน IE และวันนัดทำฟันผู้ป่วยฟอกไต',
+    keyPoints: [
+      'Warfarin ถอนฟันได้ปลอดภัยเมื่อ INR ≤ 3.0–3.5 ร่วมกับ Local hemostasis (ห้ามหยุดยาเอง!) และห้ามหยุด Aspirin/DAPT ในผู้ป่วยใส่ขดลวดหัวใจ; ระวัง NSAIDs/Metronidazole เพิ่ม INR',
+      'ความดัน ≥ 180/110 mmHg ให้เลื่อน Elective ทันที! ผู้ป่วยโรคหัวใจ/ความดันจำกัด Epinephrine ≤ 0.04 mg (2% Lido w/ 1:100,000 Epi ไม่เกิน 2 หลอด) และเลื่อนหลัง MI ≥ 4–6 สัปดาห์',
+      'IE Prophylaxis (AHA 2021): Amoxicillin 2 g PO 30–60 นาทีก่อนทำ (ถ้าแพ้ใช้ Azithromycin 500 mg หรือ Cephalexin 2 g; งด Clindamycin); ผู้ป่วย Hemodialysis นัดทำวันรุ่งขึ้นหลังฟอกไต',
+    ],
+    citation: {
+      adaptedFrom:
+        'Little JW et al. Dental Management of the Medically Compromised Patient (10th ed.); Wilson WR et al. AHA Infective Endocarditis Guidelines (Circulation 2021)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-omfs-oac-mronj',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'omfs-oac-mronj-staging',
+    topicIds: [
+      'OMFS-Oroantral-Communication',
+      'OMFS-Bone-Pathology-Necrosis',
+      'OMFS-Medical-Emergencies',
+    ],
+    specialtyBadge: 'Oral & Maxillofacial Surgery',
+    title: 'OAC Defect Management • MRONJ Staging (AAOMS) • ยาช่วยชีวิตฉุกเฉินทางทันตกรรม',
+    caption:
+      'แผนภาพการประเมินและปิดรูทะลุโพรงอากาศแมกซิลลา (OAC) ตามขนาดรูทะลุ การจำแนกและรักษา MRONJ Stage 0–3 พร้อมข้อปฏิบัติฉุกเฉินสำหรับ Anaphylaxis และ Syncope',
+    keyPoints: [
+      'OAC < 2 mm มักหายเองได้ด้วย Clot + Sinus precautions; ขนาด 2–6 mm ใช้ Gelfoam + Figure-of-8 suture; ขนาด > 6 mm หรือเป็น OAF ต้องปิดด้วย Buccal Advancement / Buccal Fat Pad / Palatal Flap',
+      'Sinus Precautions 2 สัปดาห์: ห้ามสั่งน้ำมูก ห้ามดูดหลอด และต้องอ้าปากเวลาจามเพื่อลดแรงดันอากาศในโพรงไซนัส',
+      'MRONJ (กระดูกโผล่ > 8 สัปดาห์ โดยไม่เคยฉายแสง): Stage 1 ใช้ CHX 0.12%, Stage 2 เพิ่ม Systemic ATB + Debride ผิวตื้น, Stage 3 ผ่าตัด Resection; ภาวะ Anaphylaxis ฉีด Epinephrine 0.3–0.5 mg IM ทันที',
+    ],
+    citation: {
+      adaptedFrom:
+        'Hupp JR et al. Contemporary Oral and Maxillofacial Surgery (7th ed.); Ruggiero SL et al. AAOMS Position Paper on MRONJ (2022)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-pedia-ssc-amalgam',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'pedia-ssc-amalgam-cavity',
+    topicIds: [
+      'Pedia-Restorative-Techniques',
+      'Operative-Dental-Amalgam',
+      'Operative-GIC-RMGIC',
+    ],
+    specialtyBadge: 'Pediatric & Operative',
+    title: 'การกรอ SSC & Hall Technique • Amalgam Class II Prep & GIC / RMGIC',
+    caption:
+      'หลักการกรอฟันกรามน้ำนมสำหรับครอบโลหะไร้สนิม (เก็บ Cervical bulge เพื่อ Snap-fit), เกณฑ์ทำ Hall Technique และจุดสำคัญของ Amalgam Class II (ลึก 1.5–2 mm, Axio-pulpal มน) เทียบกับ GIC/RMGIC',
+    keyPoints: [
+      'การกรอ SSC: ลดด้านบดเคี้ยว 1.0–1.5 mm, ตัด Proximal slice ตรงไม่ให้เหลือ Ledge และต้องเก็บ Cervical bulge ด้าน B/L ไว้เพื่อการยึดแบบ Snap-fit; Hall Technique ครอบทับโดยไม่กรอและไม่ฉีดยาชา (ห้ามทำถ้ามีอาการปวดเอง/หนอง)',
+      'Amalgam Class II: ความลึก ≥ 1.5–2.0 mm ป้องกัน Bulk fracture, ผนัง B/L สอบเข้าด้าน Occlusal, Cavosurface margin 90° (Butt-joint) และต้องมน Axio-pulpal line angle เพื่อลด Stress concentration',
+      'GIC ยึดติดเคมีกับ Ca²⁺ และปล่อยฟลูออไรด์ได้สูง (ต้องทา Varnish กันความชื้นช่วงแรก); RMGIC มี HEMA ช่วยบ่มแสงเร็วและแข็งแรงขึ้น แต่ห้ามวางชิดหรือบน Pulp โดยตรง',
+    ],
+    citation: {
+      adaptedFrom:
+        'Dean JA. McDonald and Avery’s Dentistry for the Child and Adolescent (11th ed.); Ritter AV et al. Sturdevant’s Art and Science of Operative Dentistry (7th ed.)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
 ];
 
 export function getLectureFigures(guideId) {

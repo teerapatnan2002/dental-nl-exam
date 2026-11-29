@@ -1,4 +1,5 @@
 import React from 'react';
+import LectureSvgDiagramPart4 from './LectureSvgDiagramsPart4';
 
 const svgBaseStyle = {
   display: 'block',
@@ -896,6 +897,6 @@ export default function LectureSvgDiagramPart3({ diagramKey, title = 'Textbook D
     case 'pros-finish-lines-pontics':
       return <ProsFinishLinesPonticsSvg title={title} />;
     default:
-      return null;
+      return <LectureSvgDiagramPart4 diagramKey={diagramKey} title={title} />;
   }
 }
