@@ -16,6 +16,8 @@ import RichLectureText, {
   extractLectureSections,
 } from './RichLectureText';
 import { getLectureCrossLinks } from '../data/lectureCrossLinks';
+import LectureFigureGallery from './LectureFigureGallery';
+import { getLectureFigures } from '../data/lectureFigures';
 
 function sanitizeAnchorPrefix(str) {
   const cleaned = String(str || 'guide')
@@ -40,6 +42,7 @@ export default function MasterclassLectureCard({
   onOpenExamTopic = null,
   onOpenLab = null,
   quickCheckAnchorId = null,
+  showFigures = true,
 }) {
   const [recallMode, setRecallMode] = useState(false);
   const [revealedCells, setRevealedCells] = useState({});
@@ -92,6 +95,11 @@ export default function MasterclassLectureCard({
     [onOpenLab, guideId, guide]
   );
 
+  const figures = useMemo(
+    () => (showFigures && guideId ? getLectureFigures(guideId) : []),
+    [showFigures, guideId]
+  );
+
   if (!guide) return null;
 
   const badgeColor = guide.badgeColor || '#2563eb';
@@ -104,12 +112,13 @@ export default function MasterclassLectureCard({
   const isGuest = variant === 'guest';
   const isStandalone = variant === 'standalone';
 
+  const figuresAnchorId = `${anchorPrefix}-figures`;
   const matrixAnchorId = `${anchorPrefix}-matrix`;
   const pitfallsAnchorId = `${anchorPrefix}-pitfalls`;
   const pearlAnchorId = `${anchorPrefix}-pearl`;
 
   const showMiniToc =
-    mechSections.length >= 2 || hasMatrix || pitfalls.length > 0;
+    mechSections.length >= 2 || figures.length > 0 || hasMatrix || pitfalls.length > 0;
 
   const handleJumpTo = (
     elementId,
@@ -320,6 +329,15 @@ export default function MasterclassLectureCard({
               {sec.num}. {truncatePillTitle(sec.cleanTitle)}
             </button>
           ))}
+          {figures.length > 0 && (
+            <button
+              type="button"
+              onClick={() => handleJumpTo(figuresAnchorId)}
+              className="lecture-mini-toc-pill"
+            >
+              🖼️ ภาพประกอบ ({figures.length})
+            </button>
+          )}
           {hasMatrix && (
             <button
               type="button"
@@ -426,6 +444,13 @@ export default function MasterclassLectureCard({
           )}
         </div>
       )}
+
+      {/* Textbook Figures & Academic Citations (Lecture-only) */}
+      <LectureFigureGallery
+        figures={figures}
+        anchorId={figuresAnchorId}
+        compact={isEmbedded}
+      />
 
       {/* Section 2: Interactive Active Recall Clinical Decision Matrix */}
       {hasMatrix && (
