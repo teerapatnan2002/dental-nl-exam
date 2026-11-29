@@ -654,6 +654,187 @@ export const LECTURE_FIGURES = [
       license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากกฎหมายและมาตรฐานสากล)',
     },
   },
+  // ═══════════════════════════════════════════════════
+  // PHASE 4D: HIGH-YIELD CLINICAL & MECHANISTIC DIAGRAMS (SET 3)
+  // ═══════════════════════════════════════════════════
+  {
+    id: 'fig-tmd-disc-displacement',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'tmd-disc-displacement',
+    topicIds: ['TMD-DC-TMD-Diagnostic-Criteria', 'TMD-Masticatory-Muscle-Anatomy'],
+    specialtyBadge: 'Occlusion & TMD',
+    title: 'กลไก TMJ Disc Displacement (DDwR vs Closed Lock) & Lateral Pterygoid',
+    caption:
+      'เทียบตำแหน่ง Articular Disc บนหัว Condyle ในภาวะปกติ, Disc Displacement with Reduction (Reciprocal Click) และ Without Reduction (Closed Lock) พร้อมหน้าที่ 2 มัดของ Lateral Pterygoid',
+    keyPoints: [
+      'DDwR: Disc ปลิ้นหน้าตอนหุบ ➔ อ้าปากหัว Condyle กระโดดกลับเข้า Disc เกิด Opening Click + หุบปากเกิด Closing Click (Reciprocal) และขากรรไกรเฉกลับเข้ากลาง (Deviation)',
+      'DDwoR (Closed Lock): Disc ติดอยู่หน้าตลอด ไม่กลับเข้า ➔ ไม่มีเสียง Click แล้ว แต่อ้าปากจำกัด (< 35–40 mm) และขากรรไกรเฉไปข้างที่เป็นตลอด (Deflection)',
+      'Inferior Lateral Pterygoid ทำงานตอนอ้าปาก/ยื่นคาง; Superior Lateral Pterygoid ทำงานตอนกัดแน่น (Clenching)',
+    ],
+    citation: {
+      adaptedFrom:
+        'Schiffman E et al. DC/TMD Criteria (J Oral Facial Pain Headache 2014); Okeson JP. Management of Temporomandibular Disorders and Occlusion (8th ed.)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-perio-socransky-gracey',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'perio-socransky-gracey',
+    topicIds: ['Perio-Etiology-Microbiology', 'Perio-Non-Surgical-Instrumentation'],
+    specialtyBadge: 'Periodontology',
+    title: 'Socransky Microbial Pyramid & มุมขูด Gracey Curette (70°)',
+    caption:
+      'ลำดับกลุ่มจุลชีพก่อโรคปริทันต์ (Red/Orange Complex และ A.a. JP2 Clone) คู่กับมุมตัด 70° และหลักการเลือกเบอร์เครื่องมือขูดหินน้ำลาย Gracey Curettes',
+    keyPoints: [
+      'Red Complex (P. gingivalis, T. forsythia, T. denticola) สัมพันธ์สูงสุดกับ BOP (+), Deep Pocket และการละลายกระดูก; Orange เป็นสะพานเชื่อม',
+      'Aggregatibacter actinomycetemcomitans (JP2 clone) เด่นใน Molar-Incisor Grade C Periodontitis',
+      'Gracey Curette ใบมีดทำมุม 70° ต่อก้าน (คมด้านเดียว!): มุมใช้งาน 45°–90° (ดีที่สุด ~70°); < 45° = Burnishing; > 90° = Curettage',
+      'จำแม่นออกสอบ: #11–12 = Mesial ฟันหลัง | #13–14 = Distal ฟันหลัง | #7–8 = B/L ฟันหลัง',
+    ],
+    citation: {
+      adaptedFrom:
+        'Socransky SS et al. (J Clin Periodontol 1998); Newman and Carranza’s Clinical Periodontology (13th ed.)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-pedia-trauma-pulp',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'pedia-trauma-pulp-therapy',
+    topicIds: ['Pedia-Dental-Traumatology', 'Pedia-Primary-Pulp-Therapy'],
+    specialtyBadge: 'Pedodontics',
+    title: 'ผังฉุกเฉินฟันกระแทกเด็ก (Intrusion/Avulsion) & Primary Pulp Therapy',
+    caption:
+      'การตัดสินใจรอดูอาการ vs ถอนฟันน้ำนมกระแทกฝัง (Apex Labial vs Palatal) กฎ Avulsion ฟันน้ำนม vs ฟันแท้ และแนวทางรักษาเนื้อเยื่อในฟันน้ำนม AAPD 2024–2025',
+    keyPoints: [
+      'Primary Intrusion: ถ้าปลายรากดันไปด้าน Labial (พ้นหน่อฟันแท้) ➔ รอขึ้นเอง; ถ้าดัน Palatal ชนหน่อฟันแท้ ➔ ถอนทันที!',
+      'Primary Avulsion: ห้ามใส่กลับเด็ดขาด! | Permanent Avulsion: ใส่กลับ < 60 นาที (แช่ HBSS / นมเย็น) + Flexible Splint 2 สัปดาห์',
+      'AAPD 2024–2025 Primary Pulpotomy: เลือก MTA / Biodentine เหนือ Formocresol; Deep caries ➔ IPT (> 90%), ห้ามทำ DPC ในฟันน้ำนมผุ!',
+      'ข้อห้าม Pulpectomy ฟันน้ำนม: Acute Facial Cellulitis หรือ Internal/External Root Resorption > 1/3 ของความยาวราก',
+    ],
+    citation: {
+      adaptedFrom:
+        'IADT Dental Trauma Guidelines (Day et al., Dent Traumatol 2020); AAPD Reference Manual Pulp Therapy Guidelines (2024–2025)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากแนวทางมาตรฐาน)',
+    },
+  },
+  {
+    id: 'fig-omfs-anesthesia-exodontia',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'omfs-anesthesia-exodontia',
+    topicIds: ['OMFS-Anesthesia-Techniques', 'OMFS-Exodontia-Biomechanics'],
+    specialtyBadge: 'Oral Surgery (OMFS)',
+    title: 'ตำแหน่งสกัดเส้นประสาทขากรรไกรล่าง, 3 หลัก Elevator & Forceps Quick-ID',
+    caption:
+      'เทียบตำแหน่งเป้าหมาย IANB, Vazirani-Akinosi และ Gow-Gates บน Ramus ด้านใน ภาวะแทรกซ้อน Facial Palsy/PSA Hematoma พร้อมหลักกลศาสตร์เครื่องมือถอนฟัน',
+    keyPoints: [
+      'IANB ฉีดเข้า Pterygomandibular Space — ถ้าแทงลึก/หลังเกินไปเข้า Parotid Gland จะโดน CN VII เกิดอัมพาตใบหน้าข้างเดียวชั่วคราว',
+      'Vazirani-Akinosi ใช้เมื่ออ้าปากไม่ได้ (Trismus); Gow-Gates ฉีดสูงที่คอ Condyle บล็อกครบ CN V3 (รวม Long Buccal) เหมาะเมื่อ IANB ล้มเหลว',
+      'PSA Block เสี่ยงเจาะ Pterygoid Venous Plexus ทำให้เกิด Hematoma แก้มบวมเร็ว; Cryer Elevator ใช้หลัก Wheel-and-Axle',
+      'Forceps ยอดฮิต: #150 บน / #151 ล่าง / #23 Cowhorn (หนีบ Bifurcation ฟันกรามล่าง) / #88R-L (2 Beaks ด้าน Buccal ฟันกรามบน)',
+    ],
+    citation: {
+      adaptedFrom:
+        'Malamed SF. Handbook of Local Anesthesia (7th ed.); Hupp JR, Ellis E, Tucker MR. Contemporary Oral and Maxillofacial Surgery (7th ed.)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-operative-cfactor-adhesive',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'operative-cfactor-adhesive',
+    topicIds: [
+      'Operative-Composite-Resins',
+      'Operative-Adhesive-Systems',
+      'Operative-Pulp-Protection-Adhesive',
+    ],
+    specialtyBadge: 'Operative Dentistry',
+    title: 'C-Factor (Bonded/Unbonded), Incremental Layering & Hybrid Layer',
+    caption:
+      'เปรียบเทียบค่า C-Factor ในโพรงฟัน Class I–V, เทคนิคอัดเรซินเป็นชั้นเฉียงเพื่อลดแรงหดตัว และความต่างระหว่าง Etch-and-Rinse กับ Self-Etch / 10-MDP',
+    keyPoints: [
+      'C-Factor = ผนังที่ยึดติด (Bonded) / ผนังอิสระ (Unbonded): Class I/V (5/1 = 5.0 สูงสุด!) vs Class IV (≈ 0.2 ต่ำสุด)',
+      'Oblique Incremental Layering (หนา ≤ 2 mm/ชั้น) ลด C-Factor ต่อครั้งและป้องกันแสงส่องไม่ทะลุ (Camphorquinone @ 468–470 nm)',
+      'Etch-and-Rinse ล้าง Smear Layer หมด ➔ ต้องทำ Wet Bonding กัน Collagen Collapse; Self-Etch ปรับเปลี่ยน Smear Layer ➔ เสียวฟันน้อยกว่า',
+      '10-MDP สร้างพันธะเคมีกับ Ca2+ ใน Hydroxyapatite (และ Zirconia); ควร Selective Enamel Etch ที่ขอบเคลือบฟัน',
+    ],
+    citation: {
+      adaptedFrom:
+        'Feilzer AJ et al. (J Dent Res 1987); Nakabayashi N (1982); Ritter AV et al. Sturdevant’s Art and Science of Operative Dentistry (7th ed.)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-oralmed-vesiculobullous-dif',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'oralmed-vesiculobullous-dif',
+    topicIds: ['OralMed-Vesiculobullous-Ulcers'],
+    specialtyBadge: 'Oral Pathology & DIF',
+    title: 'เทียบชั้นรอยแยก Histopathology & Direct Immunofluorescence (DIF)',
+    caption:
+      'แผนภาพแยก Pemphigus Vulgaris, Mucous Membrane Pemphigoid (MMP) และ Oral Lichen Planus ตามตำแหน่งชั้นเยื่อบุผิว, เซลล์สำคัญ และรูปแบบ DIF ที่ออกสอบทุกปี',
+    keyPoints: [
+      'Pemphigus Vulgaris: Intraepithelial (Suprabasal) Split + Acantholysis / Tzanck cells + DIF: Fish-net Intercellular IgG (ต้าน Desmoglein 3)',
+      'MMP (Pemphigoid): Subepithelial Split (ทั้งชั้นเยื่อบุหลุดออกจาก CT) + DIF: Linear IgG & C3 ที่ BMZ (ต้องตรวจตาป้องกัน Symblepharon!)',
+      'Oral Lichen Planus: Saw-tooth Rete Ridges + Band-like T-cell infiltrate + Civatte bodies + DIF: Shaggy Fibrinogen ที่ BMZ',
+    ],
+    citation: {
+      adaptedFrom:
+        'Neville BW et al. Oral and Maxillofacial Pathology (5th ed.); Glick M. Burket’s Oral Medicine (13th ed.)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-oralmed-opg-errors',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'oralmed-opg-positioning-errors',
+    topicIds: ['OralMed-Oral-Radiology-Physics'],
+    specialtyBadge: 'Oral Radiology',
+    title: 'ความผิดพลาดการถ่ายภาพรังสีพาโนรามิก 4 ท่า (Panoramic Positioning Errors)',
+    caption:
+      'วิธีอ่านความบิดเบี้ยวบนภาพ OPG จากการวางตำแหน่งผู้ป่วยผิดพลาด: ยื่นหน้าเกิน ถอยหลังเกิน ก้มคางเกิน และเงยคางเกิน',
+    keyPoints: [
+      'ยื่นหน้าเกิน (Too Far Forward): ฟันหน้าแคบ/ผอม + Premolar ซ้อน + เงากระดูกสันหลัง (Spine) ซ้อนด้านข้าง',
+      'ถอยหลังเกิน (Too Far Back): ฟันหน้ากว้าง/อ้วน + Condyle ตกขอบข้าง + Ghost image ของ Ramus',
+      'ก้มคางเกิน (Chin Too Low): แนวสบโค้งลึกเป็นตัว V (Exaggerated Smile) + ปลายรากฟันหน้าล่างตัดขาด + Condyle ชิดขอบบน',
+      'เงยคางเกิน (Chin Too High): แนวสบแบน/โค้งคว่ำ (Reverse Smile) + Hard Palate ซ้อนทับปลายรากฟันหน้าบน',
+    ],
+    citation: {
+      adaptedFrom:
+        'White SC, Pharoah MJ. Oral Radiology: Principles and Interpretation (8th ed.); Iannucci JM, Howerton LJ. Dental Radiography (6th ed.)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-pros-finish-lines-pontics',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'pros-finish-lines-pontics',
+    topicIds: ['Pros-Fixed-Tooth-Preparation', 'Pros-Pontic-Design'],
+    specialtyBadge: 'Fixed Prosthodontics',
+    title: 'หน้าตัด Finish Lines 4 แบบ & Pontic Designs (เทียบสันเหงือก + Ante’s Law)',
+    caption:
+      'เกณฑ์จับคู่รูปแบบขอบกรอฟันกับวัสดุครอบฟัน การเปรียบเทียบ Pontic 4 ชนิดตามความงามและการทำความสะอาด รวมถึง Ante’s Law สำหรับสะพานฟัน',
+    keyPoints: [
+      'Chamfer (0.5 mm) สำหรับ Full Cast / PFM Lingual; Heavy Chamfer (1.0 mm) หรือ Radial Shoulder (1.0–1.5 mm) สำหรับ All-Ceramic / E.max (ต้องมนมุมภายใน!)',
+      'Modified Ridge Lap = มาตรฐานความงามฟันหน้า/บน (แตะแก้มเบา ๆ ทำความสะอาดได้); Ovate = สวยสุดเหมือนงอกจากเหงือก',
+      'Sanitary / Hygienic = ฟันหลังล่างไม่แตะสันเหงือก; Full Ridge Lap / Saddle = ห้ามใช้เพราะขัดไหมไม่ได้!',
+      'Ante’s Law: พื้นที่ PDL รวมของฟันหลัก (Abutments) ต้อง ≥ พื้นที่รากของฟันที่หาย (Pontics)',
+    ],
+    citation: {
+      adaptedFrom:
+        'Shillingburg HT et al. Fundamentals of Fixed Prosthodontics (4th ed.); Rosenstiel SF, Land MF. Contemporary Fixed Prosthodontics (6th ed.)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
 ];
 
 export function getLectureFigures(guideId) {
