@@ -1,4 +1,5 @@
 import React from 'react';
+import LectureSvgDiagramPart2 from './LectureSvgDiagramsPart2';
 
 const svgBaseStyle = {
   display: 'block',
@@ -1043,7 +1044,7 @@ export default function LectureSvgDiagram({ diagramKey, title = 'Textbook Diagra
     case 'biostat-2x2-diagnostic':
       return <Biostat2x2DiagnosticSvg title={title} />;
     default:
-      return null;
+      return <LectureSvgDiagramPart2 diagramKey={diagramKey} title={title} />;
   }
 }
 

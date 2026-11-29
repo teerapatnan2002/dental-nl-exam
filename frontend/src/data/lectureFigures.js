@@ -466,6 +466,194 @@ export const LECTURE_FIGURES = [
       adaptedFrom: 'Ritter AV, Boushell LW, Walter R. Sturdevant’s Art and Science of Operative Dentistry (7th ed.)',
     },
   },
+  // ═══════════════════════════════════════════════════
+  // PHASE 4C: SVG TEXTBOOK DIAGRAMS SET 2 (COMPLETING ALL 11 SPECIALTIES)
+  // ═══════════════════════════════════════════════════
+  {
+    id: 'fig-ortho-ceph-landmarks',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'ortho-cephalometric-landmarks',
+    topicIds: ['Ortho-Cephalometric-Analysis'],
+    specialtyBadge: 'Orthodontics',
+    title: 'Lateral Cephalometric Landmarks, Reference Planes & Steiner Norms',
+    caption:
+      'ตำแหน่งจุดสำคัญทางเซฟาโลเมตรี (S, N, Po, Or, A, B, Go, Me) พร้อมค่าปกติ SNA (~82°), SNB (~80°), ANB (~2°) และมุมแนวดิ่ง SN-MP / FMA',
+    keyPoints: [
+      'SNA = 82° ± 2° (Maxilla เทียบ S–N) และ SNB = 80° ± 2° (Mandible เทียบ S–N)',
+      'ANB = 2° ± 2°: 0°–4° = Skeletal Class I | > 4° = Class II | < 0° = Class III',
+      'ใช้ Wits Appraisal (จาก Occlusal Plane) ช่วยประเมินเมื่อ S–N เอียงผิดปกติ',
+      'FMA (~25°) และ SN–MP (~32°) สูง = Hyperdivergent (หน้ายาว/Open bite); ต่ำ = Hypodivergent',
+    ],
+    citation: {
+      adaptedFrom:
+        'Proffit WR, Fields HW, Larson BE, Sarver DM. Contemporary Orthodontics (6th ed.); Steiner CC (Am J Orthod 1953)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-ortho-scammon-growth',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'ortho-scammon-growth-curves',
+    topicIds: ['Ortho-Craniofacial-Growth', 'Ortho-Biomechanics-Tooth-Movement'],
+    specialtyBadge: 'Craniofacial Growth',
+    title: 'Scammon’s Growth Curves & ลำดับการเจริญของกระดูกขากรรไกร',
+    caption:
+      'เปรียบเทียบอัตราการโตของเนื้อเยื่อ 4 ระบบ (Neural, Lymphoid, General, Genital) และความเชื่อมโยงกับการเจริญของ Cranial Vault, Maxilla และ Mandible',
+    keyPoints: [
+      'Neural Curve (Cranial Vault/Base): โตเร็วมาก ~90% ตั้งแต่อายุ 6–7 ปี',
+      'General / Somatic Curve: มี Pubertal Growth Spurt ชัดเจน ➔ ขากรรไกรล่าง (Mandible) โตตามกราฟนี้',
+      'Lymphoid Curve (Tonsils/Adenoids): พุ่งสูง ~190–200% ตอนอายุ 10–12 ปี แล้วฝ่อลดลงเองในวัยรุ่น',
+      'ลำดับการหยุดเจริญเติบโต: Transverse ➔ Anteroposterior ➔ Vertical; Spheno-occipital Synchondrosis ปิดช้าสุด (~15–20 ปี)',
+    ],
+    citation: {
+      adaptedFrom:
+        'Scammon RE (1930); Proffit WR et al. Contemporary Orthodontics (6th ed.)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-pros-kennedy-rpi',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'pros-kennedy-rpi-biomechanics',
+    topicIds: [
+      'Pros-RPD-Design-Biomechanics',
+      'Pros-RPD-Classification-Surveying',
+      'Pros-RPD-Components-Biomechanics',
+    ],
+    specialtyBadge: 'Removable Pros (RPD)',
+    title: 'Kennedy Classification, RPI System & กฎ 7–8 mm ของ Lingual Bar',
+    caption:
+      'เกณฑ์จำแนกซี่ฟันหายของ Kennedy (Class I–IV), หลักการออกแบบ RPI เพื่อลด Torque บนซี่หลักฟันเทียมท้ายอิสระ และเกณฑ์เลือก Lingual Bar vs Lingual Plate',
+    keyPoints: [
+      'Applegate’s Rule: ช่องว่างที่อยู่ท้ายสุด (Most Posterior) เป็นตัวกำหนด Class เสมอ — และ Class IV ห้ามมี Modification!',
+      'RPI = Mesial Rest + Distal Proximal Plate + I-Bar (0.01" @ Mid-B/MB Undercut) เมื่อแรงกดลงฐานฟันเทียม I-Bar จะปลดตัวออก ไม่ดึงบิดซี่หลัก',
+      'Lingual Bar ใช้เมื่อระยะจาก Marginal Gingiva ถึง Floor of Mouth ≥ 7–8 mm (ถ้าน้อยกว่า เช่น 6 mm ➔ เลือก Lingual Plate)',
+      'Class I / II เป็น Dual Support (Tooth + Mucosa-borne) ต้องมี Indirect Retainer ตั้งฉากด้านหน้าของ Fulcrum Line',
+    ],
+    citation: {
+      adaptedFrom:
+        'Carr AB, Brown DT. McCracken’s Removable Partial Prosthodontics (13th ed.); Phoenix RD et al. Stewart’s Clinical Removable Partial Prosthodontics (4th ed.)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-pros-implant-3d',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'pros-implant-3d-safety',
+    topicIds: ['Pros-Dental-Implants', 'Pros-Fixed-Tooth-Preparation'],
+    specialtyBadge: 'Implantology',
+    title: 'ระยะปลอดภัย 3 มิติของรากเทียม (3D Implant Safety) & Stability Dip',
+    caption:
+      'เกณฑ์ระยะห่างขั้นต่ำรอบรากเทียมต่อฟันข้างเคียง รากเทียมใกล้กัน กระดูกแก้ม และเส้นประสาท IAN พร้อมกราฟการเปลี่ยนแปลงจาก Primary สู่ Secondary Stability',
+    keyPoints: [
+      'ระยะปลอดภัย: ฟัน–รากเทียม ≥ 1.5 mm | รากเทียม–รากเทียม ≥ 3.0 mm | เหนือ IAN Canal ≥ 2.0 mm | Buccal Bone ≥ 2.0 mm',
+      'Implant ไม่มี PDL ➔ ไม่มี Shock Absorption, ความรู้สึก Tactile น้อยกว่าฟันจริง, และไฟเบอร์เหงือกล้อมวงกลม (Circular Fibers)',
+      'Stability Dip เกิดในช่วงสัปดาห์ที่ 2–4 หลังฝังรากเทียม (Primary Mechanical ลดลง ขณะที่ Secondary Osseointegration กำลังสร้าง)',
+      'Peri-implant Mucositis (เลือดออกโดยยังไม่ละลายกระดูก) vs Peri-implantitis (อักเสบ + Progressive Bone Loss)',
+    ],
+    citation: {
+      adaptedFrom:
+        'Buser D, Martin W, Belser UC (Int J Oral Maxillofac Implants 2004); Misch CE. Contemporary Implant Dentistry (4th ed.)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-omfs-lefort',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'omfs-lefort-fractures',
+    topicIds: ['OMFS-Maxillofacial-Trauma', 'OMFS-Fascial-Space-Infections'],
+    specialtyBadge: 'Oral Surgery (OMFS)',
+    title: 'แนวกระดูกแตกใบหน้าส่วนกลาง (Le Fort I, II, III) & ATLS Red Flags',
+    caption:
+      'เส้นแนวแตกของ Le Fort I (Horizontal), II (Pyramidal) และ III (Craniofacial Dysjunction) พร้อมสัญญาณอันตรายฐานกะโหลกแตกและลำดับ ATLS ABCDE',
+    keyPoints: [
+      'ข้อสอบมักถาม: Le Fort ทั้ง 3 ระดับ ต้องมีการหักผ่าน Pterygoid Plates ด้านหลังเสมอ!',
+      'Le Fort I = ขยับเฉพาะเพดานปากและฟันบน | Le Fort II = ขยับดั้งจมูก + ขอบเบ้าตาล่าง | Le Fort III = ขยับถึง Lateral Orbital Rim + Zygoma',
+      'สัญญาณอันตรายฐานกะโหลกแตก: CSF Rhinorrhea (ตรวจ Ring/Halo Sign), Raccoon Eyes (Periorbital Ecchymosis), Battle’s Sign (หลังใบหู)',
+      'ลำดับช่วยชีวิต ATLS Primary Survey ต้องทำ ABCDE (Airway + C-Spine Protection) ก่อนจัดการกระดูกขากรรไกรแตกเสมอ',
+    ],
+    citation: {
+      adaptedFrom:
+        'Hupp JR, Ellis E, Tucker MR. Contemporary Oral and Maxillofacial Surgery (7th ed.); Fonseca RJ. Oral and Maxillofacial Trauma (4th ed.)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-pedia-space-maintainers',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'pedia-space-maintainers',
+    topicIds: ['Pedia-Space-Maintenance', 'Ortho-Space-Analysis-Appliances'],
+    specialtyBadge: 'Pedo & Interceptive',
+    title: 'ผังเลือกใช้เครื่องมือกันที่ฟัน (Space Maintainers) & Leeway / Primate Space',
+    caption:
+      'เกณฑ์เลือก Band & Loop, Distal Shoe, LLHA และ Nance/TPA ตามจำนวนฟันที่สูญเสียและช่วงอายุฟันขึ้น พร้อมค่า Leeway Space และตำแหน่ง Primate Space',
+    keyPoints: [
+      'เสีย E ก่อนฟัน 6 ขึ้น ➔ ต้องใช้ Distal Shoe (ข้อห้ามสำคัญ: ผู้ป่วยเสี่ยง Infective Endocarditis, Hemophilia, ภูมิคุ้มกันบกพร่อง)',
+      'LLHA (Lower Lingual Holding Arch) ใช้เมื่อเสียฟันหลังล่าง 2 ข้าง และต้องรอให้ฟันตัดแท้ล่างขึ้นครบแล้วจึงติดได้',
+      'Leeway Space of Nance: ขากรรไกรบน 0.9 mm/ข้าง | ขากรรไกรล่าง 1.7 mm/ข้าง (ใหญ่กว่ามาก!)',
+      'Primate Space: ฟันบนอยู่ Mesial ต่อเขี้ยว (C), ฟันล่างอยู่ Distal ต่อเขี้ยว (C)',
+    ],
+    citation: {
+      adaptedFrom:
+        'Casamassimo PS et al. Pediatric Dentistry: Infancy through Adolescence (6th ed.); AAPD Guideline on Management of the Developing Dentition (2024)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-perio-cairo-gtr',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'perio-cairo-recession-gtr',
+    topicIds: ['Perio-Mucogingival-Root-Coverage', 'Perio-Regeneration-GTR'],
+    specialtyBadge: 'Periodontology',
+    title: 'Cairo (2018) Recession Classification (RT1–RT3), Intrabony Defects & GTR',
+    caption:
+      'การจำแนกเหงือกร่นระบบ Cairo (RT1–RT3) เพื่อพยากรณ์ผลปิดรากฟัน คู่กับรูปร่างกระดูกเบ้าฟัน (1–3 ผนัง) และหลักการ Guided Tissue Regeneration',
+    keyPoints: [
+      'Cairo RT1 (ไม่มี Interproximal CAL Loss) ➔ คาดหวัง Complete Root Coverage 100% ได้; RT2 ได้เพียงบางส่วน; RT3 คาดเดาไม่ได้',
+      'SCTG + Coronally Advanced Flap เป็น Gold Standard สำหรับ Root Coverage ส่วน FGG เน้นเพิ่ม Keratinized Attached Gingiva',
+      'Intrabony Defect: 3-Wall Defect ให้ผลการฟื้นฟูเนื้อเยื่อ (GTR / Bone Graft / EMD) ดีที่สุดเพราะเหลือผนังส่งเลือดมากที่สุด',
+      'GTR ใช้หลัก Epithelial Exclusion กันเซลล์เยื่อบุผิวและเนื้อเยื่อเกี่ยวพันที่โตไว เพื่อให้ PDL & Bone Cells สร้าง New Attachment',
+    ],
+    citation: {
+      adaptedFrom:
+        'Cairo F et al. (J Clin Periodontol 2011; AAP/EFP 2018); Newman and Carranza’s Clinical Periodontology (13th ed.)',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากแนวทางมาตรฐาน)',
+    },
+  },
+  {
+    id: 'fig-law-forensic-dvi',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'law-forensic-dvi-consent',
+    topicIds: [
+      'Law-Forensic-Odontology-DVI',
+      'Law-Dental-Council-Ethics-DVI',
+      'Law-Health-Acts-PDPA-Consent',
+      'Law-Sanatorium-Act',
+    ],
+    specialtyBadge: 'Forensic & Dental Law',
+    title: 'INTERPOL DVI, Forensic Age Estimation & มาตรากฎหมายทันตกรรมไทย',
+    caption:
+      'สรุปหลักการพิสูจน์เอกลักษณ์บุคคล (Primary Identifiers, AM สีเหลือง vs PM สีชมพู), วิธีประมาณอายุจากฟัน (Demirjian vs Gustafson) และมาตรากฎหมายที่ออกสอบซ้ำ',
+    keyPoints: [
+      'INTERPOL DVI Primary Identifiers มี 3 อย่างเท่านั้น: Dental, Fingerprints, DNA (แบบฟอร์ม AM สีเหลือง, PM สีชมพู)',
+      'พบ Non-explainable Discrepancy เพียงจุดเดียว (เช่น AM ถอนฟันไปแล้วแต่ PM ยังมีซี่นั้น) ➔ ต้องตัดออก (Exclusion) ทันที',
+      'ประมาณอายุ: < 18 ปี ใช้ Demirjian 8-Stage จากฟิล์ม; ผู้ใหญ่ที่เสียชีวิต/ถอนฟันใช้ Gustafson 6 Criteria (Root Translucency แม่นสุด)',
+      'กฎหมายไทยสำคัญ: พ.ร.บ. สุขภาพฯ ม.7/8/12, ป.อาญา ม.323 + PDPA ม.26 (Explicit Consent), เก็บเวชระเบียน ≥ 5 ปี, โฆษณา ม.38',
+    ],
+    citation: {
+      adaptedFrom:
+        'INTERPOL DVI Guide (2023); Demirjian A et al. (Hum Biol 1973); Gustafson G (JADA 1950); พ.ร.บ.วิชาชีพทันตกรรม / สถานพยาบาล / สุขภาพแห่งชาติ / PDPA',
+      license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากกฎหมายและมาตรฐานสากล)',
+    },
+  },
 ];
 
 export function getLectureFigures(guideId) {
