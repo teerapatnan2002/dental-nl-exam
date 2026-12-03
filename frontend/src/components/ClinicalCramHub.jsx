@@ -1,0 +1,1089 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Zap,
+  Clock,
+  AlertTriangle,
+  Flame,
+  Search,
+  CheckCircle2,
+  Check,
+  RotateCcw,
+  BookOpen,
+  Play,
+  Rocket,
+  Filter,
+  Sparkles,
+  EyeOff,
+  Eye,
+} from 'lucide-react';
+import {
+  CRAM_SPECIALTIES,
+  GOLDEN_NUMBERS,
+  CLINICAL_TRAPS,
+  GUIDELINE_UPDATES_2026,
+} from '../data/clinicalCramData';
+
+const REVIEW_STORAGE_KEY = 'nl_clinical_cram_reviewed_v1';
+
+export default function ClinicalCramHub({
+  onStartExam,
+  onOpenTopic = null,
+  initialSpecialty = 'all',
+}) {
+  const validSpecIds = useMemo(
+    () => new Set(CRAM_SPECIALTIES.map((s) => s.id)),
+    []
+  );
+
+  const [activeSubTab, setActiveSubTab] = useState('cheat_sheet');
+  const [selectedSpecialty, setSelectedSpecialty] = useState(() =>
+    initialSpecialty && validSpecIds.has(initialSpecialty) ? initialSpecialty : 'all'
+  );
+  const [searchQuery, setSearchQuery] = useState('');
+  const [hideReviewed, setHideReviewed] = useState(false);
+
+  const [reviewedIds, setReviewedIds] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(REVIEW_STORAGE_KEY);
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(reviewedIds));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [reviewedIds]);
+
+  const reviewedSet = useMemo(() => new Set(reviewedIds), [reviewedIds]);
+
+  const specialtyMap = useMemo(() => {
+    const map = {};
+    for (const spec of CRAM_SPECIALTIES) {
+      map[spec.id] = spec;
+    }
+    return map;
+  }, []);
+
+  const toggleReviewed = (itemId) => {
+    setReviewedIds((prev) =>
+      prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId]
+    );
+  };
+
+  const resetReviewed = () => {
+    setReviewedIds([]);
+    setHideReviewed(false);
+  };
+
+  const totalTrackable = GOLDEN_NUMBERS.length + CLINICAL_TRAPS.length;
+  const validTrackableIds = useMemo(() => {
+    const set = new Set();
+    for (const item of GOLDEN_NUMBERS) set.add(item.id);
+    for (const item of CLINICAL_TRAPS) set.add(item.id);
+    return set;
+  }, []);
+
+  const reviewedCount = useMemo(
+    () => reviewedIds.filter((id) => validTrackableIds.has(id)).length,
+    [reviewedIds, validTrackableIds]
+  );
+  const progressPct = totalTrackable > 0 ? Math.round((reviewedCount / totalTrackable) * 100) : 0;
+
+  const queryLower = searchQuery.trim().toLowerCase();
+
+  const filteredNumbers = useMemo(() => {
+    return GOLDEN_NUMBERS.filter((item) => {
+      if (selectedSpecialty !== 'all' && item.specialty !== selectedSpecialty) return false;
+      if (hideReviewed && reviewedSet.has(item.id)) return false;
+      if (queryLower) {
+        const spec = specialtyMap[item.specialty];
+        const haystack = `${item.num} ${item.label} ${item.source} ${item.note} ${spec?.shortName || ''} ${spec?.label || ''}`.toLowerCase();
+        if (!haystack.includes(queryLower)) return false;
+      }
+      return true;
+    });
+  }, [selectedSpecialty, hideReviewed, reviewedSet, queryLower, specialtyMap]);
+
+  const filteredTraps = useMemo(() => {
+    return CLINICAL_TRAPS.filter((item) => {
+      if (selectedSpecialty !== 'all' && item.specialty !== selectedSpecialty) return false;
+      if (hideReviewed && reviewedSet.has(item.id)) return false;
+      if (queryLower) {
+        const spec = specialtyMap[item.specialty];
+        const haystack = `${item.title} ${item.trap} ${item.truth} ${item.source} ${spec?.shortName || ''} ${spec?.label || ''}`.toLowerCase();
+        if (!haystack.includes(queryLower)) return false;
+      }
+      return true;
+    });
+  }, [selectedSpecialty, hideReviewed, reviewedSet, queryLower, specialtyMap]);
+
+  const filteredUpdates = useMemo(() => {
+    return GUIDELINE_UPDATES_2026.filter((item) => {
+      if (selectedSpecialty !== 'all' && item.specialty !== selectedSpecialty) return false;
+      if (queryLower) {
+        const spec = specialtyMap[item.specialty];
+        const haystack = `${item.title} ${item.badge} ${item.summary} ${item.keyChange} ${spec?.shortName || ''} ${spec?.label || ''}`.toLowerCase();
+        if (!haystack.includes(queryLower)) return false;
+      }
+      return true;
+    });
+  }, [selectedSpecialty, queryLower, specialtyMap]);
+
+  const specialtyCounts = useMemo(() => {
+    const counts = { all: GOLDEN_NUMBERS.length + CLINICAL_TRAPS.length };
+    for (const s of CRAM_SPECIALTIES) counts[s.id] = 0;
+    for (const n of GOLDEN_NUMBERS) counts[n.specialty] = (counts[n.specialty] || 0) + 1;
+    for (const t of CLINICAL_TRAPS) counts[t.specialty] = (counts[t.specialty] || 0) + 1;
+    return counts;
+  }, []);
+
+  const specialtyBreakdowns = useMemo(() => {
+    const map = {};
+    for (const s of CRAM_SPECIALTIES) {
+      map[s.id] = { nums: 0, traps: 0, updates: 0 };
+    }
+    for (const n of GOLDEN_NUMBERS) {
+      if (map[n.specialty]) map[n.specialty].nums += 1;
+    }
+    for (const t of CLINICAL_TRAPS) {
+      if (map[t.specialty]) map[t.specialty].traps += 1;
+    }
+    for (const u of GUIDELINE_UPDATES_2026) {
+      if (map[u.specialty]) map[u.specialty].updates += 1;
+    }
+    return map;
+  }, []);
+
+  const renderOpenTopicBtn = (topicId, compactLabel = 'อ่านบทเต็ม') => {
+    if (!onOpenTopic || !topicId) return null;
+    return (
+      <button
+        type="button"
+        onClick={() => onOpenTopic(topicId)}
+        title="เปิดบทเรียนฉบับเต็มพร้อมภาพประกอบ SVG ในโหมดเลกเชอร์"
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '0.3rem',
+          padding: '0.26rem 0.6rem',
+          borderRadius: '7px',
+          fontSize: '0.75rem',
+          fontWeight: 700,
+          cursor: 'pointer',
+          background: 'rgba(56, 189, 248, 0.1)',
+          color: 'var(--ink-sky)',
+          border: '1px solid rgba(56, 189, 248, 0.3)',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        <BookOpen size={12} /> {compactLabel}
+      </button>
+    );
+  };
+
+  return (
+    <div className="animate-fade-in">
+      {/* ══════════════════════════════════════════════════════
+          HERO BANNER & PROGRESS TRACKER
+      ══════════════════════════════════════════════════════ */}
+      <div
+        className="glass-panel"
+        style={{
+          borderRadius: 'var(--radius)',
+          padding: '1.35rem 1.5rem',
+          marginBottom: '1.15rem',
+          borderTop: '4px solid #f59e0b',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            gap: '1rem',
+            flexWrap: 'wrap',
+            marginBottom: '1rem',
+          }}
+        >
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                  fontSize: '0.74rem',
+                  fontWeight: 800,
+                  color: 'var(--ink-amber)',
+                  background: 'rgba(245, 158, 11, 0.14)',
+                  border: '1px solid rgba(245, 158, 11, 0.38)',
+                  padding: '0.2rem 0.65rem',
+                  borderRadius: '999px',
+                }}
+              >
+                <Zap size={13} /> PRE-EXAM CRAM MODE · NL2
+              </span>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                สไตล์สรุปไวก่อนเข้าห้องสอบ (10 สาขาคลินิก)
+              </span>
+            </div>
+            <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0, color: 'var(--text)' }}>
+              สรุปก่อนเข้าห้องสอบ NL2 — ตัวเลขทองคำ · หลุมพราง · เกณฑ์อัปเดต 2026
+            </h2>
+            <p style={{ color: 'var(--text-sub)', fontSize: '0.88rem', margin: '0.35rem 0 0' }}>
+              รวบรวมตัวเลข Cutoff, ข้อห้ามสำคัญ และหลุมพรางข้อสอบคลินิกครบทั้ง 10 สาขา สำหรับทวนเร็วใน 15 นาทีสุดท้ายก่อนเข้าห้องสอบ
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              gap: '0.5rem',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+            }}
+          >
+            <span
+              style={{
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                padding: '0.32rem 0.72rem',
+                borderRadius: '8px',
+                background: 'var(--bg-panel)',
+                border: '1px solid var(--border)',
+                color: 'var(--ink-amber)',
+              }}
+            >
+              {GOLDEN_NUMBERS.length} ตัวเลขทองคำ
+            </span>
+            <span
+              style={{
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                padding: '0.32rem 0.72rem',
+                borderRadius: '8px',
+                background: 'var(--bg-panel)',
+                border: '1px solid var(--border)',
+                color: 'var(--ink-rose)',
+              }}
+            >
+              {CLINICAL_TRAPS.length} หลุมพราง
+            </span>
+            <span
+              style={{
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                padding: '0.32rem 0.72rem',
+                borderRadius: '8px',
+                background: 'var(--bg-panel)',
+                border: '1px solid var(--border)',
+                color: 'var(--primary-light)',
+              }}
+            >
+              {GUIDELINE_UPDATES_2026.length} เกณฑ์อัปเดต 2026
+            </span>
+          </div>
+        </div>
+
+        {/* Checklist Progress Bar */}
+        <div
+          style={{
+            background: 'var(--bg-panel)',
+            border: '1px solid var(--border)',
+            borderRadius: '10px',
+            padding: '0.7rem 0.95rem',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
+            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              <CheckCircle2 size={15} color="#10b981" />
+              ความคืบหน้าการทวนก่อนสอบ: <strong style={{ color: 'var(--ink-emerald)' }}>{reviewedCount} / {totalTrackable} รายการ</strong> ({progressPct}%)
+            </span>
+            {reviewedCount > 0 && (
+              <button
+                type="button"
+                onClick={resetReviewed}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  padding: '0.22rem 0.55rem',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  background: 'transparent',
+                  color: 'var(--text-muted)',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                <RotateCcw size={12} /> ล้างรายการที่ติ๊กแล้ว
+              </button>
+            )}
+          </div>
+          <div
+            style={{
+              height: '8px',
+              width: '100%',
+              borderRadius: '999px',
+              background: 'var(--surface-subtle)',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                height: '100%',
+                width: `${progressPct}%`,
+                background: 'linear-gradient(90deg, #f59e0b, #10b981)',
+                borderRadius: '999px',
+                transition: 'width 0.25s ease',
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* ══════════════════════════════════════════════════════
+          SUB-TAB NAVIGATION (Phase 1: Cheat Sheet & Fast Sprint)
+      ══════════════════════════════════════════════════════ */}
+      <div
+        style={{
+          display: 'flex',
+          gap: '0.6rem',
+          flexWrap: 'wrap',
+          marginBottom: '1.15rem',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('cheat_sheet')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            padding: '0.6rem 1.05rem',
+            borderRadius: '10px',
+            fontSize: '0.88rem',
+            fontWeight: 800,
+            cursor: 'pointer',
+            background: activeSubTab === 'cheat_sheet' ? '#d97706' : 'var(--bg-panel)',
+            color: activeSubTab === 'cheat_sheet' ? '#ffffff' : 'var(--text)',
+            border: activeSubTab === 'cheat_sheet' ? '1px solid #d97706' : '1px solid var(--border)',
+          }}
+        >
+          <Zap size={16} /> สูตรโกง 15 นาทีสุดท้าย (ตัวเลข · หลุมพราง · อัปเดต 2026)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('fast_sprint')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            padding: '0.6rem 1.05rem',
+            borderRadius: '10px',
+            fontSize: '0.88rem',
+            fontWeight: 800,
+            cursor: 'pointer',
+            background: activeSubTab === 'fast_sprint' ? 'var(--primary)' : 'var(--bg-panel)',
+            color: activeSubTab === 'fast_sprint' ? '#ffffff' : 'var(--text)',
+            border: activeSubTab === 'fast_sprint' ? '1px solid var(--primary)' : '1px solid var(--border)',
+          }}
+        >
+          <Rocket size={16} /> ซ้อมด่วนก่อนสอบ (Fast Sprint 10 สาขา)
+        </button>
+      </div>
+
+      {/* ══════════════════════════════════════════════════════
+          SUB-TAB 1: CHEAT SHEET (GOLDEN NUMBERS + TRAPS + UPDATES)
+      ══════════════════════════════════════════════════════ */}
+      {activeSubTab === 'cheat_sheet' && (
+        <div className="animate-fade-in">
+          {/* Search + Filter Bar */}
+          <div
+            className="glass-panel"
+            style={{
+              borderRadius: 'var(--radius)',
+              padding: '1rem 1.15rem',
+              marginBottom: '1.25rem',
+            }}
+          >
+            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.8rem' }}>
+              <div style={{ position: 'relative', flex: '1 1 240px', minWidth: '200px' }}>
+                <Search
+                  size={15}
+                  style={{
+                    position: 'absolute',
+                    left: '0.75rem',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    color: 'var(--text-muted)',
+                    pointerEvents: 'none',
+                  }}
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="ค้นหาตัวเลข, ยา, หรือหัวข้อ เช่น INR, Epinephrine, VRF, Hall, Ferrule..."
+                  aria-label="ค้นหาในสรุปก่อนสอบ NL2"
+                  style={{
+                    width: '100%',
+                    padding: '0.52rem 0.85rem 0.52rem 2.2rem',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border)',
+                    background: 'var(--bg-panel)',
+                    color: 'var(--text)',
+                    fontSize: '0.86rem',
+                    outline: 'none',
+                  }}
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setHideReviewed((v) => !v)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  padding: '0.5rem 0.85rem',
+                  borderRadius: '8px',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  background: hideReviewed ? 'rgba(16, 185, 129, 0.16)' : 'var(--bg-panel)',
+                  color: hideReviewed ? 'var(--ink-emerald)' : 'var(--text-sub)',
+                  border: hideReviewed ? '1px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border)',
+                }}
+              >
+                {hideReviewed ? <EyeOff size={14} /> : <Eye size={14} />}
+                {hideReviewed ? 'ซ่อนข้อที่ทวนแล้ว' : 'แสดงทั้งหมด'}
+              </button>
+
+              {(selectedSpecialty !== 'all' || searchQuery || hideReviewed) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedSpecialty('all');
+                    setSearchQuery('');
+                    setHideReviewed(false);
+                  }}
+                  style={{
+                    padding: '0.5rem 0.8rem',
+                    borderRadius: '8px',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    background: 'transparent',
+                    color: 'var(--text-muted)',
+                    border: '1px solid var(--border)',
+                  }}
+                >
+                  ล้างตัวกรอง
+                </button>
+              )}
+            </div>
+
+            {/* Specialty Filter Pills */}
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
+              <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', marginRight: '0.2rem' }}>
+                <Filter size={12} /> สาขา:
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedSpecialty('all')}
+                style={{
+                  padding: '0.3rem 0.7rem',
+                  borderRadius: '999px',
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  background: selectedSpecialty === 'all' ? 'var(--primary)' : 'var(--bg-panel)',
+                  color: selectedSpecialty === 'all' ? '#fff' : 'var(--text-sub)',
+                  border: selectedSpecialty === 'all' ? '1px solid var(--primary)' : '1px solid var(--border)',
+                }}
+              >
+                ทั้งหมด ({specialtyCounts.all})
+              </button>
+              {CRAM_SPECIALTIES.map((spec) => {
+                const active = selectedSpecialty === spec.id;
+                return (
+                  <button
+                    key={spec.id}
+                    type="button"
+                    onClick={() => setSelectedSpecialty(spec.id)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      padding: '0.3rem 0.68rem',
+                      borderRadius: '999px',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      background: active ? spec.color : 'var(--bg-panel)',
+                      color: active ? '#fff' : 'var(--text-sub)',
+                      border: active ? `1px solid ${spec.color}` : '1px solid var(--border)',
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: '7px',
+                        height: '7px',
+                        borderRadius: '50%',
+                        background: active ? '#fff' : spec.color,
+                      }}
+                    />
+                    {spec.shortName} ({specialtyCounts[spec.id] || 0})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* ── Section 1: Golden Numbers Cheat Sheet ─────────────────────── */}
+          <div className="glass-panel" style={{ borderRadius: 'var(--radius)', padding: '1.35rem', marginBottom: '1.35rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Clock size={20} color="#f59e0b" />
+                <h3 style={{ fontSize: '1.18rem', fontWeight: 800, margin: 0, color: 'var(--text)' }}>
+                  1. สูตรโกงตัวเลขทองคำ 15 นาทีสุดท้าย (Golden Numbers)
+                </h3>
+              </div>
+              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+                แสดง {filteredNumbers.length} / {GOLDEN_NUMBERS.length} รายการ
+              </span>
+            </div>
+            <p style={{ color: 'var(--text-sub)', fontSize: '0.85rem', marginBottom: '1.1rem' }}>
+              จำค่า Cutoff มาตรฐานเหล่านี้ให้แม่น ช่วยตัดตัวเลือกและทำโจทย์คำนวณคลินิกได้ทันที
+            </p>
+
+            {filteredNumbers.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '1.5rem', color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+                ไม่พบตัวเลขทองคำที่ตรงกับเงื่อนไขการค้นหา
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 310px), 1fr))',
+                  gap: '0.85rem',
+                }}
+              >
+                {filteredNumbers.map((item) => {
+                  const spec = specialtyMap[item.specialty];
+                  const isDone = reviewedSet.has(item.id);
+                  return (
+                    <div
+                      key={item.id}
+                      style={{
+                        background: 'var(--bg-panel)',
+                        border: '1px solid',
+                        borderColor: isDone ? 'rgba(16, 185, 129, 0.45)' : 'var(--border)',
+                        borderRadius: 'var(--radius-sm)',
+                        padding: '0.9rem 1rem',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: '0.65rem',
+                        opacity: isDone ? 0.85 : 1,
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem' }}>
+                        <div
+                          style={{
+                            fontSize: '1.02rem',
+                            fontWeight: 800,
+                            color: spec?.color || 'var(--primary-light)',
+                            minWidth: '96px',
+                            maxWidth: '112px',
+                            textAlign: 'center',
+                            background: `${spec?.color || '#2563eb'}18`,
+                            padding: '0.45rem 0.45rem',
+                            borderRadius: '8px',
+                            border: `1px solid ${spec?.color || '#2563eb'}40`,
+                            fontVariantNumeric: 'tabular-nums',
+                            flexShrink: 0,
+                            lineHeight: 1.25,
+                          }}
+                        >
+                          {item.num}
+                        </div>
+
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontSize: '0.72rem', fontWeight: 800, color: spec?.color || 'var(--ink-sky)', marginBottom: '0.15rem' }}>
+                            {spec?.shortName || item.specialty} · {item.source}
+                          </div>
+                          <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text)', lineHeight: 1.35 }}>
+                            {item.label}
+                          </div>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--text-sub)', marginTop: '0.28rem', lineHeight: 1.45 }}>
+                            {item.note}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          paddingTop: '0.55rem',
+                          borderTop: '1px dashed var(--border)',
+                        }}
+                      >
+                        {renderOpenTopicBtn(item.relatedTopicId, 'บทเต็ม')}
+                        <button
+                          type="button"
+                          onClick={() => toggleReviewed(item.id)}
+                          aria-pressed={isDone}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.3rem',
+                            padding: '0.26rem 0.6rem',
+                            borderRadius: '7px',
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            background: isDone ? 'rgba(16, 185, 129, 0.16)' : 'var(--surface-subtle)',
+                            color: isDone ? 'var(--ink-emerald)' : 'var(--text-sub)',
+                            border: isDone ? '1px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border)',
+                          }}
+                        >
+                          {isDone ? <CheckCircle2 size={13} /> : <Check size={13} />}
+                          {isDone ? 'ทวนแล้ว' : 'ติ๊กทวนแล้ว'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* ── Section 2: Top 15 Clinical Traps ──────────────────────────── */}
+          <div
+            className="glass-panel"
+            style={{
+              borderRadius: 'var(--radius)',
+              padding: '1.35rem',
+              marginBottom: '1.35rem',
+              borderLeft: '4px solid #e11d48',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <AlertTriangle size={20} color="var(--ink-rose)" />
+                <h3 style={{ fontSize: '1.18rem', fontWeight: 800, margin: 0, color: 'var(--ink-rose)' }}>
+                  2. หลุมพรางข้อสอบ NL2 ที่คนพลาดมากที่สุด (Common Clinical Traps)
+                </h3>
+              </div>
+              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+                แสดง {filteredTraps.length} / {CLINICAL_TRAPS.length} ข้อ
+              </span>
+            </div>
+            <p style={{ color: 'var(--text-sub)', fontSize: '0.85rem', marginBottom: '1rem' }}>
+              จุดช้อยส์ลวงที่ออกซ้ำทุกปี — เช็กความเข้าใจระหว่าง “สิ่งที่คนมักจำผิด” กับ “เกณฑ์เฉลยจริง”
+            </p>
+
+            {filteredTraps.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '1.5rem', color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+                ไม่พบหลุมพรางที่ตรงกับเงื่อนไขการค้นหา
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                {filteredTraps.map((item, idx) => {
+                  const spec = specialtyMap[item.specialty];
+                  const isDone = reviewedSet.has(item.id);
+                  return (
+                    <div
+                      key={item.id}
+                      style={{
+                        background: 'var(--bg-panel)',
+                        padding: '1rem',
+                        borderRadius: 'var(--radius-sm)',
+                        border: '1px solid',
+                        borderColor: isDone ? 'rgba(16, 185, 129, 0.45)' : 'var(--border)',
+                        opacity: isDone ? 0.85 : 1,
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                          <span
+                            style={{
+                              fontSize: '0.72rem',
+                              fontWeight: 800,
+                              color: '#fff',
+                              background: spec?.color || '#e11d48',
+                              padding: '0.16rem 0.55rem',
+                              borderRadius: '6px',
+                            }}
+                          >
+                            {spec?.shortName || item.specialty}
+                          </span>
+                          <span style={{ fontWeight: 800, fontSize: '0.94rem', color: 'var(--text)' }}>
+                            {idx + 1}. {item.title}
+                          </span>
+                        </div>
+                        <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                          {item.source}
+                        </span>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '0.6rem' }}>
+                        <div
+                          style={{
+                            background: 'rgba(244, 63, 94, 0.08)',
+                            borderLeft: '3px solid #e11d48',
+                            padding: '0.55rem 0.75rem',
+                            borderRadius: '0 6px 6px 0',
+                            fontSize: '0.82rem',
+                            color: 'var(--text-sub)',
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          <strong style={{ color: 'var(--ink-rose)' }}>⚠️ จุดลวงที่พลาดบ่อย:</strong> {item.trap}
+                        </div>
+
+                        <div
+                          style={{
+                            background: 'rgba(16, 185, 129, 0.08)',
+                            borderLeft: '3px solid #10b981',
+                            padding: '0.55rem 0.75rem',
+                            borderRadius: '0 6px 6px 0',
+                            fontSize: '0.82rem',
+                            color: 'var(--text)',
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          <strong style={{ color: 'var(--ink-emerald)' }}>✅ เฉลยที่ถูกต้อง:</strong> {item.truth}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.65rem', gap: '0.5rem' }}>
+                        {renderOpenTopicBtn(item.relatedTopicId, 'อ่านบทเต็ม & รูปภาพ')}
+                        <button
+                          type="button"
+                          onClick={() => toggleReviewed(item.id)}
+                          aria-pressed={isDone}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.3rem',
+                            padding: '0.26rem 0.65rem',
+                            borderRadius: '7px',
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            background: isDone ? 'rgba(16, 185, 129, 0.16)' : 'var(--surface-subtle)',
+                            color: isDone ? 'var(--ink-emerald)' : 'var(--text-sub)',
+                            border: isDone ? '1px solid rgba(16, 185, 129, 0.45)' : '1px solid var(--border)',
+                          }}
+                        >
+                          {isDone ? <CheckCircle2 size={13} /> : <Check size={13} />}
+                          {isDone ? 'ทวนแล้ว' : 'ติ๊กทวนแล้ว'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* ── Section 3: Predicted High-Yield & Guideline Updates 2026 ─── */}
+          <div
+            className="glass-panel"
+            style={{
+              borderRadius: 'var(--radius)',
+              padding: '1.35rem',
+              marginBottom: '1rem',
+              borderLeft: '4px solid var(--primary)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Flame size={20} color="var(--primary)" />
+                <h3 style={{ fontSize: '1.18rem', fontWeight: 800, margin: 0, color: 'var(--text)' }}>
+                  3. เกณฑ์ & แนวทางอัปเดตล่าสุด (High-Yield 2025–2026)
+                </h3>
+              </div>
+              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+                แสดง {filteredUpdates.length} / {GUIDELINE_UPDATES_2026.length} หัวข้อ
+              </span>
+            </div>
+            <p style={{ color: 'var(--text-sub)', fontSize: '0.85rem', marginBottom: '1rem' }}>
+              แนวทางคลินิกที่มีการปรับเกณฑ์ใหม่จากตำราเดิม — นิยมนำมาออกข้อสอบเทียบเคียงหรือข้อเก็งใหม่
+            </p>
+
+            {filteredUpdates.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '1.25rem', color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+                ไม่พบหัวข้ออัปเดตที่ตรงกับเงื่อนไขการค้นหา
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+                  gap: '0.9rem',
+                }}
+              >
+                {filteredUpdates.map((item) => {
+                  const spec = specialtyMap[item.specialty];
+                  return (
+                    <div
+                      key={item.id}
+                      style={{
+                        background: 'var(--bg-panel)',
+                        padding: '1rem',
+                        borderRadius: 'var(--radius-sm)',
+                        border: '1px solid var(--border)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: '0.65rem',
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
+                          <span
+                            style={{
+                              fontSize: '0.72rem',
+                              fontWeight: 800,
+                              color: spec?.color || 'var(--primary-light)',
+                              background: `${spec?.color || '#2563eb'}18`,
+                              padding: '0.18rem 0.55rem',
+                              borderRadius: '6px',
+                            }}
+                          >
+                            {item.badge}
+                          </span>
+                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                            {spec?.shortName || item.specialty}
+                          </span>
+                        </div>
+                        <div style={{ fontWeight: 800, fontSize: '0.93rem', color: 'var(--text)', marginBottom: '0.4rem' }}>
+                          {item.title}
+                        </div>
+                        <p style={{ fontSize: '0.82rem', color: 'var(--text-sub)', lineHeight: 1.5, margin: '0 0 0.55rem' }}>
+                          {item.summary}
+                        </p>
+                        <div
+                          style={{
+                            background: 'rgba(37, 99, 235, 0.08)',
+                            borderLeft: '3px solid var(--primary)',
+                            padding: '0.5rem 0.7rem',
+                            borderRadius: '0 6px 6px 0',
+                            fontSize: '0.8rem',
+                            color: 'var(--text)',
+                            lineHeight: 1.48,
+                          }}
+                        >
+                          <strong style={{ color: 'var(--primary-light)' }}>จุดเปลี่ยนสำคัญ:</strong> {item.keyChange}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                        {renderOpenTopicBtn(item.relatedTopicId, 'อ่านรายละเอียด')}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div
+            style={{
+              textAlign: 'center',
+              fontSize: '0.78rem',
+              color: 'var(--text-muted)',
+              padding: '0.5rem 0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.35rem',
+            }}
+          >
+            <Sparkles size={13} /> Phase 1 พร้อมใช้งาน (Phase 2: ผังมโนทัศน์ 10 สาขา · Phase 3: Flashcards จำไว 100 ใบ)
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════
+          SUB-TAB 2: FAST SPRINT LAUNCH (10 SPECIALTIES)
+      ══════════════════════════════════════════════════════ */}
+      {activeSubTab === 'fast_sprint' && (
+        <div className="animate-fade-in">
+          <div style={{ marginBottom: '1rem' }}>
+            <h3 style={{ fontSize: '1.18rem', fontWeight: 800, marginBottom: '0.3rem', color: 'var(--text)' }}>
+              🚀 ซ้อมด่วนก่อนเข้าห้องสอบ (Fast Sprint Simulation)
+            </h3>
+            <p style={{ color: 'var(--text-sub)', fontSize: '0.86rem', margin: 0 }}>
+              เลือกทำชุดรวมคลินิกแบบจับเวลา หรือเจาะเฉพาะสาขาวิชาที่ยังไม่แม่น (20 ข้อ/ชุด)
+            </p>
+          </div>
+
+          {/* 2 Featured Clinical Sprints */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
+              gap: '1rem',
+              marginBottom: '1.35rem',
+            }}
+          >
+            <div className="glass-panel" style={{ borderRadius: 'var(--radius)', padding: '1.25rem', borderLeft: '4px solid #f59e0b' }}>
+              <div style={{ fontSize: '0.74rem', fontWeight: 800, color: 'var(--ink-amber)', textTransform: 'uppercase', marginBottom: '0.25rem' }}>
+                Fast Sprint · 42 นาที
+              </div>
+              <h4 style={{ fontSize: '1.08rem', fontWeight: 800, margin: '0 0 0.4rem', color: 'var(--text)' }}>
+                สุ่มซ้อมคลินิกรวมจับเวลา (30 ข้อ)
+              </h4>
+              <p style={{ fontSize: '0.82rem', color: 'var(--text-sub)', marginBottom: '1rem', lineHeight: 1.5 }}>
+                สัดส่วนเวลาจริง 1.4 นาที/ข้อ รวมข้อสอบคลินิก 10 สาขา สำหรับฝึกคุมเวลาโค้งสุดท้าย
+              </p>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() =>
+                  onStartExam &&
+                  onStartExam({ clinical_only: true, mode: 'exam', count: 30 })
+                }
+                style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.45rem' }}
+              >
+                <Clock size={15} /> เริ่มซ้อมจับเวลา 30 ข้อ
+              </button>
+            </div>
+
+            <div className="glass-panel" style={{ borderRadius: 'var(--radius)', padding: '1.25rem', borderLeft: '4px solid #10b981' }}>
+              <div style={{ fontSize: '0.74rem', fontWeight: 800, color: 'var(--ink-emerald)', textTransform: 'uppercase', marginBottom: '0.25rem' }}>
+                Practice Sprint · เฉลยทันที
+              </div>
+              <h4 style={{ fontSize: '1.08rem', fontWeight: 800, margin: '0 0 0.4rem', color: 'var(--text)' }}>
+                ฝึกซ้อมคลินิกพร้อมเฉลยทันที (50 ข้อ)
+              </h4>
+              <p style={{ fontSize: '0.82rem', color: 'var(--text-sub)', marginBottom: '1rem', lineHeight: 1.5 }}>
+                สุ่มโจทย์คลินิกไม่จับเวลา อ่านเฉลยและจุดหลุมพรางทันทีหลังกดคำตอบทีละข้อ
+              </p>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() =>
+                  onStartExam &&
+                  onStartExam({ clinical_only: true, mode: 'practice', count: 50 })
+                }
+                style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.45rem' }}
+              >
+                <Play size={15} /> เริ่มฝึกพร้อมเฉลย 50 ข้อ
+              </button>
+            </div>
+          </div>
+
+          {/* 10 Specialty Cards */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
+              gap: '0.9rem',
+            }}
+          >
+            {CRAM_SPECIALTIES.map((spec) => {
+              const info = specialtyBreakdowns[spec.id] || { nums: 0, traps: 0, updates: 0 };
+              return (
+                <div
+                  key={spec.id}
+                  className="glass-panel"
+                  style={{
+                    borderRadius: 'var(--radius-sm)',
+                    padding: '1rem',
+                    borderTop: `3px solid ${spec.color}`,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: '0.75rem',
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', marginBottom: '0.3rem' }}>
+                      <span style={{ fontSize: '0.74rem', fontWeight: 800, color: spec.color }}>
+                        {spec.shortName}
+                      </span>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                        {info.nums} ตัวเลข · {info.traps} หลุมพราง
+                      </span>
+                    </div>
+                    <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text)' }}>
+                      {spec.label}
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '0.45rem' }}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onStartExam &&
+                        onStartExam({ category: spec.id, mode: 'practice', count: 20 })
+                      }
+                      style={{
+                        flex: 1,
+                        padding: '0.42rem 0.55rem',
+                        borderRadius: '7px',
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        background: `${spec.color}18`,
+                        color: spec.color,
+                        border: `1px solid ${spec.color}45`,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '0.3rem',
+                      }}
+                    >
+                      <Play size={12} /> ฝึก 20 ข้อ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onStartExam &&
+                        onStartExam({ category: spec.id, mode: 'exam', count: 20 })
+                      }
+                      style={{
+                        flex: 1,
+                        padding: '0.42rem 0.55rem',
+                        borderRadius: '7px',
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        background: 'var(--bg-panel)',
+                        color: 'var(--text-sub)',
+                        border: '1px solid var(--border)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '0.3rem',
+                      }}
+                    >
+                      <Clock size={12} /> จับเวลา 20
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

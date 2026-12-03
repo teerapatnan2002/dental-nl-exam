@@ -19,6 +19,7 @@ import MasterclassLectureCard from './MasterclassLectureCard';
 import LectureQuickCheck from './LectureQuickCheck';
 import LectureWeakPointBanner from './LectureWeakPointBanner';
 import SpecialtyDirectoryView from './SpecialtyDirectoryView';
+import ClinicalCramHub from './ClinicalCramHub';
 import {
   buildDynamicPathwayFromText,
   buildPathwayFromThaiProtocol,
@@ -1931,6 +1932,26 @@ export default function ClinicalStudyHub({
               </button>
 
               <button
+                onClick={() => setHubMode('pre_exam_cram')}
+                title="สูตรโกง 15 นาทีสุดท้าย & หลุมพรางก่อนเข้าห้องสอบ NL2 (10 สาขา)"
+                style={{
+                  padding: '0.4rem 0.85rem',
+                  borderRadius: '10px',
+                  fontSize: '0.8rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  background: hubMode === 'pre_exam_cram' ? '#d97706' : 'rgba(245,158,11,0.12)',
+                  color: hubMode === 'pre_exam_cram' ? '#fff' : 'var(--ink-amber)',
+                  border: hubMode === 'pre_exam_cram' ? '1px solid #d97706' : '1px solid rgba(245,158,11,0.38)',
+                }}
+              >
+                <Zap size={14} /> สรุปก่อนสอบ NL2
+              </button>
+
+              <button
                 onClick={() => setHubMode('exam_topics')}
                 title="เรียนตามหัวข้อข้อสอบ (83 Topics)"
                 style={{
@@ -2105,7 +2126,7 @@ export default function ClinicalStudyHub({
         {/* ══════════════════════════════════════════════════════════════════
             2. SEARCH & SPECIALTY PILL FILTERS
         ══════════════════════════════════════════════════════════════════ */}
-        {!isFocusActive && (!isModal || showModalSidebar) && (
+        {!isFocusActive && hubMode !== 'pre_exam_cram' && (!isModal || showModalSidebar) && (
         <div
           className={`clinical-filter-bar ${(hubMode === 'exam_topics' || hubMode === 'textbooks' || hubMode === 'masterclass' || hubMode === 'mistake_clinic') && !mobileSidebarOpen ? 'is-collapsed-mobile' : ''}`}
           style={{
@@ -2242,6 +2263,22 @@ export default function ClinicalStudyHub({
               setHubMode('masterclass');
             }}
           />
+        ) : hubMode === 'pre_exam_cram' ? (
+          <div style={{ padding: '1.25rem' }}>
+            <ClinicalCramHub
+              initialSpecialty={selectedSpecialty}
+              onStartExam={onStartExam}
+              onOpenTopic={(topicId) => {
+                setSelectedSpecialty('all');
+                setSelectedTopicId(topicId);
+                if (allStudyGuides[topicId]) {
+                  setSelectedMasterclassId(topicId);
+                }
+                setHubMode('exam_topics');
+                setClassroomTab('synthesized');
+              }}
+            />
+          </div>
         ) : hubMode === 'visual_atlas' ? (
           <div>
           <VisualAtlas

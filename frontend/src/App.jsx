@@ -363,7 +363,7 @@ function AppContent() {
         } else if (config.part === 'law' || config.category === 'กฎหมายและจรรยาบรรณ') {
           // Real exam duration: 60 minutes (1 hour) for 30 questions (13:00 – 14:00 น.)
           timeLimit = 60 * 60 * 1000;
-        } else if (config.clinical_only) {
+        } else if (config.clinical_only && (!config.count || config.count >= 250)) {
           timeLimit = 420 * 60 * 1000; // 7 hr (300 questions full exam)
         } else if (config.count) {
           timeLimit = Math.round(config.count * 1.4 * 60 * 1000); // 1.4 min per question for any custom or 'all' count
