@@ -151,7 +151,7 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
       
       {/* ── Header & KPI Banner ─────────────────────── */}
       <div className="glass-panel" style={{ padding: 'clamp(1.2rem, 2.5vw, 1.75rem)', borderLeft: '3px solid var(--primary)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1.5rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
           <div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', background: 'var(--primary-surface)', border: '1px solid var(--primary-border)', color: 'var(--primary-light)', padding: '0.3rem 0.7rem', borderRadius: 'var(--radius-pill)', fontSize: '0.78rem', fontWeight: 600, marginBottom: '0.75rem' }}>
               <Shield size={13} /> ศ.ป.ท. Dental Licensing Blueprint 2563
@@ -160,13 +160,13 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
               <BarChart3 size={24} color="var(--primary-light)" style={{ flexShrink: 0 }} />
               <span>TOS Analytics &amp; Exam Bank Matrix</span>
             </h2>
-            <p style={{ color: 'var(--text-sub)', fontSize: '0.92rem', maxWidth: '680px', margin: 0, lineHeight: 1.6 }}>
+            <p style={{ color: 'var(--text-sub)', fontSize: '0.92rem', maxWidth: '780px', margin: 0, lineHeight: 1.6 }}>
               วิเคราะห์ความสอดคล้องระหว่างเกณฑ์มาตรฐานการประเมินความรู้ทันตแพทย์ (TOS 2563) กับคลังข้อสอบจริง {summary.total_questions.toLocaleString()} ข้อ ทั้ง 10 สาขาวิชาคลินิก, 5 สมรรถนะ และระดับพฤติกรรม R / A / P
             </p>
           </div>
 
-          {/* Quick Stats Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))', gap: '0.85rem', width: '100%', maxWidth: '580px', minWidth: 0 }}>
+          {/* Quick Stats Grid (full-width balanced 4 KPI row) */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: '0.85rem', width: '100%', minWidth: 0 }}>
             <div className="stat-card" style={{ background: 'var(--surface-subtle)', padding: '1rem', borderRadius: 'var(--radius-inner)', border: '1px solid var(--border)', textAlign: 'center' }}>
               <div className="tabular-nums" style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text)' }}>{summary.total_questions.toLocaleString()}</div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>ข้อสอบทั้งหมด</div>

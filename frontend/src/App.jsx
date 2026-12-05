@@ -10,7 +10,7 @@ import AccountModal from './components/AccountModal';
 import ExamScheduleModal from './components/ExamScheduleModal';
 import ScheduledExamModal from './components/ScheduledExamModal';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { XCircle, User as UserIcon, Users, LogOut, Sun, Moon, Scale, Calendar, BookOpen, AlertCircle, X, ArrowRight } from 'lucide-react';
+import { XCircle, User as UserIcon, Users, LogOut, Sun, Moon, Scale, Calendar, BookOpen, AlertCircle } from 'lucide-react';
 import { API_BASE } from './config';
 import { getPrimaryUpcomingExam, calculateTimeRemaining } from './data/examSchedule';
 import { Analytics } from '@vercel/analytics/react';
@@ -78,7 +78,6 @@ function AppContent() {
   const [startTime, setStartTime] = useSessionState(null, 'nl_v4_startTime');
   const [analysisData, setAnalysisData] = useSessionState(null, 'nl_v4_analysisData');
   const [activeDashboardTab, setActiveDashboardTab] = useState('fullExam');
-  const [showAnnouncement, setShowAnnouncement] = useState(true);
 
   const [theme, setTheme] = useState(() => {
     try {
@@ -525,40 +524,6 @@ function AppContent() {
 
   return (
     <>
-      {/* ── Top Utility Announcement Strip ──────── */}
-      {currentView === 'dashboard' && showAnnouncement && (
-        <div className="top-announcement-bar" role="region" aria-label="ประกาศกำหนดการสอบล่าสุด">
-          <div className="top-announcement-inner">
-            <span className="top-announcement-text">
-              <Calendar size={13} style={{ flexShrink: 0, color: 'var(--primary-light)' }} />
-              {nextExam && nextExamTimeLeft && !nextExamTimeLeft.isPassed ? (
-                <span className="tabular-nums">
-                  กำหนดการสอบใกล้ที่สุด: <strong>{nextExam.shortLabel || nextExam.series}</strong> · {nextExam.examDateText} (อีก {nextExamTimeLeft.days} วัน)
-                </span>
-              ) : (
-                <span>ประกาศตารางสอบ ศ.ป.ท. พ.ศ. 2569 – 2570</span>
-              )}
-            </span>
-            <button
-              type="button"
-              className="top-announcement-pill"
-              onClick={() => setIsScheduleModalOpen(true)}
-            >
-              <span>ดูตารางสอบ</span>
-              <ArrowRight size={12} />
-            </button>
-            <button
-              type="button"
-              className="top-announcement-close"
-              onClick={() => setShowAnnouncement(false)}
-              aria-label="ปิดแถบประกาศ"
-            >
-              <X size={13} />
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* ── Sticky Editorial App Header ───────────── */}
       <header className="app-header">
         <div className="app-header-inner">
@@ -845,13 +810,13 @@ function AppContent() {
         )}
       </main>
 
-      {/* ── Mobile Sticky Bottom Navigation (<= 768px, hidden during active exam) ── */}
+      {/* ── Mobile Sticky Bottom Navigation (< 768px, hidden during active exam) ── */}
       {currentView !== 'exam' && (
         <nav className="mobile-bottom-nav" aria-label="เมนูนำทางบนมือถือ">
           <button
             type="button"
             onClick={goHome}
-            className={`mobile-bottom-nav-btn ${currentView === 'dashboard' ? 'active' : ''}`}
+            className={`mobile-bottom-nav-btn ${currentView === 'dashboard' && activeDashboardTab !== 'study_hub' ? 'active' : ''}`}
           >
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
@@ -862,7 +827,7 @@ function AppContent() {
           <button
             type="button"
             onClick={() => setCurrentView('study_hub')}
-            className={`mobile-bottom-nav-btn ${currentView === 'study_hub' ? 'active' : ''}`}
+            className={`mobile-bottom-nav-btn ${currentView === 'study_hub' || (currentView === 'dashboard' && activeDashboardTab === 'study_hub') ? 'active' : ''}`}
           >
             <BookOpen size={19} aria-hidden="true" />
             <span>เลกเชอร์</span>

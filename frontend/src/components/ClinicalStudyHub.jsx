@@ -1802,24 +1802,24 @@ export default function ClinicalStudyHub({
         )}
 
         {/* ══════════════════════════════════════════════════════════════════
-            1. PINNED TITLE HEADER
+            1. PINNED TITLE HEADER (hidden when embedded in Cram mode, slim when standalone Cram)
         ══════════════════════════════════════════════════════════════════ */}
-        {!isFocusActive && (
+        {!isFocusActive && !(hubMode === 'pre_exam_cram' && !isModal && !onBack) && (
         <div style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: isModal
             ? '0.8rem 1.25rem'
-            : isReadingClassroom
-            ? '0.65rem 1.25rem'
-            : '1rem 1.5rem',
+            : (isReadingClassroom || hubMode === 'pre_exam_cram')
+            ? '0.5rem 1.15rem'
+            : '0.85rem 1.35rem',
           borderBottom: '1px solid var(--border)',
           background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(2, 132, 199, 0.05))',
           flexShrink: 0,
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', width: '100%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
+            <div className="clinical-hub-hero-row" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
               {onBack && !isModal && (
                 <button 
                   onClick={onBack}
@@ -1831,8 +1831,8 @@ export default function ClinicalStudyHub({
               )}
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
                 <div style={{
-                  width: isReadingClassroom && !isModal ? '34px' : '40px',
-                  height: isReadingClassroom && !isModal ? '34px' : '40px',
+                  width: (isReadingClassroom || hubMode === 'pre_exam_cram') && !isModal ? '30px' : '38px',
+                  height: (isReadingClassroom || hubMode === 'pre_exam_cram') && !isModal ? '30px' : '38px',
                   borderRadius: '10px',
                   background: 'linear-gradient(135deg, var(--primary), var(--accent))',
                   display: 'flex',
@@ -1842,14 +1842,14 @@ export default function ClinicalStudyHub({
                   boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
                   flexShrink: 0,
                 }}>
-                  <GraduationCap size={isReadingClassroom && !isModal ? 18 : 22} />
+                  <GraduationCap size={(isReadingClassroom || hubMode === 'pre_exam_cram') && !isModal ? 17 : 20} />
                 </div>
                 <div style={{ minWidth: 0 }}>
-                  <h2 style={{ fontSize: 'clamp(0.95rem, 2vw, 1.15rem)', fontWeight: 800, margin: 0, color: 'var(--text)', lineHeight: 1.3 }}>
+                  <h2 style={{ fontSize: 'clamp(0.92rem, 1.8vw, 1.08rem)', fontWeight: 800, margin: 0, color: 'var(--text)', lineHeight: 1.3 }}>
                     ระบบการเรียนรู้จากข้อสอบด้วย Textbook & Evidence (Exam-Driven Academy)
                   </h2>
-                  {(!isReadingClassroom || isModal) && (
-                    <span className="clinical-header-subtitle" style={{ fontSize: '0.8rem', color: 'var(--text-sub)', display: 'block', marginTop: '0.15rem' }}>
+                  {((!isReadingClassroom && hubMode !== 'pre_exam_cram') || isModal) && (
+                    <span className="clinical-header-subtitle" style={{ fontSize: '0.78rem', color: 'var(--text-sub)', display: 'block', marginTop: '0.12rem' }}>
                       สกัดเนื้อหา ทฤษฎี และกลไกจากข้อสอบจริง {overviewData?.summary?.total_questions?.toLocaleString() || '2,249'} ข้อ ครบ {overviewData?.summary?.total_topics || 83} หัวข้อ มาสอนตามตำราอ้างอิงมาตรฐาน
                     </span>
                   )}
@@ -2014,7 +2014,6 @@ export default function ClinicalStudyHub({
 
             {!isModal && (
               <>
-                <span className="study-mode-divider" aria-hidden="true" />
                 <div className="study-mode-group">
                   <span className="study-mode-group-label">🛠️ ห้องฝึก:</span>
                   <button
@@ -2516,25 +2515,25 @@ export default function ClinicalStudyHub({
                                 fontWeight: isSelected ? 700 : 600,
                                 color: isSelected ? 'var(--text)' : 'var(--text-sub)',
                                 lineHeight: 1.4,
-                                marginBottom: '0.25rem'
+                                marginBottom: '0.35rem'
                               }}>
                                 {topic.title_th}
                               </div>
 
-                              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
-                                {topic.id}
-                              </div>
-
                               <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
-                                <span style={{ fontSize: '0.65rem', padding: '0.05rem 0.35rem', borderRadius: '4px', background: 'rgba(16,185,129,0.12)', color: 'var(--ink-emerald)' }}>
-                                  R:{topic.cognitive_counts?.R || 0}
-                                </span>
-                                <span style={{ fontSize: '0.65rem', padding: '0.05rem 0.35rem', borderRadius: '4px', background: 'rgba(59,130,246,0.12)', color: '#60a5fa' }}>
-                                  A:{topic.cognitive_counts?.A || 0}
-                                </span>
-                                <span style={{ fontSize: '0.65rem', padding: '0.05rem 0.35rem', borderRadius: '4px', background: 'rgba(239,68,68,0.12)', color: 'var(--ink-rose)' }}>
-                                  P:{topic.cognitive_counts?.P || 0}
-                                </span>
+                                {isSelected && (
+                                  <>
+                                    <span style={{ fontSize: '0.65rem', padding: '0.05rem 0.35rem', borderRadius: '4px', background: 'rgba(16,185,129,0.12)', color: 'var(--ink-emerald)' }}>
+                                      R:{topic.cognitive_counts?.R || 0}
+                                    </span>
+                                    <span style={{ fontSize: '0.65rem', padding: '0.05rem 0.35rem', borderRadius: '4px', background: 'rgba(59,130,246,0.12)', color: '#60a5fa' }}>
+                                      A:{topic.cognitive_counts?.A || 0}
+                                    </span>
+                                    <span style={{ fontSize: '0.65rem', padding: '0.05rem 0.35rem', borderRadius: '4px', background: 'rgba(239,68,68,0.12)', color: 'var(--ink-rose)' }}>
+                                      P:{topic.cognitive_counts?.P || 0}
+                                    </span>
+                                  </>
+                                )}
                                 {hasMasterclass && (
                                   <span style={{ fontSize: '0.65rem', padding: '0.05rem 0.4rem', borderRadius: '4px', background: 'rgba(37, 99, 235, 0.14)', color: 'var(--primary-light)', fontWeight: 700 }}>
                                     ตาราง Masterclass

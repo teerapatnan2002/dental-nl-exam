@@ -327,13 +327,13 @@ a  { color: var(--primary-light); }
   gap: 0.2rem;
 }
 
-@media (min-width: 960px) {
+@media (min-width: 768px) {
   .app-header-nav {
     display: flex;
   }
 }
 
-@media (min-width: 960px) and (max-width: 1179px) {
+@media (min-width: 768px) and (max-width: 1179px) {
   .app-header {
     padding-left: 1rem !important;
     padding-right: 1rem !important;
@@ -377,6 +377,22 @@ a  { color: var(--primary-light); }
     padding: 0.2rem !important;
     gap: 0 !important;
     border-radius: 50% !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 959px) {
+  .app-brand-sub {
+    display: none !important;
+  }
+  .app-header-nav-link {
+    padding: 0.32rem 0.42rem !important;
+    font-size: 0.73rem !important;
+  }
+  .header-schedule-btn {
+    padding: 0.3rem 0.44rem !important;
+  }
+  .header-schedule-label {
+    font-size: 0.69rem !important;
   }
 }
 
@@ -868,6 +884,14 @@ a  { color: var(--primary-light); }
   }
 }
 
+@media (min-width: 640px) and (max-width: 1079px) {
+  .dashboard-tab-bar--4col .dashboard-tab-item {
+    padding: 0.5rem 0.4rem;
+    font-size: 0.8rem;
+    gap: 0.32rem;
+  }
+}
+
 @media (min-width: 1080px) {
   .dashboard-tab-bar {
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1313,8 +1337,18 @@ a  { color: var(--primary-light); }
 ═══════════════════════════════════════════════════ */
 .category-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
   gap: 1rem;
+}
+
+.category-grid--single {
+  max-width: 460px;
+}
+
+.category-count-unit {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 .category-card {
@@ -3584,12 +3618,12 @@ textarea:focus-visible {
   flex-wrap: wrap;
 }
 
-/* Mobile Floating Bottom Navigation (Shown on <= 768px) */
+/* Mobile Floating Bottom Navigation (Shown on < 768px) */
 .mobile-bottom-nav {
   display: none;
 }
 
-@media (max-width: 959px) {
+@media (max-width: 767px) {
   .container {
     padding-bottom: calc(82px + var(--sab));
   }
@@ -3599,7 +3633,7 @@ textarea:focus-visible {
     display: none !important;
   }
 
-  /* Persistent Mobile & iPad Portrait Bottom Navigation */
+  /* Persistent Mobile Bottom Navigation */
   .mobile-bottom-nav {
     position: fixed;
     left: 0;
@@ -3610,11 +3644,15 @@ textarea:focus-visible {
     grid-template-columns: repeat(4, 1fr);
     gap: 0.25rem;
     padding: 0.45rem 0.65rem calc(0.45rem + var(--sab));
-    background: var(--header-bg);
+    background: rgba(11, 15, 25, 0.96);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border-top: 1px solid var(--border);
     box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.22);
+  }
+
+  [data-theme="light"] .mobile-bottom-nav {
+    background: rgba(255, 255, 255, 0.96);
   }
 
   .mobile-bottom-nav-btn {
@@ -3728,7 +3766,7 @@ textarea:focus-visible {
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .container {
     padding-left: 0.85rem;
     padding-right: 0.85rem;
@@ -3785,25 +3823,36 @@ textarea:focus-visible {
     justify-self: center;
   }
 
-  /* Wrapped pill tabs inside Clinical Study Hub (never clip horizontally) */
+  /* Horizontal snap-scroll pill rail on phone (< 768px) */
   .study-mode-tabs {
     display: flex;
-    flex-wrap: wrap !important;
-    overflow-x: visible !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
     max-width: 100%;
-    gap: 0.35rem !important;
-    padding: 0.55rem 0.85rem !important;
+    gap: 0.5rem !important;
+    padding: 0.5rem 0.75rem !important;
+  }
+  .study-mode-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .study-mode-tabs .study-mode-group {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    gap: 0.35rem;
   }
   .study-mode-tabs button {
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 0 0 auto;
+    white-space: nowrap;
     min-height: 36px;
-    padding: 0.34rem 0.6rem !important;
-    font-size: 0.74rem !important;
+    padding: 0.34rem 0.7rem !important;
+    font-size: 0.76rem !important;
     justify-content: center;
     text-align: center;
-    white-space: normal;
-    line-height: 1.25;
+    scroll-snap-align: start;
   }
 
   /* Touch-friendly 44px targets on interactive exam/study buttons */
@@ -6910,7 +6959,7 @@ button.community-stat-pill.is-members:hover strong {
 .study-mode-groups {
   display: flex;
   align-items: center;
-  gap: 0.55rem 0.75rem;
+  gap: 0.45rem 1rem;
   flex-wrap: wrap;
 }
 
@@ -7588,6 +7637,37 @@ button.community-stat-pill.is-members:hover strong {
 .cram-filter-pill,
 .cram-action-chip {
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+/* Phase U2: Cram Sub-tabs Responsive Grid (2x2 mobile, 4x1 tablet/desktop) & Mobile Hero Stack */
+.cram-subtabs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-bottom: 0.9rem;
+}
+
+.cram-subtabs-grid .cram-subtab-btn {
+  width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 640px) {
+  .cram-subtabs-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .clinical-hub-hero-row {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.55rem !important;
+  }
 }
 
 .cram-subtab-btn:hover,

@@ -350,14 +350,14 @@ export default function ClinicalCramHub({
   return (
     <div className="animate-fade-in">
       {/* ══════════════════════════════════════════════════════
-          HERO BANNER & PROGRESS TRACKER
+          HERO BANNER & PROGRESS TRACKER (Compact Above-the-Fold)
       ══════════════════════════════════════════════════════ */}
       <div
         className="glass-panel"
         style={{
           borderRadius: 'var(--radius)',
-          padding: '1.35rem 1.5rem',
-          marginBottom: '1.15rem',
+          padding: '0.85rem 1.15rem',
+          marginBottom: '0.8rem',
           borderTop: '4px solid #f59e0b',
         }}
       >
@@ -365,116 +365,50 @@ export default function ClinicalCramHub({
           style={{
             display: 'flex',
             justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            gap: '1rem',
+            alignItems: 'center',
+            gap: '0.6rem',
             flexWrap: 'wrap',
-            marginBottom: '1rem',
+            marginBottom: '0.6rem',
           }}
         >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.3rem',
-                  fontSize: '0.74rem',
-                  fontWeight: 800,
-                  color: 'var(--ink-amber)',
-                  background: 'rgba(245, 158, 11, 0.14)',
-                  border: '1px solid rgba(245, 158, 11, 0.38)',
-                  padding: '0.2rem 0.65rem',
-                  borderRadius: '999px',
-                }}
-              >
-                <Zap size={13} /> PRE-EXAM CRAM MODE · NL2
-              </span>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                สไตล์สรุปไวก่อนเข้าห้องสอบ (10 สาขาคลินิก)
-              </span>
-            </div>
-            <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0, color: 'var(--text)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap', minWidth: 0 }}>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.28rem',
+                fontSize: '0.72rem',
+                fontWeight: 800,
+                color: 'var(--ink-amber)',
+                background: 'rgba(245, 158, 11, 0.14)',
+                border: '1px solid rgba(245, 158, 11, 0.38)',
+                padding: '0.16rem 0.55rem',
+                borderRadius: '999px',
+                flexShrink: 0,
+              }}
+            >
+              <Zap size={12} /> PRE-EXAM CRAM · NL2
+            </span>
+            <h2 style={{ fontSize: 'clamp(1.05rem, 1.8vw, 1.2rem)', fontWeight: 800, margin: 0, color: 'var(--text)', lineHeight: 1.3 }}>
               สรุปก่อนเข้าห้องสอบ NL2 — ตัวเลขทองคำ · หลุมพราง · เกณฑ์อัปเดต 2026
             </h2>
-            <p style={{ color: 'var(--text-sub)', fontSize: '0.88rem', margin: '0.35rem 0 0' }}>
-              รวบรวมตัวเลข Cutoff, ข้อห้ามสำคัญ และหลุมพรางข้อสอบคลินิกครบทั้ง 10 สาขา สำหรับทวนเร็วใน 15 นาทีสุดท้ายก่อนเข้าห้องสอบ
-            </p>
           </div>
 
-          <div
+          <span
+            className="tabular-nums"
             style={{
-              display: 'flex',
-              gap: '0.5rem',
-              flexWrap: 'wrap',
-              alignItems: 'center',
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              padding: '0.26rem 0.65rem',
+              borderRadius: '999px',
+              background: 'var(--bg-panel)',
+              border: '1px solid var(--border)',
+              color: 'var(--text-sub)',
+              whiteSpace: 'nowrap',
             }}
           >
-            <span
-              style={{
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                padding: '0.32rem 0.72rem',
-                borderRadius: '8px',
-                background: 'var(--bg-panel)',
-                border: '1px solid var(--border)',
-                color: 'var(--ink-amber)',
-              }}
-            >
-              {GOLDEN_NUMBERS.length} ตัวเลขทองคำ
-            </span>
-            <span
-              style={{
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                padding: '0.32rem 0.72rem',
-                borderRadius: '8px',
-                background: 'var(--bg-panel)',
-                border: '1px solid var(--border)',
-                color: 'var(--ink-rose)',
-              }}
-            >
-              {CLINICAL_TRAPS.length} หลุมพราง
-            </span>
-            <span
-              style={{
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                padding: '0.32rem 0.72rem',
-                borderRadius: '8px',
-                background: 'var(--bg-panel)',
-                border: '1px solid var(--border)',
-                color: 'var(--primary-light)',
-              }}
-            >
-              {GUIDELINE_UPDATES_2026.length} เกณฑ์อัปเดต 2026
-            </span>
-            <span
-              style={{
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                padding: '0.32rem 0.72rem',
-                borderRadius: '8px',
-                background: 'var(--bg-panel)',
-                border: '1px solid var(--border)',
-                color: 'var(--ink-sky)',
-              }}
-            >
-              {CLINICAL_CONCEPT_MAPS.length} ผังมโนทัศน์
-            </span>
-            <span
-              style={{
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                padding: '0.32rem 0.72rem',
-                borderRadius: '8px',
-                background: 'var(--bg-panel)',
-                border: '1px solid var(--border)',
-                color: 'var(--ink-purple)',
-              }}
-            >
-              {CLINICAL_CRAM_FLASHCARDS.length} Flashcards
-            </span>
-          </div>
+            {GOLDEN_NUMBERS.length} ตัวเลข · {CLINICAL_TRAPS.length} หลุมพราง · {GUIDELINE_UPDATES_2026.length} อัปเดต · {CLINICAL_CONCEPT_MAPS.length} ผัง · {CLINICAL_CRAM_FLASHCARDS.length} บัตร
+          </span>
         </div>
 
         {/* Checklist Progress Bar */}
@@ -483,13 +417,13 @@ export default function ClinicalCramHub({
             background: 'var(--bg-panel)',
             border: '1px solid var(--border)',
             borderRadius: '10px',
-            padding: '0.7rem 0.95rem',
+            padding: '0.48rem 0.8rem',
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
-            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              <CheckCircle2 size={15} color="var(--ink-emerald)" />
-              ความคืบหน้าการทวนก่อนสอบ: <strong style={{ color: 'var(--ink-emerald)' }}>{reviewedCount} / {totalTrackable} รายการ</strong> ({progressPct}%)
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.3rem' }}>
+            <span style={{ fontSize: '0.79rem', fontWeight: 700, color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+              <CheckCircle2 size={14} color="var(--ink-emerald)" />
+              ทวนแล้ว: <strong className="tabular-nums" style={{ color: 'var(--ink-emerald)' }}>{reviewedCount} / {totalTrackable}</strong> ({progressPct}%)
             </span>
             {reviewedCount > 0 && (
               <button
@@ -499,10 +433,10 @@ export default function ClinicalCramHub({
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.3rem',
-                  fontSize: '0.75rem',
+                  gap: '0.28rem',
+                  fontSize: '0.73rem',
                   fontWeight: 600,
-                  padding: '0.22rem 0.55rem',
+                  padding: '0.16rem 0.5rem',
                   borderRadius: '6px',
                   cursor: 'pointer',
                   background: 'transparent',
@@ -510,13 +444,13 @@ export default function ClinicalCramHub({
                   border: '1px solid var(--border)',
                 }}
               >
-                <RotateCcw size={12} /> ล้างรายการที่ติ๊กแล้ว
+                <RotateCcw size={11} /> ล้างรายการที่ติ๊กแล้ว
               </button>
             )}
           </div>
           <div
             style={{
-              height: '8px',
+              height: '6px',
               width: '100%',
               borderRadius: '999px',
               background: 'var(--surface-subtle)',
@@ -537,31 +471,45 @@ export default function ClinicalCramHub({
       </div>
 
       {/* ══════════════════════════════════════════════════════
-          SUB-TAB NAVIGATION (Phase 1: Cheat Sheet & Fast Sprint)
+          SUB-TAB NAVIGATION (2x2 on mobile, 4x1 on tablet/desktop)
       ══════════════════════════════════════════════════════ */}
       <div
         role="tablist"
         aria-label="หมวดสรุปก่อนสอบ NL2"
-        style={{
-          display: 'flex',
-          gap: '0.6rem',
-          flexWrap: 'wrap',
-          marginBottom: '1.15rem',
+        className="cram-subtabs-grid"
+        onKeyDown={(e) => {
+          const tabOrder = ['cheat_sheet', 'concept_map', 'flashcards', 'fast_sprint'];
+          const idx = tabOrder.indexOf(activeSubTab);
+          let nextIdx = -1;
+          if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabOrder.length;
+          else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabOrder.length) % tabOrder.length;
+          else if (e.key === 'Home') nextIdx = 0;
+          else if (e.key === 'End') nextIdx = tabOrder.length - 1;
+          if (nextIdx >= 0) {
+            e.preventDefault();
+            const nextTab = tabOrder[nextIdx];
+            if (nextTab === 'flashcards') setIsFlipped(false);
+            setActiveSubTab(nextTab);
+            const tabs = e.currentTarget.querySelectorAll('[role="tab"]');
+            tabs[nextIdx]?.focus();
+          }
         }}
       >
         <button
           type="button"
           role="tab"
+          tabIndex={activeSubTab === 'cheat_sheet' ? 0 : -1}
           aria-selected={activeSubTab === 'cheat_sheet'}
           className="cram-subtab-btn"
           onClick={() => setActiveSubTab('cheat_sheet')}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '0.45rem',
-            padding: '0.6rem 1.05rem',
+            justifyContent: 'center',
+            gap: '0.4rem',
+            padding: '0.52rem 0.8rem',
             borderRadius: '10px',
-            fontSize: '0.88rem',
+            fontSize: '0.84rem',
             fontWeight: 800,
             cursor: 'pointer',
             background: activeSubTab === 'cheat_sheet' ? '#b45309' : 'var(--bg-panel)',
@@ -569,22 +517,24 @@ export default function ClinicalCramHub({
             border: activeSubTab === 'cheat_sheet' ? '1px solid #b45309' : '1px solid var(--border)',
           }}
         >
-          <Zap size={16} /> สูตรโกง 15 นาทีสุดท้าย (ตัวเลข · หลุมพราง · อัปเดต 2026)
+          <Zap size={15} /> สูตรโกง 15 นาที
         </button>
 
         <button
           type="button"
           role="tab"
+          tabIndex={activeSubTab === 'concept_map' ? 0 : -1}
           aria-selected={activeSubTab === 'concept_map'}
           className="cram-subtab-btn"
           onClick={() => setActiveSubTab('concept_map')}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '0.45rem',
-            padding: '0.6rem 1.05rem',
+            justifyContent: 'center',
+            gap: '0.4rem',
+            padding: '0.52rem 0.8rem',
             borderRadius: '10px',
-            fontSize: '0.88rem',
+            fontSize: '0.84rem',
             fontWeight: 800,
             cursor: 'pointer',
             background: activeSubTab === 'concept_map' ? '#0369a1' : 'var(--bg-panel)',
@@ -592,12 +542,13 @@ export default function ClinicalCramHub({
             border: activeSubTab === 'concept_map' ? '1px solid #0369a1' : '1px solid var(--border)',
           }}
         >
-          <Compass size={16} /> ผังมโนทัศน์ 10 สาขา (Concept Map)
+          <Compass size={15} /> ผังมโนทัศน์ (10)
         </button>
 
         <button
           type="button"
           role="tab"
+          tabIndex={activeSubTab === 'flashcards' ? 0 : -1}
           aria-selected={activeSubTab === 'flashcards'}
           className="cram-subtab-btn"
           onClick={() => {
@@ -607,10 +558,11 @@ export default function ClinicalCramHub({
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '0.45rem',
-            padding: '0.6rem 1.05rem',
+            justifyContent: 'center',
+            gap: '0.4rem',
+            padding: '0.52rem 0.8rem',
             borderRadius: '10px',
-            fontSize: '0.88rem',
+            fontSize: '0.84rem',
             fontWeight: 800,
             cursor: 'pointer',
             background: activeSubTab === 'flashcards' ? '#6d28d9' : 'var(--bg-panel)',
@@ -618,22 +570,24 @@ export default function ClinicalCramHub({
             border: activeSubTab === 'flashcards' ? '1px solid #6d28d9' : '1px solid var(--border)',
           }}
         >
-          <Brain size={16} /> Flashcards จำไว ({CLINICAL_CRAM_FLASHCARDS.length} ใบ)
+          <Brain size={15} /> Flashcards ({CLINICAL_CRAM_FLASHCARDS.length})
         </button>
 
         <button
           type="button"
           role="tab"
+          tabIndex={activeSubTab === 'fast_sprint' ? 0 : -1}
           aria-selected={activeSubTab === 'fast_sprint'}
           className="cram-subtab-btn"
           onClick={() => setActiveSubTab('fast_sprint')}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '0.45rem',
-            padding: '0.6rem 1.05rem',
+            justifyContent: 'center',
+            gap: '0.4rem',
+            padding: '0.52rem 0.8rem',
             borderRadius: '10px',
-            fontSize: '0.88rem',
+            fontSize: '0.84rem',
             fontWeight: 800,
             cursor: 'pointer',
             background: activeSubTab === 'fast_sprint' ? '#1d4ed8' : 'var(--bg-panel)',
@@ -641,7 +595,7 @@ export default function ClinicalCramHub({
             border: activeSubTab === 'fast_sprint' ? '1px solid #1d4ed8' : '1px solid var(--border)',
           }}
         >
-          <Rocket size={16} /> ซ้อมด่วนก่อนสอบ (Fast Sprint 10 สาขา)
+          <Rocket size={15} /> Fast Sprint (10 สาขา)
         </button>
       </div>
 

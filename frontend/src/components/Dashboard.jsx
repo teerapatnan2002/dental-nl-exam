@@ -2647,7 +2647,7 @@ export default function Dashboard({
                     </div>
                   </div>
 
-                  <div className="category-grid">
+                  <div className={`category-grid${grp.items.length === 1 ? ' category-grid--single' : ''}`}>
                     {grp.items.map((stat) => {
                       const subtasks = categoryTasks[stat.category] || [];
 
@@ -2658,7 +2658,10 @@ export default function Dashboard({
                           style={{ borderLeft: `3px solid ${grp.color}` }}
                         >
                           <div>
-                            <div className="category-count tabular-nums" style={{ color: grp.color }}>{stat.count}</div>
+                            <div className="category-count tabular-nums" style={{ color: grp.color }}>
+                              {stat.count}
+                              <span className="category-count-unit"> ข้อ</span>
+                            </div>
                             <div className="category-card-name">{stat.category}</div>
                           </div>
 

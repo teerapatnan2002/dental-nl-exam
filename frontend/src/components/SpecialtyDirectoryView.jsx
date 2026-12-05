@@ -58,7 +58,7 @@ export default function SpecialtyDirectoryView({
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 245px), 1fr))',
               gap: '0.65rem',
             }}
           >
@@ -98,9 +98,10 @@ export default function SpecialtyDirectoryView({
                     fontWeight: 700,
                     color: 'var(--text)',
                     lineHeight: 1.35,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
                     overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
                   }}
                 >
                   {sec.id}

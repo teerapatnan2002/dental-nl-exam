@@ -842,7 +842,7 @@ export default function LawStudyHub({ onBack, onStartExam }) {
           onClick={() => setActiveTab('flashcards')}
         >
           <Layers size={15} />
-          <span>Flashcards ช่วยจำ ({FLASHCARDS.length})</span>
+          <span>Flashcards ({FLASHCARDS.length})</span>
         </button>
 
         <button
@@ -853,7 +853,7 @@ export default function LawStudyHub({ onBack, onStartExam }) {
           onClick={() => setActiveTab('map')}
         >
           <Compass size={15} />
-          <span>Concept Mapping (5 เสาหลัก)</span>
+          <span>ผัง 5 เสาหลัก</span>
         </button>
 
         <button
@@ -864,7 +864,7 @@ export default function LawStudyHub({ onBack, onStartExam }) {
           onClick={() => setActiveTab('cheat_sheet')}
         >
           <Clock size={15} />
-          <span>Take-Notes & ข้อเก็ง 2026</span>
+          <span>สรุป &amp; เก็ง 2026</span>
         </button>
 
         <button
@@ -875,7 +875,7 @@ export default function LawStudyHub({ onBack, onStartExam }) {
           onClick={() => setActiveTab('exams')}
         >
           <Target size={15} />
-          <span>คลังข้อสอบกฎหมาย (153 ข้อ)</span>
+          <span>คลังข้อสอบ (153)</span>
         </button>
       </div>
 
@@ -918,8 +918,8 @@ export default function LawStudyHub({ onBack, onStartExam }) {
             </div>
 
             {/* Search and Reset */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-              <div style={{ position: 'relative' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flex: '1 1 220px', maxWidth: '360px', justifyContent: 'flex-end' }}>
+              <div style={{ position: 'relative', flex: 1, minWidth: '180px', maxWidth: '320px' }}>
                 <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                 <input
                   type="text"
@@ -933,7 +933,7 @@ export default function LawStudyHub({ onBack, onStartExam }) {
                     background: 'var(--bg-panel)',
                     color: 'var(--text)',
                     fontSize: '0.82rem',
-                    width: '180px'
+                    width: '100%'
                   }}
                 />
               </div>
