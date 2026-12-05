@@ -53,29 +53,66 @@ function getStemLabel(stemText, pageIndex) {
   return `STEM ${pageIndex + 1}`;
 }
 
+function readExamDraft(key) {
+  if (!key) return null;
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function ExamSession({ questions, mode = 'exam', config = {}, startTime, onFinish, onPracticeTopic = null }) {
   const { token, authFetch, user } = useAuth();
-  const [currentPageIndex, setCurrentPageIndex] = useState(0);
+  const draftKey = startTime ? `nl_v4_exam_draft_${startTime}` : null;
+  const [initialDraft] = useState(() => readExamDraft(draftKey));
+  const [currentPageIndex, setCurrentPageIndex] = useState(() => {
+    const idx = initialDraft?.currentPageIndex;
+    return Number.isInteger(idx) && idx >= 0 ? idx : 0;
+  });
   const [focusedQuestionIndex, setFocusedQuestionIndex] = useState(0);
   const [targetQuestionId, setTargetQuestionId] = useState(null);
-  const [answers, setAnswers] = useState({});
+  const [answers, setAnswers] = useState(() => (
+    initialDraft?.answers && typeof initialDraft.answers === 'object' && !Array.isArray(initialDraft.answers)
+      ? initialDraft.answers
+      : {}
+  ));
   const [elapsed, setElapsed] = useState(0);
+  const [showSubmitModal, setShowSubmitModal] = useState(false);
+  const isSubmittingRef = useRef(false);
 
   // ── Per-question time tracking (accumulates dwell time per page visit) ──
   const questionTimesRef = useRef({});
   const pageEnterRef = useRef(Date.now());
-  const prevPageIndexRef = useRef(0);
+  const prevPageIndexRef = useRef(currentPageIndex);
 
   // ── Bookmarks, Flags, Notes, and Elimination state ──
   const [bookmarkedIds, setBookmarkedIds] = useState(new Set());
-  const [flaggedIds, setFlaggedIds] = useState(new Set());
-  const [eliminatedChoices, setEliminatedChoices] = useState({}); // question_id -> Set of choice labels
+  const [flaggedIds, setFlaggedIds] = useState(() => (
+    Array.isArray(initialDraft?.flaggedIds) ? new Set(initialDraft.flaggedIds) : new Set()
+  ));
+  const [eliminatedChoices, setEliminatedChoices] = useState(() => {
+    const raw = initialDraft?.eliminatedChoices;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const restored = {};
+    Object.entries(raw).forEach(([qId, arr]) => {
+      if (Array.isArray(arr)) restored[qId] = new Set(arr);
+    });
+    return restored;
+  }); // question_id -> Set of choice labels
   const [fontSizeLevel, setFontSizeLevel] = useState(1); // 0: standard, 1: medium, 2: large
   const [notes, setNotes] = useState({});          // question_id -> note text
   const [noteTags, setNoteTags] = useState({});    // question_id -> mistake_tag
   const [noteSavedToast, setNoteSavedToast] = useState({}); // question_id -> bool
   const [noteEditorOpen, setNoteEditorOpen] = useState({}); // question_id -> bool
-  const [confidence, setConfidence] = useState({}); // question_id -> 'confident' | 'unsure' | 'hard'
+  const [confidence, setConfidence] = useState(() => (
+    initialDraft?.confidence && typeof initialDraft.confidence === 'object' && !Array.isArray(initialDraft.confidence)
+      ? initialDraft.confidence
+      : {}
+  )); // question_id -> 'confident' | 'unsure' | 'hard'
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [lightboxImg, setLightboxImg] = useState(null);
   const [zoom, setZoom] = useState(1);
@@ -138,7 +175,40 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
     return pgs;
   }, [questions]);
 
-  const currentPage = pages[currentPageIndex];
+  const currentPage = pages[currentPageIndex] || pages[0];
+
+  useEffect(() => {
+    if (pages.length > 0 && currentPageIndex >= pages.length) {
+      setCurrentPageIndex(0);
+    }
+  }, [pages.length, currentPageIndex]);
+
+  useEffect(() => {
+    if (!draftKey || isSubmittingRef.current) return;
+    try {
+      const serializedEliminated = {};
+      Object.entries(eliminatedChoices).forEach(([qId, setVal]) => {
+        if (setVal && setVal.size > 0) serializedEliminated[qId] = Array.from(setVal);
+      });
+      window.sessionStorage.setItem(draftKey, JSON.stringify({
+        answers,
+        flaggedIds: Array.from(flaggedIds),
+        confidence,
+        eliminatedChoices: serializedEliminated,
+        currentPageIndex,
+      }));
+    } catch {}
+  }, [draftKey, answers, flaggedIds, confidence, eliminatedChoices, currentPageIndex]);
+
+  useEffect(() => {
+    const onBeforeUnload = (e) => {
+      if (isSubmittingRef.current) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, []);
 
   // Attribute dwell time to the page being left whenever the page changes
   useEffect(() => {
@@ -269,10 +339,15 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
   useEffect(() => {
     if (timeLimit && timeLeft <= 0 && !hasAutoSubmitted) {
       setHasAutoSubmitted(true);
+      isSubmittingRef.current = true;
+      setShowSubmitModal(false);
+      if (draftKey) {
+        try { window.sessionStorage.removeItem(draftKey); } catch {}
+      }
       alert('หมดเวลาทำข้อสอบแล้ว! ระบบจะทำการส่งข้อสอบให้คุณโดยอัตโนมัติ');
-      onFinish(answers, Date.now() - startTime, buildQuestionTimes());
+      onFinish(answers, startTime ? Date.now() - startTime : 0, buildQuestionTimes(), confidence);
     }
-  }, [timeLeft, timeLimit, hasAutoSubmitted, onFinish, answers, startTime]);
+  }, [timeLeft, timeLimit, hasAutoSubmitted, onFinish, answers, startTime, confidence, draftKey]);
 
   const handleSelectChoice = (questionId, choiceLabel) => {
     setAnswers({ ...answers, [questionId]: choiceLabel });
@@ -352,19 +427,34 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
     }
   }, [currentPageIndex, pages]);
 
-  const handleSubmit = () => {
-    const finish = () => onFinish(answers, Date.now() - startTime, buildQuestionTimes(), confidence);
-    if (mode === 'practice') { finish(); return; }
+  const finalizeExam = () => {
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+    setShowSubmitModal(false);
+    if (draftKey) {
+      try {
+        window.sessionStorage.removeItem(draftKey);
+      } catch {}
+    }
+    const elapsedMs = startTime ? Math.max(0, Date.now() - startTime) : 0;
+    onFinish(answers, elapsedMs, buildQuestionTimes(), confidence);
+  };
 
-    const unansweredCount = questions.length - Object.keys(answers).length;
-    if (unansweredCount > 0) {
-      if (window.confirm(`คุณยังไม่ได้ตอบคำถาม ${unansweredCount} ข้อ แน่ใจหรือไม่ที่จะส่งข้อสอบ?`)) {
-        finish();
-      }
-    } else {
-      if (window.confirm('คุณต้องการส่งข้อสอบใช่หรือไม่?')) {
-        finish();
-      }
+  const handleSubmit = () => {
+    if (mode === 'practice') {
+      finalizeExam();
+      return;
+    }
+    setShowSubmitModal(true);
+  };
+
+  const jumpToQuestionById = (qId) => {
+    const pageIdx = pages.findIndex(p => p.questions.some(pq => pq.id === qId));
+    if (pageIdx === -1) return;
+    const q = pages[pageIdx].questions.find(pq => pq.id === qId);
+    if (q) {
+      setShowSubmitModal(false);
+      handleJumpToQuestion(q, pageIdx);
     }
   };
 
@@ -420,6 +510,10 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
 
       // Escape key to dismiss modals / lightboxes / shortcut popover
       if (e.key === 'Escape') {
+        if (showSubmitModal) {
+          setShowSubmitModal(false);
+          return;
+        }
         if (lightboxImg) {
           setLightboxImg(null);
           return;
@@ -435,7 +529,7 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
       }
 
       // Disable other shortcuts if modal / lightbox is active
-      if (lightboxImg || reportingQuestionId) return;
+      if (showSubmitModal || lightboxImg || reportingQuestionId) return;
 
       const curPage = pages[currentPageIndex];
       if (!curPage || !curPage.questions || curPage.questions.length === 0) return;
@@ -509,10 +603,13 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentPageIndex, focusedQuestionIndex, pages, lightboxImg, reportingQuestionId, mode, answers]);
+  }, [currentPageIndex, focusedQuestionIndex, pages, lightboxImg, reportingQuestionId, showSubmitModal, showShortcuts, mode, answers]);
 
   const progressPercentage = (Object.keys(answers).length / questions.length) * 100;
   const answeredCount = Object.keys(answers).length;
+  const firstUnansweredQ = questions.find(q => !answers[q.id]);
+  const firstFlaggedQ = questions.find(q => flaggedIds.has(q.id));
+  const unansweredCount = Math.max(0, questions.length - answeredCount);
 
   const renderQuestion = (q, localIdx) => {
     const expl = explanations[q.id];
@@ -533,16 +630,20 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
             <span className="badge badge-primary tabular-nums">
               Q{q.globalIndex + 1}
             </span>
-            {q.category && (
-              <span className="badge">{q.category}</span>
-            )}
-            {q.task && (
-              <span className="badge">{q.task}</span>
-            )}
-            {q.source_exam && (
-              <span className="badge" style={{ gap: '4px' }}>
-                <FileText size={11} strokeWidth={1.8} /> {q.source_exam}
-              </span>
+            {mode !== 'exam' && (
+              <>
+                {q.category && (
+                  <span className="badge">{q.category}</span>
+                )}
+                {q.task && (
+                  <span className="badge">{q.task}</span>
+                )}
+                {q.source_exam && (
+                  <span className="badge" style={{ gap: '4px' }}>
+                    <FileText size={11} strokeWidth={1.8} /> {q.source_exam}
+                  </span>
+                )}
+              </>
             )}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', flexWrap: 'wrap' }}>
@@ -901,6 +1002,16 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
                 <ChevronRight size={16} />
               </button>
             </div>
+
+            <button
+              type="button"
+              className="btn btn-success btn-sm exam-sticky-submit-btn"
+              onClick={handleSubmit}
+              title={mode === 'practice' ? 'สรุปผลการฝึกตอนนี้' : 'ส่งข้อสอบตอนนี้'}
+            >
+              <CircleCheck size={14} />
+              <span>{mode === 'practice' ? 'สรุปผล' : 'ส่งข้อสอบ'}</span>
+            </button>
           </div>
         </div>
         <div className="exam-header-progress">
@@ -1033,6 +1144,85 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
           </button>
         )}
       </div>
+
+      {/* Submit Confirmation Modal */}
+      {showSubmitModal && (
+        <div
+          className="exam-confirm-overlay"
+          role="presentation"
+          onClick={() => setShowSubmitModal(false)}
+        >
+          <div
+            className="exam-confirm-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="exam-submit-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="exam-submit-modal-title" style={{ margin: '0 0 0.45rem', fontSize: '1.12rem', fontWeight: 800, color: 'var(--text)' }}>
+              ยืนยันการส่งข้อสอบ
+            </h3>
+            <p style={{ margin: '0 0 1rem', fontSize: '0.88rem', color: 'var(--text-sub)', lineHeight: 1.55 }}>
+              ตรวจสอบสถานะการทำข้อสอบก่อนส่งตรวจคะแนน
+            </p>
+
+            <div className="exam-confirm-stats tabular-nums">
+              <div className="exam-confirm-stat">
+                <strong style={{ color: 'var(--ink-emerald)' }}>{answeredCount}</strong>
+                <span>ตอบแล้ว</span>
+              </div>
+              <div className="exam-confirm-stat">
+                <strong style={{ color: unansweredCount > 0 ? 'var(--ink-rose)' : 'var(--text-muted)' }}>{unansweredCount}</strong>
+                <span>ยังไม่ตอบ</span>
+              </div>
+              <div className="exam-confirm-stat">
+                <strong style={{ color: flaggedIds.size > 0 ? 'var(--ink-amber)' : 'var(--text-muted)' }}>{flaggedIds.size}</strong>
+                <span>ปักธงทบทวน</span>
+              </div>
+            </div>
+
+            {(firstUnansweredQ || firstFlaggedQ) && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1rem' }}>
+                {firstUnansweredQ && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => jumpToQuestionById(firstUnansweredQ.id)}
+                  >
+                    ไปข้อที่ยังไม่ตอบข้อแรก (ข้อ {questions.indexOf(firstUnansweredQ) + 1})
+                  </button>
+                )}
+                {firstFlaggedQ && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => jumpToQuestionById(firstFlaggedQ.id)}
+                  >
+                    <Flag size={13} /> ไปข้อที่ปักธงข้อแรก (ข้อ {questions.indexOf(firstFlaggedQ) + 1})
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setShowSubmitModal(false)}
+              >
+                กลับไปตรวจต่อ
+              </button>
+              <button
+                type="button"
+                className="btn btn-success"
+                onClick={finalizeExam}
+              >
+                <CircleCheck size={16} /> ยืนยันส่งข้อสอบ
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Report Modal */}
       {reportingQuestionId && (

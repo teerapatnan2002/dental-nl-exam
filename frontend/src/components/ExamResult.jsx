@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Home, CheckCircle2, XCircle, Clock, ChevronDown, ChevronUp,
   Award, BarChart2, AlertCircle, AlertTriangle, FileText,
-  ListChecks, Loader2, MinusCircle
+  ListChecks, Loader2, MinusCircle, RotateCcw, BookOpen, PlayCircle,
+  ChevronsUpDown, Bookmark, BookmarkCheck, StickyNote, Check
 } from 'lucide-react';
 import { API_BASE } from '../config';
 import ReportModal from './ReportModal';
 import ExplanationBox from './ExplanationBox';
+import { useAuth } from '../contexts/AuthContext';
 
 function formatTime(ms) {
   if (!ms) return '—';
@@ -107,13 +109,111 @@ function CategoryBar({ category, cat, correct, total, has_answer, hasAnswer, per
   );
 }
 
-export default function ExamResult({ questions, userAnswers, startTime, analysisData, onHome, onPracticeTopic = null }) {
+export default function ExamResult({
+  questions,
+  userAnswers,
+  startTime,
+  duration = null,
+  analysisData,
+  onHome,
+  onPracticeTopic = null,
+  onOpenStudyHub = null,
+}) {
+  const { user, authFetch } = useAuth() || {};
   const [expandedItems, setExpandedItems] = useState({});
   const [reportingQuestionId, setReportingQuestionId] = useState(null);
   const [activeTab, setActiveTab] = useState('review'); // 'review' | 'analysis'
   const [reviewFilter, setReviewFilter] = useState('all'); // 'all' | 'wrong' | 'unanswered' | 'correct'
+  const [fallbackElapsed] = useState(() => (startTime ? Date.now() - startTime : null));
+  const [bookmarkedIds, setBookmarkedIds] = useState(new Set());
+  const [notes, setNotes] = useState({});
+  const [noteTags, setNoteTags] = useState({});
+  const [noteSavedToast, setNoteSavedToast] = useState({});
+  const [noteEditorOpen, setNoteEditorOpen] = useState({});
 
-  const elapsed = startTime ? Date.now() - startTime : null;
+  const elapsed = typeof duration === 'number' && duration >= 0 ? duration : fallbackElapsed;
+
+  useEffect(() => {
+    if (!user || !authFetch) return;
+    authFetch(`${API_BASE}/api/bookmarks`)
+      .then(res => (res.ok ? res.json() : []))
+      .then(rows => {
+        if (Array.isArray(rows)) setBookmarkedIds(new Set(rows.map(r => r.id)));
+      })
+      .catch(() => {});
+  }, [user, authFetch]);
+
+  const toggleBookmark = async (q) => {
+    if (!user || !authFetch) return;
+    const isBookmarked = bookmarkedIds.has(q.id);
+    setBookmarkedIds(prev => {
+      const next = new Set(prev);
+      if (isBookmarked) next.delete(q.id); else next.add(q.id);
+      return next;
+    });
+    try {
+      if (isBookmarked) {
+        await authFetch(`${API_BASE}/api/bookmarks/${q.id}`, { method: 'DELETE' });
+      } else {
+        await authFetch(`${API_BASE}/api/bookmarks`, {
+          method: 'POST',
+          body: JSON.stringify({ question_id: q.id }),
+        });
+      }
+    } catch {
+      setBookmarkedIds(prev => {
+        const next = new Set(prev);
+        if (isBookmarked) next.add(q.id); else next.delete(q.id);
+        return next;
+      });
+    }
+  };
+
+  const toggleNoteEditor = async (q) => {
+    if (!user || !authFetch) return;
+    const isOpen = noteEditorOpen[q.id];
+    if (isOpen) {
+      setNoteEditorOpen(prev => ({ ...prev, [q.id]: false }));
+      return;
+    }
+    setNoteEditorOpen(prev => ({ ...prev, [q.id]: true }));
+    if (notes[q.id] === undefined) {
+      try {
+        const res = await authFetch(`${API_BASE}/api/bookmarks/notes/${q.id}`);
+        if (res.ok) {
+          const data = await res.json();
+          setNotes(prev => ({ ...prev, [q.id]: data.note_text || '' }));
+          if (data.mistake_tag) {
+            setNoteTags(prev => ({ ...prev, [q.id]: data.mistake_tag }));
+          }
+        } else {
+          setNotes(prev => ({ ...prev, [q.id]: '' }));
+        }
+      } catch {
+        setNotes(prev => ({ ...prev, [q.id]: '' }));
+      }
+    }
+  };
+
+  const saveNote = async (q) => {
+    if (!user || !authFetch) return;
+    try {
+      const res = await authFetch(`${API_BASE}/api/bookmarks/notes`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          question_id: q.id,
+          note_text: notes[q.id] || '',
+          mistake_tag: noteTags[q.id] || '',
+        }),
+      });
+      if (res.ok) {
+        setNoteSavedToast(prev => ({ ...prev, [q.id]: true }));
+        setTimeout(() => setNoteSavedToast(prev => ({ ...prev, [q.id]: false })), 2000);
+      }
+    } catch (err) {
+      console.error('Failed to save note', err);
+    }
+  };
 
   // Use analysisData if available, otherwise fall back to local calculation
   const summary = analysisData?.summary;
@@ -143,6 +243,23 @@ export default function ExamResult({ questions, userAnswers, startTime, analysis
   // Build per-question map from analysis for explanation lookup
   const analysisMap = {};
   perQuestion.forEach(r => { analysisMap[r.question_id] = r; });
+
+  const wrongQuestions = questions.filter(q => {
+    const ua = userAnswers[q.id];
+    const ca = analysisMap[q.id]?.correct_answer || q.correct_answer;
+    return !ua || (ca && ua !== ca);
+  });
+
+  const handleRetryWrong = () => {
+    if (!onPracticeTopic || wrongQuestions.length === 0) return;
+    onPracticeTopic({
+      questions: wrongQuestions,
+      count: wrongQuestions.length,
+      mode: 'practice',
+      examType: 'practice',
+      category: 'ทบทวนข้อที่ผิด',
+    });
+  };
 
   const toggleExpand = (id) => {
     setExpandedItems(prev => ({ ...prev, [id]: !prev[id] }));
@@ -227,10 +344,23 @@ export default function ExamResult({ questions, userAnswers, startTime, analysis
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', marginTop: '1.35rem' }}>
+        <div className="result-actions-row">
           <button type="button" className="btn btn-primary" onClick={onHome}>
             <Home size={17} /> กลับหน้าหลัก
           </button>
+          {wrongQuestions.length > 0 && onPracticeTopic && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={handleRetryWrong}
+              style={{
+                borderColor: 'rgba(245, 158, 11, 0.45)',
+                color: 'var(--ink-amber)',
+              }}
+            >
+              <RotateCcw size={16} /> ทำซ้ำข้อที่ผิด ({wrongQuestions.length} ข้อ)
+            </button>
+          )}
         </div>
       </div>
 
@@ -305,13 +435,33 @@ export default function ExamResult({ questions, userAnswers, startTime, analysis
                   {categoryBreakdown
                     .filter(c => c.percentage != null && c.percentage < 60)
                     .map(c => (
-                      <div key={c.category} style={{
-                        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                        padding: '0.65rem 0', borderBottom: '1px solid var(--border)',
-                        fontSize: '0.9rem', gap: '0.75rem',
-                      }}>
-                        <span style={{ color: 'var(--text)' }}>{c.category}</span>
-                        <span className="tabular-nums" style={{ color: 'var(--ink-rose)', fontWeight: 700 }}>{c.percentage}%</span>
+                      <div key={c.category} className="weak-area-row">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0, flexWrap: 'wrap' }}>
+                          <span style={{ color: 'var(--text)', fontWeight: 600 }}>{c.category}</span>
+                          <span className="tabular-nums badge" style={{ color: 'var(--ink-rose)', borderColor: 'rgba(239, 68, 68, 0.35)', background: 'rgba(239, 68, 68, 0.08)' }}>
+                            {c.percentage}%
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                          {onPracticeTopic && (
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => onPracticeTopic({ category: c.category, count: 20, mode: 'practice', examType: 'practice' })}
+                            >
+                              <PlayCircle size={13} /> ฝึกซ้อม 20 ข้อ
+                            </button>
+                          )}
+                          {onOpenStudyHub && (
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              onClick={() => onOpenStudyHub(c.category)}
+                            >
+                              <BookOpen size={13} /> อ่านเลกเชอร์
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ))}
                 </div>
@@ -342,6 +492,24 @@ export default function ExamResult({ questions, userAnswers, startTime, analysis
         const filteredGroups = pages
           .map((g, idx) => ({ ...g, origIdx: idx, visibleQuestions: g.questions.filter(matchesFilter) }))
           .filter(g => g.visibleQuestions.length > 0);
+        const visibleIds = filteredGroups.flatMap(g => g.visibleQuestions.map(q => q.id));
+        const allVisibleExpanded = visibleIds.length > 0 && visibleIds.every(id => !!expandedItems[id]);
+        const handleToggleExpandWrongOrAll = () => {
+          if (allVisibleExpanded) {
+            setExpandedItems({});
+            return;
+          }
+          if (wrongQuestions.length > 0 && reviewFilter !== 'wrong') {
+            setReviewFilter('wrong');
+            const next = {};
+            wrongQuestions.forEach(q => { next[q.id] = true; });
+            setExpandedItems(next);
+            return;
+          }
+          const next = { ...expandedItems };
+          visibleIds.forEach(id => { next[id] = true; });
+          setExpandedItems(next);
+        };
 
         return (
         <div>
@@ -352,19 +520,35 @@ export default function ExamResult({ questions, userAnswers, startTime, analysis
               <span style={{ color: 'var(--text-muted)', fontWeight: 400, fontSize: '0.84rem' }}>(คลิกหัวข้อเพื่อดูเฉลย)</span>
             </h3>
 
-            <div className="result-filter-pills" role="tablist" aria-label="กรองรายการคำตอบ">
-              <button type="button" className={`result-filter-pill ${reviewFilter === 'all' ? 'active' : ''}`} onClick={() => setReviewFilter('all')}>
-                ทั้งหมด <span className="result-filter-count">{questions.length}</span>
-              </button>
-              <button type="button" className={`result-filter-pill ${reviewFilter === 'wrong' ? 'active' : ''}`} onClick={() => setReviewFilter('wrong')}>
-                ผิด / ไม่ตอบ <span className="result-filter-count">{wrongOrBlankCount}</span>
-              </button>
-              <button type="button" className={`result-filter-pill ${reviewFilter === 'unanswered' ? 'active' : ''}`} onClick={() => setReviewFilter('unanswered')}>
-                ไม่ได้ตอบ <span className="result-filter-count">{localUnanswered}</span>
-              </button>
-              <button type="button" className={`result-filter-pill ${reviewFilter === 'correct' ? 'active' : ''}`} onClick={() => setReviewFilter('correct')}>
-                ตอบถูก <span className="result-filter-count">{correctCount}</span>
-              </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <div className="result-filter-pills" role="tablist" aria-label="กรองรายการคำตอบ">
+                <button type="button" className={`result-filter-pill ${reviewFilter === 'all' ? 'active' : ''}`} onClick={() => setReviewFilter('all')}>
+                  ทั้งหมด <span className="result-filter-count">{questions.length}</span>
+                </button>
+                <button type="button" className={`result-filter-pill ${reviewFilter === 'wrong' ? 'active' : ''}`} onClick={() => setReviewFilter('wrong')}>
+                  ผิด / ไม่ตอบ <span className="result-filter-count">{wrongOrBlankCount}</span>
+                </button>
+                <button type="button" className={`result-filter-pill ${reviewFilter === 'unanswered' ? 'active' : ''}`} onClick={() => setReviewFilter('unanswered')}>
+                  ไม่ได้ตอบ <span className="result-filter-count">{localUnanswered}</span>
+                </button>
+                <button type="button" className={`result-filter-pill ${reviewFilter === 'correct' ? 'active' : ''}`} onClick={() => setReviewFilter('correct')}>
+                  ตอบถูก <span className="result-filter-count">{correctCount}</span>
+                </button>
+              </div>
+              {visibleIds.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={handleToggleExpandWrongOrAll}
+                >
+                  <ChevronsUpDown size={14} />
+                  {allVisibleExpanded
+                    ? 'พับเฉลยทั้งหมด'
+                    : wrongQuestions.length > 0 && reviewFilter !== 'wrong'
+                    ? 'เปิดเฉลยข้อที่ผิดทั้งหมด'
+                    : 'เปิดเฉลยทั้งหมด'}
+                </button>
+              )}
             </div>
           </div>
 
@@ -578,9 +762,83 @@ export default function ExamResult({ questions, userAnswers, startTime, analysis
                           </div>
                         )}
 
+                        {/* Personal Note Editor (inside Review) */}
+                        {noteEditorOpen[q.id] && user && (
+                          <div
+                            style={{ marginTop: '0.85rem', padding: '0.9rem', background: 'var(--surface-subtle)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }}
+                          >
+                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.4rem' }}>
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                                <StickyNote size={13} /> โน้ตส่วนตัวของคุณ (ติด Tag สาเหตุเพื่อทวนซ้ำ)
+                              </span>
+                              {noteSavedToast[q.id] && (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--ink-emerald)', fontWeight: 700, fontSize: '0.76rem' }}>
+                                  <Check size={13} /> บันทึกแล้ว
+                                </span>
+                              )}
+                            </div>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.55rem' }}>
+                              {['สับสนนิยาม', 'ลืมตัวเลข', 'พลาดแนวทางไทย', 'โดนตัวลวง'].map((tg) => {
+                                const activeTag = noteTags[q.id] === tg;
+                                return (
+                                  <button
+                                    key={tg}
+                                    type="button"
+                                    onClick={() => setNoteTags(prev => ({ ...prev, [q.id]: activeTag ? '' : tg }))}
+                                    style={{
+                                      padding: '0.22rem 0.6rem',
+                                      borderRadius: '999px',
+                                      fontSize: '0.74rem',
+                                      fontWeight: 600,
+                                      cursor: 'pointer',
+                                      fontFamily: 'inherit',
+                                      background: activeTag ? 'rgba(245, 158, 11, 0.14)' : 'var(--surface-card)',
+                                      color: activeTag ? 'var(--ink-amber)' : 'var(--text-sub)',
+                                      border: `1px solid ${activeTag ? 'var(--warning)' : 'var(--border)'}`,
+                                    }}
+                                  >
+                                    #{tg}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <textarea
+                              value={notes[q.id] || ''}
+                              onChange={(e) => setNotes(prev => ({ ...prev, [q.id]: e.target.value }))}
+                              placeholder="จดบันทึก สูตร หรือจุดที่ต้องจำสำหรับข้อนี้..."
+                              rows={3}
+                              style={{ width: '100%', background: 'var(--surface-input)', border: '1px solid var(--border)', borderRadius: 'var(--radius-inner)', color: 'var(--text)', padding: '0.6rem 0.75rem', fontSize: '0.9rem', resize: 'vertical', fontFamily: 'inherit' }}
+                            />
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.55rem' }}>
+                              <button type="button" className="btn btn-primary btn-sm" onClick={() => saveNote(q)}>บันทึกโน้ต</button>
+                            </div>
+                          </div>
+                        )}
+
                         {/* Action Buttons (Only for real questions with an ID) */}
                         {q.id && (
                           <div style={{ marginTop: '0.9rem', display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                            {user && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm"
+                                  onClick={() => toggleBookmark(q)}
+                                  style={bookmarkedIds.has(q.id) ? { borderColor: 'var(--primary-border)', color: 'var(--primary-light)' } : undefined}
+                                >
+                                  {bookmarkedIds.has(q.id) ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}
+                                  {bookmarkedIds.has(q.id) ? 'บุ๊กมาร์กแล้ว' : 'บุ๊กมาร์ก'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm"
+                                  onClick={() => toggleNoteEditor(q)}
+                                  style={noteEditorOpen[q.id] || notes[q.id] ? { borderColor: 'rgba(245, 158, 11, 0.45)', color: 'var(--ink-amber)' } : undefined}
+                                >
+                                  <StickyNote size={14} /> โน้ตส่วนตัว
+                                </button>
+                              </>
+                            )}
                             <button 
                               type="button"
                               className="btn btn-secondary btn-sm" 
@@ -600,11 +858,24 @@ export default function ExamResult({ questions, userAnswers, startTime, analysis
             </div>
           ))}
 
-          {/* Bottom home button */}
-          <div style={{ textAlign: 'center', padding: '1.5rem 0 1rem' }}>
+          {/* Bottom actions */}
+          <div className="result-actions-row" style={{ padding: '1.5rem 0 1rem' }}>
             <button type="button" className="btn btn-primary btn-lg" onClick={onHome}>
               <Home size={18} /> กลับหน้าหลัก
             </button>
+            {wrongQuestions.length > 0 && onPracticeTopic && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-lg"
+                onClick={handleRetryWrong}
+                style={{
+                  borderColor: 'rgba(245, 158, 11, 0.45)',
+                  color: 'var(--ink-amber)',
+                }}
+              >
+                <RotateCcw size={17} /> ทำซ้ำข้อที่ผิด ({wrongQuestions.length} ข้อ)
+              </button>
+            )}
           </div>
         </div>
         );

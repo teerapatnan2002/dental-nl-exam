@@ -171,6 +171,7 @@ export default function ClinicalStudyHub({
   onStartExam, 
   onOpenAuthModal = null,
   initialTopicId = null,
+  initialSpecialty = null,
   initialClassroomTab = null,
   initialHubMode = null,
   initialQuestion = null,
@@ -185,7 +186,14 @@ export default function ClinicalStudyHub({
   const [hubMode, setHubMode] = useState(
     initialHubMode || (initialTopicId || isModal ? 'exam_topics' : 'by_specialty')
   );
-  const [selectedSpecialty, setSelectedSpecialty] = useState('all');
+  const [selectedSpecialty, setSelectedSpecialty] = useState(initialSpecialty || 'all');
+
+  useEffect(() => {
+    if (initialSpecialty) {
+      setSelectedSpecialty(initialSpecialty);
+      setHubMode('by_specialty');
+    }
+  }, [initialSpecialty]);
   const [searchQuery, setSearchQuery] = useState('');
   const [collapsedSidebarSpecs, setCollapsedSidebarSpecs] = useState({});
 

@@ -76,8 +76,11 @@ function AppContent() {
     (v) => v && typeof v === 'object' && !Array.isArray(v)
   );
   const [startTime, setStartTime] = useSessionState(null, 'nl_v4_startTime');
+  const [examDuration, setExamDuration] = useSessionState(null, 'nl_v4_examDuration');
   const [analysisData, setAnalysisData] = useSessionState(null, 'nl_v4_analysisData');
   const [activeDashboardTab, setActiveDashboardTab] = useState('fullExam');
+  const [studyHubInitialSpecialty, setStudyHubInitialSpecialty] = useState(null);
+  const [pendingExamExit, setPendingExamExit] = useState(null);
 
   const [theme, setTheme] = useState(() => {
     try {
@@ -225,6 +228,28 @@ function AppContent() {
   }, [token]);
 
   useEffect(() => {
+    if (!pendingExamExit) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setPendingExamExit(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pendingExamExit]);
+
+  const clearExamDrafts = () => {
+    try {
+      const toRemove = [];
+      for (let i = 0; i < window.sessionStorage.length; i += 1) {
+        const k = window.sessionStorage.key(i);
+        if (k && k.startsWith('nl_v4_exam_draft_')) toRemove.push(k);
+      }
+      toRemove.forEach((k) => window.sessionStorage.removeItem(k));
+    } catch {}
+  };
+
+  useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [currentView]);
 
@@ -344,9 +369,11 @@ function AppContent() {
       return;
     }
 
+    clearExamDrafts();
     setExamConfig(config);
     setExamMode(config.examType || config.mode || 'exam');
     setUserAnswers({});
+    setExamDuration(null);
     setAnalysisData(null);
     setStartTime(Date.now());
 
@@ -440,6 +467,8 @@ function AppContent() {
   };
 
   const finishExam = async (answers, duration, questionTimes = {}, confidenceMap = {}) => {
+    clearExamDrafts();
+    setExamDuration(duration);
     setUserAnswers(answers);
     setCurrentView('result');
 
@@ -499,27 +528,48 @@ function AppContent() {
   };
 
   const goHome = () => {
+    clearExamDrafts();
     setCurrentView('dashboard');
     setExamConfig(null);
     setExamMode('exam');
     setQuestions([]);
     setUserAnswers({});
     setStartTime(null);
+    setExamDuration(null);
     setAnalysisData(null);
+    setStudyHubInitialSpecialty(null);
   };
 
+  const requestExamExit = (label, actionFn) => {
+    if (currentView === 'exam' && questions.length > 0) {
+      setPendingExamExit({ label, run: actionFn });
+      return;
+    }
+    actionFn();
+  };
 
-  const handleHeaderNav = (tabId) => {
-    if (tabId === 'law_hub') {
+  const openStudyHubForCategory = (category) => {
+    if (category === 'กฎหมายและจรรยาบรรณ') {
       setCurrentView('law_hub');
       return;
     }
-    setCurrentView('dashboard');
-    setActiveDashboardTab(tabId);
-    setTimeout(() => {
-      const el = document.getElementById('workspace-tabs');
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 40);
+    setStudyHubInitialSpecialty(category || null);
+    setCurrentView('study_hub');
+  };
+
+  const handleHeaderNav = (tabId) => {
+    requestExamExit('เปลี่ยนหน้า', () => {
+      if (tabId === 'law_hub') {
+        setCurrentView('law_hub');
+        return;
+      }
+      setCurrentView('dashboard');
+      setActiveDashboardTab(tabId);
+      setTimeout(() => {
+        const el = document.getElementById('workspace-tabs');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 40);
+    });
   };
 
   return (
@@ -530,7 +580,7 @@ function AppContent() {
           <button
             type="button"
             className="app-brand"
-            onClick={goHome}
+            onClick={() => requestExamExit('กลับหน้าหลัก', goHome)}
             aria-label="กลับหน้าหลัก NL Dental Treasury"
           >
             <div className="app-brand-emblem" aria-hidden="true">
@@ -588,7 +638,11 @@ function AppContent() {
 
           <div className="app-header-actions">
             {currentView === 'exam' && (
-              <button className="btn btn-danger btn-sm" onClick={goHome}>
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                onClick={() => requestExamExit('ออกจากห้องสอบ', goHome)}
+              >
                 <XCircle size={15} /> Abort
               </button>
             )}
@@ -720,6 +774,7 @@ function AppContent() {
             onBack={goHome}
             onStartExam={startExam}
             onOpenAuthModal={() => setIsAuthModalOpen(true)}
+            initialSpecialty={studyHubInitialSpecialty}
           />
         )}
 
@@ -787,10 +842,55 @@ function AppContent() {
             questions={questions}
             userAnswers={userAnswers}
             startTime={startTime}
+            duration={examDuration}
             analysisData={analysisData}
             onHome={goHome}
             onPracticeTopic={startExam}
+            onOpenStudyHub={openStudyHubForCategory}
           />
+        )}
+
+        {pendingExamExit && (
+          <div
+            className="exam-confirm-overlay"
+            role="presentation"
+            onClick={() => setPendingExamExit(null)}
+          >
+            <div
+              className="exam-confirm-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="exam-exit-modal-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 id="exam-exit-modal-title" style={{ margin: '0 0 0.5rem', fontSize: '1.12rem', fontWeight: 800, color: 'var(--text)' }}>
+                ออกจากห้องสอบตอนนี้ใช่หรือไม่?
+              </h3>
+              <p style={{ margin: '0 0 1.25rem', fontSize: '0.9rem', lineHeight: 1.6, color: 'var(--text-sub)' }}>
+                คำตอบที่ทำไว้ในรอบนี้จะยังไม่ถูกส่งตรวจคะแนน คุณต้องการ{pendingExamExit.label || 'ดำเนินการต่อ'}หรือไม่
+              </p>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setPendingExamExit(null)}
+                >
+                  ทำข้อสอบต่อ
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  onClick={() => {
+                    const action = pendingExamExit.run;
+                    setPendingExamExit(null);
+                    action();
+                  }}
+                >
+                  ยืนยันออกจากห้องสอบ
+                </button>
+              </div>
+            </div>
+          </div>
         )}
 
         {currentView !== 'exam' && (
