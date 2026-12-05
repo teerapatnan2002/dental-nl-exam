@@ -15,11 +15,11 @@ import RichLectureText from './RichLectureText';
 import LectureQuickCheck from './LectureQuickCheck';
 import LectureWeakPointBanner from './LectureWeakPointBanner';
 import SpecialtyDirectoryView from './SpecialtyDirectoryView';
+import MasterclassLectureCard from './MasterclassLectureCard';
 
 const VisualAtlas = lazy(() => import('./VisualAtlas'));
 const CalcSimulator = lazy(() => import('./CalcSimulator'));
 const ClozePitfallArena = lazy(() => import('./ClozePitfallArena'));
-const MasterclassLectureCard = lazy(() => import('./MasterclassLectureCard'));
 const ClinicalCramHub = lazy(() => import('./ClinicalCramHub'));
 import {
   buildDynamicPathwayFromText,
@@ -857,12 +857,6 @@ export default function ClinicalStudyHub({
     return null;
   }, [hubMode, activeMasterclassId, selectedTopicId, allStudyGuides]);
 
-  useEffect(() => {
-    if (hubMode === 'masterclass' && classroomPanelRef.current) {
-      classroomPanelRef.current.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, [selectedMasterclassId, hubMode]);
-
   // Question-specific focused lesson & textbook card (deep-linked from Practice / Review)
   const focusedQuestionLesson = useMemo(() => {
     const targetQId = initialQuestionId || initialQuestion?.id || null;
@@ -1283,8 +1277,26 @@ export default function ClinicalStudyHub({
   useEffect(() => {
     if (isModal && modalBodyRef.current) {
       modalBodyRef.current.scrollTop = 0;
+      return undefined;
     }
-  }, [isModal, selectedTopicId, classroomTab, hubMode]);
+    if (
+      !isModal &&
+      typeof window !== 'undefined' &&
+      (hubMode === 'masterclass' || hubMode === 'exam_topics' || hubMode === 'textbooks')
+    ) {
+      const rafId = window.requestAnimationFrame(() => {
+        const panel = classroomPanelRef.current;
+        if (!panel) return;
+        const rect = panel.getBoundingClientRect();
+        if (rect.top < 56 || rect.top > window.innerHeight * 0.5) {
+          const nextTop = Math.max(0, window.scrollY + rect.top - 74);
+          window.scrollTo({ top: nextTop, behavior: 'smooth' });
+        }
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+    return undefined;
+  }, [isModal, selectedTopicId, activeMasterclassId, selectedTextbookId, classroomTab, hubMode]);
 
   const containerStyle = isModal ? {
     position: 'fixed',
@@ -2408,7 +2420,7 @@ export default function ClinicalStudyHub({
           width: '100%',
           maxWidth: '100%',
           boxSizing: 'border-box',
-          overflow: isModal ? 'visible' : 'clip'
+          overflow: 'visible'
         }} className={`clinical-study-grid ${hideDesktopSidebar ? 'is-sidebar-hidden' : ''}`}>
           
           {/* ── LEFT COLUMN: CURRICULUM NAVIGATOR ───────────────────────── */}
@@ -3227,18 +3239,16 @@ export default function ClinicalStudyHub({
                     <div>
                       {/* If matching curated Masterclass Decision Matrix exists, show it at top! */}
                       {matchingMasterclass && (
-                        <Suspense fallback={<div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', marginBottom: '1rem' }}>กำลังโหลดตารางสรุป Masterclass...</div>}>
-                          <MasterclassLectureCard
-                            guide={matchingMasterclass}
-                            guideId={selectedTopicId}
-                            variant="embedded"
-                            masterclassPathway={masterclassPathway}
-                            showAsPathway={masterclassAsPathway}
-                            onTogglePathway={() => setMasterclassAsPathway(prev => !prev)}
-                            onOpenLab={!isModal ? handleOpenLabLink : null}
-                            quickCheckAnchorId="lecture-quickcheck-anchor"
-                          />
-                        </Suspense>
+                        <MasterclassLectureCard
+                          guide={matchingMasterclass}
+                          guideId={selectedTopicId}
+                          variant="embedded"
+                          masterclassPathway={masterclassPathway}
+                          showAsPathway={masterclassAsPathway}
+                          onTogglePathway={() => setMasterclassAsPathway(prev => !prev)}
+                          onOpenLab={!isModal ? handleOpenLabLink : null}
+                          quickCheckAnchorId="lecture-quickcheck-anchor"
+                        />
                       )}
 
                       {/* Task Filter Pills */}
@@ -4759,18 +4769,16 @@ export default function ClinicalStudyHub({
                   {hubMode === 'exam_topics' && renderSpecialtyChapterBar()}
 
                   {hubMode === 'exam_topics' && matchingMasterclass && (
-                    <Suspense fallback={<div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', marginBottom: '1rem' }}>กำลังโหลดตารางสรุป Masterclass...</div>}>
-                      <MasterclassLectureCard
-                        guide={matchingMasterclass}
-                        guideId={selectedTopicId}
-                        variant="guest"
-                        masterclassPathway={masterclassPathway}
-                        showAsPathway={masterclassAsPathway}
-                        onTogglePathway={() => setMasterclassAsPathway(prev => !prev)}
-                        onOpenLab={!isModal ? handleOpenLabLink : null}
-                        quickCheckAnchorId="lecture-quickcheck-anchor"
-                      />
-                    </Suspense>
+                    <MasterclassLectureCard
+                      guide={matchingMasterclass}
+                      guideId={selectedTopicId}
+                      variant="guest"
+                      masterclassPathway={masterclassPathway}
+                      showAsPathway={masterclassAsPathway}
+                      onTogglePathway={() => setMasterclassAsPathway(prev => !prev)}
+                      onOpenLab={!isModal ? handleOpenLabLink : null}
+                      quickCheckAnchorId="lecture-quickcheck-anchor"
+                    />
                   )}
 
                   {hubMode === 'exam_topics' && matchingMasterclass && (
@@ -4873,22 +4881,20 @@ export default function ClinicalStudyHub({
                     onOpenMistakeClinic={handleOpenTopicMistakes}
                   />
                 )}
-                <Suspense fallback={<div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดตารางสรุป Masterclass...</div>}>
-                  <MasterclassLectureCard
-                    guide={matchingMasterclass}
-                    guideId={activeMasterclassId}
-                    variant="standalone"
-                    masterclassPathway={masterclassPathway}
-                    showAsPathway={masterclassAsPathway}
-                    onTogglePathway={() => setMasterclassAsPathway(prev => !prev)}
-                    onOpenLab={!isModal ? handleOpenLabLink : null}
-                    quickCheckAnchorId="lecture-quickcheck-anchor"
-                    onOpenExamTopic={() => {
-                      setSelectedTopicId(activeMasterclassId);
-                      setHubMode('exam_topics');
-                    }}
-                  />
-                </Suspense>
+                <MasterclassLectureCard
+                  guide={matchingMasterclass}
+                  guideId={activeMasterclassId}
+                  variant="standalone"
+                  masterclassPathway={masterclassPathway}
+                  showAsPathway={masterclassAsPathway}
+                  onTogglePathway={() => setMasterclassAsPathway(prev => !prev)}
+                  onOpenLab={!isModal ? handleOpenLabLink : null}
+                  quickCheckAnchorId="lecture-quickcheck-anchor"
+                  onOpenExamTopic={() => {
+                    setSelectedTopicId(activeMasterclassId);
+                    setHubMode('exam_topics');
+                  }}
+                />
                 <div id="lecture-quickcheck-anchor" className="lecture-anchor-target">
                   <LectureQuickCheck
                     topicId={activeMasterclassId}

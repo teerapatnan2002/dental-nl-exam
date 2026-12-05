@@ -174,6 +174,262 @@ export default function MasterclassLectureCard({
     setRevealedCells({});
   };
 
+  const matrixSection = hasMatrix ? (
+    <div
+      id={matrixAnchorId}
+      className="lecture-anchor-target"
+      style={{ marginBottom: isEmbedded ? '1.35rem' : '1.75rem' }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '0.55rem',
+          marginBottom: '0.6rem',
+        }}
+      >
+        <h3
+          style={{
+            color: 'var(--accent)',
+            fontSize: isStandalone ? '1.05rem' : '0.96rem',
+            fontWeight: 800,
+            margin: 0,
+          }}
+        >
+          {isStandalone
+            ? '1. ตารางเปรียบเทียบการวินิจฉัยและการรักษา (Clinical Decision Matrix)'
+            : '2. ตารางเปรียบเทียบการวินิจฉัยและการรักษา (Clinical Decision Matrix)'}
+        </h3>
+
+        <button
+          type="button"
+          onClick={() => setRecallMode((prev) => !prev)}
+          className={`lecture-recall-toggle ${recallMode ? 'is-active' : ''}`}
+        >
+          {recallMode ? <Eye size={14} /> : <Brain size={14} />}
+          {recallMode ? '👁️ แสดงตารางปกติ' : '🧠 โหมดทบทวน (ซ่อนคำตอบในตาราง)'}
+        </button>
+      </div>
+
+      {recallMode && (
+        <div className="lecture-recall-bar">
+          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-sub)' }}>
+            เปิดเฉลยแล้ว{' '}
+            <strong style={{ color: 'var(--primary-light)' }}>
+              {revealedCount} / {maskableCellKeys.length}
+            </strong>{' '}
+            ช่อง — แตะช่องที่เบลอเพื่อเช็กความจำทีละข้อ
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <button
+              type="button"
+              onClick={revealAllCells}
+              disabled={revealedCount === maskableCellKeys.length}
+              className="btn btn-secondary btn-sm"
+              style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.2rem 0.55rem' }}
+            >
+              เปิดทั้งหมด
+            </button>
+            <button
+              type="button"
+              onClick={hideAllCells}
+              disabled={revealedCount === 0}
+              className="btn btn-secondary btn-sm"
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                padding: '0.2rem 0.55rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+              }}
+            >
+              <RotateCcw size={12} /> ซ่อนใหม่ทั้งหมด
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="lecture-matrix-wrap">
+        <table className="lecture-matrix-table">
+          <thead>
+            <tr>
+              {guide.matrix_headers.map((h, i) => (
+                <th key={i}>
+                  <RichLectureText text={String(h)} inline />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {guide.matrix_rows.map((row, rIdx) => (
+              <tr key={rIdx}>
+                {row.map((cell, cIdx) => {
+                  const cellKey = `${rIdx}-${cIdx}`;
+                  const isKeyCol = cIdx === 0;
+                  const isMasked = recallMode && !isKeyCol;
+                  const isRevealed = Boolean(revealedCells[cellKey]);
+
+                  if (!isMasked) {
+                    return (
+                      <td key={cIdx} className={isKeyCol ? 'is-key-col' : undefined}>
+                        <RichLectureText text={String(cell ?? '')} inline highlightNumbers />
+                      </td>
+                    );
+                  }
+
+                  return (
+                    <td key={cIdx} className="is-recall-td">
+                      <button
+                        type="button"
+                        onClick={() => toggleRecallCell(cellKey)}
+                        aria-expanded={isRevealed}
+                        className={`lecture-recall-cell ${isRevealed ? 'is-revealed' : 'is-hidden'}`}
+                        title={isRevealed ? 'แตะเพื่อซ่อนอีกครั้ง' : 'แตะเพื่อดูเฉลย'}
+                      >
+                        {isRevealed ? (
+                          <RichLectureText text={String(cell ?? '')} inline highlightNumbers />
+                        ) : (
+                          <span className="lecture-recall-hint">แตะเพื่อดูเฉลย</span>
+                        )}
+                      </button>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  ) : null;
+
+  const mechanismAndFiguresSection = (
+    <>
+      {guide.core_mechanism && (
+        <div style={{ marginBottom: isEmbedded ? '1.35rem' : '1.75rem' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '0.6rem',
+              marginBottom: '0.65rem',
+            }}
+          >
+            <h3
+              style={{
+                color: 'var(--primary-light)',
+                fontSize: isStandalone ? '1.05rem' : '0.96rem',
+                fontWeight: 800,
+                margin: 0,
+              }}
+            >
+              {isStandalone
+                ? '4. กลไกพยาธิสรีรวิทยาและหลักการคิดเชิงลึก (Core Mechanism)'
+                : '1. กลไกพยาธิสรีรวิทยาและหลักการคิดเชิงลึก (Core Mechanism)'}
+            </h3>
+
+            {masterclassPathway && onTogglePathway && (
+              <button
+                type="button"
+                onClick={onTogglePathway}
+                style={{
+                  padding: '0.32rem 0.78rem',
+                  borderRadius: '20px',
+                  fontSize: '0.77rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  border: showAsPathway
+                    ? '1px solid rgba(56, 189, 248, 0.5)'
+                    : '1px solid var(--border)',
+                  background: showAsPathway
+                    ? 'rgba(14, 165, 233, 0.16)'
+                    : 'var(--surface-card)',
+                  color: showAsPathway ? 'var(--ink-sky)' : 'var(--text-sub)',
+                }}
+              >
+                <GitBranch size={14} />
+                {showAsPathway ? '📄 อ่านแบบข้อความ' : '🔀 ดูเป็นแผนผัง Pathway'}
+              </button>
+            )}
+          </div>
+
+          {showAsPathway && masterclassPathway ? (
+            <ClinicalPathwayDiagram pathway={masterclassPathway} compact={isEmbedded} />
+          ) : (
+            <div className="lecture-mechanism-box">
+              <RichLectureText
+                text={guide.core_mechanism}
+                highlightNumbers
+                collapsible={isLongMechanism}
+                anchorPrefix={`${anchorPrefix}-sec`}
+                forceExpandAnchor={expandSignal}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      <LectureFigureGallery
+        figures={figures}
+        anchorId={figuresAnchorId}
+        compact={isEmbedded}
+      />
+    </>
+  );
+
+  const pitfallsSection = pitfalls.length > 0 ? (
+    <div
+      id={pitfallsAnchorId}
+      className="lecture-anchor-target"
+      style={{ marginBottom: isEmbedded ? '1.25rem' : '1.65rem' }}
+    >
+      <h3
+        style={{
+          color: 'var(--warning)',
+          fontSize: isStandalone ? '1.05rem' : '0.96rem',
+          fontWeight: 800,
+          margin: '0 0 0.65rem 0',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+        }}
+      >
+        <AlertTriangle size={16} />{' '}
+        {isStandalone ? '2. หลุมพรางข้อสอบ (Common Traps)' : '3. หลุมพรางข้อสอบ (Common Traps)'}
+      </h3>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+        {pitfalls.map((p, idx) => (
+          <div key={idx} className="lecture-pitfall-box">
+            <RichLectureText text={p} inline highlightNumbers />
+          </div>
+        ))}
+      </div>
+    </div>
+  ) : null;
+
+  const pearlSection = pearlText ? (
+    <div
+      id={pearlAnchorId}
+      className="lecture-pearl-box lecture-anchor-target"
+      style={{ marginBottom: isStandalone ? '1.65rem' : guide.reference || crossLinks.length > 0 ? '0.95rem' : 0 }}
+    >
+      <strong style={{ color: 'var(--ink-emerald)', display: 'block', marginBottom: '0.3rem' }}>
+        {isStandalone ? '💎 3. High-Yield Exam Pearl:' : '💎 High-Yield Exam Pearl:'}
+      </strong>
+      <div className="lecture-pearl-body">
+        <RichLectureText text={pearlText} inline highlightNumbers />
+      </div>
+    </div>
+  ) : null;
+
   return (
     <div id={isGuest ? 'topic-overview-anchor' : undefined} style={cardStyle}>
       {/* Top Meta Row */}
@@ -258,7 +514,7 @@ export default function MasterclassLectureCard({
       <div
         style={
           isStandalone
-            ? { marginBottom: '1.25rem', paddingBottom: '1.1rem', borderBottom: '1px solid var(--border)' }
+            ? { marginBottom: '1.1rem', paddingBottom: '0.95rem', borderBottom: '1px solid var(--border)' }
             : { marginBottom: '1rem' }
         }
       >
@@ -268,7 +524,7 @@ export default function MasterclassLectureCard({
             style={{
               fontWeight: 800,
               color: 'var(--text)',
-              margin: '0 0 0.85rem 0',
+              margin: '0 0 0.65rem 0',
               lineHeight: 1.35,
             }}
           >
@@ -296,9 +552,9 @@ export default function MasterclassLectureCard({
               background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(2, 132, 199, 0.04))',
               borderLeft: `4px solid ${badgeColor}`,
               borderRadius: '10px',
-              padding: '0.95rem 1.15rem',
+              padding: '0.85rem 1.05rem',
               color: 'var(--text)',
-              lineHeight: 1.7,
+              lineHeight: 1.65,
             }}
           >
             <strong style={{ color: 'var(--primary-light)', marginRight: '6px' }}>
@@ -313,6 +569,33 @@ export default function MasterclassLectureCard({
       {showMiniToc && (
         <nav className="lecture-mini-toc" aria-label="สารบัญย่อในบทเรียนนี้">
           <span className="lecture-mini-toc-label">📑 ข้ามไปยังส่วน:</span>
+          {isStandalone && hasMatrix && (
+            <button
+              type="button"
+              onClick={() => handleJumpTo(matrixAnchorId)}
+              className="lecture-mini-toc-pill"
+            >
+              📊 ตารางเปรียบเทียบ
+            </button>
+          )}
+          {isStandalone && pitfalls.length > 0 && (
+            <button
+              type="button"
+              onClick={() => handleJumpTo(pitfallsAnchorId)}
+              className="lecture-mini-toc-pill"
+            >
+              ⚠️ หลุมพราง
+            </button>
+          )}
+          {isStandalone && pearlText && (
+            <button
+              type="button"
+              onClick={() => handleJumpTo(pearlAnchorId)}
+              className="lecture-mini-toc-pill"
+            >
+              💎 Exam Pearl
+            </button>
+          )}
           {mechSections.map((sec) => (
             <button
               key={sec.anchorId}
@@ -338,7 +621,7 @@ export default function MasterclassLectureCard({
               🖼️ ภาพประกอบ ({figures.length})
             </button>
           )}
-          {hasMatrix && (
+          {!isStandalone && hasMatrix && (
             <button
               type="button"
               onClick={() => handleJumpTo(matrixAnchorId)}
@@ -347,7 +630,7 @@ export default function MasterclassLectureCard({
               📊 ตารางเปรียบเทียบ
             </button>
           )}
-          {pitfalls.length > 0 && (
+          {!isStandalone && pitfalls.length > 0 && (
             <button
               type="button"
               onClick={() => handleJumpTo(pitfallsAnchorId)}
@@ -356,7 +639,7 @@ export default function MasterclassLectureCard({
               ⚠️ หลุมพราง
             </button>
           )}
-          {pearlText && (
+          {!isStandalone && pearlText && (
             <button
               type="button"
               onClick={() => handleJumpTo(pearlAnchorId)}
@@ -377,256 +660,20 @@ export default function MasterclassLectureCard({
         </nav>
       )}
 
-      {/* Section 1: Core Mechanism + Fixed Pathway Toggle */}
-      {guide.core_mechanism && (
-        <div style={{ marginBottom: isEmbedded ? '1.35rem' : '1.75rem' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '0.6rem',
-              marginBottom: '0.65rem',
-            }}
-          >
-            <h3
-              style={{
-                color: 'var(--primary-light)',
-                fontSize: isStandalone ? '1.05rem' : '0.96rem',
-                fontWeight: 800,
-                margin: 0,
-              }}
-            >
-              1. กลไกพยาธิสรีรวิทยาและหลักการคิดเชิงลึก (Core Mechanism)
-            </h3>
-
-            {masterclassPathway && onTogglePathway && (
-              <button
-                type="button"
-                onClick={onTogglePathway}
-                style={{
-                  padding: '0.32rem 0.78rem',
-                  borderRadius: '20px',
-                  fontSize: '0.77rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  border: showAsPathway
-                    ? '1px solid rgba(56, 189, 248, 0.5)'
-                    : '1px solid var(--border)',
-                  background: showAsPathway
-                    ? 'rgba(14, 165, 233, 0.16)'
-                    : 'var(--surface-card)',
-                  color: showAsPathway ? 'var(--ink-sky)' : 'var(--text-sub)',
-                }}
-              >
-                <GitBranch size={14} />
-                {showAsPathway ? '📄 อ่านแบบข้อความ' : '🔀 ดูเป็นแผนผัง Pathway'}
-              </button>
-            )}
-          </div>
-
-          {showAsPathway && masterclassPathway ? (
-            <ClinicalPathwayDiagram pathway={masterclassPathway} compact={isEmbedded} />
-          ) : (
-            <div className="lecture-mechanism-box">
-              <RichLectureText
-                text={guide.core_mechanism}
-                highlightNumbers
-                collapsible={isLongMechanism}
-                anchorPrefix={`${anchorPrefix}-sec`}
-                forceExpandAnchor={expandSignal}
-              />
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Textbook Figures & Academic Citations (Lecture-only) */}
-      <LectureFigureGallery
-        figures={figures}
-        anchorId={figuresAnchorId}
-        compact={isEmbedded}
-      />
-
-      {/* Section 2: Interactive Active Recall Clinical Decision Matrix */}
-      {hasMatrix && (
-        <div
-          id={matrixAnchorId}
-          className="lecture-anchor-target"
-          style={{ marginBottom: isEmbedded ? '1.35rem' : '1.75rem' }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '0.55rem',
-              marginBottom: '0.6rem',
-            }}
-          >
-            <h3
-              style={{
-                color: 'var(--accent)',
-                fontSize: isStandalone ? '1.05rem' : '0.96rem',
-                fontWeight: 800,
-                margin: 0,
-              }}
-            >
-              2. ตารางเปรียบเทียบการวินิจฉัยและการรักษา (Clinical Decision Matrix)
-            </h3>
-
-            <button
-              type="button"
-              onClick={() => setRecallMode((prev) => !prev)}
-              className={`lecture-recall-toggle ${recallMode ? 'is-active' : ''}`}
-            >
-              {recallMode ? <Eye size={14} /> : <Brain size={14} />}
-              {recallMode ? '👁️ แสดงตารางปกติ' : '🧠 โหมดทบทวน (ซ่อนคำตอบในตาราง)'}
-            </button>
-          </div>
-
-          {recallMode && (
-            <div className="lecture-recall-bar">
-              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-sub)' }}>
-                เปิดเฉลยแล้ว{' '}
-                <strong style={{ color: 'var(--primary-light)' }}>
-                  {revealedCount} / {maskableCellKeys.length}
-                </strong>{' '}
-                ช่อง — แตะช่องที่เบลอเพื่อเช็กความจำทีละข้อ
-              </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <button
-                  type="button"
-                  onClick={revealAllCells}
-                  disabled={revealedCount === maskableCellKeys.length}
-                  className="btn btn-secondary btn-sm"
-                  style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.2rem 0.55rem' }}
-                >
-                  เปิดทั้งหมด
-                </button>
-                <button
-                  type="button"
-                  onClick={hideAllCells}
-                  disabled={revealedCount === 0}
-                  className="btn btn-secondary btn-sm"
-                  style={{
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                    padding: '0.2rem 0.55rem',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                  }}
-                >
-                  <RotateCcw size={12} /> ซ่อนใหม่ทั้งหมด
-                </button>
-              </div>
-            </div>
-          )}
-
-          <div className="lecture-matrix-wrap">
-            <table className="lecture-matrix-table">
-              <thead>
-                <tr>
-                  {guide.matrix_headers.map((h, i) => (
-                    <th key={i}>
-                      <RichLectureText text={String(h)} inline />
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {guide.matrix_rows.map((row, rIdx) => (
-                  <tr key={rIdx}>
-                    {row.map((cell, cIdx) => {
-                      const cellKey = `${rIdx}-${cIdx}`;
-                      const isKeyCol = cIdx === 0;
-                      const isMasked = recallMode && !isKeyCol;
-                      const isRevealed = Boolean(revealedCells[cellKey]);
-
-                      if (!isMasked) {
-                        return (
-                          <td key={cIdx} className={isKeyCol ? 'is-key-col' : undefined}>
-                            <RichLectureText text={String(cell ?? '')} inline highlightNumbers />
-                          </td>
-                        );
-                      }
-
-                      return (
-                        <td key={cIdx} className="is-recall-td">
-                          <button
-                            type="button"
-                            onClick={() => toggleRecallCell(cellKey)}
-                            aria-expanded={isRevealed}
-                            className={`lecture-recall-cell ${isRevealed ? 'is-revealed' : 'is-hidden'}`}
-                            title={isRevealed ? 'แตะเพื่อซ่อนอีกครั้ง' : 'แตะเพื่อดูเฉลย'}
-                          >
-                            {isRevealed ? (
-                              <RichLectureText text={String(cell ?? '')} inline highlightNumbers />
-                            ) : (
-                              <span className="lecture-recall-hint">แตะเพื่อดูเฉลย</span>
-                            )}
-                          </button>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* Section 3: Common Pitfalls */}
-      {pitfalls.length > 0 && (
-        <div
-          id={pitfallsAnchorId}
-          className="lecture-anchor-target"
-          style={{ marginBottom: isEmbedded ? '1.25rem' : '1.65rem' }}
-        >
-          <h3
-            style={{
-              color: 'var(--warning)',
-              fontSize: isStandalone ? '1.05rem' : '0.96rem',
-              fontWeight: 800,
-              margin: '0 0 0.65rem 0',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
-          >
-            <AlertTriangle size={16} /> 3. หลุมพรางข้อสอบ (Common Traps)
-          </h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-            {pitfalls.map((p, idx) => (
-              <div key={idx} className="lecture-pitfall-box">
-                <RichLectureText text={p} inline highlightNumbers />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Section 4: High-Yield Exam Pearl */}
-      {pearlText && (
-        <div
-          id={pearlAnchorId}
-          className="lecture-pearl-box lecture-anchor-target"
-          style={{ marginBottom: guide.reference || crossLinks.length > 0 ? '0.95rem' : 0 }}
-        >
-          <strong style={{ color: 'var(--ink-emerald)', display: 'block', marginBottom: '0.3rem' }}>
-            💎 High-Yield Exam Pearl:
-          </strong>
-          <div className="lecture-pearl-body">
-            <RichLectureText text={pearlText} inline highlightNumbers />
-          </div>
-        </div>
+      {isStandalone ? (
+        <>
+          {matrixSection}
+          {pitfallsSection}
+          {pearlSection}
+          {mechanismAndFiguresSection}
+        </>
+      ) : (
+        <>
+          {mechanismAndFiguresSection}
+          {matrixSection}
+          {pitfallsSection}
+          {pearlSection}
+        </>
       )}
 
       {/* Smart Cross-Links Strip */}
