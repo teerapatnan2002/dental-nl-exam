@@ -96,6 +96,7 @@ export default function Dashboard({
   const [expandedDsatSet, setExpandedDsatSet] = useState(null);
   const dropdownRef = useRef(null);
   const showcaseRef = useRef(null);
+  const tabRefs = useRef([]);
 
   const handleShowcaseMouseMove = (e) => {
     const el = showcaseRef.current;
@@ -856,15 +857,33 @@ export default function Dashboard({
 
       {/* ── Grouped Tab Bar with Dropdown ─────────────── */}
       <div id="workspace-tabs" className="dashboard-tab-bar" role="tablist" aria-label="Main Navigation">
-        {mainTabs.map(tab => {
+        {mainTabs.map((tab, idx) => {
           const TabIcon = tab.Icon;
           return (
             <button
               key={tab.id}
+              type="button"
+              ref={(el) => { tabRefs.current[idx] = el; }}
               role="tab"
               aria-selected={activeTab === tab.id}
               tabIndex={activeTab === tab.id ? 0 : -1}
               className={`dashboard-tab-item ${activeTab === tab.id ? 'active' : ''}`}
+              onKeyDown={(e) => {
+                let nextIdx = null;
+                if (e.key === 'ArrowRight') nextIdx = (idx + 1) % mainTabs.length;
+                else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + mainTabs.length) % mainTabs.length;
+                else if (e.key === 'Home') nextIdx = 0;
+                else if (e.key === 'End') nextIdx = mainTabs.length - 1;
+                if (nextIdx !== null) {
+                  e.preventDefault();
+                  const nextTab = mainTabs[nextIdx];
+                  tabRefs.current[nextIdx]?.focus();
+                  if (nextTab && nextTab.id !== 'law_hub') {
+                    setActiveTab(nextTab.id);
+                    setMoreMenuOpen(false);
+                  }
+                }
+              }}
               onClick={() => {
                 if (tab.id === 'law_hub') {
                   if (onOpenLawHub) onOpenLawHub();

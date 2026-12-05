@@ -1063,24 +1063,37 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
         >
           <div 
             style={{ 
-              position: 'relative', margin: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100%', width: '100%' 
+              position: 'relative',
+              margin: 'auto',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              minHeight: '100%',
+              width: '100%',
+              touchAction: zoom > 1 ? 'none' : 'auto',
             }} 
             onClick={(e) => {
               if (!isDragging) e.stopPropagation();
             }}
-            onMouseDown={(e) => {
+            onPointerDown={(e) => {
               if (zoom > 1) {
                 e.preventDefault();
+                e.currentTarget.setPointerCapture?.(e.pointerId);
                 setIsDragging(true);
                 dragStart.current = { x: e.clientX - pan.x, y: e.clientY - pan.y };
               }
             }}
-            onMouseMove={(e) => {
+            onPointerMove={(e) => {
               if (!isDragging) return;
               setPan({ x: e.clientX - dragStart.current.x, y: e.clientY - dragStart.current.y });
             }}
-            onMouseUp={() => setIsDragging(false)}
-            onMouseLeave={() => setIsDragging(false)}
+            onPointerUp={(e) => {
+              if (isDragging) {
+                setIsDragging(false);
+                e.currentTarget.releasePointerCapture?.(e.pointerId);
+              }
+            }}
+            onPointerCancel={() => setIsDragging(false)}
           >
             <img 
               src={lightboxImg} 
@@ -1103,35 +1116,43 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
           {/* Zoom Controls */}
           <div style={{
             position: 'absolute',
-            bottom: '30px',
+            bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))',
             left: '50%',
             transform: 'translateX(-50%)',
             display: 'flex',
-            gap: '15px',
-            background: 'rgba(255, 255, 255, 0.1)',
-            padding: '10px 20px',
+            alignItems: 'center',
+            gap: '8px',
+            background: 'rgba(15, 23, 42, 0.78)',
+            border: '1px solid rgba(255, 255, 255, 0.16)',
+            padding: '6px 12px',
             borderRadius: '30px',
             backdropFilter: 'blur(10px)',
             zIndex: 10000
           }} onClick={(e) => e.stopPropagation()}>
             <button
+              type="button"
+              aria-label="ย่อภาพ"
               onClick={() => setZoom(z => Math.max(0.5, z - 0.25))}
-              style={{ background: 'transparent', border: 'none', color: 'white', cursor: 'pointer', fontSize: '20px', fontWeight: 'bold' }}
+              style={{ background: 'transparent', border: 'none', color: 'white', cursor: 'pointer', fontSize: '20px', fontWeight: 'bold', minWidth: '44px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
             >
               -
             </button>
-            <span style={{ color: 'white', display: 'flex', alignItems: 'center', minWidth: '60px', justifyContent: 'center' }}>
+            <span style={{ color: 'white', display: 'flex', alignItems: 'center', minWidth: '56px', justifyContent: 'center', fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>
               {Math.round(zoom * 100)}%
             </span>
             <button
+              type="button"
+              aria-label="ขยายภาพ"
               onClick={() => setZoom(z => Math.min(4, z + 0.25))}
-              style={{ background: 'transparent', border: 'none', color: 'white', cursor: 'pointer', fontSize: '20px', fontWeight: 'bold' }}
+              style={{ background: 'transparent', border: 'none', color: 'white', cursor: 'pointer', fontSize: '20px', fontWeight: 'bold', minWidth: '44px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
             >
               +
             </button>
             <button
+              type="button"
+              aria-label="รีเซ็ตขนาดภาพ"
               onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}
-              style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', cursor: 'pointer', fontSize: '14px', borderRadius: '15px', padding: '0 10px', marginLeft: '10px' }}
+              style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', cursor: 'pointer', fontSize: '13px', fontWeight: 700, borderRadius: '999px', padding: '0 14px', minHeight: '44px', marginLeft: '4px' }}
             >
               Reset
             </button>
@@ -1139,16 +1160,18 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
 
           {/* Close Button */}
           <button
+            type="button"
+            aria-label="ปิดภาพขยาย"
             onClick={() => setLightboxImg(null)}
             style={{
               position: 'absolute',
-              top: '20px',
-              right: '20px',
-              background: 'rgba(255, 255, 255, 0.1)',
-              border: 'none',
+              top: 'calc(16px + env(safe-area-inset-top, 0px))',
+              right: '16px',
+              background: 'rgba(15, 23, 42, 0.78)',
+              border: '1px solid rgba(255, 255, 255, 0.2)',
               borderRadius: '50%',
-              width: '40px',
-              height: '40px',
+              width: '44px',
+              height: '44px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1157,8 +1180,8 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
               transition: 'background 0.2s',
               zIndex: 10000
             }}
-            onMouseOver={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)'}
-            onMouseOut={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)'}
+            onMouseOver={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.24)'}
+            onMouseOut={(e) => e.currentTarget.style.background = 'rgba(15, 23, 42, 0.78)'}
           >
             <XCircle size={24} />
           </button>

@@ -141,6 +141,14 @@ export default function LectureFigureGallery({ figures = [], anchorId, compact =
     setXrayInvert(false);
   };
 
+  const openFigureLightbox = (fig, num) => {
+    const isNarrowMobile = typeof window !== 'undefined' && window.innerWidth <= 640;
+    setZoomed(fig.type === 'svg' && isNarrowMobile);
+    setXrayContrast(false);
+    setXrayInvert(false);
+    setActiveFigure({ fig, num });
+  };
+
   useEffect(() => {
     closeLightbox();
   }, [anchorId]);
@@ -195,12 +203,7 @@ export default function LectureFigureGallery({ figures = [], anchorId, compact =
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    setZoomed(false);
-                    setXrayContrast(false);
-                    setXrayInvert(false);
-                    setActiveFigure({ fig, num: idx + 1 });
-                  }}
+                  onClick={() => openFigureLightbox(fig, idx + 1)}
                   className="lecture-figure-zoom-btn"
                   title="ขยายภาพเต็มจอ"
                 >
@@ -210,12 +213,7 @@ export default function LectureFigureGallery({ figures = [], anchorId, compact =
 
               <button
                 type="button"
-                onClick={() => {
-                  setZoomed(false);
-                  setXrayContrast(false);
-                  setXrayInvert(false);
-                  setActiveFigure({ fig, num: idx + 1 });
-                }}
+                onClick={() => openFigureLightbox(fig, idx + 1)}
                 className="lecture-figure-canvas-btn"
                 aria-label={`ขยายดู ${fig.title}`}
               >
@@ -259,13 +257,24 @@ export default function LectureFigureGallery({ figures = [], anchorId, compact =
               onClick={(e) => e.stopPropagation()}
             >
               <div className="lecture-figure-lightbox-bar">
-                <div className="lecture-figure-badges" style={{ minWidth: 0 }}>
-                  <span className="lecture-figure-code">Figure {activeFigure.num}</span>
-                  <strong className="lecture-figure-lightbox-title">
-                    {activeFigure.fig.title}
-                  </strong>
+                <div className="lecture-figure-lightbox-bar-top">
+                  <div className="lecture-figure-badges" style={{ minWidth: 0 }}>
+                    <span className="lecture-figure-code">Figure {activeFigure.num}</span>
+                    <strong className="lecture-figure-lightbox-title">
+                      {activeFigure.fig.title}
+                    </strong>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={closeLightbox}
+                    className="btn btn-secondary btn-sm lecture-figure-lightbox-close"
+                    aria-label="ปิดหน้าต่างขยายภาพ"
+                    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px', fontWeight: 700 }}
+                  >
+                    <X size={16} /> ปิด
+                  </button>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.45rem', flexShrink: 0 }}>
+                <div className="lecture-figure-lightbox-actions">
                   {activeFigure.fig.isRadiograph && (
                     <>
                       <button
@@ -296,15 +305,6 @@ export default function LectureFigureGallery({ figures = [], anchorId, compact =
                   >
                     {zoomed ? <ZoomOut size={14} /> : <ZoomIn size={14} />}
                     {zoomed ? '100%' : '135%'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={closeLightbox}
-                    className="btn btn-secondary btn-sm"
-                    aria-label="ปิดหน้าต่างขยายภาพ"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 700 }}
-                  >
-                    <X size={15} /> ปิด
                   </button>
                 </div>
               </div>

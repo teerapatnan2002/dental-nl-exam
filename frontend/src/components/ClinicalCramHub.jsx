@@ -34,6 +34,23 @@ import { CLINICAL_CRAM_FLASHCARDS } from '../data/clinicalCramFlashcards';
 const REVIEW_STORAGE_KEY = 'nl_clinical_cram_reviewed_v1';
 const FLASHCARD_MASTERY_KEY = 'nl_clinical_cram_flashcards_mastered_v1';
 
+const SPEC_CONTRAST_STYLE = {
+  'วิทยาเอ็นโดดอนต์': { ink: 'var(--ink-rose)', fill: '#be123c' },
+  'ปริทันตวิทยา': { ink: 'var(--ink-emerald)', fill: '#047857' },
+  'ศัลยศาสตร์ช่องปาก': { ink: 'var(--ink-amber)', fill: '#b45309' },
+  'วิทยาการวินิจฉัยและเวชศาสตร์ช่องปาก': { ink: 'var(--ink-teal)', fill: '#0f766e' },
+  'ทันตกรรมประดิษฐ์': { ink: 'var(--ink-sky)', fill: '#0369a1' },
+  'ทันตกรรมบูรณะ/หัตถการ': { ink: 'var(--ink-indigo)', fill: '#1d4ed8' },
+  'ทันตกรรมสำหรับเด็ก': { ink: 'var(--ink-sky)', fill: '#0369a1' },
+  'ทันตกรรมจัดฟัน': { ink: 'var(--ink-amber)', fill: '#b45309' },
+  'ทันตกรรมบดเคี้ยวและอาการปวดบริเวณช่องปากและใบหน้า': { ink: 'var(--ink-teal)', fill: '#0f766e' },
+  'ทันตกรรมชุมชน': { ink: 'var(--ink-emerald)', fill: '#047857' },
+};
+
+function getSpecTone(specId, fallback = '#1d4ed8') {
+  return SPEC_CONTRAST_STYLE[specId] || { ink: 'var(--ink-indigo)', fill: fallback };
+}
+
 export default function ClinicalCramHub({
   onStartExam,
   onOpenTopic = null,
@@ -304,6 +321,7 @@ export default function ClinicalCramHub({
     return (
       <button
         type="button"
+        className="cram-action-chip"
         onClick={(e) => {
           e.stopPropagation();
           onOpenTopic(topicId);
@@ -451,7 +469,7 @@ export default function ClinicalCramHub({
                 borderRadius: '8px',
                 background: 'var(--bg-panel)',
                 border: '1px solid var(--border)',
-                color: '#8b5cf6',
+                color: 'var(--ink-purple)',
               }}
             >
               {CLINICAL_CRAM_FLASHCARDS.length} Flashcards
@@ -470,12 +488,13 @@ export default function ClinicalCramHub({
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
             <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              <CheckCircle2 size={15} color="#10b981" />
+              <CheckCircle2 size={15} color="var(--ink-emerald)" />
               ความคืบหน้าการทวนก่อนสอบ: <strong style={{ color: 'var(--ink-emerald)' }}>{reviewedCount} / {totalTrackable} รายการ</strong> ({progressPct}%)
             </span>
             {reviewedCount > 0 && (
               <button
                 type="button"
+                className="cram-action-chip"
                 onClick={resetReviewed}
                 style={{
                   display: 'inline-flex',
@@ -521,6 +540,8 @@ export default function ClinicalCramHub({
           SUB-TAB NAVIGATION (Phase 1: Cheat Sheet & Fast Sprint)
       ══════════════════════════════════════════════════════ */}
       <div
+        role="tablist"
+        aria-label="หมวดสรุปก่อนสอบ NL2"
         style={{
           display: 'flex',
           gap: '0.6rem',
@@ -530,6 +551,9 @@ export default function ClinicalCramHub({
       >
         <button
           type="button"
+          role="tab"
+          aria-selected={activeSubTab === 'cheat_sheet'}
+          className="cram-subtab-btn"
           onClick={() => setActiveSubTab('cheat_sheet')}
           style={{
             display: 'inline-flex',
@@ -540,9 +564,9 @@ export default function ClinicalCramHub({
             fontSize: '0.88rem',
             fontWeight: 800,
             cursor: 'pointer',
-            background: activeSubTab === 'cheat_sheet' ? '#d97706' : 'var(--bg-panel)',
+            background: activeSubTab === 'cheat_sheet' ? '#b45309' : 'var(--bg-panel)',
             color: activeSubTab === 'cheat_sheet' ? '#ffffff' : 'var(--text)',
-            border: activeSubTab === 'cheat_sheet' ? '1px solid #d97706' : '1px solid var(--border)',
+            border: activeSubTab === 'cheat_sheet' ? '1px solid #b45309' : '1px solid var(--border)',
           }}
         >
           <Zap size={16} /> สูตรโกง 15 นาทีสุดท้าย (ตัวเลข · หลุมพราง · อัปเดต 2026)
@@ -550,6 +574,9 @@ export default function ClinicalCramHub({
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeSubTab === 'concept_map'}
+          className="cram-subtab-btn"
           onClick={() => setActiveSubTab('concept_map')}
           style={{
             display: 'inline-flex',
@@ -560,9 +587,9 @@ export default function ClinicalCramHub({
             fontSize: '0.88rem',
             fontWeight: 800,
             cursor: 'pointer',
-            background: activeSubTab === 'concept_map' ? '#0284c7' : 'var(--bg-panel)',
+            background: activeSubTab === 'concept_map' ? '#0369a1' : 'var(--bg-panel)',
             color: activeSubTab === 'concept_map' ? '#ffffff' : 'var(--text)',
-            border: activeSubTab === 'concept_map' ? '1px solid #0284c7' : '1px solid var(--border)',
+            border: activeSubTab === 'concept_map' ? '1px solid #0369a1' : '1px solid var(--border)',
           }}
         >
           <Compass size={16} /> ผังมโนทัศน์ 10 สาขา (Concept Map)
@@ -570,6 +597,9 @@ export default function ClinicalCramHub({
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeSubTab === 'flashcards'}
+          className="cram-subtab-btn"
           onClick={() => {
             setIsFlipped(false);
             setActiveSubTab('flashcards');
@@ -583,9 +613,9 @@ export default function ClinicalCramHub({
             fontSize: '0.88rem',
             fontWeight: 800,
             cursor: 'pointer',
-            background: activeSubTab === 'flashcards' ? '#7c3aed' : 'var(--bg-panel)',
+            background: activeSubTab === 'flashcards' ? '#6d28d9' : 'var(--bg-panel)',
             color: activeSubTab === 'flashcards' ? '#ffffff' : 'var(--text)',
-            border: activeSubTab === 'flashcards' ? '1px solid #7c3aed' : '1px solid var(--border)',
+            border: activeSubTab === 'flashcards' ? '1px solid #6d28d9' : '1px solid var(--border)',
           }}
         >
           <Brain size={16} /> Flashcards จำไว ({CLINICAL_CRAM_FLASHCARDS.length} ใบ)
@@ -593,6 +623,9 @@ export default function ClinicalCramHub({
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeSubTab === 'fast_sprint'}
+          className="cram-subtab-btn"
           onClick={() => setActiveSubTab('fast_sprint')}
           style={{
             display: 'inline-flex',
@@ -603,9 +636,9 @@ export default function ClinicalCramHub({
             fontSize: '0.88rem',
             fontWeight: 800,
             cursor: 'pointer',
-            background: activeSubTab === 'fast_sprint' ? 'var(--primary)' : 'var(--bg-panel)',
+            background: activeSubTab === 'fast_sprint' ? '#1d4ed8' : 'var(--bg-panel)',
             color: activeSubTab === 'fast_sprint' ? '#ffffff' : 'var(--text)',
-            border: activeSubTab === 'fast_sprint' ? '1px solid var(--primary)' : '1px solid var(--border)',
+            border: activeSubTab === 'fast_sprint' ? '1px solid #1d4ed8' : '1px solid var(--border)',
           }}
         >
           <Rocket size={16} /> ซ้อมด่วนก่อนสอบ (Fast Sprint 10 สาขา)
@@ -660,6 +693,7 @@ export default function ClinicalCramHub({
 
               <button
                 type="button"
+                className="cram-action-chip"
                 onClick={() => setHideReviewed((v) => !v)}
                 style={{
                   display: 'inline-flex',
@@ -682,6 +716,7 @@ export default function ClinicalCramHub({
               {(selectedSpecialty !== 'all' || searchQuery || hideReviewed) && (
                 <button
                   type="button"
+                  className="cram-action-chip"
                   onClick={() => {
                     setSelectedSpecialty('all');
                     setSearchQuery('');
@@ -710,6 +745,7 @@ export default function ClinicalCramHub({
               </span>
               <button
                 type="button"
+                className="cram-filter-pill"
                 onClick={() => setSelectedSpecialty('all')}
                 style={{
                   padding: '0.3rem 0.7rem',
@@ -717,19 +753,21 @@ export default function ClinicalCramHub({
                   fontSize: '0.76rem',
                   fontWeight: 700,
                   cursor: 'pointer',
-                  background: selectedSpecialty === 'all' ? 'var(--primary)' : 'var(--bg-panel)',
+                  background: selectedSpecialty === 'all' ? '#1d4ed8' : 'var(--bg-panel)',
                   color: selectedSpecialty === 'all' ? '#fff' : 'var(--text-sub)',
-                  border: selectedSpecialty === 'all' ? '1px solid var(--primary)' : '1px solid var(--border)',
+                  border: selectedSpecialty === 'all' ? '1px solid #1d4ed8' : '1px solid var(--border)',
                 }}
               >
                 ทั้งหมด ({specialtyCounts.all})
               </button>
               {CRAM_SPECIALTIES.map((spec) => {
                 const active = selectedSpecialty === spec.id;
+                const tone = getSpecTone(spec.id, spec.color);
                 return (
                   <button
                     key={spec.id}
                     type="button"
+                    className="cram-filter-pill"
                     onClick={() => setSelectedSpecialty(spec.id)}
                     style={{
                       display: 'inline-flex',
@@ -740,9 +778,9 @@ export default function ClinicalCramHub({
                       fontSize: '0.76rem',
                       fontWeight: 700,
                       cursor: 'pointer',
-                      background: active ? spec.color : 'var(--bg-panel)',
+                      background: active ? tone.fill : 'var(--bg-panel)',
                       color: active ? '#fff' : 'var(--text-sub)',
-                      border: active ? `1px solid ${spec.color}` : '1px solid var(--border)',
+                      border: active ? `1px solid ${tone.fill}` : '1px solid var(--border)',
                     }}
                   >
                     <span
@@ -750,7 +788,7 @@ export default function ClinicalCramHub({
                         width: '7px',
                         height: '7px',
                         borderRadius: '50%',
-                        background: active ? '#fff' : spec.color,
+                        background: active ? '#fff' : tone.ink,
                       }}
                     />
                     {spec.shortName} ({specialtyCounts[spec.id] || 0})
@@ -791,6 +829,7 @@ export default function ClinicalCramHub({
               >
                 {filteredNumbers.map((item) => {
                   const spec = specialtyMap[item.specialty];
+                  const tone = getSpecTone(item.specialty, spec?.color);
                   const isDone = reviewedSet.has(item.id);
                   return (
                     <div
@@ -813,7 +852,7 @@ export default function ClinicalCramHub({
                           style={{
                             fontSize: '1.02rem',
                             fontWeight: 800,
-                            color: spec?.color || 'var(--primary-light)',
+                            color: tone.ink,
                             minWidth: '96px',
                             maxWidth: '112px',
                             textAlign: 'center',
@@ -830,7 +869,7 @@ export default function ClinicalCramHub({
                         </div>
 
                         <div style={{ minWidth: 0, flex: 1 }}>
-                          <div style={{ fontSize: '0.72rem', fontWeight: 800, color: spec?.color || 'var(--ink-sky)', marginBottom: '0.15rem' }}>
+                          <div style={{ fontSize: '0.75rem', fontWeight: 800, color: tone.ink, marginBottom: '0.15rem' }}>
                             {spec?.shortName || item.specialty} · {item.source}
                           </div>
                           <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text)', lineHeight: 1.35 }}>
@@ -855,6 +894,7 @@ export default function ClinicalCramHub({
                         {renderOpenTopicBtn(item.relatedTopicId, 'บทเต็ม')}
                         <button
                           type="button"
+                          className="cram-action-chip"
                           onClick={() => toggleReviewed(item.id)}
                           aria-pressed={isDone}
                           style={{
@@ -915,6 +955,7 @@ export default function ClinicalCramHub({
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
                 {filteredTraps.map((item, idx) => {
                   const spec = specialtyMap[item.specialty];
+                  const tone = getSpecTone(item.specialty, spec?.color);
                   const isDone = reviewedSet.has(item.id);
                   return (
                     <div
@@ -932,10 +973,10 @@ export default function ClinicalCramHub({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                           <span
                             style={{
-                              fontSize: '0.72rem',
+                              fontSize: '0.75rem',
                               fontWeight: 800,
                               color: '#fff',
-                              background: spec?.color || '#e11d48',
+                              background: tone.fill,
                               padding: '0.16rem 0.55rem',
                               borderRadius: '6px',
                             }}
@@ -985,6 +1026,7 @@ export default function ClinicalCramHub({
                         {renderOpenTopicBtn(item.relatedTopicId, 'อ่านบทเต็ม & รูปภาพ')}
                         <button
                           type="button"
+                          className="cram-action-chip"
                           onClick={() => toggleReviewed(item.id)}
                           aria-pressed={isDone}
                           style={{
@@ -1051,6 +1093,7 @@ export default function ClinicalCramHub({
               >
                 {filteredUpdates.map((item) => {
                   const spec = specialtyMap[item.specialty];
+                  const tone = getSpecTone(item.specialty, spec?.color);
                   return (
                     <div
                       key={item.id}
@@ -1069,9 +1112,9 @@ export default function ClinicalCramHub({
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
                           <span
                             style={{
-                              fontSize: '0.72rem',
+                              fontSize: '0.75rem',
                               fontWeight: 800,
-                              color: spec?.color || 'var(--primary-light)',
+                              color: tone.ink,
                               background: `${spec?.color || '#2563eb'}18`,
                               padding: '0.18rem 0.55rem',
                               borderRadius: '6px',
@@ -1189,6 +1232,7 @@ export default function ClinicalCramHub({
               {(selectedSpecialty !== 'all' || searchQuery) && (
                 <button
                   type="button"
+                  className="cram-action-chip"
                   onClick={() => {
                     setSelectedSpecialty('all');
                     setSearchQuery('');
@@ -1215,6 +1259,7 @@ export default function ClinicalCramHub({
               </span>
               <button
                 type="button"
+                className="cram-filter-pill"
                 onClick={() => setSelectedSpecialty('all')}
                 style={{
                   padding: '0.3rem 0.7rem',
@@ -1222,19 +1267,21 @@ export default function ClinicalCramHub({
                   fontSize: '0.76rem',
                   fontWeight: 700,
                   cursor: 'pointer',
-                  background: selectedSpecialty === 'all' ? '#0284c7' : 'var(--bg-panel)',
+                  background: selectedSpecialty === 'all' ? '#0369a1' : 'var(--bg-panel)',
                   color: selectedSpecialty === 'all' ? '#fff' : 'var(--text-sub)',
-                  border: selectedSpecialty === 'all' ? '1px solid #0284c7' : '1px solid var(--border)',
+                  border: selectedSpecialty === 'all' ? '1px solid #0369a1' : '1px solid var(--border)',
                 }}
               >
                 ทั้งหมด ({CLINICAL_CONCEPT_MAPS.length})
               </button>
               {CRAM_SPECIALTIES.map((spec) => {
                 const active = selectedSpecialty === spec.id;
+                const tone = getSpecTone(spec.id, spec.color);
                 return (
                   <button
                     key={spec.id}
                     type="button"
+                    className="cram-filter-pill"
                     onClick={() => setSelectedSpecialty(spec.id)}
                     style={{
                       display: 'inline-flex',
@@ -1245,9 +1292,9 @@ export default function ClinicalCramHub({
                       fontSize: '0.76rem',
                       fontWeight: 700,
                       cursor: 'pointer',
-                      background: active ? spec.color : 'var(--bg-panel)',
+                      background: active ? tone.fill : 'var(--bg-panel)',
                       color: active ? '#fff' : 'var(--text-sub)',
-                      border: active ? `1px solid ${spec.color}` : '1px solid var(--border)',
+                      border: active ? `1px solid ${tone.fill}` : '1px solid var(--border)',
                     }}
                   >
                     <span
@@ -1255,7 +1302,7 @@ export default function ClinicalCramHub({
                         width: '7px',
                         height: '7px',
                         borderRadius: '50%',
-                        background: active ? '#fff' : spec.color,
+                        background: active ? '#fff' : tone.ink,
                       }}
                     />
                     {spec.shortName}
@@ -1278,7 +1325,9 @@ export default function ClinicalCramHub({
                 gap: '1.15rem',
               }}
             >
-              {filteredConceptMaps.map((cat) => (
+              {filteredConceptMaps.map((cat) => {
+                const tone = getSpecTone(cat.specialty, cat.color);
+                return (
                 <div
                   key={cat.id}
                   className="glass-panel"
@@ -1304,7 +1353,7 @@ export default function ClinicalCramHub({
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            color: cat.color,
+                            color: tone.ink,
                             flexShrink: 0,
                           }}
                         >
@@ -1316,9 +1365,9 @@ export default function ClinicalCramHub({
                       </div>
                       <span
                         style={{
-                          fontSize: '0.72rem',
+                          fontSize: '0.75rem',
                           fontWeight: 700,
-                          color: cat.color,
+                          color: tone.ink,
                           background: `${cat.color}16`,
                           padding: '0.2rem 0.58rem',
                           borderRadius: '999px',
@@ -1371,6 +1420,7 @@ export default function ClinicalCramHub({
                   >
                     <button
                       type="button"
+                      className="cram-action-chip"
                       onClick={() => {
                         setSelectedSpecialty(cat.specialty);
                         setActiveSubTab('cheat_sheet');
@@ -1378,11 +1428,11 @@ export default function ClinicalCramHub({
                       style={{
                         background: 'transparent',
                         border: 'none',
-                        color: cat.color,
+                        color: tone.ink,
                         fontSize: '0.8rem',
                         fontWeight: 700,
                         cursor: 'pointer',
-                        padding: 0,
+                        padding: '0.2rem 0',
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.25rem',
@@ -1393,6 +1443,7 @@ export default function ClinicalCramHub({
 
                     <button
                       type="button"
+                      className="cram-action-chip"
                       onClick={() => {
                         setSelectedSpecialty(cat.specialty);
                         setCardIndex(0);
@@ -1406,7 +1457,7 @@ export default function ClinicalCramHub({
                         fontWeight: 700,
                         cursor: 'pointer',
                         background: 'rgba(139, 92, 246, 0.14)',
-                        color: '#8b5cf6',
+                        color: 'var(--ink-purple)',
                         border: '1px solid rgba(139, 92, 246, 0.4)',
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -1418,6 +1469,7 @@ export default function ClinicalCramHub({
 
                     <button
                       type="button"
+                      className="cram-action-chip"
                       onClick={() =>
                         onStartExam &&
                         onStartExam({ category: cat.specialty, mode: 'practice', count: 20 })
@@ -1429,7 +1481,7 @@ export default function ClinicalCramHub({
                         fontWeight: 700,
                         cursor: 'pointer',
                         background: `${cat.color}18`,
-                        color: cat.color,
+                        color: tone.ink,
                         border: `1px solid ${cat.color}45`,
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -1440,7 +1492,8 @@ export default function ClinicalCramHub({
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
@@ -1478,8 +1531,8 @@ export default function ClinicalCramHub({
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
               <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                <Brain size={16} color="#8b5cf6" />
-                Flashcards จำได้แล้ว: <strong style={{ color: '#8b5cf6' }}>{masteredCardCount} / {CLINICAL_CRAM_FLASHCARDS.length} ใบ</strong> ({flashcardProgressPct}%)
+                <Brain size={16} color="var(--ink-purple)" />
+                Flashcards จำได้แล้ว: <strong style={{ color: 'var(--ink-purple)' }}>{masteredCardCount} / {CLINICAL_CRAM_FLASHCARDS.length} ใบ</strong> ({flashcardProgressPct}%)
               </span>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
@@ -1488,6 +1541,7 @@ export default function ClinicalCramHub({
                 {masteredCardCount > 0 && (
                   <button
                     type="button"
+                    className="cram-action-chip"
                     onClick={resetMasteredCards}
                     style={{
                       display: 'inline-flex',
@@ -1568,6 +1622,7 @@ export default function ClinicalCramHub({
 
               <button
                 type="button"
+                className="cram-action-chip"
                 onClick={() => {
                   setHideMasteredCards((v) => !v);
                   setCardIndex(0);
@@ -1583,7 +1638,7 @@ export default function ClinicalCramHub({
                   fontWeight: 700,
                   cursor: 'pointer',
                   background: hideMasteredCards ? 'rgba(124, 58, 237, 0.16)' : 'var(--bg-panel)',
-                  color: hideMasteredCards ? '#8b5cf6' : 'var(--text-sub)',
+                  color: hideMasteredCards ? 'var(--ink-purple)' : 'var(--text-sub)',
                   border: hideMasteredCards ? '1px solid rgba(124, 58, 237, 0.45)' : '1px solid var(--border)',
                 }}
               >
@@ -1594,6 +1649,7 @@ export default function ClinicalCramHub({
               {(selectedSpecialty !== 'all' || searchQuery || hideMasteredCards) && (
                 <button
                   type="button"
+                  className="cram-action-chip"
                   onClick={() => {
                     setSelectedSpecialty('all');
                     setSearchQuery('');
@@ -1623,6 +1679,7 @@ export default function ClinicalCramHub({
               </span>
               <button
                 type="button"
+                className="cram-filter-pill"
                 onClick={() => {
                   setSelectedSpecialty('all');
                   setCardIndex(0);
@@ -1634,19 +1691,21 @@ export default function ClinicalCramHub({
                   fontSize: '0.76rem',
                   fontWeight: 700,
                   cursor: 'pointer',
-                  background: selectedSpecialty === 'all' ? '#7c3aed' : 'var(--bg-panel)',
+                  background: selectedSpecialty === 'all' ? '#6d28d9' : 'var(--bg-panel)',
                   color: selectedSpecialty === 'all' ? '#fff' : 'var(--text-sub)',
-                  border: selectedSpecialty === 'all' ? '1px solid #7c3aed' : '1px solid var(--border)',
+                  border: selectedSpecialty === 'all' ? '1px solid #6d28d9' : '1px solid var(--border)',
                 }}
               >
                 ทั้งหมด ({flashcardCountsBySpec.all})
               </button>
               {CRAM_SPECIALTIES.map((spec) => {
                 const active = selectedSpecialty === spec.id;
+                const tone = getSpecTone(spec.id, spec.color);
                 return (
                   <button
                     key={spec.id}
                     type="button"
+                    className="cram-filter-pill"
                     onClick={() => {
                       setSelectedSpecialty(spec.id);
                       setCardIndex(0);
@@ -1661,9 +1720,9 @@ export default function ClinicalCramHub({
                       fontSize: '0.76rem',
                       fontWeight: 700,
                       cursor: 'pointer',
-                      background: active ? spec.color : 'var(--bg-panel)',
+                      background: active ? tone.fill : 'var(--bg-panel)',
                       color: active ? '#fff' : 'var(--text-sub)',
-                      border: active ? `1px solid ${spec.color}` : '1px solid var(--border)',
+                      border: active ? `1px solid ${tone.fill}` : '1px solid var(--border)',
                     }}
                   >
                     <span
@@ -1671,7 +1730,7 @@ export default function ClinicalCramHub({
                         width: '7px',
                         height: '7px',
                         borderRadius: '50%',
-                        background: active ? '#fff' : spec.color,
+                        background: active ? '#fff' : tone.ink,
                       }}
                     />
                     {spec.shortName} ({flashcardCountsBySpec[spec.id] || 0})
@@ -1685,7 +1744,16 @@ export default function ClinicalCramHub({
           {currentCard ? (
             <div style={{ maxWidth: '820px', margin: '0 auto' }}>
               <div
+                role="button"
+                tabIndex={0}
+                aria-label={isFlipped ? 'พลิกการ์ดกลับไปดูคำถาม' : 'พลิกการ์ดเพื่อดูเฉลยและหลุมพราง'}
                 onClick={() => setIsFlipped((f) => !f)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setIsFlipped((f) => !f);
+                  }
+                }}
                 style={{
                   perspective: '1200px',
                   cursor: 'pointer',
@@ -1717,7 +1785,7 @@ export default function ClinicalCramHub({
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'space-between',
-                      boxShadow: '0 10px 26px rgba(0, 0, 0, 0.16)',
+                      boxShadow: 'var(--shadow-card)',
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
@@ -1725,7 +1793,7 @@ export default function ClinicalCramHub({
                         style={{
                           fontSize: '0.78rem',
                           fontWeight: 800,
-                          color: currentCard.color,
+                          color: getSpecTone(currentCard.specialty, currentCard.color).ink,
                           background: `${currentCard.color}18`,
                           padding: '0.28rem 0.72rem',
                           borderRadius: '999px',
@@ -1742,9 +1810,9 @@ export default function ClinicalCramHub({
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '0.25rem',
-                              fontSize: '0.74rem',
+                              fontSize: '0.75rem',
                               fontWeight: 700,
-                              color: '#10b981',
+                              color: 'var(--ink-emerald)',
                               background: 'rgba(16, 185, 129, 0.14)',
                               padding: '0.22rem 0.58rem',
                               borderRadius: '999px',
@@ -1807,7 +1875,7 @@ export default function ClinicalCramHub({
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'space-between',
-                      boxShadow: '0 10px 26px rgba(0, 0, 0, 0.16)',
+                      boxShadow: 'var(--shadow-card)',
                     }}
                   >
                     <div>
@@ -1816,7 +1884,7 @@ export default function ClinicalCramHub({
                           style={{
                             fontSize: '0.78rem',
                             fontWeight: 800,
-                            color: '#10b981',
+                            color: 'var(--ink-emerald)',
                             background: 'rgba(16, 185, 129, 0.15)',
                             padding: '0.28rem 0.72rem',
                             borderRadius: '999px',
@@ -1939,9 +2007,9 @@ export default function ClinicalCramHub({
                     background: masteredCardSet.has(currentCard.id)
                       ? 'rgba(16, 185, 129, 0.18)'
                       : 'var(--bg-panel)',
-                    color: masteredCardSet.has(currentCard.id) ? '#10b981' : 'var(--text)',
+                    color: masteredCardSet.has(currentCard.id) ? 'var(--ink-emerald)' : 'var(--text)',
                     border: '1px solid',
-                    borderColor: masteredCardSet.has(currentCard.id) ? '#10b981' : 'var(--border)',
+                    borderColor: masteredCardSet.has(currentCard.id) ? 'var(--ink-emerald)' : 'var(--border)',
                     padding: '0.55rem 1.1rem',
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -1950,7 +2018,7 @@ export default function ClinicalCramHub({
                 >
                   {masteredCardSet.has(currentCard.id) ? (
                     <>
-                      <CheckCircle2 size={16} color="#10b981" />
+                      <CheckCircle2 size={16} color="var(--ink-emerald)" />
                       <span>จำได้แล้ว (Mastered)</span>
                     </>
                   ) : (
@@ -2050,6 +2118,7 @@ export default function ClinicalCramHub({
           >
             {CRAM_SPECIALTIES.map((spec) => {
               const info = specialtyBreakdowns[spec.id] || { nums: 0, traps: 0, updates: 0 };
+              const tone = getSpecTone(spec.id, spec.color);
               return (
                 <div
                   key={spec.id}
@@ -2066,10 +2135,10 @@ export default function ClinicalCramHub({
                 >
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', marginBottom: '0.3rem' }}>
-                      <span style={{ fontSize: '0.74rem', fontWeight: 800, color: spec.color }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: tone.ink }}>
                         {spec.shortName}
                       </span>
-                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
                         {info.nums} ตัวเลข · {info.traps} หลุมพราง
                       </span>
                     </div>
@@ -2081,6 +2150,7 @@ export default function ClinicalCramHub({
                   <div style={{ display: 'flex', gap: '0.45rem' }}>
                     <button
                       type="button"
+                      className="cram-action-chip"
                       onClick={() =>
                         onStartExam &&
                         onStartExam({ category: spec.id, mode: 'practice', count: 20 })
@@ -2093,7 +2163,7 @@ export default function ClinicalCramHub({
                         fontWeight: 700,
                         cursor: 'pointer',
                         background: `${spec.color}18`,
-                        color: spec.color,
+                        color: tone.ink,
                         border: `1px solid ${spec.color}45`,
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -2105,6 +2175,7 @@ export default function ClinicalCramHub({
                     </button>
                     <button
                       type="button"
+                      className="cram-action-chip"
                       onClick={() =>
                         onStartExam &&
                         onStartExam({ category: spec.id, mode: 'exam', count: 20 })

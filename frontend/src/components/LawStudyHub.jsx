@@ -825,7 +825,7 @@ export default function LawStudyHub({ onBack, onStartExam }) {
               textAlign: 'center',
               minWidth: '110px'
             }}>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#10b981' }}>{masteredCards.length} / {FLASHCARDS.length}</div>
+              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--ink-emerald)' }}>{masteredCards.length} / {FLASHCARDS.length}</div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>การ์ดที่จำได้</div>
             </div>
           </div>
@@ -833,8 +833,11 @@ export default function LawStudyHub({ onBack, onStartExam }) {
       </div>
 
       {/* ── Sub-Tab Navigation Bar ─────────────────────────── */}
-      <div className="dashboard-tab-bar dashboard-tab-bar--4col" style={{ marginBottom: '1.5rem' }}>
+      <div className="dashboard-tab-bar dashboard-tab-bar--4col" role="tablist" aria-label="หมวดสรุปกฎหมาย" style={{ marginBottom: '1.5rem' }}>
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'flashcards'}
           className={`dashboard-tab-item ${activeTab === 'flashcards' ? 'active' : ''}`}
           onClick={() => setActiveTab('flashcards')}
         >
@@ -843,6 +846,9 @@ export default function LawStudyHub({ onBack, onStartExam }) {
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'map'}
           className={`dashboard-tab-item ${activeTab === 'map' ? 'active' : ''}`}
           onClick={() => setActiveTab('map')}
         >
@@ -851,6 +857,9 @@ export default function LawStudyHub({ onBack, onStartExam }) {
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'cheat_sheet'}
           className={`dashboard-tab-item ${activeTab === 'cheat_sheet' ? 'active' : ''}`}
           onClick={() => setActiveTab('cheat_sheet')}
         >
@@ -859,6 +868,9 @@ export default function LawStudyHub({ onBack, onStartExam }) {
         </button>
 
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'exams'}
           className={`dashboard-tab-item ${activeTab === 'exams' ? 'active' : ''}`}
           onClick={() => setActiveTab('exams')}
         >
@@ -970,7 +982,16 @@ export default function LawStudyHub({ onBack, onStartExam }) {
               
               {/* Card Container with 3D Flip */}
               <div 
+                role="button"
+                tabIndex={0}
+                aria-label={isFlipped ? 'พลิกการ์ดกลับไปดูโจทย์' : 'พลิกการ์ดเพื่อดูเฉลยและมาตราอ้างอิง'}
                 onClick={() => setIsFlipped(!isFlipped)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setIsFlipped((f) => !f);
+                  }
+                }}
                 style={{
                   perspective: '1200px',
                   minHeight: '360px',
@@ -1020,7 +1041,7 @@ export default function LawStudyHub({ onBack, onStartExam }) {
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                           {masteredCards.includes(currentCard.id) && (
-                            <span style={{ fontSize: '0.75rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '3px' }}>
+                            <span style={{ fontSize: '0.75rem', color: 'var(--ink-emerald)', display: 'flex', alignItems: 'center', gap: '3px', fontWeight: 700 }}>
                               <CheckCircle2 size={14} /> จำได้แล้ว
                             </span>
                           )}
@@ -1110,11 +1131,11 @@ export default function LawStudyHub({ onBack, onStartExam }) {
                       {currentCard.trap && (
                         <div style={{ 
                           background: 'rgba(245, 158, 11, 0.08)', 
-                          borderLeft: '3px solid #f59e0b', 
+                          borderLeft: '3px solid var(--ink-amber)', 
                           padding: '0.6rem 0.85rem', 
                           borderRadius: '0 8px 8px 0',
                           fontSize: '0.82rem',
-                          color: '#f59e0b'
+                          color: 'var(--ink-amber)'
                         }}>
                           <strong>⚠️ หลุมพรางข้อสอบ:</strong> {currentCard.trap}
                         </div>
@@ -1168,15 +1189,17 @@ export default function LawStudyHub({ onBack, onStartExam }) {
 
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
                   <button
+                    type="button"
                     onClick={() => toggleMastery(currentCard.id)}
+                    aria-pressed={masteredCards.includes(currentCard.id)}
                     className="btn"
                     style={{
                       background: masteredCards.includes(currentCard.id) 
                         ? 'rgba(16, 185, 129, 0.2)' 
                         : 'var(--bg-panel)',
-                      color: masteredCards.includes(currentCard.id) ? '#10b981' : 'var(--text-sub)',
+                      color: masteredCards.includes(currentCard.id) ? 'var(--ink-emerald)' : 'var(--text-sub)',
                       border: '1px solid',
-                      borderColor: masteredCards.includes(currentCard.id) ? '#10b981' : 'var(--border)',
+                      borderColor: masteredCards.includes(currentCard.id) ? 'var(--ink-emerald)' : 'var(--border)',
                       padding: '0.6rem 1.25rem',
                       display: 'flex',
                       alignItems: 'center',
@@ -1185,7 +1208,7 @@ export default function LawStudyHub({ onBack, onStartExam }) {
                   >
                     {masteredCards.includes(currentCard.id) ? (
                       <>
-                        <CheckCircle2 size={16} color="#10b981" />
+                        <CheckCircle2 size={16} color="var(--ink-emerald)" />
                         <span>จำได้แล้ว (Mastered)</span>
                       </>
                     ) : (
@@ -1542,8 +1565,8 @@ export default function LawStudyHub({ onBack, onStartExam }) {
               </button>
             </div>
 
-            <div className="glass-panel" style={{ borderRadius: 'var(--radius)', padding: '1.25rem', borderLeft: '4px solid #10b981' }}>
-              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#10b981', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
+            <div className="glass-panel" style={{ borderRadius: 'var(--radius)', padding: '1.25rem', borderLeft: '4px solid var(--ink-emerald)' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-emerald)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
                 Fast Sprint Simulation
               </div>
               <h4 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.4rem' }}>
@@ -1561,8 +1584,8 @@ export default function LawStudyHub({ onBack, onStartExam }) {
               </button>
             </div>
 
-            <div className="glass-panel" style={{ borderRadius: 'var(--radius)', padding: '1.25rem', borderLeft: '4px solid #06b6d4' }}>
-              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#06b6d4', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
+            <div className="glass-panel" style={{ borderRadius: 'var(--radius)', padding: '1.25rem', borderLeft: '4px solid var(--ink-sky)' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-sky)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
                 Latest Year Focus
               </div>
               <h4 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.4rem' }}>
@@ -1602,31 +1625,31 @@ export default function LawStudyHub({ onBack, onStartExam }) {
                     <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL กฎหมาย 2026 (ครั้งที่ 1/2569)</td>
                     <td style={{ padding: '0.75rem 0.8rem' }}>10 ข้อ (ไฟล์จริงมี 10 ข้อ)</td>
                     <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>การทำร้ายร่างกาย, สิทธิผู้ป่วย, ผู้ดำเนินการสถานพยาบาล</td>
-                    <td style={{ padding: '0.75rem 0.8rem', color: '#10b981' }}>✓ ผ่านการตรวจทาน 100%</td>
+                    <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ผ่านการตรวจทาน 100%</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border)' }}>
                     <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL กฎหมาย รอบ 3_2568</td>
                     <td style={{ padding: '0.75rem 0.8rem' }}>30 ข้อ (10 STEM)</td>
                     <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>นิติเวชทันตวิทยา DVI, ศพไฟไหม้, วันหมดอายุใบอนุญาตคลินิก</td>
-                    <td style={{ padding: '0.75rem 0.8rem', color: '#10b981' }}>✓ ผ่านการตรวจทาน 100%</td>
+                    <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ผ่านการตรวจทาน 100%</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border)' }}>
                     <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL2-2567 Part กฎหมาย</td>
                     <td style={{ padding: '0.75rem 0.8rem' }}>33 ข้อ</td>
                     <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>Informed consent, คดีละเมิด, ขอบเขตทันตาภิบาล, เอกสารเท็จ</td>
-                    <td style={{ padding: '0.75rem 0.8rem', color: '#10b981' }}>✓ ตรวจทานและแก้ไขข้อ 2303 & 2305</td>
+                    <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ตรวจทานและแก้ไขข้อ 2303 & 2305</td>
                   </tr>
                   <tr style={{ borderBottom: '1px solid var(--border)' }}>
                     <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL2 2566 กฎหมาย</td>
                     <td style={{ padding: '0.75rem 0.8rem' }}>30 ข้อ</td>
                     <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>การประเมินอายุกระดูก/ฟัน, นศ.ทันตแพทย์, การโฆษณาสถานพยาบาล</td>
-                    <td style={{ padding: '0.75rem 0.8rem', color: '#10b981' }}>✓ ผ่านการตรวจทาน 100%</td>
+                    <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ผ่านการตรวจทาน 100%</td>
                   </tr>
                   <tr>
                     <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL2 2565 กฎหมาย (NL Law 65)</td>
                     <td style={{ padding: '0.75rem 0.8rem' }}>30 ข้อ</td>
                     <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>Root transparency, Pink tooth, กระดูกไหปลาร้า (Clavicle)</td>
-                    <td style={{ padding: '0.75rem 0.8rem', color: '#10b981' }}>✓ ผ่านการตรวจทาน 100% (แยกชุดซ้ำ NL2 2025 ออกแล้ว)</td>
+                    <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ผ่านการตรวจทาน 100% (แยกชุดซ้ำ NL2 2025 ออกแล้ว)</td>
                   </tr>
                 </tbody>
               </table>
