@@ -15,6 +15,8 @@ import {
   Sparkles,
   EyeOff,
   Eye,
+  Compass,
+  ChevronRight,
 } from 'lucide-react';
 import {
   CRAM_SPECIALTIES,
@@ -22,6 +24,7 @@ import {
   CLINICAL_TRAPS,
   GUIDELINE_UPDATES_2026,
 } from '../data/clinicalCramData';
+import { CLINICAL_CONCEPT_MAPS } from '../data/clinicalConceptMaps';
 
 const REVIEW_STORAGE_KEY = 'nl_clinical_cram_reviewed_v1';
 
@@ -134,6 +137,20 @@ export default function ClinicalCramHub({
       return true;
     });
   }, [selectedSpecialty, queryLower, specialtyMap]);
+
+  const filteredConceptMaps = useMemo(() => {
+    return CLINICAL_CONCEPT_MAPS.filter((cat) => {
+      if (selectedSpecialty !== 'all' && cat.specialty !== selectedSpecialty) return false;
+      if (queryLower) {
+        const branchText = cat.branches
+          .map((b) => `${b.topic} ${b.points.join(' ')}`)
+          .join(' ');
+        const haystack = `${cat.title} ${cat.shortName} ${cat.specialty} ${branchText}`.toLowerCase();
+        if (!haystack.includes(queryLower)) return false;
+      }
+      return true;
+    });
+  }, [selectedSpecialty, queryLower]);
 
   const specialtyCounts = useMemo(() => {
     const counts = { all: GOLDEN_NUMBERS.length + CLINICAL_TRAPS.length };
@@ -288,6 +305,19 @@ export default function ClinicalCramHub({
             >
               {GUIDELINE_UPDATES_2026.length} เกณฑ์อัปเดต 2026
             </span>
+            <span
+              style={{
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                padding: '0.32rem 0.72rem',
+                borderRadius: '8px',
+                background: 'var(--bg-panel)',
+                border: '1px solid var(--border)',
+                color: 'var(--ink-sky)',
+              }}
+            >
+              {CLINICAL_CONCEPT_MAPS.length} ผังมโนทัศน์
+            </span>
           </div>
         </div>
 
@@ -378,6 +408,26 @@ export default function ClinicalCramHub({
           }}
         >
           <Zap size={16} /> สูตรโกง 15 นาทีสุดท้าย (ตัวเลข · หลุมพราง · อัปเดต 2026)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSubTab('concept_map')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            padding: '0.6rem 1.05rem',
+            borderRadius: '10px',
+            fontSize: '0.88rem',
+            fontWeight: 800,
+            cursor: 'pointer',
+            background: activeSubTab === 'concept_map' ? '#0284c7' : 'var(--bg-panel)',
+            color: activeSubTab === 'concept_map' ? '#ffffff' : 'var(--text)',
+            border: activeSubTab === 'concept_map' ? '1px solid #0284c7' : '1px solid var(--border)',
+          }}
+        >
+          <Compass size={16} /> ผังมโนทัศน์ 10 สาขา (Concept Map)
         </button>
 
         <button
@@ -915,13 +965,318 @@ export default function ClinicalCramHub({
               gap: '0.35rem',
             }}
           >
-            <Sparkles size={13} /> Phase 1 พร้อมใช้งาน (Phase 2: ผังมโนทัศน์ 10 สาขา · Phase 3: Flashcards จำไว 100 ใบ)
+            <Sparkles size={13} /> Phase 1 & 2 พร้อมใช้งานแล้ว (Phase 3 ถัดไป: Flashcards จำไว + หลุมพรางครบ 10 สาขา)
           </div>
         </div>
       )}
 
       {/* ══════════════════════════════════════════════════════
-          SUB-TAB 2: FAST SPRINT LAUNCH (10 SPECIALTIES)
+          SUB-TAB 2: CLINICAL CONCEPT MAP (10 SPECIALTIES)
+      ══════════════════════════════════════════════════════ */}
+      {activeSubTab === 'concept_map' && (
+        <div className="animate-fade-in">
+          <div style={{ marginBottom: '1rem' }}>
+            <h3 style={{ fontSize: '1.18rem', fontWeight: 800, marginBottom: '0.3rem', color: 'var(--text)' }}>
+              🗺️ ผังมโนทัศน์ 10 สาขาคลินิก (Clinical Concept Map)
+            </h3>
+            <p style={{ color: 'var(--text-sub)', fontSize: '0.86rem', margin: 0 }}>
+              สรุป 3 เสาหลักที่ออกข้อสอบ NL2 ซ้ำทุกปีของแต่ละสาขา พร้อมปุ่มเชื่อมไปอ่านบทเต็ม, ดูตัวเลข/หลุมพราง หรือกดฝึกทำโจทย์เฉพาะสาขาได้ทันที
+            </p>
+          </div>
+
+          {/* Search + Specialty Filter Bar */}
+          <div
+            className="glass-panel"
+            style={{
+              borderRadius: 'var(--radius)',
+              padding: '1rem 1.15rem',
+              marginBottom: '1.25rem',
+            }}
+          >
+            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.8rem' }}>
+              <div style={{ position: 'relative', flex: '1 1 240px', minWidth: '200px' }}>
+                <Search
+                  size={15}
+                  style={{
+                    position: 'absolute',
+                    left: '0.75rem',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    color: 'var(--text-muted)',
+                    pointerEvents: 'none',
+                  }}
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="ค้นหาในผังมโนทัศน์ เช่น Zirconia, Gracey, VRF, Hall, Ottawa..."
+                  aria-label="ค้นหาในผังมโนทัศน์ 10 สาขา"
+                  style={{
+                    width: '100%',
+                    padding: '0.52rem 0.85rem 0.52rem 2.2rem',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border)',
+                    background: 'var(--bg-panel)',
+                    color: 'var(--text)',
+                    fontSize: '0.86rem',
+                    outline: 'none',
+                  }}
+                />
+              </div>
+
+              {(selectedSpecialty !== 'all' || searchQuery) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedSpecialty('all');
+                    setSearchQuery('');
+                  }}
+                  style={{
+                    padding: '0.5rem 0.8rem',
+                    borderRadius: '8px',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    background: 'transparent',
+                    color: 'var(--text-muted)',
+                    border: '1px solid var(--border)',
+                  }}
+                >
+                  ล้างตัวกรอง
+                </button>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
+              <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', marginRight: '0.2rem' }}>
+                <Filter size={12} /> สาขา:
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedSpecialty('all')}
+                style={{
+                  padding: '0.3rem 0.7rem',
+                  borderRadius: '999px',
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  background: selectedSpecialty === 'all' ? '#0284c7' : 'var(--bg-panel)',
+                  color: selectedSpecialty === 'all' ? '#fff' : 'var(--text-sub)',
+                  border: selectedSpecialty === 'all' ? '1px solid #0284c7' : '1px solid var(--border)',
+                }}
+              >
+                ทั้งหมด ({CLINICAL_CONCEPT_MAPS.length})
+              </button>
+              {CRAM_SPECIALTIES.map((spec) => {
+                const active = selectedSpecialty === spec.id;
+                return (
+                  <button
+                    key={spec.id}
+                    type="button"
+                    onClick={() => setSelectedSpecialty(spec.id)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      padding: '0.3rem 0.68rem',
+                      borderRadius: '999px',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      background: active ? spec.color : 'var(--bg-panel)',
+                      color: active ? '#fff' : 'var(--text-sub)',
+                      border: active ? `1px solid ${spec.color}` : '1px solid var(--border)',
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: '7px',
+                        height: '7px',
+                        borderRadius: '50%',
+                        background: active ? '#fff' : spec.color,
+                      }}
+                    />
+                    {spec.shortName}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Concept Map Cards Grid */}
+          {filteredConceptMaps.length === 0 ? (
+            <div className="glass-panel" style={{ borderRadius: 'var(--radius)', padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+              ไม่พบผังมโนทัศน์ที่ตรงกับเงื่อนไขการค้นหา
+            </div>
+          ) : (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))',
+                gap: '1.15rem',
+              }}
+            >
+              {filteredConceptMaps.map((cat) => (
+                <div
+                  key={cat.id}
+                  className="glass-panel"
+                  style={{
+                    borderRadius: 'var(--radius)',
+                    padding: '1.25rem',
+                    borderTop: `4px solid ${cat.color}`,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: '1rem',
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.9rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                        <div
+                          style={{
+                            width: '32px',
+                            height: '32px',
+                            borderRadius: '8px',
+                            background: `${cat.color}20`,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: cat.color,
+                            flexShrink: 0,
+                          }}
+                        >
+                          <Compass size={18} />
+                        </div>
+                        <h4 style={{ fontSize: '1.02rem', fontWeight: 800, color: 'var(--text)', margin: 0 }}>
+                          {cat.title}
+                        </h4>
+                      </div>
+                      <span
+                        style={{
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          color: cat.color,
+                          background: `${cat.color}16`,
+                          padding: '0.2rem 0.58rem',
+                          borderRadius: '999px',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {cat.badge}
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                      {cat.branches.map((b, idx) => (
+                        <div
+                          key={idx}
+                          style={{
+                            background: 'var(--bg-panel)',
+                            borderRadius: 'var(--radius-sm)',
+                            padding: '0.8rem 0.9rem',
+                            border: '1px solid var(--border)',
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.45rem', flexWrap: 'wrap' }}>
+                            <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text)' }}>
+                              📌 {b.topic}
+                            </div>
+                            {renderOpenTopicBtn(b.relatedTopicId, 'บทเต็ม')}
+                          </div>
+                          <ul style={{ paddingLeft: '1.15rem', margin: 0, fontSize: '0.8rem', color: 'var(--text-sub)', lineHeight: 1.55 }}>
+                            {b.points.map((pt, pIdx) => (
+                              <li key={pIdx} style={{ marginBottom: pIdx < b.points.length - 1 ? '0.28rem' : 0 }}>
+                                {pt}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '0.6rem',
+                      paddingTop: '0.75rem',
+                      borderTop: '1px solid var(--border)',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedSpecialty(cat.specialty);
+                        setActiveSubTab('cheat_sheet');
+                      }}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        color: cat.color,
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        padding: 0,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.25rem',
+                      }}
+                    >
+                      ดูตัวเลข & หลุมพรางสาขานี้ <ChevronRight size={14} />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onStartExam &&
+                        onStartExam({ category: cat.specialty, mode: 'practice', count: 20 })
+                      }
+                      style={{
+                        padding: '0.32rem 0.68rem',
+                        borderRadius: '7px',
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        background: `${cat.color}18`,
+                        color: cat.color,
+                        border: `1px solid ${cat.color}45`,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.3rem',
+                      }}
+                    >
+                      <Play size={12} /> ฝึก 20 ข้อ
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div
+            style={{
+              textAlign: 'center',
+              fontSize: '0.78rem',
+              color: 'var(--text-muted)',
+              padding: '0.85rem 0 0.25rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.35rem',
+            }}
+          >
+            <Sparkles size={13} /> Phase 1 & 2 พร้อมใช้งานแล้ว (Phase 3 ถัดไป: Flashcards จำไว + หลุมพรางครบ 10 สาขา)
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════
+          SUB-TAB 3: FAST SPRINT LAUNCH (10 SPECIALTIES)
       ══════════════════════════════════════════════════════ */}
       {activeSubTab === 'fast_sprint' && (
         <div className="animate-fade-in">
