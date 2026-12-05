@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import {
   BookOpen, PlayCircle, ShieldAlert, Brain,
   Stethoscope, ChevronDown, ChevronUp, Sparkles, Settings2,
@@ -8,16 +8,17 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { API_BASE } from '../config';
-import Leaderboard from './Leaderboard';
-import SearchPanel from './SearchPanel';
-import BookmarksPanel from './BookmarksPanel';
-import AdminPanel from './AdminPanel';
-import MyReports from './MyReports';
 import CategoryDetailModal from './CategoryDetailModal';
 import ExamCountdown from './ExamCountdown';
-import TOSAnalytics from './TOSAnalytics';
-import ClinicalStudyHub from './ClinicalStudyHub';
 import { calculateTimeRemaining, formatElapsedSinceExam } from '../data/examSchedule';
+
+const Leaderboard = lazy(() => import('./Leaderboard'));
+const SearchPanel = lazy(() => import('./SearchPanel'));
+const BookmarksPanel = lazy(() => import('./BookmarksPanel'));
+const AdminPanel = lazy(() => import('./AdminPanel'));
+const MyReports = lazy(() => import('./MyReports'));
+const TOSAnalytics = lazy(() => import('./TOSAnalytics'));
+const ClinicalStudyHub = lazy(() => import('./ClinicalStudyHub'));
 
 const lawCategoryName = 'กฎหมายและจรรยาบรรณ';
 
@@ -1048,13 +1049,15 @@ export default function Dashboard({
       ════════════════════════════════════════════════ */}
       {activeTab === 'study_hub' && (
         <div className="animate-fade-in">
-          <ClinicalStudyHub
-            onStartExam={handleStart}
-            onOpenAuthModal={onOpenAuthModal}
-            initialTopicId={studyHubLaunch.topicId}
-            initialClassroomTab={studyHubLaunch.classroomTab}
-            initialHubMode={studyHubLaunch.hubMode}
-          />
+          <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดโมดูลเลกเชอร์...</div>}>
+            <ClinicalStudyHub
+              onStartExam={handleStart}
+              onOpenAuthModal={onOpenAuthModal}
+              initialTopicId={studyHubLaunch.topicId}
+              initialClassroomTab={studyHubLaunch.classroomTab}
+              initialHubMode={studyHubLaunch.hubMode}
+            />
+          </Suspense>
         </div>
       )}
 
@@ -1063,10 +1066,12 @@ export default function Dashboard({
       ════════════════════════════════════════════════ */}
       {activeTab === 'tos_analytics' && (
         <div className="animate-fade-in">
-          <TOSAnalytics
-            onStartPractice={handleStartPracticeQuestions}
-            onOpenTopic={(topicId) => handleOpenStudyTopic(topicId, 'synthesized', 'exam_topics')}
-          />
+          <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลด TOS Analytics...</div>}>
+            <TOSAnalytics
+              onStartPractice={handleStartPracticeQuestions}
+              onOpenTopic={(topicId) => handleOpenStudyTopic(topicId, 'synthesized', 'exam_topics')}
+            />
+          </Suspense>
         </div>
       )}
 
@@ -1075,10 +1080,12 @@ export default function Dashboard({
       ════════════════════════════════════════════════ */}
       {activeTab === 'search' && (
         <div className="animate-fade-in">
-          <SearchPanel
-            categories={categories.categories}
-            onStartPractice={handleStartPracticeQuestions}
-          />
+          <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดระบบค้นหา...</div>}>
+            <SearchPanel
+              categories={categories.categories}
+              onStartPractice={handleStartPracticeQuestions}
+            />
+          </Suspense>
         </div>
       )}
 
@@ -1087,7 +1094,9 @@ export default function Dashboard({
       ════════════════════════════════════════════════ */}
       {activeTab === 'bookmarks' && user && (
         <div className="animate-fade-in">
-          <BookmarksPanel onStartPractice={handleStartPracticeQuestions} />
+          <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดบุ๊กมาร์ก...</div>}>
+            <BookmarksPanel onStartPractice={handleStartPracticeQuestions} />
+          </Suspense>
         </div>
       )}
 
@@ -1096,7 +1105,9 @@ export default function Dashboard({
       ════════════════════════════════════════════════ */}
       {activeTab === 'admin' && user && user.role === 'admin' && (
         <div className="animate-fade-in">
-          <AdminPanel />
+          <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดหน้าผู้ดูแล...</div>}>
+            <AdminPanel />
+          </Suspense>
         </div>
       )}
 
@@ -1105,7 +1116,9 @@ export default function Dashboard({
       ════════════════════════════════════════════════ */}
       {activeTab === 'myreports' && user && (
         <div className="animate-fade-in">
-          <MyReports />
+          <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดประวัติแจ้งปัญหา...</div>}>
+            <MyReports />
+          </Suspense>
         </div>
       )}
 
@@ -2737,7 +2750,9 @@ export default function Dashboard({
          TAB 4: Leaderboard
       ════════════════════════════════════════════════ */}
       {activeTab === 'leaderboard' && (
-        <Leaderboard onStartMock={() => onStart({ category: '', task: '', count: 100, mode: 'exam', examType: 'mock' })} />
+        <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลด Leaderboard...</div>}>
+          <Leaderboard onStartMock={() => onStart({ category: '', task: '', count: 100, mode: 'exam', examType: 'mock' })} />
+        </Suspense>
       )}
 
       {/* ════════════════════════════════════════════════

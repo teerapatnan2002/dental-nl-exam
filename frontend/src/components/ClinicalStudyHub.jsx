@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   BookOpen, Search, Sparkles, AlertTriangle, ArrowLeft, 
@@ -11,15 +11,16 @@ import {
 import { API_BASE } from '../config';
 import { useAuth } from '../contexts/AuthContext';
 import ClinicalPathwayDiagram from './ClinicalPathwayDiagram';
-import VisualAtlas from './VisualAtlas';
-import CalcSimulator from './CalcSimulator';
-import ClozePitfallArena from './ClozePitfallArena';
 import RichLectureText from './RichLectureText';
-import MasterclassLectureCard from './MasterclassLectureCard';
 import LectureQuickCheck from './LectureQuickCheck';
 import LectureWeakPointBanner from './LectureWeakPointBanner';
 import SpecialtyDirectoryView from './SpecialtyDirectoryView';
-import ClinicalCramHub from './ClinicalCramHub';
+
+const VisualAtlas = lazy(() => import('./VisualAtlas'));
+const CalcSimulator = lazy(() => import('./CalcSimulator'));
+const ClozePitfallArena = lazy(() => import('./ClozePitfallArena'));
+const MasterclassLectureCard = lazy(() => import('./MasterclassLectureCard'));
+const ClinicalCramHub = lazy(() => import('./ClinicalCramHub'));
 import {
   buildDynamicPathwayFromText,
   buildPathwayFromThaiProtocol,
@@ -2272,22 +2273,25 @@ export default function ClinicalStudyHub({
           />
         ) : hubMode === 'pre_exam_cram' ? (
           <div style={{ padding: '1.25rem' }}>
-            <ClinicalCramHub
-              initialSpecialty={selectedSpecialty}
-              onStartExam={onStartExam}
-              onOpenTopic={(topicId) => {
-                setSelectedSpecialty('all');
-                setSelectedTopicId(topicId);
-                if (allStudyGuides[topicId]) {
-                  setSelectedMasterclassId(topicId);
-                }
-                setHubMode('exam_topics');
-                setClassroomTab('synthesized');
-              }}
-            />
+            <Suspense fallback={<div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดสรุปก่อนสอบ NL2...</div>}>
+              <ClinicalCramHub
+                initialSpecialty={selectedSpecialty}
+                onStartExam={onStartExam}
+                onOpenTopic={(topicId) => {
+                  setSelectedSpecialty('all');
+                  setSelectedTopicId(topicId);
+                  if (allStudyGuides[topicId]) {
+                    setSelectedMasterclassId(topicId);
+                  }
+                  setHubMode('exam_topics');
+                  setClassroomTab('synthesized');
+                }}
+              />
+            </Suspense>
           </div>
         ) : hubMode === 'visual_atlas' ? (
           <div>
+          <Suspense fallback={<div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดคลังภาพวินิจฉัย...</div>}>
           <VisualAtlas
             selectedSpecialty={selectedSpecialty}
             searchQuery={searchQuery}
@@ -2303,35 +2307,40 @@ export default function ClinicalStudyHub({
               setClassroomTab('synthesized');
             }}
           />
+          </Suspense>
           </div>
         ) : hubMode === 'calc_lab' ? (
           <div style={{ padding: '1.25rem' }}>
-            <CalcSimulator
-              initialDomain={calcLabDomain}
-              onOpenTopic={(topicId) => {
-                setSelectedSpecialty('all');
-                setSelectedTopicId(topicId);
-                setHubMode('exam_topics');
-                setClassroomTab('synthesized');
-              }}
-            />
+            <Suspense fallback={<div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดห้องฝึกคำนวณ...</div>}>
+              <CalcSimulator
+                initialDomain={calcLabDomain}
+                onOpenTopic={(topicId) => {
+                  setSelectedSpecialty('all');
+                  setSelectedTopicId(topicId);
+                  setHubMode('exam_topics');
+                  setClassroomTab('synthesized');
+                }}
+              />
+            </Suspense>
           </div>
         ) : hubMode === 'cloze_arena' ? (
           <div style={{ padding: '1.25rem' }}>
-            <ClozePitfallArena
-              selectedSpecialty={selectedSpecialty}
-              searchQuery={searchQuery}
-              onStartExam={onStartExam}
-              onOpenAuthModal={onOpenAuthModal}
-              isModal={isModal}
-              onClose={onClose}
-              onOpenTopic={(topicId) => {
-                setSelectedSpecialty('all');
-                setSelectedTopicId(topicId);
-                setHubMode('exam_topics');
-                setClassroomTab('synthesized');
-              }}
-            />
+            <Suspense fallback={<div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลด Cloze & กับดัก...</div>}>
+              <ClozePitfallArena
+                selectedSpecialty={selectedSpecialty}
+                searchQuery={searchQuery}
+                onStartExam={onStartExam}
+                onOpenAuthModal={onOpenAuthModal}
+                isModal={isModal}
+                onClose={onClose}
+                onOpenTopic={(topicId) => {
+                  setSelectedSpecialty('all');
+                  setSelectedTopicId(topicId);
+                  setHubMode('exam_topics');
+                  setClassroomTab('synthesized');
+                }}
+              />
+            </Suspense>
           </div>
         ) : (
         <>
@@ -3183,16 +3192,18 @@ export default function ClinicalStudyHub({
                     <div>
                       {/* If matching curated Masterclass Decision Matrix exists, show it at top! */}
                       {matchingMasterclass && (
-                        <MasterclassLectureCard
-                          guide={matchingMasterclass}
-                          guideId={selectedTopicId}
-                          variant="embedded"
-                          masterclassPathway={masterclassPathway}
-                          showAsPathway={masterclassAsPathway}
-                          onTogglePathway={() => setMasterclassAsPathway(prev => !prev)}
-                          onOpenLab={!isModal ? handleOpenLabLink : null}
-                          quickCheckAnchorId="lecture-quickcheck-anchor"
-                        />
+                        <Suspense fallback={null}>
+                          <MasterclassLectureCard
+                            guide={matchingMasterclass}
+                            guideId={selectedTopicId}
+                            variant="embedded"
+                            masterclassPathway={masterclassPathway}
+                            showAsPathway={masterclassAsPathway}
+                            onTogglePathway={() => setMasterclassAsPathway(prev => !prev)}
+                            onOpenLab={!isModal ? handleOpenLabLink : null}
+                            quickCheckAnchorId="lecture-quickcheck-anchor"
+                          />
+                        </Suspense>
                       )}
 
                       {/* Task Filter Pills */}
@@ -4713,16 +4724,18 @@ export default function ClinicalStudyHub({
                   {hubMode === 'exam_topics' && renderSpecialtyChapterBar()}
 
                   {hubMode === 'exam_topics' && matchingMasterclass && (
-                    <MasterclassLectureCard
-                      guide={matchingMasterclass}
-                      guideId={selectedTopicId}
-                      variant="guest"
-                      masterclassPathway={masterclassPathway}
-                      showAsPathway={masterclassAsPathway}
-                      onTogglePathway={() => setMasterclassAsPathway(prev => !prev)}
-                      onOpenLab={!isModal ? handleOpenLabLink : null}
-                      quickCheckAnchorId="lecture-quickcheck-anchor"
-                    />
+                    <Suspense fallback={null}>
+                      <MasterclassLectureCard
+                        guide={matchingMasterclass}
+                        guideId={selectedTopicId}
+                        variant="guest"
+                        masterclassPathway={masterclassPathway}
+                        showAsPathway={masterclassAsPathway}
+                        onTogglePathway={() => setMasterclassAsPathway(prev => !prev)}
+                        onOpenLab={!isModal ? handleOpenLabLink : null}
+                        quickCheckAnchorId="lecture-quickcheck-anchor"
+                      />
+                    </Suspense>
                   )}
 
                   {hubMode === 'exam_topics' && matchingMasterclass && (
@@ -4794,20 +4807,22 @@ export default function ClinicalStudyHub({
                     onOpenMistakeClinic={handleOpenTopicMistakes}
                   />
                 )}
-                <MasterclassLectureCard
-                  guide={matchingMasterclass}
-                  guideId={selectedMasterclassId}
-                  variant="standalone"
-                  masterclassPathway={masterclassPathway}
-                  showAsPathway={masterclassAsPathway}
-                  onTogglePathway={() => setMasterclassAsPathway(prev => !prev)}
-                  onOpenLab={!isModal ? handleOpenLabLink : null}
-                  quickCheckAnchorId="lecture-quickcheck-anchor"
-                  onOpenExamTopic={() => {
-                    setSelectedTopicId(selectedMasterclassId);
-                    setHubMode('exam_topics');
-                  }}
-                />
+                <Suspense fallback={null}>
+                  <MasterclassLectureCard
+                    guide={matchingMasterclass}
+                    guideId={selectedMasterclassId}
+                    variant="standalone"
+                    masterclassPathway={masterclassPathway}
+                    showAsPathway={masterclassAsPathway}
+                    onTogglePathway={() => setMasterclassAsPathway(prev => !prev)}
+                    onOpenLab={!isModal ? handleOpenLabLink : null}
+                    quickCheckAnchorId="lecture-quickcheck-anchor"
+                    onOpenExamTopic={() => {
+                      setSelectedTopicId(selectedMasterclassId);
+                      setHubMode('exam_topics');
+                    }}
+                  />
+                </Suspense>
                 <div id="lecture-quickcheck-anchor" className="lecture-anchor-target">
                   <LectureQuickCheck
                     topicId={selectedMasterclassId}

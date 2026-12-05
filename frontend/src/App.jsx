@@ -1,14 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import ErrorBoundary from './components/ErrorBoundary';
 import Dashboard from './components/Dashboard';
-import ExamSession from './components/ExamSession';
-import ExamResult from './components/ExamResult';
-import LawStudyHub from './components/LawStudyHub';
-import ClinicalStudyHub from './components/ClinicalStudyHub';
 import AuthModal from './components/AuthModal';
-import AccountModal from './components/AccountModal';
-import ExamScheduleModal from './components/ExamScheduleModal';
 import ScheduledExamModal from './components/ScheduledExamModal';
+
+const ExamSession = lazy(() => import('./components/ExamSession'));
+const ExamResult = lazy(() => import('./components/ExamResult'));
+const LawStudyHub = lazy(() => import('./components/LawStudyHub'));
+const ClinicalStudyHub = lazy(() => import('./components/ClinicalStudyHub'));
+const AccountModal = lazy(() => import('./components/AccountModal'));
+const ExamScheduleModal = lazy(() => import('./components/ExamScheduleModal'));
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { XCircle, User as UserIcon, Users, LogOut, Sun, Moon, Scale, Calendar, BookOpen, AlertCircle } from 'lucide-react';
 import { API_BASE } from './config';
@@ -730,18 +731,26 @@ function AppContent() {
       </header>
 
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
-      <AccountModal
-        isOpen={accountModalState.open}
-        initialTab={accountModalState.tab}
-        onClose={() => setAccountModalState(prev => ({ ...prev, open: false }))}
-        onOpenAuthModal={() => setIsAuthModalOpen(true)}
-      />
-      <ExamScheduleModal
-        isOpen={isScheduleModalOpen}
-        onClose={() => setIsScheduleModalOpen(false)}
-        onStartExam={startExam}
-        onOpenLawHub={() => setCurrentView('law_hub')}
-      />
+      {accountModalState.open && (
+        <Suspense fallback={null}>
+          <AccountModal
+            isOpen={accountModalState.open}
+            initialTab={accountModalState.tab}
+            onClose={() => setAccountModalState(prev => ({ ...prev, open: false }))}
+            onOpenAuthModal={() => setIsAuthModalOpen(true)}
+          />
+        </Suspense>
+      )}
+      {isScheduleModalOpen && (
+        <Suspense fallback={null}>
+          <ExamScheduleModal
+            isOpen={isScheduleModalOpen}
+            onClose={() => setIsScheduleModalOpen(false)}
+            onStartExam={startExam}
+            onOpenLawHub={() => setCurrentView('law_hub')}
+          />
+        </Suspense>
+      )}
       <ScheduledExamModal
         data={scheduledModalData}
         onClose={() => setScheduledModalData(null)}
@@ -770,30 +779,36 @@ function AppContent() {
         )}
 
         {currentView === 'study_hub' && (
-          <ClinicalStudyHub
-            onBack={goHome}
-            onStartExam={startExam}
-            onOpenAuthModal={() => setIsAuthModalOpen(true)}
-            initialSpecialty={studyHubInitialSpecialty}
-          />
+          <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดคลังบทเรียน...</div>}>
+            <ClinicalStudyHub
+              onBack={goHome}
+              onStartExam={startExam}
+              onOpenAuthModal={() => setIsAuthModalOpen(true)}
+              initialSpecialty={studyHubInitialSpecialty}
+            />
+          </Suspense>
         )}
 
         {currentView === 'law_hub' && (
-          <LawStudyHub
-            onBack={goHome}
-            onStartExam={startExam}
-          />
+          <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดสรุปกฎหมาย...</div>}>
+            <LawStudyHub
+              onBack={goHome}
+              onStartExam={startExam}
+            />
+          </Suspense>
         )}
 
         {currentView === 'exam' && questions.length > 0 && (
-          <ExamSession
-            questions={questions}
-            mode={examConfig.mode}
-            config={examConfig}
-            startTime={startTime}
-            onFinish={finishExam}
-            onPracticeTopic={startExam}
-          />
+          <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังเตรียมห้องสอบ...</div>}>
+            <ExamSession
+              questions={questions}
+              mode={examConfig.mode}
+              config={examConfig}
+              startTime={startTime}
+              onFinish={finishExam}
+              onPracticeTopic={startExam}
+            />
+          </Suspense>
         )}
 
         {currentView === 'exam' && questions.length === 0 && (
@@ -838,16 +853,18 @@ function AppContent() {
         )}
 
         {currentView === 'result' && (
-          <ExamResult
-            questions={questions}
-            userAnswers={userAnswers}
-            startTime={startTime}
-            duration={examDuration}
-            analysisData={analysisData}
-            onHome={goHome}
-            onPracticeTopic={startExam}
-            onOpenStudyHub={openStudyHubForCategory}
-          />
+          <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังสรุปผลสอบ...</div>}>
+            <ExamResult
+              questions={questions}
+              userAnswers={userAnswers}
+              startTime={startTime}
+              duration={examDuration}
+              analysisData={analysisData}
+              onHome={goHome}
+              onPracticeTopic={startExam}
+              onOpenStudyHub={openStudyHubForCategory}
+            />
+          </Suspense>
         )}
 
         {pendingExamExit && (

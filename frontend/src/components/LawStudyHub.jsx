@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Scale, BookOpen, Brain, Sparkles, CheckCircle2, XCircle, RotateCw, 
-  ChevronLeft, ChevronRight, Shuffle, AlertTriangle, ArrowLeft, Play, 
-  Search, ShieldAlert, Award, FileText, Check, HelpCircle, Flame, Eye,
-  Compass, ChevronDown, ChevronUp, Clock, Bookmark, Layers, Target
+  ChevronRight, AlertTriangle, ArrowLeft, Play, 
+  Search, ShieldAlert, Award, FileText, HelpCircle, Flame, Eye,
+  Compass, ChevronDown, ChevronUp, Clock, Bookmark, Layers, Target, Printer
 } from 'lucide-react';
+import FlashcardDeck from './FlashcardDeck';
 
 // ============================================================================
 // FLASHCARDS DATA (48 High-Yield Exam Cards)
@@ -679,6 +680,7 @@ export default function LawStudyHub({ onBack, onStartExam }) {
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
   
   // Mastery tracking saved in localStorage
   const [masteredCards, setMasteredCards] = useState(() => {
@@ -745,11 +747,41 @@ export default function LawStudyHub({ onBack, onStartExam }) {
   };
 
   const resetMastery = () => {
-    if (confirm('คุณต้องการรีเซ็ตสถานะการจำการ์ดทั้งหมดหรือไม่?')) {
-      setMasteredCards([]);
-      localStorage.removeItem('nl_law_flashcards_mastered');
-    }
+    setMasteredCards([]);
+    localStorage.removeItem('nl_law_flashcards_mastered');
+    setShowResetConfirm(false);
   };
+
+  useEffect(() => {
+    if (!showResetConfirm) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setShowResetConfirm(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showResetConfirm]);
+
+  useEffect(() => {
+    if (activeTab !== 'flashcards' || showResetConfirm) return undefined;
+    const onKeyDown = (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        setIsFlipped((f) => !f);
+      } else if (e.code === 'ArrowRight' && filteredCards.length > 1) {
+        e.preventDefault();
+        setIsFlipped(false);
+        setCurrentCardIndex(prev => (prev + 1) % filteredCards.length);
+      } else if (e.code === 'ArrowLeft' && filteredCards.length > 1) {
+        e.preventDefault();
+        setIsFlipped(false);
+        setCurrentCardIndex(prev => (prev - 1 + filteredCards.length) % filteredCards.length);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeTab, showResetConfirm, filteredCards.length]);
 
   const categoriesList = useMemo(() => {
     const set = new Set(FLASHCARDS.map(c => c.category));
@@ -765,7 +797,7 @@ export default function LawStudyHub({ onBack, onStartExam }) {
     <div className="animate-fade-in" style={{ paddingBottom: '3rem' }}>
       
       {/* ── Top Bar ────────────────────────────────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
+      <div className="no-print" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
         <button 
           className="btn btn-secondary" 
           onClick={onBack}
@@ -774,7 +806,15 @@ export default function LawStudyHub({ onBack, onStartExam }) {
           <ArrowLeft size={16} /> กลับหน้าหลัก
         </button>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => window.print()}
+            title="บันทึกหน้าสรุปกฎหมายเป็น PDF (รองรับ GoodNotes บน iPad)"
+          >
+            <Printer size={15} /> บันทึก PDF
+          </button>
           <button
             className="btn btn-primary"
             onClick={() => onStartExam({ category: 'กฎหมายและจรรยาบรรณ', mode: 'practice', count: 30 })}
@@ -940,7 +980,8 @@ export default function LawStudyHub({ onBack, onStartExam }) {
 
               {masteredCards.length > 0 && (
                 <button 
-                  onClick={resetMastery}
+                  type="button"
+                  onClick={() => setShowResetConfirm(true)}
                   style={{ 
                     background: 'transparent', 
                     border: '1px solid var(--border)', 
@@ -976,252 +1017,29 @@ export default function LawStudyHub({ onBack, onStartExam }) {
             </div>
           </div>
 
-          {/* Flashcard Component */}
+          {/* Flashcard Component (Shared Swipe FlashcardDeck) */}
           {filteredCards.length > 0 && currentCard ? (
-            <div style={{ maxWidth: '680px', margin: '0 auto' }}>
-              
-              {/* Card Container with 3D Flip */}
-              <div 
-                role="button"
-                tabIndex={0}
-                aria-label={isFlipped ? 'พลิกการ์ดกลับไปดูโจทย์' : 'พลิกการ์ดเพื่อดูเฉลยและมาตราอ้างอิง'}
-                onClick={() => setIsFlipped(!isFlipped)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setIsFlipped((f) => !f);
-                  }
-                }}
-                style={{
-                  perspective: '1200px',
-                  minHeight: '360px',
-                  cursor: 'pointer',
-                  marginBottom: '1.25rem',
-                  userSelect: 'none'
-                }}
-              >
-                <div style={{
-                  position: 'relative',
-                  width: '100%',
-                  minHeight: '360px',
-                  transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)',
-                  transformStyle: 'preserve-3d',
-                  transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)'
-                }}>
-                  
-                  {/* FRONT FACE */}
-                  <div style={{
-                    position: 'absolute',
-                    width: '100%',
-                    height: '100%',
-                    backfaceVisibility: 'hidden',
-                    background: 'var(--bg-panel)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius)',
-                    padding: '2rem',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    boxShadow: '0 12px 30px rgba(0,0,0,0.25)',
-                    borderTop: `4px solid ${currentCard.categoryColor}`
-                  }}>
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                        <span style={{ 
-                          fontSize: '0.78rem', 
-                          fontWeight: 700, 
-                          color: currentCard.categoryColor,
-                          background: `${currentCard.categoryColor}15`,
-                          padding: '0.3rem 0.75rem',
-                          borderRadius: '12px',
-                          border: `1px solid ${currentCard.categoryColor}40`
-                        }}>
-                          {currentCard.category}
-                        </span>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          {masteredCards.includes(currentCard.id) && (
-                            <span style={{ fontSize: '0.75rem', color: 'var(--ink-emerald)', display: 'flex', alignItems: 'center', gap: '3px', fontWeight: 700 }}>
-                              <CheckCircle2 size={14} /> จำได้แล้ว
-                            </span>
-                          )}
-                          <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                            ใบที่ {currentCardIndex + 1} / {filteredCards.length}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div style={{ fontSize: '1.35rem', fontWeight: 600, color: 'var(--text)', lineHeight: 1.5, marginTop: '1rem' }}>
-                        {currentCard.question}
-                      </div>
-                    </div>
-
-                    <div style={{ 
-                      textAlign: 'center', 
-                      color: 'var(--text-muted)', 
-                      fontSize: '0.85rem', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center', 
-                      gap: '0.4rem',
-                      paddingTop: '1.5rem',
-                      borderTop: '1px dashed var(--border)'
-                    }}>
-                      <RotateCw size={14} /> แตะที่การ์ดเพื่อดูคำตอบและมาตรากฎหมาย
-                    </div>
-                  </div>
-
-                  {/* BACK FACE */}
-                  <div style={{
-                    position: 'absolute',
-                    width: '100%',
-                    height: '100%',
-                    backfaceVisibility: 'hidden',
-                    transform: 'rotateY(180deg)',
-                    background: 'var(--bg-panel)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius)',
-                    padding: '2rem',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    boxShadow: '0 12px 30px rgba(0,0,0,0.25)',
-                    borderTop: `4px solid #10b981`
-                  }}>
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                        <span style={{ 
-                          fontSize: '0.78rem', 
-                          fontWeight: 700, 
-                          color: '#10b981',
-                          background: 'rgba(16,185,129,0.15)',
-                          padding: '0.3rem 0.75rem',
-                          borderRadius: '12px'
-                        }}>
-                          เฉลย & ตัวบทกฎหมาย
-                        </span>
-                        <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                          ใบที่ {currentCardIndex + 1} / {filteredCards.length}
-                        </span>
-                      </div>
-
-                      <div style={{ 
-                        fontSize: '1rem', 
-                        color: 'var(--text)', 
-                        lineHeight: 1.6, 
-                        whiteSpace: 'pre-line',
-                        marginBottom: '1.25rem',
-                        fontWeight: 500
-                      }}>
-                        {currentCard.answer}
-                      </div>
-
-                      <div style={{ 
-                        background: 'rgba(37, 99, 235, 0.08)', 
-                        borderLeft: '3px solid var(--primary)', 
-                        padding: '0.6rem 0.85rem', 
-                        borderRadius: '0 8px 8px 0',
-                        fontSize: '0.82rem',
-                        color: 'var(--primary-light)',
-                        marginBottom: '0.75rem'
-                      }}>
-                        <strong>มาตราอ้างอิง:</strong> {currentCard.statute}
-                      </div>
-
-                      {currentCard.trap && (
-                        <div style={{ 
-                          background: 'rgba(245, 158, 11, 0.08)', 
-                          borderLeft: '3px solid var(--ink-amber)', 
-                          padding: '0.6rem 0.85rem', 
-                          borderRadius: '0 8px 8px 0',
-                          fontSize: '0.82rem',
-                          color: 'var(--ink-amber)'
-                        }}>
-                          <strong>⚠️ หลุมพรางข้อสอบ:</strong> {currentCard.trap}
-                        </div>
-                      )}
-                    </div>
-
-                    <div style={{ 
-                      textAlign: 'center', 
-                      color: 'var(--text-muted)', 
-                      fontSize: '0.82rem',
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center', 
-                      gap: '0.4rem',
-                      paddingTop: '1rem',
-                      borderTop: '1px dashed var(--border)'
-                    }}>
-                      <RotateCw size={14} /> แตะที่การ์ดเพื่อพลิกกลับไปดูโจทย์
-                    </div>
-                  </div>
-
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button 
-                    className="btn btn-secondary" 
-                    onClick={handlePrevCard}
-                    style={{ padding: '0.6rem 1rem' }}
-                  >
-                    <ChevronLeft size={16} /> ก่อนหน้า
-                  </button>
-                  <button 
-                    className="btn btn-secondary" 
-                    onClick={handleShuffleCards}
-                    title="สุ่มบัตรถัดไป"
-                    style={{ padding: '0.6rem 1rem' }}
-                  >
-                    <Shuffle size={16} />
-                  </button>
-                  <button 
-                    className="btn btn-secondary" 
-                    onClick={handleNextCard}
-                    style={{ padding: '0.6rem 1rem' }}
-                  >
-                    ถัดไป <ChevronRight size={16} />
-                  </button>
-                </div>
-
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button
-                    type="button"
-                    onClick={() => toggleMastery(currentCard.id)}
-                    aria-pressed={masteredCards.includes(currentCard.id)}
-                    className="btn"
-                    style={{
-                      background: masteredCards.includes(currentCard.id) 
-                        ? 'rgba(16, 185, 129, 0.2)' 
-                        : 'var(--bg-panel)',
-                      color: masteredCards.includes(currentCard.id) ? 'var(--ink-emerald)' : 'var(--text-sub)',
-                      border: '1px solid',
-                      borderColor: masteredCards.includes(currentCard.id) ? 'var(--ink-emerald)' : 'var(--border)',
-                      padding: '0.6rem 1.25rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.5rem'
-                    }}
-                  >
-                    {masteredCards.includes(currentCard.id) ? (
-                      <>
-                        <CheckCircle2 size={16} color="var(--ink-emerald)" />
-                        <span>จำได้แล้ว (Mastered)</span>
-                      </>
-                    ) : (
-                      <>
-                        <Check size={16} />
-                        <span>ทำเครื่องหมายว่าจำได้</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-            </div>
+            <FlashcardDeck
+              card={currentCard}
+              currentIndex={currentCardIndex}
+              totalCards={filteredCards.length}
+              isFlipped={isFlipped}
+              onToggleFlip={() => setIsFlipped((f) => !f)}
+              onPrev={handlePrevCard}
+              onNext={handleNextCard}
+              onShuffle={handleShuffleCards}
+              isMastered={masteredCards.includes(currentCard.id)}
+              onToggleMastery={toggleMastery}
+              accentColor={currentCard.categoryColor}
+              badgeText={currentCard.category}
+              badgeColor={currentCard.categoryColor}
+              badgeBg={`${currentCard.categoryColor}15`}
+              badgeBorder={`${currentCard.categoryColor}40`}
+              backBadgeText="เฉลย & ตัวบทกฎหมาย"
+              referenceLabel="มาตราอ้างอิง:"
+              referenceText={currentCard.statute}
+              maxWidth="720px"
+            />
           ) : (
             <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
               ไม่พบบัตรคำที่ตรงกับเงื่อนไขการค้นหา
@@ -1659,6 +1477,36 @@ export default function LawStudyHub({ onBack, onStartExam }) {
         </div>
       )}
 
+      {showResetConfirm && (
+        <div
+          className="exam-confirm-overlay"
+          role="presentation"
+          onClick={() => setShowResetConfirm(false)}
+        >
+          <div
+            className="exam-confirm-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="law-reset-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="law-reset-modal-title" style={{ margin: '0 0 0.5rem', fontSize: '1.1rem', fontWeight: 800, color: 'var(--text)' }}>
+              รีเซ็ตสถานะการจำการ์ดกฎหมายใช่หรือไม่?
+            </h3>
+            <p style={{ margin: '0 0 1.2rem', fontSize: '0.9rem', lineHeight: 1.6, color: 'var(--text-sub)' }}>
+              รายการการ์ดกฎหมายทั้งหมดที่ทำเครื่องหมายว่า "จำได้แล้ว" จะถูกล้างออก
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn-secondary" onClick={() => setShowResetConfirm(false)}>
+                ยกเลิก
+              </button>
+              <button type="button" className="btn btn-danger" onClick={resetMastery}>
+                ยืนยันการรีเซ็ต
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

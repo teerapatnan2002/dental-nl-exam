@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, lazy, Suspense } from 'react';
 import {
   Lightbulb, AlertTriangle, BookOpen, Sparkles,
   CheckCircle2, XCircle, Eye, EyeOff, Target, Layers, GitBranch,
@@ -8,7 +8,8 @@ import { API_BASE } from '../config';
 import { findGuideForQuestion } from '../data/studyGuideMeta';
 import { buildDynamicPathwayFromText } from '../utils/pathwayBuilder';
 import ClinicalPathwayDiagram from './ClinicalPathwayDiagram';
-import ClinicalStudyHub from './ClinicalStudyHub';
+
+const ClinicalStudyHub = lazy(() => import('./ClinicalStudyHub'));
 
 const topicPathwayCache = new Map();
 
@@ -411,15 +412,17 @@ export default function ExplanationBox({
         )}
 
         {studyModalGuideId && (
-          <ClinicalStudyHub
-            isModal={true}
-            initialTopicId={studyModalGuideId}
-            initialClassroomTab={studyModalTab}
-            initialQuestion={modalQuestion}
-            initialQuestionId={question?.id || null}
-            onStartExam={onPracticeTopic}
-            onClose={handleCloseStudyModal}
-          />
+          <Suspense fallback={null}>
+            <ClinicalStudyHub
+              isModal={true}
+              initialTopicId={studyModalGuideId}
+              initialClassroomTab={studyModalTab}
+              initialQuestion={modalQuestion}
+              initialQuestionId={question?.id || null}
+              onStartExam={onPracticeTopic}
+              onClose={handleCloseStudyModal}
+            />
+          </Suspense>
         )}
       </div>
     );
@@ -868,15 +871,17 @@ export default function ExplanationBox({
 
       {/* ── 8. Standalone Deep Study Modal ── */}
       {studyModalGuideId && (
-        <ClinicalStudyHub
-          isModal={true}
-          initialTopicId={studyModalGuideId}
-          initialClassroomTab={studyModalTab}
-          initialQuestion={modalQuestion}
-          initialQuestionId={question?.id || null}
-          onStartExam={onPracticeTopic}
-          onClose={handleCloseStudyModal}
-        />
+        <Suspense fallback={null}>
+          <ClinicalStudyHub
+            isModal={true}
+            initialTopicId={studyModalGuideId}
+            initialClassroomTab={studyModalTab}
+            initialQuestion={modalQuestion}
+            initialQuestionId={question?.id || null}
+            onStartExam={onPracticeTopic}
+            onClose={handleCloseStudyModal}
+          />
+        </Suspense>
       )}
 
     </div>
