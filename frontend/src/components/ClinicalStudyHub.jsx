@@ -217,8 +217,12 @@ export default function ClinicalStudyHub({
   // Lazy-load all 89 curated Masterclass guides across Main + Extra1 + Extra2
   const [allStudyGuides, setAllStudyGuides] = useState({});
   const [loadingGuides, setLoadingGuides] = useState(true);
+  const [guidesLoadError, setGuidesLoadError] = useState(false);
+  const [guidesReloadNonce, setGuidesReloadNonce] = useState(0);
   useEffect(() => {
     let cancelled = false;
+    setLoadingGuides(true);
+    setGuidesLoadError(false);
     Promise.all([
       import('../data/clinicalStudyGuides'),
       import('../data/clinicalStudyGuidesExtra1'),
@@ -236,10 +240,25 @@ export default function ClinicalStudyHub({
       })
       .catch((err) => {
         console.error('Failed to lazy-load study guides:', err);
-        if (!cancelled) setLoadingGuides(false);
+        const msg = String(err?.message || err || '');
+        if (/ChunkLoadError|dynamically imported module|Importing a module script failed/i.test(msg)) {
+          try {
+            const key = 'nl_vite_preload_reload';
+            const last = Number(window.sessionStorage.getItem(key) || '0');
+            if (Date.now() - last > 15000) {
+              window.sessionStorage.setItem(key, String(Date.now()));
+              window.location.replace(window.location.pathname + '?_v=' + Date.now());
+              return;
+            }
+          } catch {}
+        }
+        if (!cancelled) {
+          setGuidesLoadError(true);
+          setLoadingGuides(false);
+        }
       });
     return () => { cancelled = true; };
-  }, []);
+  }, [guidesReloadNonce]);
 
   // Classroom Sub-Tabs: 'synthesized' | 'guided_teacher' | 'pathways' | 'flashcards' | 'cheat_sheet' | 'differential' | 'pearls_traps'
   const [classroomTab, setClassroomTab] = useState(initialClassroomTab || 'synthesized');
@@ -820,15 +839,29 @@ export default function ClinicalStudyHub({
   const currentGuidedCase = filteredGuidedCases[activeCaseIndex] || filteredGuidedCases[0] || null;
 
   // Matching curated Masterclass guide (for decision matrix integration)
+  const activeMasterclassId = useMemo(() => {
+    if (hubMode !== 'masterclass') return selectedTopicId;
+    if (selectedMasterclassId && allStudyGuides[selectedMasterclassId]) {
+      return selectedMasterclassId;
+    }
+    return filteredMasterclass[0]?.id || Object.keys(allStudyGuides)[0] || selectedMasterclassId;
+  }, [hubMode, selectedMasterclassId, selectedTopicId, allStudyGuides, filteredMasterclass]);
+
   const matchingMasterclass = useMemo(() => {
     if (hubMode === 'masterclass') {
-      return allStudyGuides[selectedMasterclassId] || null;
+      return allStudyGuides[activeMasterclassId] || null;
     }
     if (hubMode === 'exam_topics' && selectedTopicId && allStudyGuides[selectedTopicId]) {
       return allStudyGuides[selectedTopicId];
     }
     return null;
-  }, [hubMode, selectedMasterclassId, selectedTopicId, allStudyGuides]);
+  }, [hubMode, activeMasterclassId, selectedTopicId, allStudyGuides]);
+
+  useEffect(() => {
+    if (hubMode === 'masterclass' && classroomPanelRef.current) {
+      classroomPanelRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [selectedMasterclassId, hubMode]);
 
   // Question-specific focused lesson & textbook card (deep-linked from Practice / Review)
   const focusedQuestionLesson = useMemo(() => {
@@ -2350,7 +2383,9 @@ export default function ClinicalStudyHub({
                 กำลังศึกษาหัวข้อ
               </div>
               <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {moduleData?.module_info?.title_th || selectedMasterclassId || 'เลือกบทเรียนจากสารบัญ'}
+                {hubMode === 'masterclass'
+                  ? (matchingMasterclass?.title || activeMasterclassId || 'เลือกบทเรียนจากสารบัญ')
+                  : (moduleData?.module_info?.title_th || matchingMasterclass?.title || selectedTopicId || 'เลือกบทเรียนจากสารบัญ')}
               </div>
             </div>
             <button
@@ -3192,7 +3227,7 @@ export default function ClinicalStudyHub({
                     <div>
                       {/* If matching curated Masterclass Decision Matrix exists, show it at top! */}
                       {matchingMasterclass && (
-                        <Suspense fallback={null}>
+                        <Suspense fallback={<div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', marginBottom: '1rem' }}>กำลังโหลดตารางสรุป Masterclass...</div>}>
                           <MasterclassLectureCard
                             guide={matchingMasterclass}
                             guideId={selectedTopicId}
@@ -4724,7 +4759,7 @@ export default function ClinicalStudyHub({
                   {hubMode === 'exam_topics' && renderSpecialtyChapterBar()}
 
                   {hubMode === 'exam_topics' && matchingMasterclass && (
-                    <Suspense fallback={null}>
+                    <Suspense fallback={<div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', marginBottom: '1rem' }}>กำลังโหลดตารางสรุป Masterclass...</div>}>
                       <MasterclassLectureCard
                         guide={matchingMasterclass}
                         guideId={selectedTopicId}
@@ -4795,22 +4830,53 @@ export default function ClinicalStudyHub({
                 </div>
               </div>
             )}
+            {hubMode === 'masterclass' && !loadingGuides && !matchingMasterclass && (
+              <div className="glass-panel" style={{ padding: '2.5rem 1.5rem', textAlign: 'center', maxWidth: '540px', margin: '2rem auto' }}>
+                <div style={{ fontSize: '2rem', marginBottom: '0.6rem' }}>⚠️</div>
+                <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.08rem', color: 'var(--text)' }}>
+                  {guidesLoadError
+                    ? 'ไม่สามารถโหลดตาราง Masterclass ได้ (อาจเกิดจากแคชเวอร์ชันเก่า)'
+                    : 'ไม่พบตารางสรุป Masterclass ในหมวดนี้'}
+                </h3>
+                <p style={{ margin: '0 0 1.25rem', fontSize: '0.88rem', color: 'var(--text-sub)', lineHeight: 1.6 }}>
+                  {guidesLoadError
+                    ? 'เพิ่งมีการอัปเดตระบบใหม่ กดปุ่มด้านล่างเพื่อโหลดตารางสรุปล่าสุดทันที'
+                    : 'ลองล้างตัวกรองค้นหาหรือรีเฟรชหน้าเพื่อดูตารางครบทั้ง 89 บทเรียน'}
+                </p>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setGuidesReloadNonce((n) => n + 1)}
+                  >
+                    <RotateCcw size={15} /> ลองโหลดอีกครั้ง
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => window.location.replace(window.location.pathname + '?_v=' + Date.now())}
+                  >
+                    รีเฟรชเวอร์ชันล่าสุด
+                  </button>
+                </div>
+              </div>
+            )}
             {hubMode === 'masterclass' && matchingMasterclass && (
               <div style={{ maxWidth: '920px', width: '100%', minWidth: 0, boxSizing: 'border-box', margin: '0 auto' }}>
                 {renderSpecialtyChapterBar()}
                 {token && mistakeClinicData && (
                   <LectureWeakPointBanner
-                    topicId={selectedMasterclassId}
+                    topicId={activeMasterclassId}
                     weakTopic={activeWeakTopic}
                     wrongCases={activeTopicWrongCases}
                     canOpenInTeacher={false}
                     onOpenMistakeClinic={handleOpenTopicMistakes}
                   />
                 )}
-                <Suspense fallback={null}>
+                <Suspense fallback={<div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดตารางสรุป Masterclass...</div>}>
                   <MasterclassLectureCard
                     guide={matchingMasterclass}
-                    guideId={selectedMasterclassId}
+                    guideId={activeMasterclassId}
                     variant="standalone"
                     masterclassPathway={masterclassPathway}
                     showAsPathway={masterclassAsPathway}
@@ -4818,16 +4884,16 @@ export default function ClinicalStudyHub({
                     onOpenLab={!isModal ? handleOpenLabLink : null}
                     quickCheckAnchorId="lecture-quickcheck-anchor"
                     onOpenExamTopic={() => {
-                      setSelectedTopicId(selectedMasterclassId);
+                      setSelectedTopicId(activeMasterclassId);
                       setHubMode('exam_topics');
                     }}
                   />
                 </Suspense>
                 <div id="lecture-quickcheck-anchor" className="lecture-anchor-target">
                   <LectureQuickCheck
-                    topicId={selectedMasterclassId}
+                    topicId={activeMasterclassId}
                     guide={matchingMasterclass}
-                    topicMasteryValue={topicMastery[selectedMasterclassId]}
+                    topicMasteryValue={topicMastery[activeMasterclassId]}
                     onUpdateMastery={updateTopicMastery}
                   />
                 </div>

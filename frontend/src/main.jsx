@@ -11,7 +11,7 @@ window.addEventListener('vite:preloadError', (event) => {
     if (Date.now() - last > 15000) {
       sessionStorage.setItem(key, String(Date.now()));
       event.preventDefault();
-      window.location.reload();
+      window.location.replace(window.location.pathname + '?_v=' + Date.now());
     }
   } catch {
     // Ignore storage failures
