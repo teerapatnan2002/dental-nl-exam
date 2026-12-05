@@ -17,6 +17,10 @@ import {
   Eye,
   Compass,
   ChevronRight,
+  Brain,
+  RotateCw,
+  ChevronLeft,
+  Shuffle,
 } from 'lucide-react';
 import {
   CRAM_SPECIALTIES,
@@ -25,8 +29,10 @@ import {
   GUIDELINE_UPDATES_2026,
 } from '../data/clinicalCramData';
 import { CLINICAL_CONCEPT_MAPS } from '../data/clinicalConceptMaps';
+import { CLINICAL_CRAM_FLASHCARDS } from '../data/clinicalCramFlashcards';
 
 const REVIEW_STORAGE_KEY = 'nl_clinical_cram_reviewed_v1';
+const FLASHCARD_MASTERY_KEY = 'nl_clinical_cram_flashcards_mastered_v1';
 
 export default function ClinicalCramHub({
   onStartExam,
@@ -55,6 +61,19 @@ export default function ClinicalCramHub({
     }
   });
 
+  const [masteredCardIds, setMasteredCardIds] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(FLASHCARD_MASTERY_KEY);
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [hideMasteredCards, setHideMasteredCards] = useState(false);
+  const [cardIndex, setCardIndex] = useState(0);
+  const [isFlipped, setIsFlipped] = useState(false);
+
   useEffect(() => {
     try {
       window.localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(reviewedIds));
@@ -62,6 +81,14 @@ export default function ClinicalCramHub({
       // Ignore storage quota errors
     }
   }, [reviewedIds]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(FLASHCARD_MASTERY_KEY, JSON.stringify(masteredCardIds));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [masteredCardIds]);
 
   const reviewedSet = useMemo(() => new Set(reviewedIds), [reviewedIds]);
 
@@ -152,6 +179,101 @@ export default function ClinicalCramHub({
     });
   }, [selectedSpecialty, queryLower]);
 
+  const masteredCardSet = useMemo(() => new Set(masteredCardIds), [masteredCardIds]);
+
+  const validFlashcardIds = useMemo(
+    () => new Set(CLINICAL_CRAM_FLASHCARDS.map((c) => c.id)),
+    []
+  );
+  const masteredCardCount = useMemo(
+    () => masteredCardIds.filter((id) => validFlashcardIds.has(id)).length,
+    [masteredCardIds, validFlashcardIds]
+  );
+  const flashcardProgressPct =
+    CLINICAL_CRAM_FLASHCARDS.length > 0
+      ? Math.round((masteredCardCount / CLINICAL_CRAM_FLASHCARDS.length) * 100)
+      : 0;
+
+  const filteredFlashcards = useMemo(() => {
+    return CLINICAL_CRAM_FLASHCARDS.filter((card) => {
+      if (selectedSpecialty !== 'all' && card.specialty !== selectedSpecialty) return false;
+      if (hideMasteredCards && masteredCardSet.has(card.id)) return false;
+      if (queryLower) {
+        const haystack = `${card.question} ${card.answer} ${card.reference} ${card.trap} ${card.shortName} ${card.specialty}`.toLowerCase();
+        if (!haystack.includes(queryLower)) return false;
+      }
+      return true;
+    });
+  }, [selectedSpecialty, hideMasteredCards, masteredCardSet, queryLower]);
+
+  const flashcardCountsBySpec = useMemo(() => {
+    const counts = { all: CLINICAL_CRAM_FLASHCARDS.length };
+    for (const s of CRAM_SPECIALTIES) counts[s.id] = 0;
+    for (const c of CLINICAL_CRAM_FLASHCARDS) counts[c.specialty] = (counts[c.specialty] || 0) + 1;
+    return counts;
+  }, []);
+
+  const safeCardIndex =
+    filteredFlashcards.length > 0 ? Math.min(cardIndex, filteredFlashcards.length - 1) : 0;
+  const currentCard = filteredFlashcards[safeCardIndex] || null;
+
+  const handleNextCard = () => {
+    if (filteredFlashcards.length <= 1) return;
+    setIsFlipped(false);
+    setCardIndex((prev) => (prev + 1) % filteredFlashcards.length);
+  };
+
+  const handlePrevCard = () => {
+    if (filteredFlashcards.length <= 1) return;
+    setIsFlipped(false);
+    setCardIndex((prev) => (prev - 1 + filteredFlashcards.length) % filteredFlashcards.length);
+  };
+
+  const handleShuffleCard = () => {
+    if (filteredFlashcards.length <= 1) return;
+    setIsFlipped(false);
+    let rand = Math.floor(Math.random() * filteredFlashcards.length);
+    if (rand === safeCardIndex) {
+      rand = (rand + 1) % filteredFlashcards.length;
+    }
+    setCardIndex(rand);
+  };
+
+  const toggleCardMastery = (cardId) => {
+    setMasteredCardIds((prev) =>
+      prev.includes(cardId) ? prev.filter((id) => id !== cardId) : [...prev, cardId]
+    );
+  };
+
+  const resetMasteredCards = () => {
+    setMasteredCardIds([]);
+    setHideMasteredCards(false);
+    setCardIndex(0);
+    setIsFlipped(false);
+  };
+
+  useEffect(() => {
+    if (activeSubTab !== 'flashcards') return undefined;
+    const onKeyDown = (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        setIsFlipped((f) => !f);
+      } else if (e.code === 'ArrowRight' && filteredFlashcards.length > 1) {
+        e.preventDefault();
+        setIsFlipped(false);
+        setCardIndex((prev) => (prev + 1) % filteredFlashcards.length);
+      } else if (e.code === 'ArrowLeft' && filteredFlashcards.length > 1) {
+        e.preventDefault();
+        setIsFlipped(false);
+        setCardIndex((prev) => (prev - 1 + filteredFlashcards.length) % filteredFlashcards.length);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeSubTab, filteredFlashcards.length]);
+
   const specialtyCounts = useMemo(() => {
     const counts = { all: GOLDEN_NUMBERS.length + CLINICAL_TRAPS.length };
     for (const s of CRAM_SPECIALTIES) counts[s.id] = 0;
@@ -182,7 +304,10 @@ export default function ClinicalCramHub({
     return (
       <button
         type="button"
-        onClick={() => onOpenTopic(topicId)}
+        onClick={(e) => {
+          e.stopPropagation();
+          onOpenTopic(topicId);
+        }}
         title="เปิดบทเรียนฉบับเต็มพร้อมภาพประกอบ SVG ในโหมดเลกเชอร์"
         style={{
           display: 'inline-flex',
@@ -318,6 +443,19 @@ export default function ClinicalCramHub({
             >
               {CLINICAL_CONCEPT_MAPS.length} ผังมโนทัศน์
             </span>
+            <span
+              style={{
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                padding: '0.32rem 0.72rem',
+                borderRadius: '8px',
+                background: 'var(--bg-panel)',
+                border: '1px solid var(--border)',
+                color: '#8b5cf6',
+              }}
+            >
+              {CLINICAL_CRAM_FLASHCARDS.length} Flashcards
+            </span>
           </div>
         </div>
 
@@ -428,6 +566,29 @@ export default function ClinicalCramHub({
           }}
         >
           <Compass size={16} /> ผังมโนทัศน์ 10 สาขา (Concept Map)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setIsFlipped(false);
+            setActiveSubTab('flashcards');
+          }}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            padding: '0.6rem 1.05rem',
+            borderRadius: '10px',
+            fontSize: '0.88rem',
+            fontWeight: 800,
+            cursor: 'pointer',
+            background: activeSubTab === 'flashcards' ? '#7c3aed' : 'var(--bg-panel)',
+            color: activeSubTab === 'flashcards' ? '#ffffff' : 'var(--text)',
+            border: activeSubTab === 'flashcards' ? '1px solid #7c3aed' : '1px solid var(--border)',
+          }}
+        >
+          <Brain size={16} /> Flashcards จำไว ({CLINICAL_CRAM_FLASHCARDS.length} ใบ)
         </button>
 
         <button
@@ -965,7 +1126,7 @@ export default function ClinicalCramHub({
               gap: '0.35rem',
             }}
           >
-            <Sparkles size={13} /> Phase 1 & 2 พร้อมใช้งานแล้ว (Phase 3 ถัดไป: Flashcards จำไว + หลุมพรางครบ 10 สาขา)
+            <Sparkles size={13} /> ครบทั้ง 4 โหมดเตรียมสอบ NL2 (ตัวเลขทองคำ · หลุมพราง · ผังมโนทัศน์ · Flashcards 80 ใบ · ซ้อมด่วน 10 สาขา)
           </div>
         </div>
       )}
@@ -1232,6 +1393,31 @@ export default function ClinicalCramHub({
 
                     <button
                       type="button"
+                      onClick={() => {
+                        setSelectedSpecialty(cat.specialty);
+                        setCardIndex(0);
+                        setIsFlipped(false);
+                        setActiveSubTab('flashcards');
+                      }}
+                      style={{
+                        padding: '0.32rem 0.68rem',
+                        borderRadius: '7px',
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        background: 'rgba(139, 92, 246, 0.14)',
+                        color: '#8b5cf6',
+                        border: '1px solid rgba(139, 92, 246, 0.4)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.3rem',
+                      }}
+                    >
+                      <Brain size={12} /> Flashcards (8)
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() =>
                         onStartExam &&
                         onStartExam({ category: cat.specialty, mode: 'practice', count: 20 })
@@ -1270,13 +1456,522 @@ export default function ClinicalCramHub({
               gap: '0.35rem',
             }}
           >
-            <Sparkles size={13} /> Phase 1 & 2 พร้อมใช้งานแล้ว (Phase 3 ถัดไป: Flashcards จำไว + หลุมพรางครบ 10 สาขา)
+            <Sparkles size={13} /> ครบทั้ง 4 โหมดเตรียมสอบ NL2 (ตัวเลขทองคำ · หลุมพราง · ผังมโนทัศน์ · Flashcards 80 ใบ · ซ้อมด่วน 10 สาขา)
           </div>
         </div>
       )}
 
       {/* ══════════════════════════════════════════════════════
-          SUB-TAB 3: FAST SPRINT LAUNCH (10 SPECIALTIES)
+          SUB-TAB 3: CLINICAL FLASHCARDS (80 HIGH-YIELD CARDS)
+      ══════════════════════════════════════════════════════ */}
+      {activeSubTab === 'flashcards' && (
+        <div className="animate-fade-in">
+          {/* Mastery Progress Strip */}
+          <div
+            className="glass-panel"
+            style={{
+              borderRadius: 'var(--radius)',
+              padding: '0.9rem 1.15rem',
+              marginBottom: '1rem',
+              borderLeft: '4px solid #7c3aed',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.45rem' }}>
+              <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                <Brain size={16} color="#8b5cf6" />
+                Flashcards จำได้แล้ว: <strong style={{ color: '#8b5cf6' }}>{masteredCardCount} / {CLINICAL_CRAM_FLASHCARDS.length} ใบ</strong> ({flashcardProgressPct}%)
+              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                  คีย์ลัด: Space (พลิกการ์ด) · ← / → (เปลี่ยนใบ)
+                </span>
+                {masteredCardCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={resetMasteredCards}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.3rem',
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      padding: '0.22rem 0.55rem',
+                      borderRadius: '6px',
+                      cursor: 'pointer',
+                      background: 'transparent',
+                      color: 'var(--text-muted)',
+                      border: '1px solid var(--border)',
+                    }}
+                  >
+                    <RotateCcw size={12} /> รีเซ็ตการ์ด
+                  </button>
+                )}
+              </div>
+            </div>
+            <div style={{ height: '7px', width: '100%', borderRadius: '999px', background: 'var(--surface-subtle)', overflow: 'hidden' }}>
+              <div
+                style={{
+                  height: '100%',
+                  width: `${flashcardProgressPct}%`,
+                  background: 'linear-gradient(90deg, #7c3aed, #10b981)',
+                  borderRadius: '999px',
+                  transition: 'width 0.25s ease',
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Search & Specialty Filter Bar */}
+          <div
+            className="glass-panel"
+            style={{
+              borderRadius: 'var(--radius)',
+              padding: '1rem 1.15rem',
+              marginBottom: '1.25rem',
+            }}
+          >
+            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.8rem' }}>
+              <div style={{ position: 'relative', flex: '1 1 240px', minWidth: '200px' }}>
+                <Search
+                  size={15}
+                  style={{
+                    position: 'absolute',
+                    left: '0.75rem',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    color: 'var(--text-muted)',
+                    pointerEvents: 'none',
+                  }}
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setCardIndex(0);
+                    setIsFlipped(false);
+                  }}
+                  placeholder="ค้นหาใน Flashcards เช่น Warfarin, Zirconia, DDwoR, Avulsion..."
+                  aria-label="ค้นหาใน Flashcards 10 สาขา"
+                  style={{
+                    width: '100%',
+                    padding: '0.52rem 0.85rem 0.52rem 2.2rem',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border)',
+                    background: 'var(--bg-panel)',
+                    color: 'var(--text)',
+                    fontSize: '0.86rem',
+                    outline: 'none',
+                  }}
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setHideMasteredCards((v) => !v);
+                  setCardIndex(0);
+                  setIsFlipped(false);
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  padding: '0.5rem 0.85rem',
+                  borderRadius: '8px',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  background: hideMasteredCards ? 'rgba(124, 58, 237, 0.16)' : 'var(--bg-panel)',
+                  color: hideMasteredCards ? '#8b5cf6' : 'var(--text-sub)',
+                  border: hideMasteredCards ? '1px solid rgba(124, 58, 237, 0.45)' : '1px solid var(--border)',
+                }}
+              >
+                {hideMasteredCards ? <EyeOff size={14} /> : <Eye size={14} />}
+                {hideMasteredCards ? 'ซ่อนใบที่จำได้แล้ว' : 'แสดงทุกใบ'}
+              </button>
+
+              {(selectedSpecialty !== 'all' || searchQuery || hideMasteredCards) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedSpecialty('all');
+                    setSearchQuery('');
+                    setHideMasteredCards(false);
+                    setCardIndex(0);
+                    setIsFlipped(false);
+                  }}
+                  style={{
+                    padding: '0.5rem 0.8rem',
+                    borderRadius: '8px',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    background: 'transparent',
+                    color: 'var(--text-muted)',
+                    border: '1px solid var(--border)',
+                  }}
+                >
+                  ล้างตัวกรอง
+                </button>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
+              <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', marginRight: '0.2rem' }}>
+                <Filter size={12} /> สาขา:
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSpecialty('all');
+                  setCardIndex(0);
+                  setIsFlipped(false);
+                }}
+                style={{
+                  padding: '0.3rem 0.7rem',
+                  borderRadius: '999px',
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  background: selectedSpecialty === 'all' ? '#7c3aed' : 'var(--bg-panel)',
+                  color: selectedSpecialty === 'all' ? '#fff' : 'var(--text-sub)',
+                  border: selectedSpecialty === 'all' ? '1px solid #7c3aed' : '1px solid var(--border)',
+                }}
+              >
+                ทั้งหมด ({flashcardCountsBySpec.all})
+              </button>
+              {CRAM_SPECIALTIES.map((spec) => {
+                const active = selectedSpecialty === spec.id;
+                return (
+                  <button
+                    key={spec.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedSpecialty(spec.id);
+                      setCardIndex(0);
+                      setIsFlipped(false);
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      padding: '0.3rem 0.68rem',
+                      borderRadius: '999px',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      background: active ? spec.color : 'var(--bg-panel)',
+                      color: active ? '#fff' : 'var(--text-sub)',
+                      border: active ? `1px solid ${spec.color}` : '1px solid var(--border)',
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: '7px',
+                        height: '7px',
+                        borderRadius: '50%',
+                        background: active ? '#fff' : spec.color,
+                      }}
+                    />
+                    {spec.shortName} ({flashcardCountsBySpec[spec.id] || 0})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 3D Flip Card Stage */}
+          {currentCard ? (
+            <div style={{ maxWidth: '820px', margin: '0 auto' }}>
+              <div
+                onClick={() => setIsFlipped((f) => !f)}
+                style={{
+                  perspective: '1200px',
+                  cursor: 'pointer',
+                  marginBottom: '1rem',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'grid',
+                    transformStyle: 'preserve-3d',
+                    transition: 'transform 0.48s cubic-bezier(0.22, 1, 0.36, 1)',
+                    transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                  }}
+                >
+                  {/* FRONT FACE */}
+                  <div
+                    style={{
+                      gridRow: '1 / 2',
+                      gridColumn: '1 / 2',
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
+                      pointerEvents: isFlipped ? 'none' : 'auto',
+                      minHeight: '340px',
+                      background: 'var(--bg-panel)',
+                      border: '1px solid var(--border)',
+                      borderTop: `4px solid ${currentCard.color}`,
+                      borderRadius: 'var(--radius)',
+                      padding: '1.65rem',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      boxShadow: '0 10px 26px rgba(0, 0, 0, 0.16)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                      <span
+                        style={{
+                          fontSize: '0.78rem',
+                          fontWeight: 800,
+                          color: currentCard.color,
+                          background: `${currentCard.color}18`,
+                          padding: '0.28rem 0.72rem',
+                          borderRadius: '999px',
+                          border: `1px solid ${currentCard.color}40`,
+                        }}
+                      >
+                        {currentCard.shortName} · {currentCard.specialty}
+                      </span>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        {masteredCardSet.has(currentCard.id) && (
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.25rem',
+                              fontSize: '0.74rem',
+                              fontWeight: 700,
+                              color: '#10b981',
+                              background: 'rgba(16, 185, 129, 0.14)',
+                              padding: '0.22rem 0.58rem',
+                              borderRadius: '999px',
+                            }}
+                          >
+                            <CheckCircle2 size={12} /> จำได้แล้ว
+                          </span>
+                        )}
+                        <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                          ใบที่ {safeCardIndex + 1} / {filteredFlashcards.length}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        fontSize: '1.2rem',
+                        fontWeight: 700,
+                        color: 'var(--text)',
+                        lineHeight: 1.55,
+                        textAlign: 'center',
+                        padding: '1.5rem 0.75rem',
+                      }}
+                    >
+                      {currentCard.question}
+                    </div>
+
+                    <div
+                      style={{
+                        textAlign: 'center',
+                        color: 'var(--text-muted)',
+                        fontSize: '0.82rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '0.4rem',
+                        paddingTop: '0.85rem',
+                        borderTop: '1px dashed var(--border)',
+                      }}
+                    >
+                      <RotateCw size={14} /> แตะที่การ์ด หรือกด Space เพื่อพลิกดูเฉลย & หลุมพราง
+                    </div>
+                  </div>
+
+                  {/* BACK FACE */}
+                  <div
+                    style={{
+                      gridRow: '1 / 2',
+                      gridColumn: '1 / 2',
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
+                      transform: 'rotateY(180deg)',
+                      pointerEvents: isFlipped ? 'auto' : 'none',
+                      minHeight: '340px',
+                      background: 'var(--bg-panel)',
+                      border: '1px solid var(--border)',
+                      borderTop: '4px solid #10b981',
+                      borderRadius: 'var(--radius)',
+                      padding: '1.65rem',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      boxShadow: '0 10px 26px rgba(0, 0, 0, 0.16)',
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.9rem' }}>
+                        <span
+                          style={{
+                            fontSize: '0.78rem',
+                            fontWeight: 800,
+                            color: '#10b981',
+                            background: 'rgba(16, 185, 129, 0.15)',
+                            padding: '0.28rem 0.72rem',
+                            borderRadius: '999px',
+                          }}
+                        >
+                          ✅ เฉลย & จุดเน้นสอบ ({currentCard.shortName})
+                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                          {renderOpenTopicBtn(currentCard.relatedTopicId, 'บทเต็ม')}
+                          <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                            ใบที่ {safeCardIndex + 1} / {filteredFlashcards.length}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          fontSize: '0.98rem',
+                          color: 'var(--text)',
+                          lineHeight: 1.6,
+                          whiteSpace: 'pre-line',
+                          marginBottom: '1rem',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {currentCard.answer}
+                      </div>
+
+                      <div
+                        style={{
+                          background: 'rgba(37, 99, 235, 0.08)',
+                          borderLeft: '3px solid var(--primary)',
+                          padding: '0.55rem 0.85rem',
+                          borderRadius: '0 8px 8px 0',
+                          fontSize: '0.81rem',
+                          color: 'var(--primary-light)',
+                          marginBottom: '0.65rem',
+                          lineHeight: 1.45,
+                        }}
+                      >
+                        <strong>ตำรา/เกณฑ์อ้างอิง:</strong> {currentCard.reference}
+                      </div>
+
+                      {currentCard.trap && (
+                        <div
+                          style={{
+                            background: 'rgba(245, 158, 11, 0.09)',
+                            borderLeft: '3px solid #f59e0b',
+                            padding: '0.55rem 0.85rem',
+                            borderRadius: '0 8px 8px 0',
+                            fontSize: '0.81rem',
+                            color: 'var(--ink-amber)',
+                            lineHeight: 1.45,
+                          }}
+                        >
+                          <strong>⚠️ หลุมพรางข้อสอบ:</strong> {currentCard.trap}
+                        </div>
+                      )}
+                    </div>
+
+                    <div
+                      style={{
+                        textAlign: 'center',
+                        color: 'var(--text-muted)',
+                        fontSize: '0.82rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '0.4rem',
+                        paddingTop: '0.85rem',
+                        marginTop: '0.85rem',
+                        borderTop: '1px dashed var(--border)',
+                      }}
+                    >
+                      <RotateCw size={14} /> แตะที่การ์ดเพื่อพลิกกลับไปดูโจทย์
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card Navigation & Mastery Controls */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handlePrevCard}
+                    disabled={filteredFlashcards.length <= 1}
+                    style={{ padding: '0.55rem 0.95rem' }}
+                  >
+                    <ChevronLeft size={16} /> ก่อนหน้า
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleShuffleCard}
+                    disabled={filteredFlashcards.length <= 1}
+                    title="สุ่มใบถัดไป"
+                    style={{ padding: '0.55rem 0.9rem' }}
+                  >
+                    <Shuffle size={16} /> สุ่มการ์ด
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleNextCard}
+                    disabled={filteredFlashcards.length <= 1}
+                    style={{ padding: '0.55rem 0.95rem' }}
+                  >
+                    ถัดไป <ChevronRight size={16} />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => toggleCardMastery(currentCard.id)}
+                  aria-pressed={masteredCardSet.has(currentCard.id)}
+                  className="btn"
+                  style={{
+                    background: masteredCardSet.has(currentCard.id)
+                      ? 'rgba(16, 185, 129, 0.18)'
+                      : 'var(--bg-panel)',
+                    color: masteredCardSet.has(currentCard.id) ? '#10b981' : 'var(--text)',
+                    border: '1px solid',
+                    borderColor: masteredCardSet.has(currentCard.id) ? '#10b981' : 'var(--border)',
+                    padding: '0.55rem 1.1rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                  }}
+                >
+                  {masteredCardSet.has(currentCard.id) ? (
+                    <>
+                      <CheckCircle2 size={16} color="#10b981" />
+                      <span>จำได้แล้ว (Mastered)</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check size={16} />
+                      <span>ทำเครื่องหมายว่าจำได้</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="glass-panel" style={{ borderRadius: 'var(--radius)', textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+              ไม่พบบัตรคำที่ตรงกับเงื่อนไขการค้นหา (หรือคุณจำครบทุกใบในหมวดนี้แล้ว!)
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════
+          SUB-TAB 4: FAST SPRINT LAUNCH (10 SPECIALTIES)
       ══════════════════════════════════════════════════════ */}
       {activeSubTab === 'fast_sprint' && (
         <div className="animate-fade-in">
