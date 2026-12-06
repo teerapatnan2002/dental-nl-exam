@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""Regression verifier checking all 2,443 questions for choice-to-explanation and key integrity."""
+
+import argparse
+import json
+import re
+import sqlite3
+from itertools import permutations
+from pathlib import Path
+
+EXPECTED_80_QIDS = {
+    163, 270, 344, 518, 585, 604, 655, 664, 667, 737, 782, 847, 985, 1063,
+    1147, 1447, 1457, 1484, 1486, 1530, 1670, 1672, 1766, 1769, 1815, 1816,
+    1817, 1852, 1902, 1914, 1915, 1918, 1919, 1921, 1927, 1929, 2062, 2123,
+    2205, 2206, 2211, 2401, 2405, 2406, 2411, 2412, 2413, 2414, 2415, 2416,
+    2420, 2421, 2430, 2431, 2432, 2433, 2434, 2435, 2436, 2440, 2441, 2442,
+    2446, 2450, 2451, 2452, 2453, 2454, 2455, 2470, 2472, 2473, 2474, 2475,
+    2476, 2480, 2481, 2482, 2483, 2484,
+}
+
+STOP_EN = {
+    "the", "and", "for", "with", "from", "that", "this", "are", "was", "were",
+    "not", "can", "may", "use", "used", "using", "have", "has", "had", "all",
+    "one", "two", "per", "day", "more", "less", "than", "high", "low", "type",
+    "class", "grade", "stage", "tooth", "teeth", "dental", "root", "canal",
+    "crown", "bone", "lesion", "pain", "patient", "treatment", "normal",
+    "increase", "decrease", "test", "exam", "case", "option", "choice", "left",
+    "right", "upper", "lower", "first", "second", "third", "only", "most",
+    "best", "non", "pre", "post", "sub", "over", "under", "anti", "auto",
+    "intra", "extra", "inter", "para", "peri", "endo", "exo", "hemi", "poly",
+    "mono", "multi", "micro", "macro",
+}
+
+
+def strip_prefix(text: str) -> str:
+    return re.sub(r"^[✓✗✅❌\s]*(ไม่ถูกต้อง|ถูกต้อง)?[\s—:\-–()]*", "", str(text).strip())
+
+
+def is_placeholder(choice_text: str) -> bool:
+    t = choice_text.strip()
+    if not t or set(t) <= {".", "…", "-", "—", " "}:
+        return True
+    return "ไม่มีข้อมูล" in t or "ไม่ระบุ" in t or "ต้นฉบับ" in t
+
+
+def get_sig_terms(text: str) -> set[str]:
+    low = text.lower()
+    terms: set[str] = set()
+    for m in re.findall(r"[a-z][a-z0-9\-\+]{2,}", low):
+        if m not in STOP_EN:
+            terms.add(m)
+    for m in re.findall(r"\b[A-Z]{2,6}\b", text):
+        if m not in {"THE", "AND", "FOR", "NOT", "ALL", "ONE", "TWO"}:
+            terms.add(m.lower())
+    for m in re.findall(r"\d+(?:\.\d+)?\s*(?:%|mg|mm|ml|cm|g|kg|iu|hr|hrs|min|sec|วัน|เดือน|ปี|ชั่วโมง|บาท|หน่วย)?", low):
+        m = m.strip()
+        if len(m) >= 2:
+            terms.add(m)
+    return terms
+
+
+def verify_sqlite(sqlite_path: Path) -> list[str]:
+    conn = sqlite3.connect(sqlite_path)
+    conn.row_factory = sqlite3.Row
+    cur = conn.cursor()
+
+    errors: list[str] = []
+
+    # Integrity & FTS5 check
+    integ = cur.execute("PRAGMA integrity_check").fetchone()[0]
+    if integ != "ok":
+        errors.append(f"SQLite PRAGMA integrity_check returned: {integ}")
+    try:
+        fts_cnt = cur.execute("SELECT COUNT(*) FROM questions_fts WHERE questions_fts MATCH 'Resin'").fetchone()[0]
+        if fts_cnt < 1:
+            errors.append("questions_fts returned 0 matches for 'Resin'")
+    except Exception as exc:
+        errors.append(f"questions_fts query failed: {exc}")
+
+    questions = cur.execute("SELECT id, correct_answer, explanation, source_exam FROM questions ORDER BY id").fetchall()
+    choices_rows = cur.execute("SELECT question_id, label, text FROM choices ORDER BY question_id, id").fetchall()
+    choices_by_q: dict[int, list[tuple[str, str]]] = {}
+    for r in choices_rows:
+        choices_by_q.setdefault(r["question_id"], []).append((str(r["label"]).strip(), str(r["text"] or "").strip()))
+
+    seen_ids: set[int] = set()
+    for q in questions:
+        qid = q["id"]
+        seen_ids.add(qid)
+        ca = str(q["correct_answer"] or "").strip()
+        ch_list = choices_by_q.get(qid, [])
+        ch_map = {lbl.upper(): txt for lbl, txt in ch_list}
+
+        if ca.upper() not in ch_map:
+            errors.append(f"Q#{qid}: correct_answer '{ca}' not in choices {sorted(ch_map)}")
+
+        try:
+            expl = json.loads(q["explanation"])
+            assert isinstance(expl, dict)
+        except Exception as exc:
+            errors.append(f"Q#{qid}: invalid explanation JSON ({exc})")
+            continue
+
+        expl_ca = str(expl.get("correct_answer") or "").strip()
+        if expl_ca and ca and expl_ca.upper() != ca.upper():
+            errors.append(f"Q#{qid}: explanation.correct_answer '{expl_ca}' != questions.correct_answer '{ca}'")
+
+        ce_raw = expl.get("choice_explanations")
+        if not isinstance(ce_raw, dict) or not ce_raw:
+            errors.append(f"Q#{qid}: missing or empty choice_explanations")
+            continue
+
+        ce = {str(k).strip().upper(): str(v or "") for k, v in ce_raw.items()}
+        if set(ce.keys()) != set(ch_map.keys()):
+            errors.append(f"Q#{qid}: CE keys {sorted(ce.keys())} != choice keys {sorted(ch_map.keys())}")
+
+        checkmarks = [
+            k for k, v in ce.items()
+            if v.strip().startswith("✓") or v.strip().startswith("✅")
+            or (re.search(r"^ถูกต้อง", v.strip()) and not re.search(r"ไม่ถูกต้อง", v.strip()[:15]))
+        ]
+        if len(checkmarks) != 1 or checkmarks[0] != ca.upper():
+            errors.append(f"Q#{qid}: checkmarks={checkmarks} vs correct_answer='{ca}'")
+
+        for lbl, txt in ch_list:
+            lu = lbl.upper()
+            body = strip_prefix(ce.get(lu, ""))
+            if len(body) < 3:
+                errors.append(f"Q#{qid} [{lbl}]: blank choice_explanation body '{ce.get(lu, '')}'")
+            if not is_placeholder(txt) and len(txt.strip()) >= 3:
+                if any(p in body for p in ("ไม่ระบุตัวเลือก", "ไม่มีข้อมูลตัวเลือกนี้", "ไม่ได้ระบุตัวเลือก", "ไม่มีตัวเลือกนี้ในข้อสอบ", "ไม่มีตัวเลือกในต้นฉบับ")):
+                    errors.append(f"Q#{qid} [{lbl}]: real choice '{txt[:35]}' explained as missing '{body[:50]}'")
+
+        # Permutation swap detector (exclude Q#1996 / known minor spelling alias if needed; check strict threshold)
+        labels = [lbl.upper() for lbl, _ in ch_list if lbl.upper() in ce]
+        if 2 <= len(labels) <= 6:
+            raw_terms = {l: get_sig_terms(ch_map[l]) for l in labels}
+            thai_chunks = {}
+            for l in labels:
+                t = ch_map[l].strip()
+                chunks = {t.lower()} if len(t) >= 4 else set()
+                for part in re.split(r"[\s,/()\[\]\+\-]+", t):
+                    if len(part) >= 5:
+                        chunks.add(part.lower())
+                thai_chunks[l] = chunks
+            cnt: dict[str, int] = {}
+            for l in labels:
+                for tok in raw_terms[l] | thai_chunks[l]:
+                    cnt[tok] = cnt.get(tok, 0) + 1
+            uniq = {l: {tok for tok in (raw_terms[l] | thai_chunks[l]) if cnt[tok] == 1} for l in labels}
+
+            n = len(labels)
+            score = [[0] * n for _ in range(n)]
+            for i, li in enumerate(labels):
+                full_i = ch_map[li].strip().lower()
+                for j, lj in enumerate(labels):
+                    ej = strip_prefix(ce[lj]).lower()
+                    ej60, ej130 = ej[:60], ej[:130]
+                    s = 0
+                    if len(full_i) >= 4 and full_i in ej60:
+                        s += 4
+                    elif len(full_i) >= 4 and full_i in ej130:
+                        s += 2
+                    for u in uniq[li]:
+                        if len(u) < 3:
+                            continue
+                        if u in ej60:
+                            s += 2
+                        elif u in ej130:
+                            s += 1
+                    score[i][j] = s
+
+            id_score = sum(score[i][i] for i in range(n))
+            best_score = id_score
+            best_perm = tuple(range(n))
+            for p in permutations(range(n)):
+                sc = sum(score[i][p[i]] for i in range(n))
+                if sc > best_score:
+                    best_score = sc
+                    best_perm = p
+            if best_score >= id_score + 4 and best_perm != tuple(range(n)):
+                strong = [i for i in range(n) if best_perm[i] != i and score[i][i] == 0 and score[i][best_perm[i]] >= 2]
+                if len(strong) >= 2:
+                    errors.append(f"Q#{qid}: permutation swap detected (id={id_score}, best={best_score})")
+
+    missing_80 = EXPECTED_80_QIDS - seen_ids
+    if missing_80:
+        errors.append(f"Missing expected fixed QIDs: {sorted(missing_80)}")
+
+    # Specific spot checks for Q#1670 & Q#1766
+    q1670 = cur.execute("SELECT correct_answer, explanation FROM questions WHERE id = 1670").fetchone()
+    e1670 = json.loads(q1670["explanation"])
+    ce1670 = e1670["choice_explanations"]
+    if str(q1670["correct_answer"]) != "2" or str(e1670.get("correct_answer")) != "2":
+        errors.append(f"Q#1670 spot-check failed: correct_answer={q1670['correct_answer']}")
+    if "Amalgam" not in ce1670.get("1", ""):
+        errors.append("Q#1670 spot-check failed: CE['1'] does not mention Amalgam")
+    if not ce1670.get("2", "").startswith("✓ ถูกต้อง — Resin composite"):
+        errors.append("Q#1670 spot-check failed: CE['2'] does not start with '✓ ถูกต้อง — Resin composite'")
+    if "Low viscosity GIC" not in ce1670.get("3", ""):
+        errors.append("Q#1670 spot-check failed: CE['3'] does not mention Low viscosity GIC")
+
+    c1766 = cur.execute("SELECT text FROM choices WHERE question_id = 1766 AND label = '5'").fetchone()
+    if not c1766 or c1766["text"] != "New bone formation":
+        errors.append(f"Q#1766 choice 5 spot-check failed: got {c1766['text'] if c1766 else None}")
+
+    conn.close()
+    print(f"Checked {len(questions)} questions; errors={len(errors)}")
+    return errors
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Verify all questions for choice/explanation alignment.")
+    parser.add_argument("--sqlite", default="data/exam_bank.db", help="Path to SQLite database")
+    args = parser.parse_args()
+
+    errors = verify_sqlite(Path(args.sqlite))
+    if errors:
+        for err in errors:
+            print("ERROR:", err)
+        raise SystemExit(1)
+    print("ALL CHECKS PASSED (0 errors).")
+
+
+if __name__ == "__main__":
+    main()
