@@ -204,6 +204,78 @@ def verify_sqlite(sqlite_path: Path) -> list[str]:
     if not c1766 or c1766["text"] != "New bone formation":
         errors.append(f"Q#1766 choice 5 spot-check failed: got {c1766['text'] if c1766 else None}")
 
+    # Full-bank garbled hallucination blocklist across all 2,443 rows
+    garbled_blocklist = (
+        "ทางเดินอาหารล่าง",
+        "คอนครีตเมทัลโพสต์",
+        "ช่องไซนัสแอ้นทรีย์",
+        "การั่วด",
+        "ฟันมolar",
+        "มolars",
+        "ทำรากฟันเทียม (post",
+        "ความวาเคราะห์ผิว",
+        "ในทางอนามัยและวิทยาเวชศาสตร์ฟัน",
+        "nhưng",
+        "который",
+        "รยางค์เอนโดนท์",
+        "ปฤษณีมวลประสาทฟัน",
+    )
+    for q in questions:
+        raw_expl = q["explanation"] or ""
+        for bad in garbled_blocklist:
+            if bad in raw_expl:
+                errors.append(f"Q#{q['id']}: garbled phrase '{bad}' found in explanation")
+
+    # Regression spot-checks for Q#1674 and the 6 answer-key overrides + flagship contradictions
+    q_by_id = {q["id"]: q for q in questions}
+
+    def get_expl(qid: int) -> dict:
+        return json.loads(q_by_id[qid]["explanation"])
+
+    # Q#1674 flagship spot-check
+    e1674 = get_expl(1674)
+    cp1674 = e1674.get("core_principle", "")
+    if str(q_by_id[1674]["correct_answer"]) != "2" or str(e1674.get("correct_answer")) != "2":
+        errors.append(f"Q#1674 spot-check failed: correct_answer={q_by_id[1674]['correct_answer']}")
+    for req_tok in ("distal", "danger zone", "safety zone"):
+        if req_tok not in cp1674.lower():
+            errors.append(f"Q#1674 core_principle missing '{req_tok}'")
+    for bad_tok in ("ส่วน distal surface ค่อนข้างหนา", "รากฟันเทียม"):
+        if bad_tok in cp1674:
+            errors.append(f"Q#1674 core_principle still contains '{bad_tok}'")
+
+    # 6 answer-key fixes spot-check
+    expected_overrides = {
+        342: "ก",
+        970: "2",
+        1383: "C",
+        1741: "5",
+        1936: "3",
+        1941: "b",
+    }
+    for oqid, exp_ca in expected_overrides.items():
+        actual_ca = str(q_by_id[oqid]["correct_answer"]).strip()
+        if actual_ca != exp_ca:
+            errors.append(f"Q#{oqid} override spot-check failed: got '{actual_ca}', expected '{exp_ca}'")
+
+    # Flagship contradiction spot-checks (no old opposite claims)
+    flagship_forbidden = {
+        112: ("endodontic retreatment ก่อน",),
+        149: ("universal mandibular forceps\" สำหรับ 150", "เหมาะสมกับฟันล่างคือ 150"),
+        658: ("ฟันกรามน้อยบน", "การป้องกัน OAC"),
+        1479: ("กรดฟอสฟอริก (Phosphoric acid) เป็นตัวทำปฏิกิริยา", "ใช้กรดฟอสฟอริก (Phosphoric acid)"),
+        1694: ("การใช้ CHX mouthwash (ข้อ 1)",),
+        1696: ("Cingulum - frenum",),
+        2478: ("ฟันน้ำนมและฟันแท้ที่โยกมาก",),
+        2490: ("31 ธ.ค. 2574",),
+    }
+    for fqid, bad_list in flagship_forbidden.items():
+        fe = get_expl(fqid)
+        blob = json.dumps(fe, ensure_ascii=False)
+        for bad in bad_list:
+            if bad in blob:
+                errors.append(f"Q#{fqid} flagship check failed: still contains '{bad}'")
+
     conn.close()
     print(f"Checked {len(questions)} questions; errors={len(errors)}")
     return errors
