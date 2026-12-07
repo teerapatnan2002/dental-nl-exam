@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { evaluatePasswordPolicy } from '../utils/passwordPolicy';
@@ -33,6 +33,8 @@ export default function ResetPasswordModal({
 
   const policy = evaluatePasswordPolicy(newPassword);
 
+  const validatedTokenRef = useRef(null);
+
   useEffect(() => {
     if (!token) return undefined;
     const prevOverflow = document.body.style.overflow;
@@ -43,6 +45,14 @@ export default function ResetPasswordModal({
   }, [token]);
 
   useEffect(() => {
+    if (token === null || token === undefined) {
+      validatedTokenRef.current = null;
+      return undefined;
+    }
+    if (validatedTokenRef.current === token) {
+      return undefined;
+    }
+
     let active = true;
     const verify = async () => {
       setError('');
@@ -51,6 +61,7 @@ export default function ResetPasswordModal({
       setShowPassword(false);
 
       if (!token || token === '__missing__') {
+        validatedTokenRef.current = token;
         setPhase('invalid');
         setInvalidDetail('ไม่พบรหัสสำหรับรีเซ็ตรหัสผ่านในลิงก์นี้ กรุณาเปิดจากลิงก์ฉบับเต็มหรือขอลิงก์ใหม่');
         return;
@@ -60,6 +71,7 @@ export default function ResetPasswordModal({
       try {
         const res = await validatePasswordResetToken(token);
         if (!active) return;
+        validatedTokenRef.current = token;
         if (!res.valid) {
           setPhase('invalid');
           setInvalidDetail(res.detail || 'ลิงก์รีเซ็ตรหัสผ่านไม่ถูกต้องหรือหมดอายุแล้ว');
@@ -70,14 +82,13 @@ export default function ResetPasswordModal({
         }
       } catch (err) {
         if (!active) return;
+        validatedTokenRef.current = token;
         setPhase('invalid');
         setInvalidDetail(err.message || 'ไม่สามารถตรวจสอบลิงก์รีเซ็ตรหัสผ่านได้');
       }
     };
 
-    if (token !== null && token !== undefined) {
-      verify();
-    }
+    verify();
     return () => {
       active = false;
     };
