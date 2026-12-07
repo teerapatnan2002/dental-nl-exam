@@ -1,7 +1,8 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { CheckCircle2, XCircle, Shuffle, ArrowRight, RotateCcw, Brain, Award } from 'lucide-react';
-import { API_BASE } from '../config';
 import RichLectureText from './RichLectureText';
+import QuestionImageGallery from './QuestionImageGallery';
+import { parseImagePaths } from '../utils/imagePaths';
 
 const THAI_CHOICE_LABELS = ['ก', 'ข', 'ค', 'ง'];
 
@@ -334,13 +335,11 @@ export default function LectureQuickCheck({
         )}
 
         {currentQ.imagePath && (
-          <div style={{ marginBottom: '0.75rem' }}>
-            <img
-              src={`${API_BASE}/images/${currentQ.imagePath}`}
-              alt="Clinical Figure"
-              style={{ maxWidth: '100%', maxHeight: '240px', borderRadius: '10px', border: '1px solid var(--border)' }}
-            />
-          </div>
+          <QuestionImageGallery
+            paths={parseImagePaths(currentQ.imagePath)}
+            altPrefix="Clinical Figure"
+            compact
+          />
         )}
 
         <div style={{ fontSize: '0.94rem', fontWeight: 700, color: 'var(--text)', lineHeight: 1.6, marginBottom: '0.75rem' }}>

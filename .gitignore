@@ -50,6 +50,8 @@ applicant_emails.*
 # Images (keep clinical images in repo)
 !images/
 !images/**
+!frontend/public/images/
+!frontend/public/images/**
 
 # Exam PDFs
 NL2Test*/

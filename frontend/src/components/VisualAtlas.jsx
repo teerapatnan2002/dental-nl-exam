@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { API_BASE } from '../config';
 import { useAuth } from '../contexts/AuthContext';
+import { parseImagePaths } from '../utils/imagePaths';
 
 const MODALITY_META = {
   all: { label: 'ทั้งหมดทุกประเภท', color: '#2563eb' },
@@ -400,7 +401,7 @@ export default function VisualAtlas({
                       style={{ background: '#020617', borderRadius: '8px', overflow: 'hidden', textAlign: 'center', cursor: 'zoom-in', height: '210px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                     >
                       <img
-                        src={`${API_BASE}/images/${item.image_path}`}
+                        src={`${API_BASE}/images/${parseImagePaths(item.image_path)[0] || item.image_path}`}
                         alt={`Q#${item.id}`}
                         style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
                       />
@@ -472,7 +473,7 @@ export default function VisualAtlas({
                   }}
                 >
                   <img
-                    src={`${API_BASE}/images/${item.image_path}`}
+                    src={`${API_BASE}/images/${parseImagePaths(item.image_path)[0] || item.image_path}`}
                     alt={`Question ${item.id}`}
                     loading="lazy"
                     style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
@@ -850,23 +851,28 @@ export default function VisualAtlas({
                 background: '#020617',
                 padding: '1rem',
                 display: 'flex',
+                flexDirection: 'column',
+                gap: '0.75rem',
                 alignItems: 'center',
                 justifyContent: 'center',
                 overflow: 'auto',
                 minHeight: '260px',
               }}>
-                <img
-                  src={`${API_BASE}/images/${lightboxItem.image_path}`}
-                  alt={`Q#${lightboxItem.id}`}
-                  style={{
-                    maxWidth: '100%',
-                    maxHeight: '62vh',
-                    objectFit: 'contain',
-                    transform: `scale(${lightboxZoom})`,
-                    transition: 'transform 0.2s ease, filter 0.2s ease',
-                    filter: `${lightboxInvert ? 'invert(1)' : ''} ${lightboxHighContrast ? 'contrast(1.45) brightness(1.08)' : ''}`.trim() || 'none',
-                  }}
-                />
+                {parseImagePaths(lightboxItem.image_path).map((imgName, idx, arr) => (
+                  <img
+                    key={imgName}
+                    src={`${API_BASE}/images/${imgName}`}
+                    alt={`Q#${lightboxItem.id} ${idx + 1}`}
+                    style={{
+                      maxWidth: '100%',
+                      maxHeight: arr.length > 1 ? '44vh' : '62vh',
+                      objectFit: 'contain',
+                      transform: `scale(${lightboxZoom})`,
+                      transition: 'transform 0.2s ease, filter 0.2s ease',
+                      filter: `${lightboxInvert ? 'invert(1)' : ''} ${lightboxHighContrast ? 'contrast(1.45) brightness(1.08)' : ''}`.trim() || 'none',
+                    }}
+                  />
+                ))}
               </div>
 
               <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', overflowY: 'auto' }}>

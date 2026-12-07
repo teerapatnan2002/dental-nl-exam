@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Home, CheckCircle2, XCircle, Clock, ChevronDown, ChevronUp,
+  Home, CheckCircle2, XCircle, Clock, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
   Award, BarChart2, AlertCircle, AlertTriangle, FileText,
   ListChecks, Loader2, MinusCircle, RotateCcw, BookOpen, PlayCircle,
   ChevronsUpDown, Bookmark, BookmarkCheck, StickyNote, Check
@@ -8,7 +8,9 @@ import {
 import { API_BASE } from '../config';
 import ReportModal from './ReportModal';
 import ExplanationBox from './ExplanationBox';
+import QuestionImageGallery from './QuestionImageGallery';
 import { useAuth } from '../contexts/AuthContext';
+import { parseImagePaths, collectGroupImagePaths } from '../utils/imagePaths';
 
 function formatTime(ms) {
   if (!ms) return '—';
@@ -122,6 +124,7 @@ export default function ExamResult({
   const { user, authFetch } = useAuth() || {};
   const [expandedItems, setExpandedItems] = useState({});
   const [reportingQuestionId, setReportingQuestionId] = useState(null);
+  const [resultLightbox, setResultLightbox] = useState(null);
   const [activeTab, setActiveTab] = useState('review'); // 'review' | 'analysis'
   const [reviewFilter, setReviewFilter] = useState('all'); // 'all' | 'wrong' | 'unanswered' | 'correct'
   const [fallbackElapsed] = useState(() => (startTime ? Date.now() - startTime : null));
@@ -576,19 +579,16 @@ export default function ExamResult({
                   </div>
                   
                   {(() => {
-                    const imgQ = group.questions.find(q => q.image_path);
-                    if (imgQ) {
-                      return (
-                        <div style={{ textAlign: 'center', margin: '0.75rem 0' }}>
-                          <img
-                            src={`${API_BASE}/images/${imgQ.image_path}`}
-                            alt="Stem Figure"
-                            style={{ maxWidth: '100%', maxHeight: '360px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }}
-                          />
-                        </div>
-                      );
-                    }
-                    return null;
+                    const stemPaths = collectGroupImagePaths(group.questions);
+                    if (stemPaths.length === 0) return null;
+                    return (
+                      <QuestionImageGallery
+                        paths={stemPaths}
+                        altPrefix="Stem Figure"
+                        onOpenLightbox={(images, idx) => setResultLightbox({ images, index: idx })}
+                        compact
+                      />
+                    );
                   })()}
 
                   <div className="question-stem" style={{ border: 'none', background: 'transparent', padding: 0, marginBottom: 0 }}>
@@ -696,13 +696,12 @@ export default function ExamResult({
                     {expanded && (
                       <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--border)' }}>
                         {!group.stem && q.image_path && (
-                          <div style={{ margin: '0.5rem 0 0.85rem' }}>
-                            <img
-                              src={`${API_BASE}/images/${q.image_path}`}
-                              alt="Question Figure"
-                              style={{ maxWidth: '100%', maxHeight: '280px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }}
-                            />
-                          </div>
+                          <QuestionImageGallery
+                            paths={parseImagePaths(q.image_path)}
+                            altPrefix={`Question ${index + 1} Figure`}
+                            onOpenLightbox={(images, idx) => setResultLightbox({ images, index: idx })}
+                            compact
+                          />
                         )}
 
                         {/* Choices */}
@@ -886,6 +885,139 @@ export default function ExamResult({
           questionId={reportingQuestionId} 
           onClose={() => setReportingQuestionId(null)} 
         />
+      )}
+
+      {resultLightbox && (
+        <div
+          onClick={() => setResultLightbox(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.9)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+            backdropFilter: 'blur(5px)',
+          }}
+        >
+          <img
+            src={resultLightbox.images[resultLightbox.index]}
+            alt={`Result Figure ${resultLightbox.index + 1}`}
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: '92vw',
+              maxHeight: '85vh',
+              objectFit: 'contain',
+              borderRadius: '8px',
+              boxShadow: '0 0 40px rgba(0,0,0,0.6)',
+            }}
+          />
+          {resultLightbox.images.length > 1 && (
+            <>
+              <div
+                className="tabular-nums"
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  position: 'absolute',
+                  top: '18px',
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  background: 'rgba(15, 23, 42, 0.82)',
+                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                  color: '#f8fafc',
+                  padding: '6px 14px',
+                  borderRadius: '999px',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                }}
+              >
+                ภาพที่ {resultLightbox.index + 1} / {resultLightbox.images.length}
+              </div>
+              <button
+                type="button"
+                aria-label="ภาพก่อนหน้า"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setResultLightbox((prev) => prev ? {
+                    ...prev,
+                    index: (prev.index - 1 + prev.images.length) % prev.images.length,
+                  } : null);
+                }}
+                style={{
+                  position: 'absolute',
+                  left: '14px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'rgba(15, 23, 42, 0.8)',
+                  border: '1px solid rgba(255, 255, 255, 0.22)',
+                  borderRadius: '50%',
+                  width: '44px',
+                  height: '44px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#ffffff',
+                  cursor: 'pointer',
+                }}
+              >
+                <ChevronLeft size={24} />
+              </button>
+              <button
+                type="button"
+                aria-label="ภาพถัดไป"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setResultLightbox((prev) => prev ? {
+                    ...prev,
+                    index: (prev.index + 1) % prev.images.length,
+                  } : null);
+                }}
+                style={{
+                  position: 'absolute',
+                  right: '14px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'rgba(15, 23, 42, 0.8)',
+                  border: '1px solid rgba(255, 255, 255, 0.22)',
+                  borderRadius: '50%',
+                  width: '44px',
+                  height: '44px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#ffffff',
+                  cursor: 'pointer',
+                }}
+              >
+                <ChevronRight size={24} />
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            aria-label="ปิดภาพขยาย"
+            onClick={() => setResultLightbox(null)}
+            style={{
+              position: 'absolute',
+              top: '16px',
+              right: '16px',
+              background: 'rgba(15, 23, 42, 0.8)',
+              border: '1px solid rgba(255, 255, 255, 0.22)',
+              borderRadius: '50%',
+              width: '44px',
+              height: '44px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#ffffff',
+              cursor: 'pointer',
+            }}
+          >
+            <XCircle size={24} />
+          </button>
+        </div>
       )}
     </div>
   );

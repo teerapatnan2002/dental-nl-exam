@@ -8,7 +8,9 @@ import {
 import { API_BASE } from '../config';
 import ReportModal from './ReportModal';
 import ExplanationBox from './ExplanationBox';
+import QuestionImageGallery from './QuestionImageGallery';
 import { useAuth } from '../contexts/AuthContext';
+import { parseImagePaths, collectGroupImagePaths } from '../utils/imagePaths';
 
 function formatTime(ms) {
   const totalSec = Math.floor(ms / 1000);
@@ -114,10 +116,17 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
       : {}
   )); // question_id -> 'confident' | 'unsure' | 'hard'
   const [showShortcuts, setShowShortcuts] = useState(false);
-  const [lightboxImg, setLightboxImg] = useState(null);
+  const [lightboxState, setLightboxState] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
+
+  const openLightbox = (images, index = 0) => {
+    if (!Array.isArray(images) || images.length === 0) return;
+    setLightboxState({ images, index: Math.max(0, Math.min(index, images.length - 1)) });
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
   const dragStart = useRef({ x: 0, y: 0 });
 
   const toggleConfidence = (questionId, level) => {
@@ -514,8 +523,8 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
           setShowSubmitModal(false);
           return;
         }
-        if (lightboxImg) {
-          setLightboxImg(null);
+        if (lightboxState) {
+          setLightboxState(null);
           return;
         }
         if (reportingQuestionId) {
@@ -528,8 +537,32 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
         }
       }
 
+      if (lightboxState) {
+        if (e.key === 'ArrowLeft' && lightboxState.images.length > 1) {
+          e.preventDefault();
+          setLightboxState((prev) => prev ? {
+            ...prev,
+            index: (prev.index - 1 + prev.images.length) % prev.images.length,
+          } : null);
+          setZoom(1);
+          setPan({ x: 0, y: 0 });
+          return;
+        }
+        if (e.key === 'ArrowRight' && lightboxState.images.length > 1) {
+          e.preventDefault();
+          setLightboxState((prev) => prev ? {
+            ...prev,
+            index: (prev.index + 1) % prev.images.length,
+          } : null);
+          setZoom(1);
+          setPan({ x: 0, y: 0 });
+          return;
+        }
+        return;
+      }
+
       // Disable other shortcuts if modal / lightbox is active
-      if (showSubmitModal || lightboxImg || reportingQuestionId) return;
+      if (showSubmitModal || reportingQuestionId) return;
 
       const curPage = pages[currentPageIndex];
       if (!curPage || !curPage.questions || curPage.questions.length === 0) return;
@@ -603,7 +636,7 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentPageIndex, focusedQuestionIndex, pages, lightboxImg, reportingQuestionId, showSubmitModal, showShortcuts, mode, answers]);
+  }, [currentPageIndex, focusedQuestionIndex, pages, lightboxState, reportingQuestionId, showSubmitModal, showShortcuts, mode, answers]);
 
   const progressPercentage = (Object.keys(answers).length / questions.length) * 100;
   const answeredCount = Object.keys(answers).length;
@@ -742,19 +775,13 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
           </div>
         )}
 
-        {/* Image (if no stem, or if this specific sub-question has its own image) */}
+        {/* Image (if no stem) */}
         {!currentPage.stem && q.image_path && (
-          <div style={{ textAlign: 'center', margin: '0.75rem 0 1rem' }}>
-            <img
-              src={`${API_BASE}/images/${q.image_path}`}
-              alt="Question Figure"
-              style={{ maxWidth: '100%', maxHeight: '380px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)', cursor: 'pointer' }}
-              onClick={() => { setLightboxImg(`${API_BASE}/images/${q.image_path}`); setZoom(1); setPan({x:0, y:0}); }}
-            />
-            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.35rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <ZoomIn size={13} /> คลิกรูปภาพเพื่อซูมขยายเต็มจอ
-            </div>
-          </div>
+          <QuestionImageGallery
+            paths={parseImagePaths(q.image_path)}
+            altPrefix={`Question ${q.globalIndex + 1} Figure`}
+            onOpenLightbox={openLightbox}
+          />
         )}
 
         {/* Proposition or Question Text */}
@@ -1045,25 +1072,17 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
                     </span>
                   </div>
                   
-                  {/* Show image for the stem if any question in the group has it */}
+                  {/* Show all unique images for the STEM group */}
                   {(() => {
-                    const imgQ = currentPage.questions.find(q => q.image_path);
-                    if (imgQ) {
-                      return (
-                        <div style={{ textAlign: 'center', margin: '0.75rem 0 1rem' }}>
-                          <img
-                            src={`${API_BASE}/images/${imgQ.image_path}`}
-                            alt="Stem Figure"
-                            style={{ maxWidth: '100%', maxHeight: '360px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)', cursor: 'pointer' }}
-                            onClick={() => { setLightboxImg(`${API_BASE}/images/${imgQ.image_path}`); setZoom(1); setPan({x:0, y:0}); }}
-                          />
-                          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.35rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                            <ZoomIn size={13} /> คลิกรูปภาพเพื่อซูมขยายเต็มจอ
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
+                    const stemPaths = collectGroupImagePaths(currentPage.questions);
+                    if (stemPaths.length === 0) return null;
+                    return (
+                      <QuestionImageGallery
+                        paths={stemPaths}
+                        altPrefix="Stem Figure"
+                        onOpenLightbox={openLightbox}
+                      />
+                    );
                   })()}
 
                   <div className="question-stem" style={{ border: 'none', background: 'transparent', padding: 0, marginBottom: 0 }}>
@@ -1233,8 +1252,8 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
       )}
 
       {/* Lightbox Modal */}
-      {lightboxImg && (
-        <div 
+      {lightboxState && (
+        <div
           style={{
             position: 'fixed',
             top: 0,
@@ -1249,10 +1268,10 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
             backdropFilter: 'blur(5px)',
             overflow: 'auto'
           }}
-          onClick={() => setLightboxImg(null)}
+          onClick={() => setLightboxState(null)}
         >
-          <div 
-            style={{ 
+          <div
+            style={{
               position: 'relative',
               margin: 'auto',
               display: 'flex',
@@ -1261,7 +1280,7 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
               minHeight: '100%',
               width: '100%',
               touchAction: zoom > 1 ? 'none' : 'auto',
-            }} 
+            }}
             onClick={(e) => {
               if (!isDragging) e.stopPropagation();
             }}
@@ -1285,13 +1304,13 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
             }}
             onPointerCancel={() => setIsDragging(false)}
           >
-            <img 
-              src={lightboxImg} 
-              alt="Enlarged view" 
+            <img
+              src={lightboxState.images[lightboxState.index]}
+              alt={`Enlarged view ${lightboxState.index + 1}`}
               draggable={false}
               style={{
                 maxWidth: zoom === 1 ? '90vw' : 'none',
-                maxHeight: zoom === 1 ? '90vh' : 'none',
+                maxHeight: zoom === 1 ? '88vh' : 'none',
                 transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
                 transition: isDragging ? 'none' : 'transform 0.1s ease-in-out',
                 borderRadius: '8px',
@@ -1299,9 +1318,100 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
                 transformOrigin: 'center center',
                 cursor: zoom > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-out',
                 userSelect: 'none'
-              }} 
+              }}
             />
           </div>
+
+          {lightboxState.images.length > 1 && (
+            <>
+              <div
+                className="tabular-nums"
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  position: 'absolute',
+                  top: 'calc(18px + env(safe-area-inset-top, 0px))',
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  background: 'rgba(15, 23, 42, 0.82)',
+                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                  color: '#f8fafc',
+                  padding: '6px 14px',
+                  borderRadius: '999px',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  zIndex: 10000,
+                }}
+              >
+                ภาพที่ {lightboxState.index + 1} / {lightboxState.images.length}
+              </div>
+
+              <button
+                type="button"
+                aria-label="ภาพก่อนหน้า"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxState((prev) => prev ? {
+                    ...prev,
+                    index: (prev.index - 1 + prev.images.length) % prev.images.length,
+                  } : null);
+                  setZoom(1);
+                  setPan({ x: 0, y: 0 });
+                }}
+                style={{
+                  position: 'absolute',
+                  left: '14px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'rgba(15, 23, 42, 0.8)',
+                  border: '1px solid rgba(255, 255, 255, 0.22)',
+                  borderRadius: '50%',
+                  width: '44px',
+                  height: '44px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#ffffff',
+                  cursor: 'pointer',
+                  zIndex: 10000,
+                }}
+              >
+                <ChevronLeft size={24} />
+              </button>
+
+              <button
+                type="button"
+                aria-label="ภาพถัดไป"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxState((prev) => prev ? {
+                    ...prev,
+                    index: (prev.index + 1) % prev.images.length,
+                  } : null);
+                  setZoom(1);
+                  setPan({ x: 0, y: 0 });
+                }}
+                style={{
+                  position: 'absolute',
+                  right: '14px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'rgba(15, 23, 42, 0.8)',
+                  border: '1px solid rgba(255, 255, 255, 0.22)',
+                  borderRadius: '50%',
+                  width: '44px',
+                  height: '44px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#ffffff',
+                  cursor: 'pointer',
+                  zIndex: 10000,
+                }}
+              >
+                <ChevronRight size={24} />
+              </button>
+            </>
+          )}
           
           {/* Zoom Controls */}
           <div style={{
@@ -1352,7 +1462,7 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
           <button
             type="button"
             aria-label="ปิดภาพขยาย"
-            onClick={() => setLightboxImg(null)}
+            onClick={() => setLightboxState(null)}
             style={{
               position: 'absolute',
               top: 'calc(16px + env(safe-area-inset-top, 0px))',

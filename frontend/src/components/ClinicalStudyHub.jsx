@@ -13,9 +13,11 @@ import { useAuth } from '../contexts/AuthContext';
 import ClinicalPathwayDiagram from './ClinicalPathwayDiagram';
 import RichLectureText from './RichLectureText';
 import LectureQuickCheck from './LectureQuickCheck';
+import QuestionImageGallery from './QuestionImageGallery';
 import LectureWeakPointBanner from './LectureWeakPointBanner';
 import SpecialtyDirectoryView from './SpecialtyDirectoryView';
 import MasterclassLectureCard from './MasterclassLectureCard';
+import { parseImagePaths } from '../utils/imagePaths';
 
 const VisualAtlas = lazy(() => import('./VisualAtlas'));
 const CalcSimulator = lazy(() => import('./CalcSimulator'));
@@ -3916,13 +3918,11 @@ export default function ClinicalStudyHub({
                             </div>
 
                             {currentGuidedCase.image_path && (
-                              <div style={{ marginBottom: '1rem' }}>
-                                <img
-                                  src={`${API_BASE}/images/${currentGuidedCase.image_path}`}
-                                  alt="Clinical Case Figure"
-                                  style={{ maxWidth: '100%', maxHeight: '300px', borderRadius: '10px', border: '1px solid var(--border)' }}
-                                />
-                              </div>
+                              <QuestionImageGallery
+                                paths={parseImagePaths(currentGuidedCase.image_path)}
+                                altPrefix="Clinical Case Figure"
+                                compact
+                              />
                             )}
 
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
