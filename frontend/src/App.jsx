@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import ErrorBoundary from './components/ErrorBoundary';
 import Dashboard from './components/Dashboard';
 import AuthModal from './components/AuthModal';
+import ResetPasswordModal from './components/ResetPasswordModal';
 import ScheduledExamModal from './components/ScheduledExamModal';
 
 const ExamSession = lazy(() => import('./components/ExamSession'));
@@ -147,7 +148,22 @@ function AppContent() {
   const [mockSummary, setMockSummary] = useState(null);
   const [years, setYears] = useState([]);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authModalInitialMode, setAuthModalInitialMode] = useState('login');
+  const [resetPasswordToken, setResetPasswordToken] = useState(null);
   const [accountModalState, setAccountModalState] = useState({ open: false, tab: 'profile' });
+
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      const isResetPath = url.pathname === '/reset-password' || url.pathname === '/reset-password/';
+      const rawToken = url.searchParams.get('token') || url.searchParams.get('reset_token');
+      if (isResetPath || rawToken !== null) {
+        const cleaned = (rawToken || '').trim();
+        setResetPasswordToken(cleaned || '__missing__');
+        window.history.replaceState({}, '', '/reset-password');
+      }
+    } catch {}
+  }, []);
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
   const [scheduledModalData, setScheduledModalData] = useState(null);
   const [isLoadingExam, setIsLoadingExam] = useState(false);
@@ -730,7 +746,41 @@ function AppContent() {
         <div className="header-scroll-progress" ref={scrollBarRef} aria-hidden="true" />
       </header>
 
-      <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        initialMode={authModalInitialMode}
+        onClose={() => {
+          setIsAuthModalOpen(false);
+          setAuthModalInitialMode('login');
+        }}
+      />
+      {resetPasswordToken !== null && (
+        <ResetPasswordModal
+          token={resetPasswordToken}
+          onClose={() => {
+            setResetPasswordToken(null);
+            try {
+              window.history.replaceState({}, '', '/');
+            } catch {}
+          }}
+          onOpenSignIn={() => {
+            setResetPasswordToken(null);
+            try {
+              window.history.replaceState({}, '', '/');
+            } catch {}
+            setAuthModalInitialMode('login');
+            setIsAuthModalOpen(true);
+          }}
+          onRequestNewLink={() => {
+            setResetPasswordToken(null);
+            try {
+              window.history.replaceState({}, '', '/');
+            } catch {}
+            setAuthModalInitialMode('forgot');
+            setIsAuthModalOpen(true);
+          }}
+        />
+      )}
       {accountModalState.open && (
         <Suspense fallback={null}>
           <AccountModal

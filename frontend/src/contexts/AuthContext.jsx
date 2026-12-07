@@ -276,6 +276,54 @@ export const AuthProvider = ({ children }) => {
     clearTokens();
   };
 
+  const getPasswordResetConfig = async () => {
+    const res = await fetch(`${API_BASE}/api/auth/password-reset/config`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(extractErrorMessage(data, 'ไม่สามารถตรวจสอบสถานะระบบรีเซ็ตรหัสผ่านได้'));
+    }
+    return data;
+  };
+
+  const requestPasswordReset = async (email) => {
+    const res = await fetch(`${API_BASE}/api/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: (email || '').trim() }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(extractErrorMessage(data, 'ไม่สามารถส่งคำขอรีเซ็ตรหัสผ่านได้'));
+    }
+    return data;
+  };
+
+  const validatePasswordResetToken = async (resetToken) => {
+    const params = new URLSearchParams({ token: (resetToken || '').trim() });
+    const res = await fetch(`${API_BASE}/api/auth/reset-password/validate?${params.toString()}`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(extractErrorMessage(data, 'ไม่สามารถตรวจสอบลิงก์รีเซ็ตรหัสผ่านได้'));
+    }
+    return data;
+  };
+
+  const confirmPasswordReset = async (resetToken, newPassword) => {
+    const res = await fetch(`${API_BASE}/api/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: (resetToken || '').trim(),
+        new_password: newPassword,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(extractErrorMessage(data, 'ไม่สามารถตั้งรหัสผ่านใหม่ได้'));
+    }
+    return data;
+  };
+
   return (
     <AuthContext.Provider value={{
       user,
@@ -292,7 +340,11 @@ export const AuthProvider = ({ children }) => {
       enableTwoFactor,
       disableTwoFactor,
       regenerateBackupCodes,
-      refreshUser: fetchCurrentUser
+      refreshUser: fetchCurrentUser,
+      getPasswordResetConfig,
+      requestPasswordReset,
+      validatePasswordResetToken,
+      confirmPasswordReset,
     }}>
       {children}
     </AuthContext.Provider>

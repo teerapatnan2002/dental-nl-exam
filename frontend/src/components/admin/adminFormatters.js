@@ -131,6 +131,10 @@ export const AUTH_EVENT_LABELS = {
   register: 'สมัครสมาชิกใหม่',
   password_change: 'เปลี่ยนรหัสผ่าน',
   password_change_fail: 'เปลี่ยนรหัสผ่านไม่ผ่าน',
+  password_reset_request: 'ขอรีเซ็ตรหัสผ่าน (Email)',
+  password_reset_success: 'รีเซ็ตรหัสผ่านสำเร็จ',
+  password_reset_fail: 'รีเซ็ตรหัสผ่านล้มเหลว',
+  password_reset_admin_issued: 'Admin ออกลิงก์รีเซ็ตรหัส',
   '2fa_enable': 'เปิดใช้งาน 2FA',
   '2fa_disable': 'ปิดใช้งาน 2FA',
   '2fa_backup_regen': 'สร้างรหัสสำรอง 2FA ใหม่',
@@ -139,6 +143,7 @@ export const AUTH_EVENT_LABELS = {
 
 export const AUDIT_ACTION_LABELS = {
   admin_user_update: 'แก้ไขสิทธิ์ผู้ใช้งาน',
+  admin_password_reset_link: 'ออกลิงก์รีเซ็ตรหัสผ่าน',
   admin_users_export: 'ส่งออก CSV ผู้ใช้งาน',
   admin_report_update: 'อัปเดตสถานะรายงานปัญหา',
   admin_question_edit: 'แก้ไขข้อสอบ/เฉลย',

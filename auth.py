@@ -2,12 +2,14 @@ import hashlib
 import hmac
 import logging
 import os
+import secrets
 import time
 from datetime import datetime, timedelta
 from typing import Optional
+from urllib.parse import urlsplit
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, status, Request, Response
 from fastapi.security import OAuth2PasswordBearer
 from passlib.context import CryptContext
 from passlib.exc import UnknownHashError
@@ -15,20 +17,20 @@ from pydantic import BaseModel
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
+import email_service
 import models
 import schema
 import totp_service
 from database import get_db
-from observability import record_admin_audit, record_auth_event
+from observability import mask_identifier, record_admin_audit, record_auth_event
 
 logger = logging.getLogger(__name__)
 
+_IS_PROD = bool(os.environ.get("VERCEL") or os.environ.get("ENV") == "production")
 # SECRET_KEY: read from env or use default fallback for local dev
 _FALLBACK_SECRET_KEY = "dental-nl-exam-super-secret-jwt-key-2026-production-fallback"
 SECRET_KEY = os.environ.get("SECRET_KEY") or os.environ.get("JWT_SECRET") or _FALLBACK_SECRET_KEY
-if (SECRET_KEY == _FALLBACK_SECRET_KEY or len(SECRET_KEY) < 32) and (
-    os.environ.get("VERCEL") or os.environ.get("ENV") == "production"
-):
+if (SECRET_KEY == _FALLBACK_SECRET_KEY or len(SECRET_KEY) < 32) and _IS_PROD:
     raise RuntimeError(
         "SECURITY ERROR: Weak or fallback SECRET_KEY detected in production. "
         "Set a strong random SECRET_KEY (>= 32 chars) in Environment Variables."
@@ -503,6 +505,392 @@ def change_user_password(
         "message": "เปลี่ยนรหัสผ่านเรียบร้อยแล้ว",
         "access_token": create_access_token(data=token_data),
         "refresh_token": create_refresh_token(data=token_data),
+    }
+
+
+def _resolve_reset_expire_minutes() -> int:
+    try:
+        val = int(os.environ.get("PASSWORD_RESET_EXPIRE_MINUTES", "30"))
+    except ValueError:
+        val = 30
+    return max(5, min(120, val))
+
+
+PASSWORD_RESET_EXPIRE_MINUTES = _resolve_reset_expire_minutes()
+PASSWORD_RESET_COOLDOWN_SECONDS = 120
+PASSWORD_RESET_USER_HOURLY_MAX = 5
+PASSWORD_RESET_IP_HOURLY_MAX = 15
+SUPPORT_HOTLINE = "062-259-4952"
+
+
+def hash_reset_token(raw_token: str) -> str:
+    """Return lowercase SHA-256 hex digest for storing or matching one-time reset tokens."""
+    return hashlib.sha256((raw_token or "").encode("utf-8")).hexdigest()
+
+
+def _normalize_origin(url: str) -> str:
+    parts = urlsplit((url or "").strip())
+    if parts.scheme in ("http", "https") and parts.netloc:
+        return f"{parts.scheme}://{parts.netloc}"
+    return ""
+
+
+def resolve_app_base_url(request: Optional[Request] = None) -> str:
+    """Resolve trusted frontend base URL without trusting Host/X-Forwarded-Host headers."""
+    configured_base = (os.environ.get("APP_BASE_URL") or "").strip().rstrip("/")
+    if configured_base:
+        normalized = _normalize_origin(configured_base)
+        return normalized or configured_base
+
+    trusted_origins = {
+        "https://dental-nl-exam.vercel.app",
+        "https://dental-nl-exam-teerapat5.vercel.app",
+        "https://dental-nl-exam-git-main-teerapat5.vercel.app",
+    }
+    for item in (os.environ.get("ALLOWED_ORIGINS") or "").split(","):
+        norm = _normalize_origin(item)
+        if norm:
+            trusted_origins.add(norm)
+    if not _IS_PROD:
+        trusted_origins.update({
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:3000",
+        })
+
+    if request is not None:
+        req_origin = _normalize_origin(request.headers.get("origin") or "")
+        if req_origin and req_origin in trusted_origins:
+            return req_origin
+
+    return "https://dental-nl-exam.vercel.app" if _IS_PROD else "http://localhost:5173"
+
+
+def create_password_reset_token(
+    db: Session,
+    user: models.User,
+    *,
+    request_ip: Optional[str] = None,
+    created_by_admin_id: Optional[int] = None,
+    expires_minutes: Optional[int] = None,
+) -> tuple[str, int, models.PasswordResetToken]:
+    """Revoke prior active tokens for user, store a new SHA-256 token hash, and return (raw_token, expires_at, row)."""
+    now_ts = int(time.time())
+    ttl_minutes = expires_minutes if expires_minutes is not None else PASSWORD_RESET_EXPIRE_MINUTES
+    ttl_minutes = max(5, min(120, int(ttl_minutes)))
+    expires_at = now_ts + ttl_minutes * 60
+
+    db.query(models.PasswordResetToken).filter(
+        models.PasswordResetToken.user_id == user.id,
+        models.PasswordResetToken.used_at.is_(None),
+        models.PasswordResetToken.revoked_at.is_(None),
+    ).update({"revoked_at": now_ts}, synchronize_session=False)
+
+    raw_token = secrets.token_urlsafe(32)
+    row = models.PasswordResetToken(
+        user_id=user.id,
+        token_hash=hash_reset_token(raw_token),
+        expires_at=expires_at,
+        used_at=None,
+        revoked_at=None,
+        created_by_admin_id=created_by_admin_id,
+        request_ip=(request_ip or "")[:64] or None,
+        created_at=now_ts,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return raw_token, expires_at, row
+
+
+def _generic_forgot_response(expires_minutes: int) -> dict:
+    return {
+        "message": (
+            "หากอีเมลนี้ลงทะเบียนอยู่ในระบบ เราได้ส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ไปยังอีเมลของคุณแล้ว "
+            f"(ลิงก์มีอายุ {expires_minutes} นาที กรุณาตรวจสอบทั้งกล่องจดหมายและ Spam/Junk)"
+        ),
+        "expires_minutes": expires_minutes,
+    }
+
+
+@router.get("/password-reset/config")
+def get_password_reset_config():
+    """Return whether automated email password reset is enabled on the server."""
+    provider = email_service.resolve_email_provider()
+    return {
+        "email_enabled": provider is not None,
+        "provider": ("configured" if provider else None) if _IS_PROD else provider,
+        "expires_minutes": PASSWORD_RESET_EXPIRE_MINUTES,
+        "support_phone": SUPPORT_HOTLINE,
+    }
+
+
+@router.post("/forgot-password")
+def forgot_password(
+    payload: schema.ForgotPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Self-service password reset request via email with DB-backed cooldown and anti-enumeration."""
+    client_ip = _get_client_ip(request)
+    _check_rate_limit(f"forgot-password:{client_ip}", max_attempts=10, window_seconds=300)
+
+    if not email_service.is_email_configured():
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "ระบบส่งอีเมลอัตโนมัติยังไม่ได้เปิดใช้งานในขณะนี้ "
+                f"กรุณาติดต่อผู้ดูแลระบบโทร {SUPPORT_HOTLINE} เพื่อรับลิงก์รีเซ็ตรหัสผ่านแบบใช้ครั้งเดียว"
+            ),
+        )
+
+    now_ts = int(time.time())
+    hour_ago = now_ts - 3600
+
+    # Serverless-safe DB-backed per-IP hourly limit for self-service requests
+    ip_recent_count = (
+        db.query(func.count(models.PasswordResetToken.id))
+        .filter(
+            models.PasswordResetToken.request_ip == client_ip,
+            models.PasswordResetToken.created_by_admin_id.is_(None),
+            models.PasswordResetToken.created_at >= hour_ago,
+        )
+        .scalar()
+        or 0
+    )
+    if ip_recent_count >= PASSWORD_RESET_IP_HOURLY_MAX:
+        record_auth_event(
+            db,
+            event_type="rate_limited",
+            success=False,
+            request=request,
+            identifier=str(payload.email),
+            detail="forgot_password_ip_hourly_cap",
+        )
+        raise HTTPException(
+            status_code=429,
+            detail="มีการส่งคำขอรีเซ็ตรหัสผ่านจากเครือข่ายนี้บ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่อีกครั้ง",
+        )
+
+    email_norm = str(payload.email).strip().lower()
+    user = (
+        db.query(models.User)
+        .filter(func.lower(models.User.email) == email_norm)
+        .first()
+    )
+
+    if not user:
+        record_auth_event(
+            db,
+            event_type="password_reset_request",
+            success=False,
+            request=request,
+            identifier=email_norm,
+            detail="unknown_email",
+        )
+        return _generic_forgot_response(PASSWORD_RESET_EXPIRE_MINUTES)
+
+    # DB-backed per-user cooldown & hourly cap (return generic 200 to prevent enumeration)
+    latest_self_token = (
+        db.query(models.PasswordResetToken)
+        .filter(
+            models.PasswordResetToken.user_id == user.id,
+            models.PasswordResetToken.created_by_admin_id.is_(None),
+            models.PasswordResetToken.created_at >= hour_ago,
+        )
+        .order_by(models.PasswordResetToken.created_at.desc())
+        .all()
+    )
+    if (
+        (latest_self_token and (now_ts - latest_self_token[0].created_at) < PASSWORD_RESET_COOLDOWN_SECONDS)
+        or len(latest_self_token) >= PASSWORD_RESET_USER_HOURLY_MAX
+    ):
+        record_auth_event(
+            db,
+            event_type="password_reset_request",
+            success=False,
+            request=request,
+            user_id=user.id,
+            identifier=email_norm,
+            detail="cooldown_or_hourly_cap",
+        )
+        return _generic_forgot_response(PASSWORD_RESET_EXPIRE_MINUTES)
+
+    raw_token, _expires_at, token_row = create_password_reset_token(
+        db,
+        user,
+        request_ip=client_ip,
+        created_by_admin_id=None,
+        expires_minutes=PASSWORD_RESET_EXPIRE_MINUTES,
+    )
+    reset_url = f"{resolve_app_base_url(request)}/reset-password?token={raw_token}"
+
+    sent, provider_or_err = email_service.send_password_reset_email(
+        to_email=user.email,
+        username=user.username,
+        reset_url=reset_url,
+        expires_minutes=PASSWORD_RESET_EXPIRE_MINUTES,
+    )
+    if not sent:
+        token_row.revoked_at = int(time.time())
+        db.add(token_row)
+        db.commit()
+        record_auth_event(
+            db,
+            event_type="password_reset_request",
+            success=False,
+            request=request,
+            user_id=user.id,
+            identifier=email_norm,
+            detail=f"delivery_failed:{provider_or_err}"[:160],
+        )
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "ไม่สามารถส่งอีเมลรีเซ็ตรหัสผ่านได้ในขณะนี้ กรุณาลองใหม่ภายหลัง "
+                f"หรือติดต่อผู้ดูแลระบบโทร {SUPPORT_HOTLINE}"
+            ),
+        )
+
+    record_auth_event(
+        db,
+        event_type="password_reset_request",
+        success=True,
+        request=request,
+        user_id=user.id,
+        identifier=email_norm,
+        detail=f"sent_via_{provider_or_err}"[:160],
+    )
+    return _generic_forgot_response(PASSWORD_RESET_EXPIRE_MINUTES)
+
+
+def _inspect_reset_token(
+    db: Session,
+    raw_token: str,
+) -> tuple[Optional[models.PasswordResetToken], Optional[models.User], str, str]:
+    clean = (raw_token or "").strip()
+    if len(clean) < 16:
+        return None, None, "invalid", "ลิงก์รีเซ็ตรหัสผ่านไม่ถูกต้อง"
+
+    now_ts = int(time.time())
+    row = (
+        db.query(models.PasswordResetToken)
+        .filter(models.PasswordResetToken.token_hash == hash_reset_token(clean))
+        .first()
+    )
+    if not row:
+        return None, None, "invalid", "ลิงก์รีเซ็ตรหัสผ่านไม่ถูกต้องหรือไม่มีอยู่ในระบบ"
+    if row.used_at is not None:
+        return row, None, "used", "ลิงก์รีเซ็ตรหัสผ่านนี้ถูกใช้งานไปแล้ว กรุณาขอลิงก์ใหม่"
+    if row.revoked_at is not None:
+        return row, None, "revoked", "ลิงก์นี้ถูกยกเลิกเนื่องจากมีการออกลิงก์ใหม่แล้ว กรุณาใช้ลิงก์ล่าสุด"
+    if row.expires_at <= now_ts:
+        return row, None, "expired", "ลิงก์รีเซ็ตรหัสผ่านหมดอายุแล้ว กรุณาขอลิงก์ใหม่"
+
+    user = db.query(models.User).filter(models.User.id == row.user_id).first()
+    if not user:
+        return row, None, "invalid", "ไม่พบบัญชีผู้ใช้งานที่เชื่อมโยงกับลิงก์นี้"
+    return row, user, "ok", ""
+
+
+@router.get("/reset-password/validate")
+def validate_password_reset_token(
+    request: Request,
+    token: str = Query(..., min_length=1, max_length=256),
+    db: Session = Depends(get_db),
+):
+    """Validate a password reset token without revealing raw email addresses."""
+    client_ip = _get_client_ip(request)
+    _check_rate_limit(f"reset-validate:{client_ip}", max_attempts=30, window_seconds=300)
+
+    row, user, reason, message = _inspect_reset_token(db, token)
+    if reason != "ok" or not row or not user:
+        return {
+            "valid": False,
+            "reason": reason,
+            "detail": message,
+        }
+
+    return {
+        "valid": True,
+        "reason": "ok",
+        "username_hint": mask_identifier(user.username) or "ผู้ใช้งาน",
+        "expires_at": row.expires_at,
+        "two_factor_enabled": bool(user.two_factor_enabled),
+    }
+
+
+@router.post("/reset-password")
+def confirm_password_reset(
+    payload: schema.ResetPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Consume a valid one-time token and update the user's password (preserving 2FA, revoking old JWTs)."""
+    client_ip = _get_client_ip(request)
+    _check_rate_limit(f"reset-confirm:{client_ip}", max_attempts=10, window_seconds=300)
+
+    row, user, reason, message = _inspect_reset_token(db, payload.token)
+    if reason != "ok" or not row or not user:
+        record_auth_event(
+            db,
+            event_type="password_reset_fail",
+            success=False,
+            request=request,
+            user_id=row.user_id if row else None,
+            detail=f"token_{reason}",
+        )
+        raise HTTPException(status_code=400, detail=message)
+
+    if verify_password(payload.new_password, user.hashed_password):
+        raise HTTPException(status_code=400, detail="รหัสผ่านใหม่ต้องแตกต่างจากรหัสผ่านเดิม")
+
+    now_ts = int(time.time())
+    updated = (
+        db.query(models.PasswordResetToken)
+        .filter(
+            models.PasswordResetToken.id == row.id,
+            models.PasswordResetToken.used_at.is_(None),
+            models.PasswordResetToken.revoked_at.is_(None),
+            models.PasswordResetToken.expires_at > now_ts,
+        )
+        .update({"used_at": now_ts}, synchronize_session=False)
+    )
+    if updated != 1:
+        db.rollback()
+        record_auth_event(
+            db,
+            event_type="password_reset_fail",
+            success=False,
+            request=request,
+            user_id=user.id,
+            identifier=user.email,
+            detail="atomic_consume_conflict",
+        )
+        raise HTTPException(status_code=400, detail="ลิงก์รีเซ็ตรหัสผ่านนี้ถูกใช้งานหรือหมดอายุแล้ว กรุณาขอลิงก์ใหม่")
+
+    user.hashed_password = get_password_hash(payload.new_password)
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    record_auth_event(
+        db,
+        event_type="password_reset_success",
+        success=True,
+        request=request,
+        user_id=user.id,
+        identifier=user.email,
+        detail="admin_link" if row.created_by_admin_id else "self_service",
+    )
+
+    return {
+        "status": "ok",
+        "message": (
+            "ตั้งรหัสผ่านใหม่เรียบร้อยแล้ว ระบบได้ออกจากระบบทุกอุปกรณ์เดิมเพื่อความปลอดภัย "
+            "กรุณาเข้าสู่ระบบด้วยรหัสผ่านใหม่"
+        ),
+        "two_factor_enabled": bool(user.two_factor_enabled),
     }
 
 

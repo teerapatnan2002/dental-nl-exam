@@ -14,12 +14,19 @@ from pydantic import BaseModel, Field
 from sqlalchemy import BigInteger, and_, case, cast, func, literal
 from sqlalchemy.orm import Session
 
+import email_service
 import models
-from auth import _sanitize_csv_cell, get_current_admin
+from auth import (
+    _get_client_ip,
+    _sanitize_csv_cell,
+    create_password_reset_token,
+    get_current_admin,
+    resolve_app_base_url,
+)
 from database import get_db
-from observability import record_admin_audit
+from observability import mask_identifier, record_admin_audit, record_auth_event
 from presence import _read_presence_snapshot
-from schema import ClinicalCategory, normalize_exam_session_label
+from schema import AdminResetLinkRequest, ClinicalCategory, normalize_exam_session_label
 from tos_blueprint import TOS_CATEGORIES, TZ_BKK
 
 logger = logging.getLogger(__name__)
@@ -714,6 +721,83 @@ def update_admin_user(
         "subscription_status": target.subscription_status,
         "subscription_expires_at": target.subscription_expires_at,
         "updated_fields": sorted(changes.keys()),
+    }
+
+
+@router.post("/users/{user_id}/reset-link")
+def admin_issue_password_reset_link(
+    user_id: int,
+    request: Request,
+    payload: Optional[AdminResetLinkRequest] = None,
+    admin: models.User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    """Admin only: generate a single-use 30-min password reset link (and optionally email it)."""
+    req_body = payload or AdminResetLinkRequest()
+    target = db.query(models.User).filter(models.User.id == user_id).first()
+    if not target:
+        raise HTTPException(status_code=404, detail="ไม่พบผู้ใช้งานที่ระบุ")
+
+    raw_token, expires_at, _token_row = create_password_reset_token(
+        db,
+        target,
+        request_ip=_get_client_ip(request),
+        created_by_admin_id=admin.id,
+        expires_minutes=req_body.expires_minutes,
+    )
+    reset_url = f"{resolve_app_base_url(request)}/reset-password?token={raw_token}"
+
+    email_configured = email_service.is_email_configured()
+    email_sent = False
+    email_error: Optional[str] = None
+    if req_body.send_email:
+        if not email_configured:
+            email_error = "ยังไม่ได้ตั้งค่าระบบส่งอีเมลอัตโนมัติบนเซิร์ฟเวอร์"
+        else:
+            ok, reason = email_service.send_password_reset_email(
+                to_email=target.email,
+                username=target.username,
+                reset_url=reset_url,
+                expires_minutes=req_body.expires_minutes,
+            )
+            email_sent = ok
+            if not ok:
+                email_error = f"ส่งอีเมลไม่สำเร็จ ({reason})"
+
+    record_admin_audit(
+        db,
+        admin_id=admin.id,
+        action="admin_password_reset_link",
+        target_type="user",
+        target_id=str(target.id),
+        details={
+            "target_username": target.username,
+            "expires_minutes": req_body.expires_minutes,
+            "send_email_requested": req_body.send_email,
+            "email_sent": email_sent,
+        },
+        request=request,
+    )
+    record_auth_event(
+        db,
+        event_type="password_reset_admin_issued",
+        success=True,
+        request=request,
+        user_id=target.id,
+        identifier=target.email,
+        detail=f"issued_by_admin_{admin.id}",
+    )
+
+    return {
+        "user_id": target.id,
+        "username": target.username,
+        "email_masked": mask_identifier(target.email),
+        "reset_url": reset_url,
+        "expires_at": expires_at,
+        "expires_minutes": req_body.expires_minutes,
+        "email_configured": email_configured,
+        "email_sent": email_sent,
+        "email_error": email_error,
     }
 
 
@@ -1602,7 +1686,7 @@ def get_admin_security_overview(
             daily_reg[day_str] += 1
         elif et in ("2fa_enable", "2fa_disable", "login_2fa_challenge", "2fa_backup_regen"):
             two_fa_events += 1
-        elif et == "password_change":
+        elif et in ("password_change", "password_reset_success"):
             password_changes += 1
         elif et == "rate_limited":
             rate_limited_count += 1

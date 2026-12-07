@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Search, Download, RefreshCw, Loader2, Shield, ShieldCheck,
-  AlertTriangle, SlidersHorizontal, X, Check,
+  AlertTriangle, SlidersHorizontal, X, Check, KeyRound, Copy, Send,
 } from 'lucide-react';
 import { API_BASE } from '../../config';
 import { useAuth } from '../../contexts/AuthContext';
@@ -39,6 +39,14 @@ export default function AdminUsersTab() {
   const [editError, setEditError] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
 
+  // Admin one-time password reset link state
+  const [emailConfig, setEmailConfig] = useState(null);
+  const [sendResetEmail, setSendResetEmail] = useState(false);
+  const [generatingResetLink, setGeneratingResetLink] = useState(false);
+  const [resetLinkResult, setResetLinkResult] = useState(null);
+  const [resetLinkError, setResetLinkError] = useState(null);
+  const [copiedResetLink, setCopiedResetLink] = useState(false);
+
   useEffect(() => {
     const id = setTimeout(() => setDebouncedSearch(search.trim()), 250);
     return () => clearTimeout(id);
@@ -73,6 +81,19 @@ export default function AdminUsersTab() {
   useEffect(() => {
     loadUsers();
   }, [loadUsers]);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${API_BASE}/api/auth/password-reset/config`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json) setEmailConfig(json);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleExportCsv = async () => {
     setExporting(true);
@@ -114,6 +135,10 @@ export default function AdminUsersTab() {
       setClearExpires(false);
     }
     setEditError(null);
+    setResetLinkResult(null);
+    setResetLinkError(null);
+    setSendResetEmail(false);
+    setCopiedResetLink(false);
   };
 
   const handleSaveUserEdit = async (e) => {
@@ -147,6 +172,47 @@ export default function AdminUsersTab() {
       setEditError(err.message);
     } finally {
       setSavingEdit(false);
+    }
+  };
+
+  const handleGenerateResetLink = async () => {
+    if (!editingUser) return;
+    setGeneratingResetLink(true);
+    setResetLinkError(null);
+    setCopiedResetLink(false);
+    try {
+      const res = await authFetch(`${API_BASE}/api/admin/users/${editingUser.id}/reset-link`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          expires_minutes: 30,
+          send_email: Boolean(sendResetEmail && emailConfig?.email_enabled),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.detail || `HTTP ${res.status}`);
+      setResetLinkResult(json);
+      setToastMsg(
+        json.email_sent
+          ? `สร้างลิงก์รีเซ็ตและส่งอีเมลให้ @${editingUser.username} แล้ว`
+          : `สร้างลิงก์รีเซ็ตแบบใช้ครั้งเดียวสำหรับ @${editingUser.username} แล้ว`
+      );
+      setTimeout(() => setToastMsg(null), 4000);
+    } catch (err) {
+      setResetLinkError(err.message || 'ไม่สามารถสร้างลิงก์รีเซ็ตรหัสผ่านได้');
+    } finally {
+      setGeneratingResetLink(false);
+    }
+  };
+
+  const handleCopyResetLink = async () => {
+    if (!resetLinkResult?.reset_url) return;
+    try {
+      await navigator.clipboard.writeText(resetLinkResult.reset_url);
+      setCopiedResetLink(true);
+      setTimeout(() => setCopiedResetLink(false), 2500);
+    } catch {
+      setResetLinkError('เบราว์เซอร์ไม่อนุญาตให้คัดลอกอัตโนมัติ กรุณาคัดลอกจากช่องข้อความด้านบน');
     }
   };
 
@@ -465,6 +531,97 @@ export default function AdminUsersTab() {
                 </button>
               </div>
             </form>
+
+            {/* One-Time Password Reset Link Fallback Section (OUTSIDE form) */}
+            <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.3rem' }}>
+                <KeyRound size={15} color="var(--primary-light)" />
+                <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text)' }}>
+                  รีเซ็ตรหัสผ่าน (One-Time Reset Link)
+                </span>
+              </div>
+              <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', lineHeight: 1.45, marginBottom: '0.65rem' }}>
+                สร้างลิงก์แบบใช้ครั้งเดียว (อายุ 30 นาที) ให้ผู้ใช้งานตั้งรหัสใหม่เองโดยไม่ต้องตั้งรหัสชั่วคราว และจะยกเลิกลิงก์เก่าอัตโนมัติ
+              </p>
+
+              {emailConfig?.email_enabled && (
+                <label className="admin-checkbox-row" style={{ marginBottom: '0.6rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={sendResetEmail}
+                    onChange={(e) => setSendResetEmail(e.target.checked)}
+                    disabled={generatingResetLink}
+                  />
+                  <span>ส่งลิงก์เข้าอีเมลผู้ใช้งานด้วย</span>
+                </label>
+              )}
+
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleGenerateResetLink}
+                disabled={generatingResetLink || savingEdit}
+                style={{ width: '100%', justifyContent: 'center' }}
+              >
+                {generatingResetLink ? (
+                  <Loader2 size={14} className="spin" />
+                ) : sendResetEmail && emailConfig?.email_enabled ? (
+                  <Send size={14} />
+                ) : (
+                  <KeyRound size={14} />
+                )}
+                สร้างลิงก์รีเซ็ตรหัสผ่าน (30 นาที)
+              </button>
+
+              {resetLinkError && (
+                <div className="admin-error-box" style={{ marginTop: '0.6rem' }}>
+                  <AlertTriangle size={15} /> <span>{resetLinkError}</span>
+                </div>
+              )}
+
+              {resetLinkResult && (
+                <div style={{
+                  marginTop: '0.7rem',
+                  padding: '0.75rem',
+                  borderRadius: '10px',
+                  background: 'var(--surface-subtle)',
+                  border: '1px solid var(--border)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.45rem'
+                }}>
+                  <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      readOnly
+                      value={resetLinkResult.reset_url}
+                      onFocus={(e) => e.target.select()}
+                      className="admin-input"
+                      aria-label="ลิงก์รีเซ็ตรหัสผ่าน"
+                      style={{ flex: 1, fontFamily: 'var(--font-mono)', fontSize: '0.75rem' }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={handleCopyResetLink}
+                      style={{ flexShrink: 0 }}
+                    >
+                      {copiedResetLink ? <Check size={13} /> : <Copy size={13} />}
+                      {copiedResetLink ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์'}
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.35rem', fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                    <span>หมดอายุ: {formatThaiDateTime(resetLinkResult.expires_at)}</span>
+                    {resetLinkResult.email_sent && (
+                      <span style={{ color: 'var(--ink-emerald)', fontWeight: 600 }}>ส่งอีเมลแล้ว ✓</span>
+                    )}
+                    {resetLinkResult.email_error && (
+                      <span style={{ color: 'var(--ink-amber)' }}>{resetLinkResult.email_error}</span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

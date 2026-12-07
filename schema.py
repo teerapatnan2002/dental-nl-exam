@@ -157,6 +157,25 @@ class PasswordChangeRequest(BaseModel):
     def validate_new_password(cls, v):
         return UserCreate.validate_password(v)
 
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(..., min_length=16, max_length=256)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator('new_password')
+    @classmethod
+    def validate_new_password(cls, v):
+        return UserCreate.validate_password(v)
+
+
+class AdminResetLinkRequest(BaseModel):
+    expires_minutes: int = Field(default=30, ge=5, le=120)
+    send_email: bool = False
+
 class Token(BaseModel):
     access_token: Optional[str] = None
     token_type: str = "bearer"

@@ -137,6 +137,9 @@ _INDEX_MIGRATIONS = [
     "CREATE INDEX IF NOT EXISTS ix_admin_audit_logs_admin_created ON admin_audit_logs (admin_id, created_at)",
     "CREATE INDEX IF NOT EXISTS ix_question_edit_logs_question_created ON question_edit_logs (question_id, created_at)",
     "CREATE INDEX IF NOT EXISTS ix_question_edit_logs_sync_created ON question_edit_logs (sync_status, created_at)",
+    "CREATE INDEX IF NOT EXISTS ix_pwd_reset_user_created ON password_reset_tokens (user_id, created_at)",
+    "CREATE INDEX IF NOT EXISTS ix_pwd_reset_ip_created ON password_reset_tokens (request_ip, created_at)",
+    "CREATE INDEX IF NOT EXISTS ix_pwd_reset_expires ON password_reset_tokens (expires_at)",
 ]
 
 
@@ -299,6 +302,7 @@ def run_migrations():
                 "auth_events",
                 "admin_audit_logs",
                 "question_edit_logs",
+                "password_reset_tokens",
             ):
                 if rls_table not in existing_tables or rls_table in rls_enabled_tables:
                     continue

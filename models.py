@@ -1,3 +1,4 @@
+import time
 from sqlalchemy import Column, Integer, BigInteger, String, ForeignKey, Text, UniqueConstraint, Index
 from sqlalchemy.orm import relationship
 from database import Base
@@ -330,3 +331,23 @@ class QuestionEditLog(Base):
     sync_status = Column(String(24), default="pending_sync", nullable=False)  # 'pending_sync' | 'synced'
     created_at = Column(Integer, nullable=False)
     synced_at = Column(Integer, nullable=True)
+
+
+class PasswordResetToken(Base):
+    """One-time password reset token hashes (SHA-256) with TTL, single-use, and revocation tracking."""
+
+    __tablename__ = "password_reset_tokens"
+    __table_args__ = (
+        Index("ix_pwd_reset_user_created", "user_id", "created_at"),
+        Index("ix_pwd_reset_ip_created", "request_ip", "created_at"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    token_hash = Column(String(64), unique=True, nullable=False, index=True)
+    expires_at = Column(Integer, nullable=False, index=True)
+    used_at = Column(Integer, nullable=True)
+    revoked_at = Column(Integer, nullable=True)
+    created_by_admin_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    request_ip = Column(String(64), nullable=True)
+    created_at = Column(Integer, nullable=False, default=lambda: int(time.time()))
