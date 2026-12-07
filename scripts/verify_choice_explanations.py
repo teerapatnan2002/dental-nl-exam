@@ -276,9 +276,126 @@ def verify_sqlite(sqlite_path: Path) -> list[str]:
             if bad in blob:
                 errors.append(f"Q#{fqid} flagship check failed: still contains '{bad}'")
 
+    errors.extend(verify_typography_and_spelling(cur))
+
     conn.close()
     print(f"Checked {len(questions)} questions; errors={len(errors)}")
     return errors
+
+
+def verify_typography_and_spelling(cur: sqlite3.Cursor) -> list[str]:
+    """Enforce zero regressions across all 8 typography/spelling defect classes."""
+    checks: list[tuple[str, re.Pattern[str], bool]] = [
+        (
+            "foreign_script",
+            re.compile(r"[\u0600-\u06FF\u0400-\u04FF\uAC00-\uD7AF\u4E00-\u9FFF\u1EA0-\u1EF9\u0110\u0111\u0102\u0103\u01A0\u01A1\u01AF\u01B0]|rápido|sebelum|\bporque\b"),
+            False,
+        ),
+        (
+            "fix_thai_typos_regression",
+            re.compile(
+                r"(?:วิ)?(?<!แนะ)(?<!อาการ)นำที(?!่)|นำฬิกา|ทำนำย|มิถุนำยน|อนำโต|อนำมัย|ขนำด|ขนำน|ไดนำมิก|ลงนำม|ในนำม|นำมสกุล|หนำม|"
+                r"ต้านทำน|รับประทำน|ประทำน|ทำรก|เมทำบอลิ|ทำลามัส|ทำลัสซีเมีย|ท้าทำย|ทำน(?:ของ|อาหาร|ยา|น้ำ|ขนม|หวาน|เปรี้ยว|เผ็ด|ข้าว)|"
+                r"(?<!ทันตแพทย์)ทำเฉพาะที่(?!คลินิก)|กระบวกหนำม|อาการนาที่|สาเหตุนาที่สุด|นาที่กอน|30–60 นาที่เหมาะสม|"
+                r"โน้มน้ำว|หนำ|ระนำบ|พรรณนำ|คมนำคม|แอนำฟิแล็กซิส|แรงเสียดทำน|กะเทำะ|สะเทำะ|เทำ|"
+                r"เพื่อุด|เมื่อาการ|เมื่อายุ|เมื่อักเสบ|เมื่อ้าปาก|เพื่ออกแบบ|เพื่อธิบาย"
+            ),
+            False,
+        ),
+        (
+            "thai_transposition",
+            re.compile(r"นอนักด|เหมือนัก[นบ]|เช่นักน|ขึ้นักบ|ดูหมิ่นักน|ซ้อนัก[นบ]|ฟันัก[นบ]|ปูนักบ|พาโนักบ|คิดเห็นักบ|[ก-ฮ]ั้ยง|ตัวัวสดุ"),
+            False,
+        ),
+        (
+            "missing_nte_english",
+            re.compile(
+                r"\b(?:arior|arolateral|blud|erococcus|intional|irarch|ircuspation|irdental|irference|irlock|"
+                r"irmittent|irnal|irnational|irproximal|irradicular|irvention|mainance|pigmed|unwarrad)\b",
+                re.IGNORECASE,
+            ),
+            False,
+        ),
+        (
+            "purge_cjk_glued_bilingual",
+            re.compile(r"[ก-์]+\s*\([A-Z][a-z]+(?:\s+[a-z]+)?\)[ก-์]"),
+            False,
+        ),
+        (
+            "ocr_and_unicode_marks",
+            re.compile(
+                r"\d+้|[ก-ฮ]\s+[่้๊๋]?า|[ก-ฮ]ำ[่้๊๋]|[ﬁﬂ]|[ก-์][•·][ก-์]|JØrgensen|line â|I่R|RA่KL|่ucleotum|่egative|"
+                r"ผูัป่วย|ฤทธิ์์|ปีิด|ที่่|ทำใหซี้่|ทีล่้าง|ไม่ม\s+ซี|(?<!เ)ยื่อน|(?<!เ)นื้องอก|ชื่ออ(?:-|ว่า|ไม่|ตนเอง)|สื่ออออนไลน์|เหยื่ออ|เพื่อะไร|ให้ับ|[ัิีึืุู][ัิีึืุู]|"
+                r"ไฟิล์|ไปิ|ใตัว้สดุ|แดนต์ิน|แแบบ|ต่ำำ|ไม่ใช่/แทนที่จะเป็น|\(3D\)\s*\(3D\)|\(NSAIDs\)\s*\(NSAIDs\)"
+            ),
+            False,
+        ),
+        (
+            "midword_thai_latin_glitches",
+            re.compile(
+                r"แบคทีria|แมนดิบular|ลuminous|แฮnd์?|receiveจาก|ไม่help|ฟistula|sofical|มีnevrosis|สpleint|ดูคอndyle|โพลปitis|ทrays|ลupus|มolation|ซีially|ซีial\s+erupt|"
+                r"ทrombotic|ไฟโบรsis|ฮีมโoglobin|สplenomegaly|ทranslucency|คอndyle|โพรosity|พterygoig|พulp|พattern|ฟluorosis|ฟrenum|เอนโดcondral"
+            ),
+            False,
+        ),
+        (
+            "verified_typo_blocklist",
+            re.compile(
+                r"\b(?:antibiotcs|biphosphonate|crowoding|faecelis|foramem|hygience|irreversibble|irrigiation|"
+                r"mechancial|mechanial|nevrosis|oblituration|oclusal|radioluency|radioplaque|vertial|verticl|"
+                r"pulpits|pulpitits|periodontits|dentn|maxilary|fractur|abcess|acetonine|amoxycillin|apthous|"
+                r"behavier|bleeching|caires|carvosurface|ceremic|chlohexidine|cirrhocis|clinlical|conposite|"
+                r"currette|differntial|diagosis|disoder|expantion|fuction|gingivilis|gliden|hematomma|hygenic|"
+                r"hypersplastic|impresion|myofacial|passsive|porcerlain|prevously|registation|removeable|steriod|subligual)\b|"
+                r"cho\s+Office|ปฎิ|สภทันตแพทย์|แนะนา(?![มรล])|ปริทันติ(?![ก-ฮ])|ตักเตื้อน|(?<!เ)สียหาย|ปิดหรือิฟิซ|เดนต์เทียม|เคลื่อนหลโยก|เช็กฟฟัน|คลิ๊ก|เอกซ์เรย์|curette\s*⅞",
+                re.IGNORECASE,
+            ),
+            False,
+        ),
+        (
+            "en_conjunction_mid_thai",
+            re.compile(r"(?<=[ก-์])\s*\b(?:but|usually|sufficient|especially|because|clearly|rather than|still|moreover|without|then|such as|therefore)\b\s*(?=[ก-์])"),
+            True,
+        ),
+    ]
+
+    errs: list[str] = []
+
+    def scan_text(qid: int, loc: str, txt: str, expl_only: bool) -> None:
+        for name, rx, is_expl_only in checks:
+            if is_expl_only and not expl_only:
+                continue
+            m = rx.search(txt)
+            if m:
+                errs.append(f"Q#{qid} [{loc}] {name}: found {m.group(0)!r}")
+
+    for qid, qt, st, pr, ex in cur.execute(
+        "SELECT id, question_text, stem, proposition, explanation FROM questions ORDER BY id"
+    ).fetchall():
+        for fn, val in (("question_text", qt), ("stem", st), ("proposition", pr)):
+            if val:
+                scan_text(qid, fn, str(val), False)
+        if ex:
+            obj = json.loads(ex)
+            def walk(node: object, p: str) -> None:
+                if isinstance(node, str) and node:
+                    scan_text(qid, p, node, True)
+                elif isinstance(node, list):
+                    for i, x in enumerate(node):
+                        walk(x, f"{p}[{i}]")
+                elif isinstance(node, dict):
+                    for k, v in node.items():
+                        if k != "correct_answer":
+                            walk(v, f"{p}.{k}")
+            walk(obj, "explanation")
+
+    for qid, lbl, txt in cur.execute(
+        "SELECT question_id, label, text FROM choices ORDER BY question_id, id"
+    ).fetchall():
+        if txt:
+            scan_text(qid, f"choice.{lbl}", str(txt), False)
+
+    return errs
 
 
 def main() -> None:

@@ -3,6 +3,10 @@ import re
 import json
 
 def purge_all_cjk():
+    raise SystemExit(
+        "DEPRECATED: historical script contains unsafe blind replacements (e.g. 'nte': ''). "
+        "Use scripts/fix_typo_phase1_deterministic.py and scripts/apply_typo_phase2.py instead."
+    )
     conn = sqlite3.connect('data/exam_bank.db')
     c = conn.cursor()
 

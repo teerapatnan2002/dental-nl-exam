@@ -2,6 +2,10 @@ import sqlite3
 import re
 
 def fix_all_thai_typos():
+    raise SystemExit(
+        "DEPRECATED: historical script contains unsafe blind regexes (ท\\s*า->ทำ, น\\s*า->นำ, ช\\s*้า->ช้ำ). "
+        "Use scripts/fix_typo_phase1_deterministic.py instead."
+    )
     conn = sqlite3.connect('data/exam_bank.db')
     c = conn.cursor()
 
