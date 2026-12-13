@@ -1,15 +1,17 @@
-import React, { useState, useMemo, useCallback, lazy, Suspense } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, lazy, Suspense } from 'react';
 import {
   Lightbulb, AlertTriangle, BookOpen, Sparkles,
   CheckCircle2, XCircle, Eye, EyeOff, Target, Layers, GitBranch,
-  BookmarkCheck, Hash, ShieldCheck, FileText, ChevronDown, ChevronUp, Loader2
+  BookmarkCheck, Hash, ShieldCheck, FileText, ChevronDown, ChevronUp, Loader2,
+  Image as ImageIcon
 } from 'lucide-react';
 import { API_BASE } from '../config';
-import { findGuideForQuestion } from '../data/studyGuideMeta';
+import { findGuideForQuestion, hasFiguresForQuestion } from '../data/studyGuideMeta';
 import { buildDynamicPathwayFromText } from '../utils/pathwayBuilder';
 import ClinicalPathwayDiagram from './ClinicalPathwayDiagram';
 
 const ClinicalStudyHub = lazy(() => import('./ClinicalStudyHub'));
+const LazyLectureFigureGallery = lazy(() => import('./LectureFigureGallery'));
 
 const topicPathwayCache = new Map();
 
@@ -259,6 +261,15 @@ export default function ExplanationBox({
   const [showTopicPathway, setShowTopicPathway] = useState(false);
   const [topicPathways, setTopicPathways] = useState(null);
   const [loadingTopicPathway, setLoadingTopicPathway] = useState(false);
+  const [showTopicFigures, setShowTopicFigures] = useState(false);
+  const [topicFigures, setTopicFigures] = useState(null);
+  const [loadingTopicFigures, setLoadingTopicFigures] = useState(false);
+
+  useEffect(() => {
+    setShowTopicFigures(false);
+    setTopicFigures(null);
+    setLoadingTopicFigures(false);
+  }, [question?.id]);
 
   const parsed = useMemo(() => {
     if (!explanation) return null;
@@ -277,6 +288,7 @@ export default function ExplanationBox({
   // Find matching clinical masterclass study guide or exact DB must_know_topic
   const matchingGuide = findGuideForQuestion(question || parsed);
   const targetTopicId = question?.must_know_topic || parsed?.must_know_topic || matchingGuide?.id;
+  const hasTopicFigures = hasFiguresForQuestion(targetTopicId, question || parsed);
 
   const isJsonExplanation = Boolean(parsed && typeof parsed === 'object' && (parsed.core_principle || parsed.key_takeaway));
   const key_takeaway = parsed?.key_takeaway || parsed?.why_correct || '';
@@ -370,6 +382,23 @@ export default function ExplanationBox({
       console.error('Failed to fetch topic pathway:', err);
     } finally {
       setLoadingTopicPathway(false);
+    }
+  };
+
+  const handleToggleTopicFigures = async () => {
+    const nextOpen = !showTopicFigures;
+    setShowTopicFigures(nextOpen);
+    if (!nextOpen || topicFigures !== null) return;
+    setLoadingTopicFigures(true);
+    try {
+      const mod = await import('../data/lectureFigures');
+      const imgs = mod.getFiguresForQuestionExplanation(targetTopicId, question || parsed);
+      setTopicFigures(imgs || []);
+    } catch (err) {
+      console.error('Failed to load topic figures:', err);
+      setTopicFigures([]);
+    } finally {
+      setLoadingTopicFigures(false);
     }
   };
 
@@ -672,6 +701,28 @@ export default function ExplanationBox({
                   <GitBranch size={12} /> {showTopicPathway ? 'ซ่อน Master Protocol' : 'ดู Master Protocol'}
                 </button>
               )}
+              {hasTopicFigures && (
+                <button
+                  type="button"
+                  onClick={handleToggleTopicFigures}
+                  style={{
+                    padding: '0.28rem 0.7rem',
+                    borderRadius: 'var(--radius-inner)',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    fontFamily: 'inherit',
+                    cursor: 'pointer',
+                    background: showTopicFigures ? 'rgba(16, 185, 129, 0.16)' : 'var(--surface-card)',
+                    border: `1px solid ${showTopicFigures ? 'var(--success)' : 'var(--border)'}`,
+                    color: showTopicFigures ? 'var(--ink-emerald)' : 'var(--text-sub)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                  }}
+                >
+                  <ImageIcon size={12} /> {showTopicFigures ? 'ซ่อนภาพประกอบทบทวน' : 'ภาพประกอบทบทวน'}
+                </button>
+              )}
             </div>
           </div>
 
@@ -718,6 +769,32 @@ export default function ExplanationBox({
               ) : (
                 <div style={{ padding: '0.75rem', borderRadius: 'var(--radius-inner)', background: 'var(--surface-subtle)', border: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
                   ยังไม่พบแผนผัง Master Protocol สำหรับหัวข้อนี้ ลองเปิดในห้องเรียน Textbook & Evidence ด้านล่าง
+                </div>
+              )}
+            </div>
+          )}
+
+          {showTopicFigures && (
+            <div style={{ marginTop: '0.75rem' }}>
+              {loadingTopicFigures ? (
+                <div style={{ padding: '0.85rem', borderRadius: 'var(--radius-inner)', background: 'var(--surface-subtle)', border: '1px solid var(--border)', color: 'var(--text-sub)', fontSize: '0.84rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                  <Loader2 size={15} className="spin" /> กำลังโหลดภาพประกอบทบทวน...
+                </div>
+              ) : topicFigures && topicFigures.length > 0 ? (
+                <Suspense fallback={
+                  <div style={{ padding: '0.85rem', borderRadius: 'var(--radius-inner)', background: 'var(--surface-subtle)', border: '1px solid var(--border)', color: 'var(--text-sub)', fontSize: '0.84rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                    <Loader2 size={15} className="spin" /> กำลังเตรียมภาพประกอบ...
+                  </div>
+                }>
+                  <LazyLectureFigureGallery
+                    figures={topicFigures}
+                    anchorId={`expl-figs-${question?.id || 'cur'}`}
+                    compact={true}
+                  />
+                </Suspense>
+              ) : (
+                <div style={{ padding: '0.75rem', borderRadius: 'var(--radius-inner)', background: 'var(--surface-subtle)', border: '1px solid var(--border)', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+                  ยังไม่พบภาพประกอบสำหรับหัวข้อนี้
                 </div>
               )}
             </div>

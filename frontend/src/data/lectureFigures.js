@@ -566,7 +566,7 @@ export const LECTURE_FIGURES = [
     type: 'svg',
     mediaKind: 'diagram',
     diagramKey: 'omfs-lefort-fractures',
-    topicIds: ['OMFS-Maxillofacial-Trauma', 'OMFS-Fascial-Space-Infections'],
+    topicIds: ['OMFS-Maxillofacial-Trauma'],
     specialtyBadge: 'Oral Surgery (OMFS)',
     title: 'แนวกระดูกแตกใบหน้าส่วนกลาง (Le Fort I, II, III) & ATLS Red Flags',
     caption:
@@ -986,6 +986,243 @@ export const LECTURE_FIGURES = [
       license: 'Original Vector Diagram • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
     },
   },
+  // ═══════════════════════════════════════════════════
+  // PHASE 4E: HIGH-YIELD ANATOMICAL TEXTBOOK DIAGRAMS (SPACE INFECTIONS + CORE TOPICS)
+  // ═══════════════════════════════════════════════════
+  {
+    id: 'fig-photo-fascial-space-axial',
+    type: 'photo',
+    mediaKind: 'diagram',
+    isTextbookDiagram: true,
+    imageUrl: '/images/lecture-figures/fascial-space-axial-spread.jpg',
+    topicIds: ['OMFS-Fascial-Space-Infections'],
+    specialtyBadge: 'Oral & Maxillofacial Surgery',
+    title: 'Axial Cross-Section: เส้นทางลุกลามเชื้อจากฟันกรามล่างสู่ Deep Fascial Spaces',
+    caption:
+      'แผนภาพตัดขวางแนวแกน (Axial View) แสดงความสัมพันธ์ของกล้ามเนื้อ Buccinator, Masseter, Medial Pterygoid และ Superior Constrictor ในการนำทางเชื้อจากฟันกรามล่างสู่ Buccal, Submasseteric, Pterygomandibular และ Parapharyngeal Space',
+    keyPoints: [
+      'ฟันกรามล่างด้าน Buccal: หากทะลุเหนือ/ในขอบเขต Buccinator ➔ Vestibular/Buccal Space หรือย้อนหลังใต้ Masseter ➔ Submasseteric Space (ทำให้เกิด Trismus รุนแรง + ขอบล่าง Mandible บวมตึง)',
+      'ฟันกรามล่างด้าน Lingual/หลังฟันคุด: ทะลุระหว่าง Ramus กับ Medial Pterygoid ➔ Pterygomandibular Space (จุดฉีดยาชา IANB + เกิด Trismus ชัด)',
+      'Red Flag สูงสุด: จาก Pterygomandibular หรือ Peritonsillar ลามทะลุ Superior Constrictor ➔ Parapharyngeal (Lateral Pharyngeal) Space เสี่ยงกดทับทางเดินหายใจและลามสู่ Mediastinitis (Danger Space)',
+    ],
+    citation: {
+      adaptedFrom:
+        'Hupp JR, Ellis E, Tucker MR. Contemporary Oral and Maxillofacial Surgery (7th ed.): Chapter 16 — Complex Odontogenic Infections; Topazian RG. Oral and Maxillofacial Infections',
+      license: 'Educational Textbook Diagram • ภาพแผนภาพประกอบการทบทวนเพื่อการศึกษา',
+    },
+  },
+  {
+    id: 'fig-photo-fascial-space-submandibular',
+    type: 'photo',
+    mediaKind: 'diagram',
+    isTextbookDiagram: true,
+    imageUrl: '/images/lecture-figures/fascial-space-submandibular-mylohyoid.jpg',
+    topicIds: ['OMFS-Fascial-Space-Infections'],
+    specialtyBadge: 'Oral & Maxillofacial Surgery',
+    title: 'Coronal View: Submandibular Space & จุดยึดกล้ามเนื้อ Mylohyoid กับฟันกรามล่างซี่ที่ 2–3',
+    caption:
+      'ภาพตัดขวางแนวหน้า-หลัง (Coronal View) บริเวณฟันกรามล่างท้ายสุด แสดงปลายรากฟันที่อยู่ต่ำกว่า Mylohyoid Line จึงทะลุ Lingual Cortex เข้าสู่ Submandibular Space โดยตรงและถูกจำกัดด้านล่างด้วย Platysma Muscle',
+    keyPoints: [
+      'กฎเหล็กจุดยึด Mylohyoid Line: ฟันกรามล่างซี่ที่ 2 และ 3 (47, 48, 37, 38) มักมีปลายรากอยู่ “ต่ำกว่า” Mylohyoid Insertion ➔ เมื่อทะลุ Lingual Plate จึงเข้าสู่ Submandibular Space โดยตรง',
+      'ลักษณะคลินิก Submandibular Abscess: บวมตึงแข็งใต้ขอบล่างกระดูกขากรรไกร (Submandibular Triangle) ลบมุม/ขอบ Mandible แต่พื้นช่องปากยังไม่ยกสูงเท่า Sublingual',
+      'การระบายหนอง (I&D): กรีดภายนอกช่องปากต่ำกว่า Inferior Border of Mandible ~1.5–2 cm (ขนาน RSTL) ระวัง Marginal Mandibular Branch of CN VII และเจาะผ่าน Superficial Fascia / Platysma ด้วย Hemostat',
+    ],
+    citation: {
+      adaptedFrom:
+        'Hupp JR, Ellis E, Tucker MR. Contemporary Oral and Maxillofacial Surgery (7th ed.); Miloro M. Peterson’s Principles of Oral and Maxillofacial Surgery',
+      license: 'Educational Textbook Diagram • ภาพแผนภาพประกอบการทบทวนเพื่อการศึกษา',
+    },
+  },
+  {
+    id: 'fig-diagram-fascial-space-coronal',
+    type: 'photo',
+    mediaKind: 'diagram',
+    isTextbookDiagram: true,
+    imageUrl: '/images/lecture-figures/fascial-space-coronal-mylohyoid-buccinator.jpg',
+    topicIds: ['OMFS-Fascial-Space-Infections'],
+    specialtyBadge: 'Oral & Maxillofacial Surgery',
+    title: 'Coronal Anatomy: Mylohyoid vs Buccinator — ตัวกำหนดทิศทาง Vestibular, Buccal, Sublingual & Submandibular',
+    caption:
+      'สรุปการเทียบตำแหน่งปลายรากฟันกรามล่างเทียบกับจุดยึดกล้ามเนื้อ Buccinator (ด้านแก้ม) และ Mylohyoid (ด้านลิ้น) ซึ่งใช้ออกสอบคัดแยก Space ทั้ง 4 และภาวะ Ludwig’s Angina',
+    keyPoints: [
+      'ด้าน Buccal (เทียบ Buccinator Attachment): ปลายรากอยู่เหนือจุดยึด (ฟันล่าง) / ใต้จุดยึด (ฟันบน) ➔ Vestibular Abscess (บวมในเหงือก); หากเลยจุดยึด ➔ Buccal Space (แก้มบวมอูมไม่เห็นร่องแก้ม)',
+      'ด้าน Lingual (เทียบ Mylohyoid Line): ปลายรากอยู่เหนือจุดยึด (ฟันหน้า–M1) ➔ Sublingual Space (ลิ้นยกสูง พูดไม่ชัด กลืนลำบาก); ปลายรากอยู่ใต้จุดยึด (M2–M3) ➔ Submandibular Space',
+      'Ludwig’s Angina: Cellulitis ลุกลามฉับพลันทั้ง 2 ข้างครบ 3 Spaces ได้แก่ Bilateral Submandibular + Bilateral Sublingual + Submental — รีบคุม Airway ก่อนทำ I&D เสมอ!',
+    ],
+    citation: {
+      adaptedFrom:
+        'Hupp JR, Ellis E, Tucker MR. Contemporary Oral and Maxillofacial Surgery (7th ed.): Chapter 16 — Fascial Space Boundaries',
+      license: 'Original Educational Illustration • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-diagram-endo-mb2-danger-zone',
+    type: 'photo',
+    mediaKind: 'diagram',
+    isTextbookDiagram: true,
+    imageUrl: '/images/lecture-figures/endo-mb2-danger-zone.jpg',
+    topicIds: ['Endo-Canal-Anatomy-Irrigants', 'Endo-Canal-Anatomy-Access'],
+    specialtyBadge: 'Endodontics',
+    title: 'ตำแหน่ง MB2 บนพื้นโพรงประสาทฟันบน & Danger Zone vs Safety Zone ของราก Mesial ฟันกรามล่าง',
+    caption:
+      'ซ้าย: กฎหาปากคลองรากฟันกรามบนซี่ที่ 1 (MB2 มักอยู่ด้าน Mesial ต่อเส้นเชื่อม MB1–Palatal ~1–2 mm) | ขวา: หน้าตัดขวางราก Mesial ฟันกรามล่าง แสดงความหนาเนื้อฟันด้าน Mesial (Safety Zone) เทียบกับด้าน Distal ที่เว้าเข้าหาง่ามราก (Danger Zone)',
+    keyPoints: [
+      'ฟันกรามบนซี่ที่ 1 (#16, #26) มีคลองรากที่ 4 (MB2) > 60–80%: ให้ลากเส้นเชื่อม MB1 → Palatal แล้วมองหา MB2 เยื้องไปทาง Mesial ~1–2 mm (ตามกฎ Krasner & Rankow)',
+      'Danger Zone ของราก Mesiobuccal ฟันกรามล่าง (#36, #46): คือ “Distal surface” ของราก MB ที่หันเข้าหา Furcation ซึ่งมีรอยคอดเว้าและผนังเนื้อฟันบางที่สุด',
+      'Anti-curvature Filing: ใช้ไฟล์กรอเน้นไปทาง Mesial (Safety Zone ที่ผนังหนา) และหลีกเลี่ยงการขยาย/ใส่ Post ลึกเกินไปในด้าน Distal เพื่อลดเสี่ยง Strip Perforation',
+    ],
+    citation: {
+      adaptedFrom:
+        'Berman LH, Hargreaves KM. Cohen’s Pathways of the Pulp (12th ed.); Abou-Rass M et al. (JADA 1980 — Anti-curvature Filing); Krasner & Rankow (J Endod 2004)',
+      license: 'Original Educational Illustration • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-diagram-endo-hydrodynamic-fibers',
+    type: 'photo',
+    mediaKind: 'diagram',
+    isTextbookDiagram: true,
+    imageUrl: '/images/lecture-figures/endo-pulp-hydrodynamic-fibers.jpg',
+    topicIds: ['Endo-Pulp-Biology-Neurophysiology', 'Endo-Pulp-Periapical-Diagnosis'],
+    specialtyBadge: 'Endodontics',
+    title: 'Hydrodynamic Theory & ความแตกต่างระหว่าง A-delta Fibers vs C-Fibers ในโพรงประสาทฟัน',
+    caption:
+      'ภาพตัดจุลกายวิภาคของ Dentin–Pulp Complex แสดงการเคลื่อนที่ของของเหลวใน Dentinal Tubules (Brännström’s Hydrodynamic Theory) และการกระจายตัวของใยประสาท A-delta (ขอบนอก) เทียบกับ C-Fibers (ใจกลางพัลพ์)',
+    keyPoints: [
+      'Hydrodynamic Theory (Brännström): ของเย็น/ลม/น้ำตาล ทำให้ของเหลวในท่อเนื้อฟันเคลื่อนที่อย่างรวดเร็วไปรบกวนตัวรับแรงกลใกล้ Odontoblast Process',
+      'A-delta Fibers (มี Myelin, นำเร็ว 12–30 m/s): อยู่บริเวณขอบ Pulp–Dentin Junction ➔ อาการเสียวแปล๊บคมชัดและ “หายทันที” เมื่อเอาสิ่งกระตุ้นออก (Reversible Pulpitis)',
+      'C-Fibers (ไร้ Myelin, ทนภาวะขาดเลือด Hypoxia, นำช้า 0.5–2 m/s): อยู่ใจกลาง Pulp ➔ ปวดลึก ตุบๆ ปวดตกค้างนาน (>10–15 วิ) หรือปวดขึ้นเองตอนกลางคืน (Irreversible Pulpitis)',
+    ],
+    citation: {
+      adaptedFrom:
+        'Brännström M (1966); Berman LH, Hargreaves KM. Cohen’s Pathways of the Pulp (12th ed.): Chapter 1 & Chapter 13',
+      license: 'Original Educational Illustration • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-diagram-endo-smear-layer-biofilm',
+    type: 'photo',
+    mediaKind: 'diagram',
+    isTextbookDiagram: true,
+    imageUrl: '/images/lecture-figures/endo-smear-layer-biofilm.jpg',
+    topicIds: ['Endo-Irrigants-Intracanal-Medication', 'Endo-Microbiology-Infection'],
+    specialtyBadge: 'Endodontics',
+    title: 'กลไกสารล้างคลองราก 3 ขั้น: NaOCl ➔ 17% EDTA ➔ 2% CHX & ข้อห้ามผสมเคมี (PCA Precipitate)',
+    caption:
+      'แสดงบทบาทเสริมกันของ NaOCl (ละลายเนื้อเยื่ออินทรีย์และ Biofilm), 17% EDTA (คีเลตแคลเซียมเปิดท่อเนื้อฟันจาก Smear Layer) และ 2% CHX (แทรกซึมท่อเนื้อฟันต้าน E. faecalis) โดยต้องล้างคั่นด้วยน้ำเกลือเสมอ',
+    keyPoints: [
+      'NaOCl (1–5.25%): ละลายสารอินทรีย์ (Saponification) + ฆ่าเชื้อ Primary Obligate Anaerobes ได้ดี แต่กำจัด Smear Layer ส่วนอนินทรีย์ไม่ได้',
+      '17% EDTA (~1 นาทีหลังขยายเสร็จ): คีเลตแคลเซียม (Chelation) เพื่อกำจัด Smear Layer และเปิดปากท่อเนื้อฟันให้สารฆ่าเชื้อและ Sealer แทรกซึมได้',
+      '2% Chlorhexidine (CHX): มี Substantivity และฤทธิ์ต้าน E. faecalis (เชื้อเด่นในฟันรื้อรักษาราก/Failed RCT) — ⚠️ ห้ามผสม NaOCl กับ CHX โดยตรง เพราะเกิดตะกอนพิษสีน้ำตาลแดง Parachloroaniline (PCA)!',
+    ],
+    citation: {
+      adaptedFrom:
+        'Berman LH, Hargreaves KM. Cohen’s Pathways of the Pulp (12th ed.): Chapter 6 & 15; Basrani BR et al. (J Endod 2007 — PCA Precipitate)',
+      license: 'Original Educational Illustration • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-diagram-omfs-ianb-anatomy',
+    type: 'photo',
+    mediaKind: 'diagram',
+    isTextbookDiagram: true,
+    imageUrl: '/images/lecture-figures/omfs-ianb-nerve-anatomy.jpg',
+    topicIds: ['OMFS-Local-Anesthesia-Pharmacology', 'OMFS-Anesthesia-Techniques'],
+    specialtyBadge: 'Oral & Maxillofacial Surgery',
+    title: 'กายวิภาคด้านใน Ramus: จุดฉีด IANB, Vazirani-Akinosi, Gow-Gates และความเสี่ยง Parotid (CN VII)',
+    caption:
+      'ภาพกายวิภาคด้าน Medial ของ Mandibular Ramus แสดงตำแหน่ง Lingula, Inferior Alveolar Nerve, Lingual Nerve, Medial Pterygoid Muscle, จุดฉีดสกัดเส้นประสาท 3 ระดับ และต่อมน้ำลาย Parotid ด้านหลัง',
+    keyPoints: [
+      'IANB: แทงสูงเหนือระนาบสบฟัน 6–10 mm เข้า Pterygomandibular Space เหนือ/หลัง Lingula (ระวัง! แทงลึกเกินถึงขอบหลัง Ramus เข้า Parotid Gland ➔ อัมพาต CN VII ชั่วคราว)',
+      'Gow-Gates Block: ฉีดสูงที่คอ Condyle (Condylar Neck) บล็อกครบ CN V3 ทั้ง IAN + Lingual + Long Buccal + Auriculotemporal (ใช้เมื่อ IANB ล้มเหลวหรือมี Accessory Innervation)',
+      'Vazirani-Akinosi (Closed-Mouth): ฉีดระดับกลางขนาน Maxillary Gingival Margin ใช้เมื่อผู้ป่วยอ้าปากไม่ได้ (Trismus); แทงพลาดโดน Medial Pterygoid ซ้ำ ➔ เกิด Trismus หลังฉีด',
+    ],
+    citation: {
+      adaptedFrom:
+        'Malamed SF. Handbook of Local Anesthesia (7th ed.): Chapter 14 — Techniques of Mandibular Anesthesia',
+      license: 'Original Educational Illustration • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-diagram-perio-flap-incisions',
+    type: 'photo',
+    mediaKind: 'diagram',
+    isTextbookDiagram: true,
+    imageUrl: '/images/lecture-figures/perio-flap-incisions-surgery.jpg',
+    topicIds: ['Perio-Periodontal-Surgery-Flaps'],
+    specialtyBadge: 'Periodontology',
+    title: '3 Basic Flap Incisions (Internal Bevel, Crevicular, Interdental) & Ostectomy vs Osteoplasty',
+    caption:
+      'ซ้าย: ลำดับรอยกรีดผ่าตัดเปิดแผ่นเหงือก 3 ขั้นตอนมาตรฐาน (Modified Widman / Periodontal Flap) | ขวา: การแยก Ostectomy (ตัดกระดูกยึดฟัน) ออกจาก Osteoplasty (แต่งสันกระดูกส่วนที่ไม่ยึดฟัน)',
+    keyPoints: [
+      '1st Internal Bevel Incision: กรีดจากขอบเหงือก ~1–2 mm เอียงสู่สันกระดูกเบ้าฟัน เพื่อกำจัด Pocket Epithelium ด้านในและคงความหนาแผ่นเหงือก',
+      '2nd Crevicular (Sulcular) Incision: กรีดจากก้นร่องลึกปริทันต์ลงถึงสันกระดูก ➔ ตามด้วย 3rd Interdental Incision ตัดแยกปลอกเนื้อเยื่ออักเสบออกเป็น V-shaped collar',
+      'Ostectomy = ตัด “Supporting Bone” ที่มี PDL ยึดเกาะจริง (ใช้ใน Functional Crown Lengthening เพื่อเว้นระยะ STA ≥ 3 mm); Osteoplasty = กรอแต่ง “Non-supporting Bone” (เช่น Thick Bony Ledges / Tori)',
+    ],
+    citation: {
+      adaptedFrom:
+        'Newman MG, Takei HH, Klokkevold PR, Carranza FA. Newman and Carranza’s Clinical Periodontology (13th ed.): Periodontal Flap & Osseous Surgery',
+      license: 'Original Educational Illustration • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-diagram-perio-endo-abscess',
+    type: 'photo',
+    mediaKind: 'diagram',
+    isTextbookDiagram: true,
+    imageUrl: '/images/lecture-figures/perio-endo-abscess-comparison.jpg',
+    topicIds: ['Perio-Acute-Conditions-Abscess'],
+    specialtyBadge: 'Periodontology & Endodontics',
+    title: 'จุดแยกวินิจฉัย Periodontal Abscess vs Periapical (Endodontic) Abscess',
+    caption:
+      'เปรียบเทียบโครงสร้างทางคลินิกและภาพรังสีระหว่างฝีปริทันต์ (ฟันยังมีชีวิต, ร่องลึกกว้างด้านข้าง + Lateral Bone Loss) กับฝีปลายราก (ฟันผุ/โพรงประสาทตาย, สันกระดูกปกติ + Apical Abscess)',
+    keyPoints: [
+      'ทดสอบความมีชีวิต (Vitality Test / Cold & EPT) สำคัญที่สุด: Periodontal Abscess ฟันมักยังมีชีวิต (Vital +); Periapical Abscess ฟันตายเสมอ (Non-vital −)',
+      'Periodontal Abscess: บวมใกล้ขอบเหงือก/ด้านข้างรากฟัน (Coronal to Mucogingival Junction) + Broad deep pocket + เคาะเจ็บแนวนอนมากกกว่าแนวตั้ง ➔ รักษาด้วยการขูดหินน้ำลาย/ระบายหนองผ่านร่องเหงือก',
+      'Periapical Abscess: มักมีรอยผุ/บูรณะลึก, สันกระดูกคอฟันอาจปกติ, ปวดเคาะเจ็บแนวตั้งชัด, เงาดำปลายราก ➔ รักษาด้วยการเปิดระบายหนองทางคลองราก (RCT) หรือ I&D',
+    ],
+    citation: {
+      adaptedFrom:
+        'Newman and Carranza’s Clinical Periodontology (13th ed.); Berman LH, Hargreaves KM. Cohen’s Pathways of the Pulp (12th ed.)',
+      license: 'Original Educational Illustration • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+  {
+    id: 'fig-diagram-tmd-trigeminal-pain',
+    type: 'photo',
+    mediaKind: 'diagram',
+    isTextbookDiagram: true,
+    imageUrl: '/images/lecture-figures/tmd-trigeminal-branches-pain.jpg',
+    topicIds: ['TMD-Orofacial-Pain-Neuropathic'],
+    specialtyBadge: 'Occlusion & Orofacial Pain',
+    title: 'แขนงประสาท Trigeminal (CN V1–V3) & Temporal Artery (Giant Cell Arteritis Red Flag)',
+    caption:
+      'แผนภาพเขตประสาทรับความรู้สึกของ CN V1 (Ophthalmic), V2 (Maxillary) และ V3 (Mandibular) สำหรับวินิจฉัย Trigeminal Neuralgia / VZV เทียบกับตำแหน่งหลอดเลือด Superficial Temporal Artery ในโรค Giant Cell Arteritis',
+    keyPoints: [
+      'Trigeminal Neuralgia (Tic Douloureux): ปวดเหมือนไฟช็อต รุนแรงเป็นพักๆ (วินาทีถึง ≤ 2 นาที) ซีกเดียวตามแขนง V2/V3 พบบ่อยสุด และมี Trigger Zone ➔ ยาหลักคือ Carbamazepine (ตรวจ HLA-B*1502 ก่อนให้ในคนไทย!)',
+      'Herpes Zoster (VZV) ของ CN V1 (Hutchinson’s Sign = ตุ่มน้ำที่ปลายจมูก): เสี่ยงลามเข้าตา (Ophthalmic Zoster) ต้องรีบส่งจักษุแพทย์และให้ Antiviral ภายใน 72 ชม.',
+      'Giant Cell (Temporal) Arteritis — ภาวะฉุกเฉิน!: ผู้สูงอายุปวดตุ๊บๆ ขมับ + เส้นเลือด Temporal Artery โป่งแข็งกดเจ็บ + Jaw Claudication (ปวดเมื่อเคี้ยว) + ESR/CRP สูง ➔ รีบให้ Systemic Corticosteroid ทันทีเพื่อป้องกันตาบอด!',
+    ],
+    citation: {
+      adaptedFrom:
+        'Okeson JP. Bell’s Oral and Facial Pain (7th ed.); de Leeuw R, Klasser GD. AAOP Guidelines (7th ed.); ICOP 2020',
+      license: 'Original Educational Illustration • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
+];
+
+const FASCIAL_SPACE_KEYWORDS = [
+  'submandibular',
+  'sublingual',
+  'submasseteric',
+  'pterygomandibular',
+  'parapharyngeal',
+  'ludwig',
+  'buccal space',
+  'vestibular space',
+  'fascial space',
+  'space infection',
+  'cellulitis',
 ];
 
 export function getLectureFigures(guideId) {
@@ -993,4 +1230,32 @@ export function getLectureFigures(guideId) {
   return LECTURE_FIGURES.filter(
     (fig) => Array.isArray(fig.topicIds) && fig.topicIds.includes(guideId)
   );
+}
+
+export function getFiguresForQuestionExplanation(guideId, question) {
+  const seen = new Set();
+  const out = [];
+  const pushUnique = (items) => {
+    for (const item of items) {
+      if (!item || seen.has(item.id)) continue;
+      seen.add(item.id);
+      out.push(item);
+    }
+  };
+
+  if (guideId) {
+    pushUnique(getLectureFigures(guideId));
+  }
+
+  if (question) {
+    const choiceText = Array.isArray(question.choices)
+      ? question.choices.map((c) => c?.text || '').join(' ')
+      : '';
+    const hay = `${question.stem || ''} ${question.question_text || ''} ${question.proposition || ''} ${choiceText}`.toLowerCase();
+    if (FASCIAL_SPACE_KEYWORDS.some((kw) => hay.includes(kw))) {
+      pushUnique(getLectureFigures('OMFS-Fascial-Space-Infections'));
+    }
+  }
+
+  return out;
 }

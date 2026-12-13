@@ -36,6 +36,7 @@ function FigureVisualStage({
   }
 
   if (figure.type === 'photo' && figure.imageUrl && !imgFailed) {
+    const isDiagramLight = Boolean(figure.isTextbookDiagram || figure.mediaKind === 'diagram');
     const photoClasses = [
       'lecture-figure-photo',
       xrayContrast ? 'is-xray-contrast' : '',
@@ -46,7 +47,7 @@ function FigureVisualStage({
 
     return (
       <div
-        className={`lecture-figure-photo-stage ${figure.isRadiograph ? 'is-radiograph' : ''} ${className}`}
+        className={`lecture-figure-photo-stage ${figure.isRadiograph ? 'is-radiograph' : isDiagramLight ? 'is-diagram-light' : ''} ${className}`}
       >
         <img
           src={figure.imageUrl}
@@ -69,13 +70,14 @@ function FigureVisualStage({
 function FigureCitationBox({ figure }) {
   const citation = figure?.citation;
   if (!citation) return null;
-  const isPhoto = figure.type === 'photo';
+  const isClinicalPhotoAttribution =
+    figure.type === 'photo' && !figure.isTextbookDiagram && figure.mediaKind !== 'diagram';
 
   return (
     <div className="lecture-figure-citation">
       <BookOpen size={13} style={{ flexShrink: 0, marginTop: '2px', color: 'var(--primary-light)' }} />
       <div style={{ minWidth: 0 }}>
-        {isPhoto ? (
+        {isClinicalPhotoAttribution ? (
           <>
             <div>
               <strong>ภาพโดย:</strong> {citation.author || 'Open License Contributor'}{' '}

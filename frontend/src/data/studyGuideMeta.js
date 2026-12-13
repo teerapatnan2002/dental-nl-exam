@@ -1133,3 +1133,118 @@ export function findGuideForQuestion(q) {
 
   return null;
 }
+
+/**
+ * Lightweight count index synchronized with lectureFigures.js so Question views
+ * can show the "ภาพประกอบทบทวน" toggle without eagerly bundling lectureFigures.js.
+ */
+export const TOPIC_FIGURE_COUNTS = {
+  "Operative-Cariology-Pathology": 2,
+  "Operative-Pulp-Protection-Deep-Caries": 1,
+  "Pedia-Fluoride-Pharmacology-Toxicity": 2,
+  "Perio-Biologic-Width-Crown-Lengthening": 1,
+  "Perio-Surgical-Crown-Lengthening": 1,
+  "Pros-Fixed-Ferrule-Preparation": 1,
+  "Pros-Fixed-Cements-Post-Core": 1,
+  "Perio-Classification-2017": 1,
+  "Perio-Examination-Indices": 1,
+  "Endo-Resorption": 1,
+  "OralMed-Oral-Radiology-Physics": 2,
+  "Endo-Canal-Anatomy-Access": 2,
+  "TMD-Mandibular-Kinetics-Posselt": 1,
+  "TMD-Occlusal-Schemes-Splints": 1,
+  "Pros-Jaw-Relations-Occlusion": 1,
+  "Pros-Complete-Denture-Anatomy": 1,
+  "Community-Biostatistics-Diagnostic-Tests": 1,
+  "Community-Study-Designs-Hypothesis": 1,
+  "OralMed-Premalignant-Malignancy": 2,
+  "OralMed-Vesiculobullous-Ulcers": 3,
+  "OralMed-Odontogenic-Cysts-Tumors": 2,
+  "OralMed-Salivary-Gland-Pathology": 1,
+  "OMFS-Impacted-Teeth": 1,
+  "Endo-Pulp-Periapical-Diagnosis": 2,
+  "Perio-Drug-Induced-Enlargement": 1,
+  "Pedia-Young-Permanent-Teeth": 1,
+  "Operative-NCCL-Hypersensitivity": 1,
+  "Ortho-Cephalometric-Analysis": 1,
+  "Ortho-Craniofacial-Growth": 1,
+  "Ortho-Biomechanics-Tooth-Movement": 1,
+  "Pros-RPD-Design-Biomechanics": 1,
+  "Pros-RPD-Classification-Surveying": 1,
+  "Pros-RPD-Components-Biomechanics": 1,
+  "Pros-Dental-Implants": 1,
+  "Pros-Fixed-Tooth-Preparation": 2,
+  "OMFS-Maxillofacial-Trauma": 1,
+  "Pedia-Space-Maintenance": 1,
+  "Ortho-Space-Analysis-Appliances": 1,
+  "Perio-Mucogingival-Root-Coverage": 1,
+  "Perio-Regeneration-GTR": 1,
+  "Law-Forensic-Odontology-DVI": 1,
+  "Law-Dental-Council-Ethics-DVI": 1,
+  "Law-Health-Acts-PDPA-Consent": 1,
+  "Law-Sanatorium-Act": 1,
+  "TMD-DC-TMD-Diagnostic-Criteria": 1,
+  "TMD-Masticatory-Muscle-Anatomy": 1,
+  "Perio-Etiology-Microbiology": 1,
+  "Perio-Non-Surgical-Instrumentation": 1,
+  "Pedia-Dental-Traumatology": 1,
+  "Pedia-Primary-Pulp-Therapy": 1,
+  "OMFS-Anesthesia-Techniques": 2,
+  "OMFS-Exodontia-Biomechanics": 1,
+  "Operative-Composite-Resins": 1,
+  "Operative-Adhesive-Systems": 1,
+  "Operative-Pulp-Protection-Adhesive": 1,
+  "Pros-Pontic-Design": 1,
+  "Community-Health-Promotion-Ottawa": 1,
+  "Community-Epidemiological-Indices": 1,
+  "Community-Health-Systems-Insurance": 1,
+  "Law-Dental-Profession-Act": 1,
+  "Law-Ethics-Code-Advertising": 1,
+  "Law-Dental-Nurses-MOPH-Scope": 1,
+  "Endo-Instrumentation-Obturation": 1,
+  "Endo-Complications-Fractures": 1,
+  "Endo-Open-Apex-Management": 1,
+  "Endo-Vital-Pulp-Therapy": 1,
+  "OralMed-Medically-Compromised-Bleeding": 1,
+  "OralMed-Medically-Compromised-CVD": 1,
+  "OralMed-Medically-Compromised-Endo-Renal": 1,
+  "OMFS-Oroantral-Communication": 1,
+  "OMFS-Bone-Pathology-Necrosis": 1,
+  "OMFS-Medical-Emergencies": 1,
+  "Pedia-Restorative-Techniques": 1,
+  "Operative-Dental-Amalgam": 1,
+  "Operative-GIC-RMGIC": 1,
+  "OMFS-Fascial-Space-Infections": 3,
+  "Endo-Canal-Anatomy-Irrigants": 1,
+  "Endo-Pulp-Biology-Neurophysiology": 1,
+  "Endo-Irrigants-Intracanal-Medication": 1,
+  "Endo-Microbiology-Infection": 1,
+  "OMFS-Local-Anesthesia-Pharmacology": 1,
+  "Perio-Periodontal-Surgery-Flaps": 1,
+  "Perio-Acute-Conditions-Abscess": 1,
+  "TMD-Orofacial-Pain-Neuropathic": 1
+};
+
+const FASCIAL_SPACE_SIGNAL_KEYWORDS = [
+  'submandibular',
+  'sublingual',
+  'submasseteric',
+  'pterygomandibular',
+  'parapharyngeal',
+  'ludwig',
+  'buccal space',
+  'vestibular space',
+  'fascial space',
+  'space infection',
+  'cellulitis',
+];
+
+export function hasFiguresForQuestion(guideId, q) {
+  if (guideId && TOPIC_FIGURE_COUNTS[guideId] > 0) return true;
+  if (!q) return false;
+  const choiceText = Array.isArray(q.choices)
+    ? q.choices.map((c) => c?.text || '').join(' ')
+    : '';
+  const hay = `${q.stem || ''} ${q.question_text || ''} ${q.proposition || ''} ${choiceText}`.toLowerCase();
+  return FASCIAL_SPACE_SIGNAL_KEYWORDS.some((kw) => hay.includes(kw));
+}
