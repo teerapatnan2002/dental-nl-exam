@@ -1,16 +1,17 @@
-import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import ErrorBoundary from './components/ErrorBoundary';
 import Dashboard from './components/Dashboard';
 import AuthModal from './components/AuthModal';
 import ResetPasswordModal from './components/ResetPasswordModal';
 import ScheduledExamModal from './components/ScheduledExamModal';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 
-const ExamSession = lazy(() => import('./components/ExamSession'));
-const ExamResult = lazy(() => import('./components/ExamResult'));
-const LawStudyHub = lazy(() => import('./components/LawStudyHub'));
-const ClinicalStudyHub = lazy(() => import('./components/ClinicalStudyHub'));
-const AccountModal = lazy(() => import('./components/AccountModal'));
-const ExamScheduleModal = lazy(() => import('./components/ExamScheduleModal'));
+const ExamSession = lazyWithRetry(() => import('./components/ExamSession'));
+const ExamResult = lazyWithRetry(() => import('./components/ExamResult'));
+const LawStudyHub = lazyWithRetry(() => import('./components/LawStudyHub'));
+const ClinicalStudyHub = lazyWithRetry(() => import('./components/ClinicalStudyHub'));
+const AccountModal = lazyWithRetry(() => import('./components/AccountModal'));
+const ExamScheduleModal = lazyWithRetry(() => import('./components/ExamScheduleModal'));
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { XCircle, User as UserIcon, Users, LogOut, Sun, Moon, Scale, Calendar, BookOpen, AlertCircle } from 'lucide-react';
 import { API_BASE } from './config';

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, Suspense } from 'react';
 import {
   Lightbulb, AlertTriangle, BookOpen, Sparkles,
   CheckCircle2, XCircle, Eye, EyeOff, Target, Layers, GitBranch,
@@ -9,9 +9,10 @@ import { API_BASE } from '../config';
 import { findGuideForQuestion, hasFiguresForQuestion } from '../data/studyGuideMeta';
 import { buildDynamicPathwayFromText } from '../utils/pathwayBuilder';
 import ClinicalPathwayDiagram from './ClinicalPathwayDiagram';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 
-const ClinicalStudyHub = lazy(() => import('./ClinicalStudyHub'));
-const LazyLectureFigureGallery = lazy(() => import('./LectureFigureGallery'));
+const ClinicalStudyHub = lazyWithRetry(() => import('./ClinicalStudyHub'));
+const LazyLectureFigureGallery = lazyWithRetry(() => import('./LectureFigureGallery'));
 
 const topicPathwayCache = new Map();
 

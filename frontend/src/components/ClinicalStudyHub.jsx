@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   BookOpen, Search, Sparkles, AlertTriangle, ArrowLeft, 
@@ -18,11 +18,12 @@ import LectureWeakPointBanner from './LectureWeakPointBanner';
 import SpecialtyDirectoryView from './SpecialtyDirectoryView';
 import MasterclassLectureCard from './MasterclassLectureCard';
 import { parseImagePaths } from '../utils/imagePaths';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 
-const VisualAtlas = lazy(() => import('./VisualAtlas'));
-const CalcSimulator = lazy(() => import('./CalcSimulator'));
-const ClozePitfallArena = lazy(() => import('./ClozePitfallArena'));
-const ClinicalCramHub = lazy(() => import('./ClinicalCramHub'));
+const VisualAtlas = lazyWithRetry(() => import('./VisualAtlas'));
+const CalcSimulator = lazyWithRetry(() => import('./CalcSimulator'));
+const ClozePitfallArena = lazyWithRetry(() => import('./ClozePitfallArena'));
+const ClinicalCramHub = lazyWithRetry(() => import('./ClinicalCramHub'));
 import {
   buildDynamicPathwayFromText,
   buildPathwayFromThaiProtocol,

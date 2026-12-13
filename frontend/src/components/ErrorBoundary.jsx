@@ -1,18 +1,24 @@
 import React from 'react';
+import { isChunkLoadError, triggerStaleChunkReload } from '../utils/lazyWithRetry';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, error: null, errorInfo: null };
+    this.state = { hasError: false, isUpdatingVersion: false, error: null, errorInfo: null };
   }
 
   static getDerivedStateFromError(error) {
-    return { hasError: true };
+    return { hasError: true, isUpdatingVersion: isChunkLoadError(error) };
   }
 
   componentDidCatch(error, errorInfo) {
     console.error("ErrorBoundary caught an error:", error, errorInfo);
-    this.setState({ error, errorInfo });
+    if (isChunkLoadError(error)) {
+      const reloaded = triggerStaleChunkReload();
+      this.setState({ error, errorInfo, isUpdatingVersion: reloaded });
+      return;
+    }
+    this.setState({ error, errorInfo, isUpdatingVersion: false });
   }
 
   handleResetAndReload = () => {
@@ -31,6 +37,47 @@ class ErrorBoundary extends React.Component {
 
   render() {
     if (this.state.hasError) {
+      if (this.state.isUpdatingVersion) {
+        return (
+          <div
+            style={{
+              minHeight: '100vh',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '2rem',
+              background: 'var(--bg, #09090b)',
+              color: 'var(--text, #f8fafc)',
+              fontFamily: 'system-ui, -apple-system, sans-serif',
+            }}
+          >
+            <div
+              style={{
+                maxWidth: '420px',
+                width: '100%',
+                padding: '1.75rem',
+                borderRadius: '14px',
+                background: 'var(--surface-card, rgba(15, 23, 42, 0.9))',
+                border: '1px solid var(--border, rgba(148, 163, 184, 0.25))',
+                textAlign: 'center',
+              }}
+            >
+              <h2 style={{ margin: '0 0 0.5rem', fontSize: '1.15rem' }}>กำลังอัปเดตเวอร์ชันใหม่ของระบบ...</h2>
+              <p style={{ margin: '0 0 1.25rem', fontSize: '0.9rem', color: 'var(--text-sub, #cbd5e1)', lineHeight: 1.55 }}>
+                ระบบตรวจพบว่ามีการอัปเดตข้อมูลและหน้าเว็บใหม่ กำลังโหลดเวอร์ชันล่าสุดให้โดยอัตโนมัติ
+              </p>
+              <button
+                className="btn btn-primary"
+                style={{ padding: '0.55rem 1.1rem', borderRadius: '8px', cursor: 'pointer' }}
+                onClick={() => window.location.reload()}
+              >
+                รีเฟรชหน้าเว็บทันที
+              </button>
+            </div>
+          </div>
+        );
+      }
+
       return (
         <div
           style={{

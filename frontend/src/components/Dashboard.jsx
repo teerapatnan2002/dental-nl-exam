@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import {
   BookOpen, PlayCircle, ShieldAlert, Brain,
   Stethoscope, ChevronDown, ChevronUp, Sparkles, Settings2,
@@ -11,14 +11,15 @@ import { API_BASE } from '../config';
 import CategoryDetailModal from './CategoryDetailModal';
 import ExamCountdown from './ExamCountdown';
 import { calculateTimeRemaining, formatElapsedSinceExam } from '../data/examSchedule';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 
-const Leaderboard = lazy(() => import('./Leaderboard'));
-const SearchPanel = lazy(() => import('./SearchPanel'));
-const BookmarksPanel = lazy(() => import('./BookmarksPanel'));
-const AdminPanel = lazy(() => import('./AdminPanel'));
-const MyReports = lazy(() => import('./MyReports'));
-const TOSAnalytics = lazy(() => import('./TOSAnalytics'));
-const ClinicalStudyHub = lazy(() => import('./ClinicalStudyHub'));
+const Leaderboard = lazyWithRetry(() => import('./Leaderboard'));
+const SearchPanel = lazyWithRetry(() => import('./SearchPanel'));
+const BookmarksPanel = lazyWithRetry(() => import('./BookmarksPanel'));
+const AdminPanel = lazyWithRetry(() => import('./AdminPanel'));
+const MyReports = lazyWithRetry(() => import('./MyReports'));
+const TOSAnalytics = lazyWithRetry(() => import('./TOSAnalytics'));
+const ClinicalStudyHub = lazyWithRetry(() => import('./ClinicalStudyHub'));
 
 const lawCategoryName = 'กฎหมายและจรรยาบรรณ';
 
