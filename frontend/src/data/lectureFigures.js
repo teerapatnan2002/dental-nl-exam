@@ -1209,6 +1209,53 @@ export const LECTURE_FIGURES = [
       license: 'Original Educational Illustration • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
     },
   },
+  // ═══════════════════════════════════════════════════
+  // PHASE 4F: PERIODONTAL PROGNOSIS TABLES (McGuire & Nunn 1996 + TAP 2025)
+  // ═══════════════════════════════════════════════════
+  {
+    id: 'fig-perio-prognosis-tables',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'perio-prognosis-comparison',
+    topicIds: ['Perio-Examination-Indices', 'Perio-Classification-2017'],
+    specialtyBadge: 'Periodontology',
+    title: 'ตารางสรุปพยากรณ์โรคปริทันต์: McGuire & Nunn (1996) 5 ระดับ vs TAP Guideline 2025',
+    caption:
+      'ตารางเทียบเกณฑ์ประเมินพยากรณ์โรคปริทันต์แบบ 2 ระบบ: ระบบเก่า McGuire & Nunn (Good, Fair, Poor, Questionable, Hopeless) และระบบใหม่ของสมาคมปริทันตวิทยาแห่งประเทศไทย TAP 2025 (Tooth-level 4 ระดับ + Patient-level 3 ระดับ & 4 Shifters)',
+    keyPoints: [
+      'McGuire & Nunn (1996): ระวังลำดับ “Poor ดีกว่า Questionable!” — Fair (~25%, Class I) ➔ Poor (50%, Class II ดูแลได้ยากหน่อย) ➔ Questionable (>50%, Class II เข้าถึงยาก/III, Mob II+, poor C:R, root proximity) ➔ Hopeless',
+      'TAP Guideline 2025 (Tooth-level 4 ระดับ): Favorable / Questionable / Unfavorable / Hopeless (ไม่มีคำว่า Fair และ Poor ในระดับซี่ฟันแล้ว; RBL วัดเทียบกระดูกปกติที่ 2 mm ใต้ CEJ)',
+      'กฎ Systemic Modifier: หากมี HbA1c ≥ 7.0% หรือสูบบุหรี่ ≥ 10 มวน/วัน ให้ปรับซี่ Questionable ➔ Unfavorable! (ยกเว้น >66% ที่มี vertical defect ≥3 mm ทำ regeneration ได้ ยังเป็น Questionable)',
+      'TAP 2025 Patient-level (3 ระดับ): Good (Health/Gingivitis/Stage I–II), Fair (Stage III), Poor (Stage IV/Molar-Incisor) + 4 Shifters ลดลง 1 ขั้น (ยกเว้น Health/Gingivitis ≥ Fair และ Implant ไม่ลดระดับ)',
+    ],
+    citation: {
+      adaptedFrom:
+        'McGuire MK, Nunn ME (J Periodontol 1996); Kwok V, Caton JG (J Periodontol 2007); สมาคมปริทันตวิทยาแห่งประเทศไทย TAP Guideline 2025 (พ.ศ. 2568)',
+      license: 'Original Vector Table • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราและแนวทางมาตรฐาน)',
+    },
+  },
+  {
+    id: 'fig-photo-perio-mcguire-nunn',
+    type: 'photo',
+    mediaKind: 'diagram',
+    isTextbookDiagram: true,
+    imageUrl: '/images/lecture-figures/perio-mcguire-nunn-table.png',
+    topicIds: ['Perio-Examination-Indices', 'Perio-Classification-2017'],
+    specialtyBadge: 'Periodontology',
+    title: 'ตารางต้นฉบับ: Table 1. McGuire & Nunn Classification System (1996)',
+    caption:
+      'ตารางเกณฑ์มาตรฐาน McGuire & Nunn (1996) ฉบับภาษาอังกฤษสำหรับอ้างอิงเทียบคำนิยามในข้อสอบเก่า (Good, Fair, Poor, Questionable, Hopeless)',
+    keyPoints: [
+      'Fair = ~25% attachment loss, Class I furcation involvement (ยังดูแลได้เพียงพอ)',
+      'Poor = 50% attachment loss, Class II furcation (ยังดูแลได้แม้ยาก — ลำดับนี้ “ดีกว่า Questionable” ในระบบ McGuire)',
+      'Questionable = >50% attachment loss, poor crown/root ratio, Class II (not easily accessed) หรือ Class III furcation, Mobility ≥ Class II, significant root proximity',
+    ],
+    citation: {
+      adaptedFrom:
+        'McGuire MK, Nunn ME. Prognosis versus actual outcome. II. The effectiveness of clinical parameters in developing an accurate prognosis. J Periodontol 1996;67(7):658–665.',
+      license: 'Educational Reference Table • ภาพตารางอ้างอิงเพื่อการศึกษา',
+    },
+  },
 ];
 
 const FASCIAL_SPACE_KEYWORDS = [
@@ -1223,6 +1270,17 @@ const FASCIAL_SPACE_KEYWORDS = [
   'fascial space',
   'space infection',
   'cellulitis',
+];
+
+const PERIO_PROGNOSIS_KEYWORDS = [
+  'prognosis',
+  'พยากรณ์โรค',
+  'mcguire',
+  'kwok',
+  'favorable',
+  'unfavorable',
+  'questionable',
+  'hopeless',
 ];
 
 export function getLectureFigures(guideId) {
@@ -1254,6 +1312,19 @@ export function getFiguresForQuestionExplanation(guideId, question) {
     const hay = `${question.stem || ''} ${question.question_text || ''} ${question.proposition || ''} ${choiceText}`.toLowerCase();
     if (FASCIAL_SPACE_KEYWORDS.some((kw) => hay.includes(kw))) {
       pushUnique(getLectureFigures('OMFS-Fascial-Space-Infections'));
+    }
+    const isPerioContext =
+      question.category === 'ปริทันตวิทยา' ||
+      hay.includes('prognosis') ||
+      hay.includes('พยากรณ์โรค') ||
+      hay.includes('mcguire') ||
+      hay.includes('kwok');
+    if (isPerioContext && PERIO_PROGNOSIS_KEYWORDS.some((kw) => hay.includes(kw))) {
+      pushUnique(
+        LECTURE_FIGURES.filter((fig) =>
+          ['fig-perio-prognosis-tables', 'fig-photo-perio-mcguire-nunn'].includes(fig.id)
+        )
+      );
     }
   }
 

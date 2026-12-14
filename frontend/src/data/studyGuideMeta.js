@@ -1146,8 +1146,8 @@ export const TOPIC_FIGURE_COUNTS = {
   "Perio-Surgical-Crown-Lengthening": 1,
   "Pros-Fixed-Ferrule-Preparation": 1,
   "Pros-Fixed-Cements-Post-Core": 1,
-  "Perio-Classification-2017": 1,
-  "Perio-Examination-Indices": 1,
+  "Perio-Classification-2017": 3,
+  "Perio-Examination-Indices": 3,
   "Endo-Resorption": 1,
   "OralMed-Oral-Radiology-Physics": 2,
   "Endo-Canal-Anatomy-Access": 2,
@@ -1239,6 +1239,17 @@ const FASCIAL_SPACE_SIGNAL_KEYWORDS = [
   'cellulitis',
 ];
 
+const PERIO_PROGNOSIS_SIGNAL_KEYWORDS = [
+  'prognosis',
+  'พยากรณ์โรค',
+  'mcguire',
+  'kwok',
+  'favorable',
+  'unfavorable',
+  'questionable',
+  'hopeless',
+];
+
 export function hasFiguresForQuestion(guideId, q) {
   if (guideId && TOPIC_FIGURE_COUNTS[guideId] > 0) return true;
   if (!q) return false;
@@ -1246,5 +1257,12 @@ export function hasFiguresForQuestion(guideId, q) {
     ? q.choices.map((c) => c?.text || '').join(' ')
     : '';
   const hay = `${q.stem || ''} ${q.question_text || ''} ${q.proposition || ''} ${choiceText}`.toLowerCase();
-  return FASCIAL_SPACE_SIGNAL_KEYWORDS.some((kw) => hay.includes(kw));
+  if (FASCIAL_SPACE_SIGNAL_KEYWORDS.some((kw) => hay.includes(kw))) return true;
+  const isPerioContext =
+    q.category === 'ปริทันตวิทยา' ||
+    hay.includes('prognosis') ||
+    hay.includes('พยากรณ์โรค') ||
+    hay.includes('mcguire') ||
+    hay.includes('kwok');
+  return isPerioContext && PERIO_PROGNOSIS_SIGNAL_KEYWORDS.some((kw) => hay.includes(kw));
 }

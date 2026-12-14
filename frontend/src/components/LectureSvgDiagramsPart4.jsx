@@ -914,6 +914,231 @@ function PediaSscAmalgamCavitySvg({ title }) {
   );
 }
 
+function PerioPrognosisComparisonSvg({ title }) {
+  const mcguireRows = [
+    {
+      grade: 'Good',
+      color: '#059669',
+      criteria: 'ควบคุมปัจจัยสาเหตุได้ • กระดูกและเนื้อเยื่อรองรับฟันเพียงพอ • คงสภาพได้ดีด้วยการดูแลปกติและ Maintenance',
+    },
+    {
+      grade: 'Fair',
+      color: '#0284c7',
+      criteria: 'Attachment loss ~25% • Class I furcation (ความรุนแรงน้อย สามารถดูแลทำความสะอาดได้เพียงพอ)',
+    },
+    {
+      grade: 'Poor',
+      color: '#d97706',
+      criteria: 'Attachment loss 50% • Class II furcation (ตำแหน่ง/ระดับยังพอดูแลได้ แม้ยากกว่า Fair)',
+    },
+    {
+      grade: 'Questionable',
+      color: '#ea580c',
+      criteria: 'Attachment loss >50% • C:R ratio แย่ • Class II (เข้าถึงยาก) หรือ Class III furcation • โยก Class II+ • รากชิดกัน',
+    },
+    {
+      grade: 'Hopeless',
+      color: '#e11d48',
+      criteria: 'Severe attachment loss จนไม่สามารถคงสภาพ/ใช้งานได้ • แนะนำให้ถอนฟัน (Extraction suggested)',
+    },
+  ];
+
+  const tapRows = [
+    {
+      grade: 'Favorable',
+      color: '#059669',
+      rbl: '< 33% (Coronal ⅓)',
+      rblSub: '',
+      pdMob: 'PD ≤ 5 mm • Mob 0–1',
+      hamp: 'Class 0–1 (<3 mm)',
+      local: 'คุม Non-surg ได้ • Restorable',
+      localSub: 'ไม่มี Endo-perio lesion',
+    },
+    {
+      grade: 'Questionable',
+      color: '#d97706',
+      rbl: '33–66% (Middle ⅓) หรือ >66%',
+      rblSub: '*(ถ้า Vertical ≥3 mm ทำ Regen ได้)',
+      pdMob: 'PD ≥ 6 mm • Mob 1–2',
+      hamp: 'Class 2 (≥3 mm)',
+      local: 'ต้องทำ Surg / มี Occlusal trauma',
+      localSub: 'ไม่มี Root damage',
+    },
+    {
+      grade: 'Unfavorable',
+      color: '#ea580c',
+      rbl: '> 66% (Apical ⅓)',
+      rblSub: '*(ทำ Regeneration ไม่ได้)',
+      pdMob: 'PD ≥ 6 mm • Mob 2–3',
+      hamp: 'Class 3 (ทะลุ)',
+      local: 'แก้ร่วมหลายสาขา • Endo-perio',
+      localSub: 'มี Root damage ต้องตรวจเพิ่ม',
+    },
+    {
+      grade: 'Hopeless',
+      color: '#e11d48',
+      rbl: 'ถึงปลายราก (ถึง Apex)',
+      rblSub: '',
+      pdMob: 'Mob Grade 3 (กดจม)',
+      hamp: 'Class 3 / ลุกลาม',
+      local: 'Unrestorable / Root fracture',
+      localSub: 'Endo-perio รุนแรง • แนะนำถอน',
+    },
+  ];
+
+  return (
+    <svg
+      viewBox="0 0 780 562"
+      style={svgBaseStyle}
+      role="img"
+      aria-label={title}
+    >
+      <rect width="780" height="562" rx="14" fill="var(--surface-card)" />
+
+      {/* Title Banner */}
+      <text x="390" y="24" textAnchor="middle" fontSize="12.8" fontWeight="800" fill="var(--text)">
+        ตารางพยากรณ์โรคปริทันต์ (Periodontal Prognosis): McGuire & Nunn (1996) vs TAP Guideline 2025
+      </text>
+      <text x="390" y="41" textAnchor="middle" fontSize="9.4" fill="var(--text-muted)">
+        เทียบระบบ 5 ระดับเดิม (ใช้ในข้อสอบปีเก่า) กับเกณฑ์ปัจจุบัน TAP 2025 (พ.ศ. 2568) ระดับซี่ฟัน 4 ขั้น + ระดับผู้ป่วย 3 ขั้น
+      </text>
+
+      {/* ── TABLE 1: McGuire & Nunn (1996) ── */}
+      <rect x="16" y="51" width="748" height="190" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <path d="M 24 51 H 756 Q 764 51 764 59 V 73 H 16 V 59 Q 16 51 24 51 Z" fill="#991b1b" />
+      <text x="26" y="66" fontSize="10" fontWeight="800" fill="#ffffff">
+        TABLE 1. McGuire & Nunn (1996) — เกณฑ์เก่า 5 ระดับ (Tooth-level)
+      </text>
+      <text x="754" y="66" textAnchor="end" fontSize="9" fontWeight="800" fill="#fde047">
+        ⚠️ ระวังลำดับ: Poor ดีกว่า Questionable!
+      </text>
+
+      {/* Table 1 Sub-header */}
+      <rect x="16" y="73" width="748" height="19" fill="#b91c1c" />
+      <text x="26" y="86" fontSize="8.8" fontWeight="800" fill="#ffffff">Prognosis</text>
+      <line x1="136" y1="73" x2="136" y2="241" stroke="var(--border)" />
+      <text x="146" y="86" fontSize="8.8" fontWeight="800" fill="#ffffff">
+        เกณฑ์การจำแนกทางคลินิกและภาพรังสี (อย่างน้อย 1 ข้อในแต่ละระดับ)
+      </text>
+
+      {mcguireRows.map((row, idx) => {
+        const ry = 92 + idx * 29.6;
+        return (
+          <g key={row.grade}>
+            {idx % 2 === 1 && (
+              <rect x="17" y={ry} width="746" height="29.6" fill="var(--surface-card)" fillOpacity="0.55" />
+            )}
+            <line x1="16" y1={ry} x2="764" y2={ry} stroke="var(--border)" strokeOpacity="0.7" />
+            <rect x="24" y={ry + 6} width="102" height="18" rx="5" fill={row.color} fillOpacity="0.14" stroke={row.color} strokeOpacity="0.45" />
+            <text x="75" y={ry + 18.5} textAnchor="middle" fontSize="9" fontWeight="800" fill={row.color}>
+              {row.grade}
+            </text>
+            <text x="146" y={ry + 18.5} fontSize="8.5" fontWeight="600" fill="var(--text)">
+              {row.criteria}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* ── TABLE 2: TAP Guideline 2025 / Kwok & Caton ── */}
+      <rect x="16" y="251" width="748" height="176" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <path d="M 24 251 H 756 Q 764 251 764 259 V 273 H 16 V 259 Q 16 251 24 251 Z" fill="#065f46" />
+      <text x="26" y="266" fontSize="10" fontWeight="800" fill="#ffffff">
+        TABLE 2. TAP Guideline 2025 (พ.ศ. 2568) / Kwok & Caton (2007) — Tooth-level 4 ระดับ
+      </text>
+      <text x="754" y="266" textAnchor="end" fontSize="8.8" fontWeight="800" fill="#a7f3d0">
+        ใช้ตอบข้อสอบ NL ยุคใหม่ (ไม่มี Fair / Poor ระดับซี่ฟันแล้ว!)
+      </text>
+
+      {/* Table 2 Columns */}
+      <rect x="16" y="273" width="748" height="19" fill="#047857" />
+      <text x="25" y="286" fontSize="8.6" fontWeight="800" fill="#ffffff">ระดับ (4 ขั้น)</text>
+      <line x1="126" y1="273" x2="126" y2="427" stroke="var(--border)" />
+      <text x="134" y="286" fontSize="8.6" fontWeight="800" fill="#ffffff">% RBL (เทียบ 2 mm ใต้ CEJ)</text>
+      <line x1="302" y1="273" x2="302" y2="427" stroke="var(--border)" />
+      <text x="310" y="286" fontSize="8.6" fontWeight="800" fill="#ffffff">PD & Mobility</text>
+      <line x1="444" y1="273" x2="444" y2="427" stroke="var(--border)" />
+      <text x="452" y="286" fontSize="8.6" fontWeight="800" fill="#ffffff">Hamp Furc.</text>
+      <line x1="556" y1="273" x2="556" y2="427" stroke="var(--border)" />
+      <text x="564" y="286" fontSize="8.6" fontWeight="800" fill="#ffffff">Local / Restorable / Endo-Perio</text>
+
+      {tapRows.map((row, idx) => {
+        const ry = 292 + idx * 33.5;
+        return (
+          <g key={row.grade}>
+            {idx % 2 === 1 && (
+              <rect x="17" y={ry} width="746" height="33.5" fill="var(--surface-card)" fillOpacity="0.55" />
+            )}
+            <line x1="16" y1={ry} x2="764" y2={ry} stroke="var(--border)" strokeOpacity="0.7" />
+            <rect x="23" y={ry + 7.5} width="95" height="18.5" rx="5" fill={row.color} fillOpacity="0.14" stroke={row.color} strokeOpacity="0.45" />
+            <text x="70.5" y={ry + 20} textAnchor="middle" fontSize="8.8" fontWeight="800" fill={row.color}>
+              {row.grade}
+            </text>
+
+            <text x="134" y={row.rblSub ? ry + 14.5 : ry + 20} fontSize="8.3" fontWeight="700" fill="var(--text)">
+              {row.rbl}
+            </text>
+            {row.rblSub && (
+              <text x="134" y={ry + 26.5} fontSize="7.6" fontWeight="600" fill="#d97706">
+                {row.rblSub}
+              </text>
+            )}
+
+            <text x="310" y={ry + 20} fontSize="8.3" fontWeight="700" fill="var(--text)">
+              {row.pdMob}
+            </text>
+
+            <text x="452" y={ry + 20} fontSize="8.3" fontWeight="700" fill="var(--text)">
+              {row.hamp}
+            </text>
+
+            <text x="564" y={ry + 14.5} fontSize="8.2" fontWeight="700" fill="var(--text)">
+              {row.local}
+            </text>
+            <text x="564" y={ry + 26.5} fontSize="7.7" fill="var(--text-sub)">
+              {row.localSub}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Systemic Modifier Alert Strip */}
+      <rect x="16" y="434" width="748" height="25" rx="6" fill="#f59e0b" fillOpacity="0.14" stroke="#f59e0b" strokeOpacity="0.5" />
+      <text x="390" y="450" textAnchor="middle" fontSize="8.8" fontWeight="800" fill="#d97706">
+        ⚠️ Systemic Modifier (Tooth-level): เบาหวาน HbA1c ≥ 7.0% หรือ สูบบุหรี่ ≥ 10 มวน/วัน ➔ ปรับซี่ระดับ Questionable เป็น Unfavorable ทันที!
+      </text>
+
+      {/* ── Bottom Box: Patient-level Prognosis + 4 Shifters ── */}
+      <rect x="16" y="466" width="748" height="86" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="26" y="484" fontSize="9.3" fontWeight="800" fill="#0284c7">
+        TAP 2025 Patient-level (3 ระดับ — เชื่อม AAP/EFP 2018):
+      </text>
+      <rect x="336" y="472" width="166" height="17" rx="4" fill="#059669" fillOpacity="0.14" stroke="#059669" strokeOpacity="0.4" />
+      <text x="419" y="484" textAnchor="middle" fontSize="8.2" fontWeight="800" fill="#059669">
+        Good: Health / Gingivitis / Stage I–II
+      </text>
+      <rect x="510" y="472" width="90" height="17" rx="4" fill="#d97706" fillOpacity="0.14" stroke="#d97706" strokeOpacity="0.4" />
+      <text x="555" y="484" textAnchor="middle" fontSize="8.2" fontWeight="800" fill="#d97706">
+        Fair: Stage III
+      </text>
+      <rect x="608" y="472" width="146" height="17" rx="4" fill="#e11d48" fillOpacity="0.14" stroke="#e11d48" strokeOpacity="0.4" />
+      <text x="681" y="484" textAnchor="middle" fontSize="8.2" fontWeight="800" fill="#e11d48">
+        Poor: Stage IV / Molar-Incisor
+      </text>
+
+      <text x="26" y="505" fontSize="8.4" fontWeight="700" fill="var(--text)">
+        • 4 Prognosis Shifters (มีปัจจัยลบ ➔ ปรับลดลง 1 ขั้น: Good→Fair, Fair→Poor):
+      </text>
+      <text x="36" y="520" fontSize="8.2" fill="var(--text-sub)">
+        1) Systemic (HbA1c ≥ 7.0% / สูบบุหรี่ ≥ 10 มวน)   2) Compliance / SPT   3) Parafunction   4) Occlusal stability (&lt;20 ซี่ หรือ &lt;10 คู่สบ)
+      </text>
+      <text x="26" y="538" fontSize="8.2" fontWeight="700" fill="#059669">
+        • ข้อยกเว้น: Health / Gingivitis มักไม่ต่ำกว่า Fair • รากเทียม (Implant) ไม่ทำให้ Patient-level แย่ลง และนับเป็นคู่สบได้หากยังใช้งานได้ดี
+      </text>
+    </svg>
+  );
+}
+
 export default function LectureSvgDiagramPart4({ diagramKey, title = 'Textbook Diagram' }) {
   switch (diagramKey) {
     case 'community-ottawa-cpi-rose':
@@ -928,6 +1153,8 @@ export default function LectureSvgDiagramPart4({ diagramKey, title = 'Textbook D
       return <OmfsOacMronjStagingSvg title={title} />;
     case 'pedia-ssc-amalgam-cavity':
       return <PediaSscAmalgamCavitySvg title={title} />;
+    case 'perio-prognosis-comparison':
+      return <PerioPrognosisComparisonSvg title={title} />;
     default:
       return null;
   }
