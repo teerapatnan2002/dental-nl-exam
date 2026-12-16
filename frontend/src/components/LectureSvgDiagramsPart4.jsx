@@ -1139,6 +1139,387 @@ function PerioPrognosisComparisonSvg({ title }) {
   );
 }
 
+function KennedyApplegateRulesSvg({ title }) {
+  // 14 lower arch positions relative to card arch center (cx, cy=120):
+  // Left side (patient's right Q4: 47..41) & Right side (patient's left Q3: 31..37)
+  const archSlots = [
+    { id: '47', dx: -40, dy: 28, r: 5.2 },
+    { id: '46', dx: -39, dy: 16, r: 5.2 },
+    { id: '45', dx: -36, dy: 4, r: 4.5 },
+    { id: '44', dx: -32, dy: -7, r: 4.4 },
+    { id: '43', dx: -25, dy: -17, r: 4.2 },
+    { id: '42', dx: -16, dy: -24, r: 3.8 },
+    { id: '41', dx: -6, dy: -27, r: 3.6 },
+    { id: '31', dx: 6, dy: -27, r: 3.6 },
+    { id: '32', dx: 16, dy: -24, r: 3.8 },
+    { id: '33', dx: 25, dy: -17, r: 4.2 },
+    { id: '34', dx: 32, dy: -7, r: 4.4 },
+    { id: '35', dx: 36, dy: 4, r: 4.5 },
+    { id: '36', dx: 39, dy: 16, r: 5.2 },
+    { id: '37', dx: 40, dy: 28, r: 5.2 },
+  ];
+
+  const classes = [
+    {
+      code: 'Class I',
+      sub: 'ปลายอิสระ 2 ข้าง',
+      color: '#e11d48',
+      x: 16,
+      missing: new Set(['47', '46', '45', '35', '36', '37']),
+      zones: [
+        { type: 'ellipse', dx: -38.5, dy: 16, rx: 10, ry: 20 },
+        { type: 'ellipse', dx: 38.5, dy: 16, rx: 10, ry: 20 },
+      ],
+      tag: { text: 'Free-end 2 ข้าง', dx: 0, dy: 18 },
+      footer1: 'Tooth-tissue supported',
+      footer2: 'RPI + Indirect Retainer',
+    },
+    {
+      code: 'Class II',
+      sub: 'ปลายอิสระ 1 ข้าง',
+      color: '#d97706',
+      x: 205,
+      missing: new Set(['47', '46', '45']),
+      zones: [{ type: 'ellipse', dx: -38.5, dy: 16, rx: 10, ry: 20 }],
+      tag: { text: 'Free-end 1 ข้าง', dx: -6, dy: 18 },
+      footer1: 'Tooth-tissue supported',
+      footer2: 'ด้านว่างใช้ RPI + Indirect',
+    },
+    {
+      code: 'Class III',
+      sub: 'มีฟันขนาบหัว-ท้าย',
+      color: '#0284c7',
+      x: 394,
+      missing: new Set(['46', '45']),
+      zones: [{ type: 'ellipse', dx: -37.5, dy: 10, rx: 9.5, ry: 13.5 }],
+      distalAnchor: { dx: -40, dy: 28, label: 'ฟันหลักท้าย' },
+      tag: { text: 'Bounded 100%', dx: -2, dy: 8 },
+      footer1: 'Tooth supported 100%',
+      footer2: 'ใช้ Cast / Akers Clasp ได้',
+    },
+    {
+      code: 'Class IV',
+      sub: 'ด้านหน้าข้ามกลาง',
+      color: '#7c3aed',
+      x: 583,
+      missing: new Set(['43', '42', '41', '31', '32', '33']),
+      zones: [{ type: 'ellipse', dx: 0, dy: -22, rx: 32, ry: 11.5 }],
+      badge: 'ห้ามมี Mod!',
+      footer1: 'Single anterior space',
+      footer2: 'ห้ามมี Modification เด็ดขาด',
+    },
+  ];
+
+  const rules = [
+    {
+      num: 'Rule 1',
+      color: '#e11d48',
+      title: 'จำแนกหลังถอนฟันเสมอ',
+      en: 'Follows extractions',
+      desc1: 'วางแผนถอนฟันที่เก็บไม่ได้ให้เสร็จก่อนจัด Class',
+      desc2: 'เช่น ถอนซี่ 48 ที่ค้ำท้าย ➔ เปลี่ยนจาก Class III mod 1 เป็น Class II mod 1',
+    },
+    {
+      num: 'Rule 2',
+      color: '#0284c7',
+      title: 'ซี่ 8 หาย ไม่ใส่ = ไม่นับ',
+      en: 'Missing 3rd molar ignored',
+      desc1: 'ฟันกรามซี่ที่ 3 หายไปและไม่ใส่ฟันปลอมทดแทน ไม่นำมาคิด',
+      desc2: '(รวมถึงฟันคุดฝังในกระดูก เช่น 38 horizontal impaction ไม่นับเป็นปลายอิสระ)',
+    },
+    {
+      num: 'Rule 3',
+      color: '#0284c7',
+      title: 'ซี่ 8 อยู่ ใช้เป็นหลัก = นับ',
+      en: '3rd molar abutment counted',
+      desc1: 'ฟันกรามซี่ที่ 3 ยังอยู่และใช้เป็นฟันหลัก ให้นำมาคิดในการจำแนก',
+      desc2: '(ปิดท้ายช่องว่าง ทำให้ฝั่งนั้นเป็น Tooth-bounded / Class III)',
+    },
+    {
+      num: 'Rule 4',
+      color: '#0284c7',
+      title: 'ซี่ 7 หาย ไม่ใส่ = ไม่นับ',
+      en: 'Missing 2nd molar ignored',
+      desc1: 'ฟันกรามซี่ที่ 2 หายและไม่ใส่ทดแทน ไม่นำมาคิดในการจำแนก',
+      desc2: '(เช่น ไม่มีคู่สบซี่ 7 ทั้งบน-ล่าง ไม่มี 27 & 37 ➔ ไม่นับ 37 เป็นปลายอิสระ)',
+    },
+    {
+      num: 'Rule 5',
+      color: '#059669',
+      title: 'ช่องว่างหลังสุดกำหนด Class',
+      en: 'Most posterior governs',
+      desc1: 'ช่องว่างไร้ฟันที่อยู่ด้านท้ายสุดเสมอที่เป็นตัวกำหนด Class หลัก',
+      desc2: '(ลำดับความสำคัญจากหลังไปหน้า: Class I ➔ Class II ➔ Class III ➔ Class IV)',
+    },
+    {
+      num: 'Rule 6',
+      color: '#d97706',
+      title: 'ช่องว่างอื่น = Modification',
+      en: 'Additional spaces = Mod',
+      desc1: 'ช่องว่างอื่นๆ นอกเหนือจากช่องที่กำหนด Class หลัก เรียกว่า Modification',
+      desc2: '(ระบุเป็นตัวเลข เช่น ช่อง tooth-bounded 2 ช่อง ➔ Class III mod 1 ไม่ใช่ mod 2)',
+    },
+    {
+      num: 'Rule 7',
+      color: '#d97706',
+      title: 'นับ “จำนวนช่อง” ไม่นับซี่',
+      en: 'Number only, not extent',
+      desc1: 'ไม่สนใจความกว้างหรือจำนวนซี่ฟันที่หาย สนใจเฉพาะจำนวนช่องว่างเสริม',
+      desc2: '(หาย 1 ซี่ หรือหายติดกัน 4 ซี่ ในช่องเดียว นับเป็น Modification 1 เท่ากัน)',
+    },
+    {
+      num: 'Rule 8',
+      color: '#7c3aed',
+      title: 'Class IV ห้ามมี Mod',
+      en: 'No mod in Class IV',
+      desc1: 'Class IV ไม่มี Modification space เด็ดขาด',
+      desc2: '(หากมีช่องว่างด้านหลังเพิ่ม ช่องหลังจะแย่งกำหนด Class หลักแทนตาม Rule 5)',
+    },
+  ];
+
+  return (
+    <svg
+      viewBox="0 0 780 616"
+      style={svgBaseStyle}
+      role="img"
+      aria-label={title}
+    >
+      <rect width="780" height="616" rx="14" fill="var(--surface-card)" />
+
+      {/* Title Banner */}
+      <text x="390" y="24" textAnchor="middle" fontSize="13" fontWeight="800" fill="var(--text)">
+        แผนภาพ Kennedy Classification (Class I–IV) & ตาราง Applegate’s 8 Rules
+      </text>
+      <text x="390" y="41" textAnchor="middle" fontSize="9.4" fill="var(--text-muted)">
+        หลักการจำแนกช่องว่างไร้ฟันและกฎ 8 ข้อสำหรับการสอบ NL ทันตกรรมประดิษฐ์ (McCracken’s Ch. 3)
+      </text>
+
+      {/* ── SECTION 1: 4 Kennedy Arch Diagram Cards ── */}
+      {classes.map((cls) => {
+        const cardW = 181;
+        const cx = cls.x + cardW / 2;
+        const cy = 121;
+        return (
+          <g key={cls.code}>
+            <rect
+              x={cls.x}
+              y="52"
+              width={cardW}
+              height="148"
+              rx="10"
+              fill="var(--surface-subtle)"
+              stroke="var(--border)"
+            />
+            <rect
+              x={cls.x + 8}
+              y="58"
+              width={cardW - 16}
+              height="21"
+              rx="6"
+              fill={cls.color}
+            />
+            <text x={cls.x + 16} y="72" fontSize="9.4" fontWeight="800" fill="#ffffff">
+              {cls.code}
+            </text>
+            <text x={cls.x + cardW - 16} y="72" textAnchor="end" fontSize="8.4" fontWeight="700" fill="#ffffff">
+              {cls.sub}
+            </text>
+
+            {/* Midline */}
+            <line
+              x1={cx}
+              y1="86"
+              x2={cx}
+              y2="156"
+              stroke="var(--border)"
+              strokeWidth="1"
+              strokeDasharray="3 3"
+            />
+
+            {/* Highlighted Edentulous Zones */}
+            {cls.zones.map((z, zi) => (
+              <ellipse
+                key={zi}
+                cx={cx + z.dx}
+                cy={cy + z.dy}
+                rx={z.rx}
+                ry={z.ry}
+                fill={cls.color}
+                fillOpacity="0.18"
+                stroke={cls.color}
+                strokeWidth="1.4"
+                strokeDasharray="3 2"
+              />
+            ))}
+
+            {/* Teeth */}
+            {archSlots.map((slot) => {
+              const isMiss = cls.missing.has(slot.id);
+              return (
+                <circle
+                  key={slot.id}
+                  cx={cx + slot.dx}
+                  cy={cy + slot.dy}
+                  r={slot.r}
+                  fill={isMiss ? 'none' : 'var(--surface-card)'}
+                  stroke={isMiss ? cls.color : 'var(--text-sub)'}
+                  strokeOpacity={isMiss ? 0.55 : 0.9}
+                  strokeWidth={isMiss ? 1 : 1.4}
+                  strokeDasharray={isMiss ? '2 2' : undefined}
+                />
+              );
+            })}
+
+            {/* Optional distal anchor emphasis in Class III */}
+            {cls.distalAnchor && (
+              <g>
+                <circle
+                  cx={cx + cls.distalAnchor.dx}
+                  cy={cy + cls.distalAnchor.dy}
+                  r="6"
+                  fill={cls.color}
+                  fillOpacity="0.22"
+                  stroke={cls.color}
+                  strokeWidth="1.6"
+                />
+                <text
+                  x={cx + cls.distalAnchor.dx + 12}
+                  y={cy + cls.distalAnchor.dy + 3}
+                  fontSize="7.6"
+                  fontWeight="800"
+                  fill={cls.color}
+                >
+                  {cls.distalAnchor.label}
+                </text>
+              </g>
+            )}
+
+            {/* Center / Zone Tag */}
+            {cls.tag && (
+              <text
+                x={cx + cls.tag.dx}
+                y={cy + cls.tag.dy}
+                textAnchor="middle"
+                fontSize="8.2"
+                fontWeight="800"
+                fill={cls.color}
+              >
+                {cls.tag.text}
+              </text>
+            )}
+
+            {/* Class IV No-Mod Warning Pill */}
+            {cls.badge && (
+              <g>
+                <rect
+                  x={cx - 34}
+                  y="124"
+                  width="68"
+                  height="18"
+                  rx="9"
+                  fill="#e11d48"
+                  fillOpacity="0.14"
+                  stroke="#e11d48"
+                  strokeOpacity="0.6"
+                />
+                <text x={cx} y="136" textAnchor="middle" fontSize="8.2" fontWeight="800" fill="#e11d48">
+                  {cls.badge}
+                </text>
+              </g>
+            )}
+
+            {/* Footer */}
+            <line x1={cls.x + 8} y1="163" x2={cls.x + cardW - 8} y2="163" stroke="var(--border)" strokeOpacity="0.7" />
+            <text x={cx} y="177" textAnchor="middle" fontSize="8.3" fontWeight="800" fill="var(--text)">
+              {cls.footer1}
+            </text>
+            <text x={cx} y="191" textAnchor="middle" fontSize="7.8" fontWeight="600" fill="var(--text-muted)">
+              {cls.footer2}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* ── SECTION 2: Applegate's 8 Rules Table ── */}
+      <rect x="16" y="210" width="748" height="328" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <path d="M 24 210 H 756 Q 764 210 764 218 V 233 H 16 V 218 Q 16 210 24 210 Z" fill="#0c4a6e" />
+      <text x="26" y="225" fontSize="10" fontWeight="800" fill="#ffffff">
+        TABLE. Applegate’s 8 Rules — กฎ 8 ข้อในการประยุกต์ใช้ Kennedy Classification
+      </text>
+      <text x="754" y="225" textAnchor="end" fontSize="8.6" fontWeight="700" fill="#bae6fd">
+        McCracken’s Removable Partial Prosthodontics (13th/14th ed.)
+      </text>
+
+      {/* Column Headers */}
+      <rect x="16" y="233" width="748" height="21" fill="#0369a1" />
+      <text x="49" y="247" textAnchor="middle" fontSize="8.6" fontWeight="800" fill="#ffffff">
+        กฎข้อ
+      </text>
+      <line x1="82" y1="233" x2="82" y2="538" stroke="var(--border)" />
+      <text x="92" y="247" fontSize="8.6" fontWeight="800" fill="#ffffff">
+        หลักการ (Textbook Rule)
+      </text>
+      <line x1="282" y1="233" x2="282" y2="538" stroke="var(--border)" />
+      <text x="292" y="247" fontSize="8.6" fontWeight="800" fill="#ffffff">
+        ความหมาย & ตัวอย่างออกสอบ NL
+      </text>
+
+      {rules.map((r, idx) => {
+        const rowH = 35.5;
+        const ry = 254 + idx * rowH;
+        return (
+          <g key={r.num}>
+            {idx % 2 === 1 && (
+              <rect x="17" y={ry} width="746" height={rowH} fill="var(--surface-card)" fillOpacity="0.58" />
+            )}
+            <line x1="16" y1={ry} x2="764" y2={ry} stroke="var(--border)" strokeOpacity="0.7" />
+            <rect
+              x="22"
+              y={ry + 8}
+              width="54"
+              height="19.5"
+              rx="5"
+              fill={r.color}
+              fillOpacity="0.14"
+              stroke={r.color}
+              strokeOpacity="0.45"
+            />
+            <text x="49" y={ry + 21} textAnchor="middle" fontSize="8.5" fontWeight="800" fill={r.color}>
+              {r.num}
+            </text>
+
+            <text x="92" y={ry + 14.5} fontSize="8.6" fontWeight="800" fill="var(--text)">
+              {r.title}
+            </text>
+            <text x="92" y={ry + 27.5} fontSize="7.7" fontWeight="600" fill="var(--text-muted)">
+              {r.en}
+            </text>
+
+            <text x="292" y={ry + 14.5} fontSize="8.4" fontWeight="700" fill="var(--text)">
+              {r.desc1}
+            </text>
+            <text x="292" y={ry + 27.5} fontSize="7.9" fill="var(--text-sub)">
+              {r.desc2}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* ── SECTION 3: Bottom Quick-Recall Strip ── */}
+      <rect x="16" y="546" width="748" height="58" rx="8" fill="#0284c7" fillOpacity="0.09" stroke="#0284c7" strokeOpacity="0.38" />
+      <text x="28" y="564" fontSize="9.2" fontWeight="800" fill="#0284c7">
+        🎯 สูตรจำเร็วเข้าห้องสอบ NL (3 กลุ่มกฎ):
+      </text>
+      <text x="28" y="580" fontSize="8.4" fontWeight="700" fill="var(--text)">
+        • [Rule 1] ถอนก่อนจัด Class เสมอ   • [Rule 2–4] กฎฟันกรามซี่ 8 &amp; 7: ซี่ 8 หาย/ไม่ใส่ = ไม่นับ | ซี่ 8 อยู่เป็นหลัก = นับ | ซี่ 7 ไม่มีคู่สบ = ไม่นับ
+      </text>
+      <text x="28" y="595" fontSize="8.4" fontWeight="700" fill="var(--text-sub)">
+        • [Rule 5–8] ช่องว่างหลังสุดตั้ง Class ➔ ที่เหลือ &quot;นับจำนวนช่อง&quot; เป็น Mod (ไม่สนกว้างแคบ) ➔ Class IV ห้ามมี Mod เด็ดขาด!
+      </text>
+    </svg>
+  );
+}
+
 export default function LectureSvgDiagramPart4({ diagramKey, title = 'Textbook Diagram' }) {
   switch (diagramKey) {
     case 'community-ottawa-cpi-rose':
@@ -1155,6 +1536,8 @@ export default function LectureSvgDiagramPart4({ diagramKey, title = 'Textbook D
       return <PediaSscAmalgamCavitySvg title={title} />;
     case 'perio-prognosis-comparison':
       return <PerioPrognosisComparisonSvg title={title} />;
+    case 'pros-kennedy-applegate-rules':
+      return <KennedyApplegateRulesSvg title={title} />;
     default:
       return null;
   }

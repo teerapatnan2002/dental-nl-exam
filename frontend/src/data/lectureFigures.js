@@ -1256,6 +1256,35 @@ export const LECTURE_FIGURES = [
       license: 'Educational Reference Table • ภาพตารางอ้างอิงเพื่อการศึกษา',
     },
   },
+  // ═══════════════════════════════════════════════════
+  // PHASE 4G: KENNEDY CLASSIFICATION & APPLEGATE'S 8 RULES
+  // ═══════════════════════════════════════════════════
+  {
+    id: 'fig-pros-kennedy-applegate-rules',
+    type: 'svg',
+    mediaKind: 'diagram',
+    diagramKey: 'pros-kennedy-applegate-rules',
+    topicIds: [
+      'Pros-RPD-Classification-Surveying',
+      'Pros-RPD-Design-Biomechanics',
+      'Pros-RPD-Components-Biomechanics',
+    ],
+    specialtyBadge: 'Removable Pros (RPD)',
+    title: 'แผนภาพ Kennedy Classification (Class I–IV) & ตารางสรุป Applegate’s 8 Rules',
+    caption:
+      'แผนภาพซุ้มฟันแยก Kennedy Class I–IV พร้อมตารางสรุปกฎของ Applegate ทั้ง 8 ข้อตามตำรา McCracken’s สำหรับวิเคราะห์โจทย์ถอนฟันก่อน-หลังและนับช่องว่างเสริม (Modification)',
+    keyPoints: [
+      'Rule 1: จำแนกหลังถอนฟันที่วางแผนไว้เสมอ (เช่น ถอนซี่ 48 ที่ค้ำท้ายออก ➔ เปลี่ยนจาก Class III mod 1 เป็น Class II mod 1)',
+      'Rule 2–4 (กฎฟันกรามซี่ 8 & 7): ซี่ 8 หายไม่ใส่ทดแทน = ไม่นับ (รวมฟันคุดฝังในกระดูก), ซี่ 8 อยู่และใช้เป็นฟันหลัก = นับ, ซี่ 7 หายไม่ใส่ทดแทน (เช่น ไม่มีคู่สบ) = ไม่นับ',
+      'Rule 5–7: ช่องว่างที่อยู่ท้ายสุดกำหนด Class หลักเสมอ ส่วนช่องว่างที่เหลือนับเฉพาะ “จำนวนช่อง” เป็น Modification (ไม่สนใจความกว้างหรือจำนวนซี่)',
+      'Rule 8: Kennedy Class IV ไม่มี Modification space เด็ดขาด (หากมีช่องว่างอื่นด้านหลัง ช่องหลังจะกำหนด Class หลักแทนตาม Rule 5)',
+    ],
+    citation: {
+      adaptedFrom:
+        'Carr AB, Brown DT. McCracken’s Removable Partial Prosthodontics, 13th/14th ed. Elsevier; Chapter 3: Classification of Partially Edentulous Arches.',
+      license: 'Original Vector Diagram & Table • เพื่อการศึกษา (ดัดแปลงแนวคิดจากตำราอ้างอิง)',
+    },
+  },
 ];
 
 const FASCIAL_SPACE_KEYWORDS = [
@@ -1281,6 +1310,15 @@ const PERIO_PROGNOSIS_KEYWORDS = [
   'unfavorable',
   'questionable',
   'hopeless',
+];
+
+const KENNEDY_APPLEGATE_KEYWORDS = [
+  'kennedy',
+  'kenedy',
+  'applegate',
+  'modification',
+  'distal extension',
+  'ปลายอิสระ',
 ];
 
 export function getLectureFigures(guideId) {
@@ -1324,6 +1362,16 @@ export function getFiguresForQuestionExplanation(guideId, question) {
         LECTURE_FIGURES.filter((fig) =>
           ['fig-perio-prognosis-tables', 'fig-photo-perio-mcguire-nunn'].includes(fig.id)
         )
+      );
+    }
+    const isKennedyContext =
+      question.category === 'ทันตกรรมประดิษฐ์' ||
+      hay.includes('kennedy') ||
+      hay.includes('kenedy') ||
+      hay.includes('applegate');
+    if (isKennedyContext && KENNEDY_APPLEGATE_KEYWORDS.some((kw) => hay.includes(kw))) {
+      pushUnique(
+        LECTURE_FIGURES.filter((fig) => fig.id === 'fig-pros-kennedy-applegate-rules')
       );
     }
   }

@@ -100,17 +100,18 @@ export const CLINICAL_STUDY_GUIDES_EXTRA_2 = {
       "4 Determinants of Path of Insertion (Guiding Planes, Retentive Areas, Interferences, Esthetics)"
     ],
     overview: "กฎการจัดจำแนกประเภท RPD ของ Kennedy ตามกฎ Applegate ทั้ง 8 ข้อ และการใช้เครื่อง Surveyor เพื่อกำหนดแนวใส่และถอด (Path of Insertion) ที่เหมาะสม",
-    core_mechanism: "Applegate's Rule กำหนดว่าช่องว่าง ‘ด้านหลังสุด’ เป็นตัวกำหนด Class หลักเสมอ (ยกเว้นซี่ 8 ถ้าไม่นำมาทดแทนไม่ต้องนับ แต่ถ้านับซี่ 7 หรือฟันที่ถอนไปแล้วหาย ให้นับตามแผนการรักษาหลังถอนแล้ว) ช่องว่างอื่นที่เหลือเรียกว่า ‘Modification space’ โดยนับเฉพาะ ‘จำนวนช่องว่าง’ ไม่ใช่จำนวนซี่ฟัน ส่วนการทำ Surveying ใช้ Analyzing rod หา Guiding planes ความขนาน แล้วใช้ Undercut gauge (0.010\" สำหรับ Cast Cr-Co, 0.020\" สำหรับ Wrought wire/Flex) จุดตำแหน่งวางปลาย Retentive clasp arm",
+    core_mechanism: "Applegate’s 8 Rules (McCracken’s Ch. 3): (1) Rule 1: จำแนกหลังถอนฟันที่วางแผนไว้เสมอ; (2) Rule 2: ฟันซี่ 8 หายและไม่ใส่ทดแทน = ไม่นับ (รวมฟันคุดฝังในกระดูก); (3) Rule 3: ฟันซี่ 8 ยังอยู่และใช้เป็นฟันหลัก = นับรวม; (4) Rule 4: ฟันซี่ 7 หายและไม่ใส่ทดแทน (เช่น ไม่มีคู่สบ) = ไม่นับ; (5) Rule 5: ช่องว่างที่อยู่หลังสุดกำหนด Class หลักเสมอ; (6) Rule 6: ช่องว่างที่เหลือจากช่องหลักเรียกว่า Modification; (7) Rule 7: นับเฉพาะ ‘จำนวนช่องว่าง’ ไม่นับความกว้างหรือจำนวนซี่ฟัน; (8) Rule 8: Class IV ห้ามมี Modification space เด็ดขาด | ส่วนการทำ Surveying ใช้ Analyzing rod หา Guiding planes แล้วใช้ Undercut gauge (0.010\" สำหรับ Cast Cr-Co, 0.020\" สำหรับ Wrought wire/Flex) กำหนดตำแหน่งวางปลาย Retentive clasp arm",
     matrix_headers: ["หลักการจำแนก / อุปกรณ์ Surveyor", "เกณฑ์มาตรฐานที่ต้องจำแม่นยำ", "ตัวอย่างข้อสอบหลอกที่พบบ่อย"],
     matrix_rows: [
       ["Kennedy Class I / II / III / IV", "I: ท้ายอิสระ 2 ข้าง | II: ท้ายอิสระ 1 ข้าง | III: มีฟันหลักหัว-ท้าย (Tooth-bounded) | IV: ช่องว่าง ‘เดียว’ ข้าม Midline ด้านหน้า", "หากหาย 32–42 ข้าม midline (ช่องว่างหน้า) ‘ร่วมกับ’ ช่องว่างฟันกรามซี่ 36 หรือ 46 ให้เรียก Class III Mod 1 (ไม่ใช่ Class IV!)"],
-      ["Applegate Rule สำหรับ Class IV", "Class IV ไม่มี Modification space เลย", "เพราะถ้ามีช่องว่างด้านหลังเพิ่มมาอีก ช่องว่างด้านหลังนั้นจะเป็นตัวกำหนด Class หลัก (กลายเป็น I, II หรือ III แทน)!"],
+      ["Applegate’s Rules 1–8 (ครบทุกกฎ)", "R1 ถอนก่อนจัด Class | R2 ซี่ 8 หายไม่ใส่ไม่นับ | R3 ซี่ 8 อยู่เป็นหลักให้นับ | R4 ซี่ 7 หายไม่มีคู่สบไม่นับ | R5 หลังสุดตั้ง Class | R6–7 นับ ‘จำนวนช่อง’ เป็น Mod | R8 Class IV ห้ามมี Mod", "ถอนซี่ 48 ที่ค้ำท้ายออก ➔ เปลี่ยนจาก Class III mod 1 เป็น Class II mod 1 (R1 & R3); ขาดทั้ง 27 & 37 ไม่ใส่ ➔ ไม่นับ 37 เป็นปลายอิสระ (R4)"],
+      ["Applegate Rule สำหรับ Class IV (Rule 8)", "Class IV ไม่มี Modification space เลย", "เพราะถ้ามีช่องว่างด้านหลังเพิ่มมาอีก ช่องว่างด้านหลังนั้นจะเป็นตัวกำหนด Class หลัก (กลายเป็น I, II หรือ III แทน)!"],
       ["ความลึก Undercut ของตะขอ (Retentive Arm)", "Cast Co-Cr Clasp: 0.010 inch (0.25 mm) | Cast Gold: 0.015\" | Wrought Wire Clasp: 0.020 inch (0.50 mm)", "การใช้ 0.020\" ใน Cast Co-Cr แข็งเกินไปจะทำให้หลุดยากและเกิดแรงบิดทำลายฟันหลัก (Overstressing abutment)"],
       ["Height of Contour & Tripoding", "Carbon marker วาด Survey line แยก Suprabulge (วาง Reciprocal arm/Rigid portion) กับ Infrabulge (วางเฉพาะปลาย 1/3 ของ Retentive tip!)", "ทำ Tripoding (จุดอ้างอิง 3 จุดนอกแนวฐาน) เพื่อบันทึกระนาบเอียงของ Cast บน Surveyor กลับมาเช็กได้แม่นยำ"]
     ],
     pitfalls: [
-      "นับจำนวนซี่ฟันที่หายเป็นจำนวน Modification (เช่น หายซี่ 14, 15, 16 อยู่ติดกัน 1 ช่องว่าง ไม่ใช่ Mod 3 แต่เป็น Mod 1!)",
-      "ลืมว่าถ้ามีแผนจะถอนฟันพยากรณ์โรคไม่ดีออก (Rule 2) หรือซี่ 8 ที่ไม่มีคู่สบไม่ต้องนำมาจัด Class (Rule 3 & 4) ให้จัดจำแนก ‘หลังจากวางแผนถอนเสร็จแล้ว’"
+      "นับจำนวนซี่ฟันที่หายเป็นจำนวน Modification (เช่น หายซี่ 14, 15, 16 อยู่ติดกัน 1 ช่องว่าง ไม่ใช่ Mod 3 แต่เป็น Mod 1 ตาม Rule 7!)",
+      "สับสนกฎฟันกรามและเวลาจำแนก: ต้องจำแนก ‘หลังวางแผนถอนฟันเสร็จแล้ว’ (Rule 1), ซี่ 8 หายไม่ใส่ทดแทนไม่นับ (Rule 2), ซี่ 8 อยู่และใช้เป็นฟันหลักให้นับ (Rule 3) และซี่ 7 หายไม่ใส่ทดแทน/ไม่มีคู่สบไม่นับ (Rule 4)"
     ],
     pearl: "Class IV ห้ามมี Mod! | หลังสุดกำหนด Class | นับจำนวน ‘ช่องว่างเสริม’ ไม่ใช่นับจำนวนซี่ | Cast Co-Cr = 0.010\" | Wrought Wire = 0.020\"!",
     reference: "McCracken's Removable Partial Prosthodontics 13th ed."

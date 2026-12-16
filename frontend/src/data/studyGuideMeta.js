@@ -1169,9 +1169,9 @@ export const TOPIC_FIGURE_COUNTS = {
   "Ortho-Cephalometric-Analysis": 1,
   "Ortho-Craniofacial-Growth": 1,
   "Ortho-Biomechanics-Tooth-Movement": 1,
-  "Pros-RPD-Design-Biomechanics": 1,
-  "Pros-RPD-Classification-Surveying": 1,
-  "Pros-RPD-Components-Biomechanics": 1,
+  "Pros-RPD-Design-Biomechanics": 2,
+  "Pros-RPD-Classification-Surveying": 2,
+  "Pros-RPD-Components-Biomechanics": 2,
   "Pros-Dental-Implants": 1,
   "Pros-Fixed-Tooth-Preparation": 2,
   "OMFS-Maxillofacial-Trauma": 1,
@@ -1250,6 +1250,12 @@ const PERIO_PROGNOSIS_SIGNAL_KEYWORDS = [
   'hopeless',
 ];
 
+const KENNEDY_APPLEGATE_SIGNAL_KEYWORDS = [
+  'kennedy',
+  'kenedy',
+  'applegate',
+];
+
 export function hasFiguresForQuestion(guideId, q) {
   if (guideId && TOPIC_FIGURE_COUNTS[guideId] > 0) return true;
   if (!q) return false;
@@ -1258,6 +1264,7 @@ export function hasFiguresForQuestion(guideId, q) {
     : '';
   const hay = `${q.stem || ''} ${q.question_text || ''} ${q.proposition || ''} ${choiceText}`.toLowerCase();
   if (FASCIAL_SPACE_SIGNAL_KEYWORDS.some((kw) => hay.includes(kw))) return true;
+  if (KENNEDY_APPLEGATE_SIGNAL_KEYWORDS.some((kw) => hay.includes(kw))) return true;
   const isPerioContext =
     q.category === 'ปริทันตวิทยา' ||
     hay.includes('prognosis') ||
