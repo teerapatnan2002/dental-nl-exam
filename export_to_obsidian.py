@@ -58,6 +58,63 @@ NL2_EBD_LINKS: Dict[str, List[str]] = {
     "กฎหมายและจรรยาบรรณ": ["Evidence_Based_Knowledge/EBD_11_Law_Ethics"],
 }
 
+NL1_KB_LINKS: Dict[str, List[str]] = {
+    "กายวิภาคศาสตร์และศีรษะ-ลำคอ": [
+        "NL1/Basic_Science_Notes/NL1_KB_01_Head_Neck_Anatomy",
+        "Evidence_Based_Knowledge/EBD_02_Occlusion_TMD",
+        "Evidence_Based_Knowledge/EBD_03_Oral_Surgery",
+    ],
+    "จุลกายวิภาคศาสตร์และชีววิทยาช่องปาก": [
+        "NL1/Basic_Science_Notes/NL1_KB_02_Oral_Histology_Biology",
+        "Evidence_Based_Knowledge/EBD_04_Periodontics",
+        "Evidence_Based_Knowledge/EBD_06_Endodontics",
+    ],
+    "สรีรวิทยา": [
+        "NL1/Basic_Science_Notes/NL1_KB_03_Physiology",
+        "Medical_Conditions/Bleeding_Disorders",
+        "Complications_Management/Medical_Emergencies",
+    ],
+    "ชีวเคมีและอณูชีววิทยา": [
+        "NL1/Basic_Science_Notes/NL1_KB_04_Biochemistry_Molecular",
+        "Evidence_Based_Knowledge/EBD_01_Oral_Diagnosis",
+        "Evidence_Based_Knowledge/EBD_05_Operative",
+    ],
+    "จุลชีววิทยาและวิทยาภูมิคุ้มกัน": [
+        "NL1/Basic_Science_Notes/NL1_KB_05_Microbiology_Immunology",
+        "Medical_Conditions/Antibiotic_Prophylaxis",
+        "Differential_Diagnosis/Oral_Mucosal_Lesions",
+    ],
+    "พยาธิวิทยาทั่วไปและพยาธิวิทยาช่องปาก": [
+        "NL1/Basic_Science_Notes/NL1_KB_06_General_Oral_Pathology",
+        "Differential_Diagnosis/Cysts_and_Tumors",
+        "Differential_Diagnosis/Oral_Mucosal_Lesions",
+        "Evidence_Based_Knowledge/EBD_01_Oral_Diagnosis",
+    ],
+    "เภสัชวิทยา": [
+        "NL1/Basic_Science_Notes/NL1_KB_07_Pharmacology",
+        "Pharmacology_and_Materials/Analgesics_and_Antibiotics",
+        "Pharmacology_and_Materials/Local_Anesthetics",
+        "Medical_Conditions/Antibiotic_Prophylaxis",
+    ],
+    "ทันตกายวิภาคศาสตร์และการสบฟัน": [
+        "NL1/Basic_Science_Notes/NL1_KB_08_Dental_Anatomy_Occlusion",
+        "Evidence_Based_Knowledge/EBD_02_Occlusion_TMD",
+        "Evidence_Based_Knowledge/EBD_07_Prosthodontics",
+    ],
+    "ทันตวัสดุศาสตร์": [
+        "NL1/Basic_Science_Notes/NL1_KB_09_Dental_Materials",
+        "Pharmacology_and_Materials/Dental_Materials",
+        "Evidence_Based_Knowledge/EBD_05_Operative",
+    ],
+    "พฤติกรรมศาสตร์ ระบาดวิทยา และวิจัย": [
+        "NL1/Basic_Science_Notes/NL1_KB_10_Behavioral_Epi_Research",
+        "Evidence_Based_Knowledge/EBD_10_Community",
+        "Evidence_Based_Knowledge/EBD_11_Law_Ethics",
+    ],
+}
+
+NL1_KB_SRC_DIR = REPO_ROOT / "nl1_kb_notes"
+
 NL1_WAVES = [
     ("Wave 1", "2569 / 2026", "NL1Test2026", 4, 99, "4 PDFs flagged ART — verify visually"),
     ("Wave 2", "2568 / 2025", "NL1Test2025", 1, 92, "Single combined PDF (split Parts 1–4)"),
@@ -436,10 +493,15 @@ def _write_moc_notes(
 
     nl1_lines.extend([
         "",
-        "## โน้ตสรุปวิทยาศาสตร์พื้นฐาน",
+        "## โน้ตสรุปวิทยาศาสตร์พื้นฐาน (NL1 Basic Science KB & Shared Vault Links)",
         "- [[NL1/Basic_Science_Notes/README|NL1 Basic Science Notes]]",
-        "",
     ])
+    for item in NL1_TOS_CATEGORIES:
+        cname = item["category"]
+        kb_links = NL1_KB_LINKS.get(cname, [])
+        if kb_links:
+            nl1_lines.append(f"- **{cname}:** " + " · ".join(f"[[{r}]]" for r in kb_links))
+    nl1_lines.append("")
     _write_text(vault_path / "NL1" / "00_NL1_Master_Index.md", "\n".join(nl1_lines))
 
     # 5. NL1 Subject Index notes (10 files)
@@ -447,6 +509,7 @@ def _write_moc_notes(
         cname = item["category"]
         safe_cat = clean_filename(cname)
         q_entries = nl1_by_cat.get(cname, [])
+        kb_links = NL1_KB_LINKS.get(cname, [])
         lines = [
             "---",
             f"title: {yaml_quote(f'NL1 Subject Index — {cname}')}",
@@ -467,8 +530,13 @@ def _write_moc_notes(
             f"- **เป้าหมาย TOS:** {item['target_count']} ข้อ ({item['target_pct']:.2f}%)",
             f"- **จำนวนในคลังปัจจุบัน:** {len(q_entries):,} ข้อ",
             "",
-            "## รายการข้อสอบ",
         ]
+        if kb_links:
+            lines.append("## เอกสารความรู้เชื่อมโยง (Shared Vault Knowledge)")
+            for r in kb_links:
+                lines.append(f"- [[{r}]]")
+            lines.append("")
+        lines.append("## รายการข้อสอบ")
         if not q_entries:
             lines.append("_ยังไม่มีข้อสอบในสาขานี้ — จะอัปเดตอัตโนมัติเมื่อนำเข้า Waves 1–9_")
         else:
@@ -485,9 +553,16 @@ def _write_moc_notes(
         lines.append("")
         _write_text(vault_path / "NL1" / "Subjects" / f"NL1_{safe_cat}_Index.md", "\n".join(lines))
 
-    # 6. NL1 Basic Science Notes scaffold
+    # 6. NL1 Basic Science Notes (copy 10 curated KB files from repo + README)
+    notes_dst = vault_path / "NL1" / "Basic_Science_Notes"
+    notes_dst.mkdir(parents=True, exist_ok=True)
+    kb_list_lines = []
+    if NL1_KB_SRC_DIR.is_dir():
+        for kb_file in sorted(NL1_KB_SRC_DIR.glob("NL1_KB_*.md")):
+            shutil.copy2(kb_file, notes_dst / kb_file.name)
+            kb_list_lines.append(f"- [[NL1/Basic_Science_Notes/{kb_file.stem}]]")
     _write_text(
-        vault_path / "NL1" / "Basic_Science_Notes" / "README.md",
+        notes_dst / "README.md",
         "\n".join([
             "---",
             "title: \"NL1 Basic Science Notes\"",
@@ -496,11 +571,13 @@ def _write_moc_notes(
             "  - NL1",
             "  - Notes",
             "---",
-            "# NL1 Basic Science Notes",
+            "# NL1 Basic Science Notes (10 Core Knowledge Notes)",
             "",
             "กลับไป: [[NL1/00_NL1_Master_Index]] · [[00_NL_Master_Index]]",
             "",
-            "โฟลเดอร์นี้จัดเตรียมไว้สำหรับบันทึก High-Yield Notes และสรุปกลไกพื้นฐานของทั้ง 10 สาขาวิชา NL1 ระหว่างการนำเข้าและทบทวน Waves 1–9 (`2569 → 2561`)",
+            "โน้ตสรุป High-Yield ทั้ง 10 สาขาวิชาของ NL1 ซึ่งเชื่อมโยงกับคลังความรู้ร่วม (`Evidence_Based_Knowledge/`, `Differential_Diagnosis/`, `Pharmacology_and_Materials/`, `Medical_Conditions/`, `Complications_Management/`) ใน Vault เดียวกัน:",
+            "",
+            *kb_list_lines,
             "",
         ]),
     )
@@ -615,6 +692,8 @@ def export_to_obsidian(
             if q_level == "nl1":
                 related_links.append("- [[NL1/00_NL1_Master_Index]]")
                 related_links.append(f"- [[NL1/Subjects/NL1_{safe_cat}_Index]]")
+                for kb_link in NL1_KB_LINKS.get(q.category or "", []):
+                    related_links.append(f"- [[{kb_link}]]")
                 if q.task:
                     related_links.append(f"- Section: {q.task}")
             else:
