@@ -110,8 +110,9 @@ class NL1DualTrackSuite(unittest.TestCase):
             self.assertEqual(tos_res.status_code, 200, tos_res.text)
             self.assertEqual(len(tos_res.json()["categories"]), 11)
 
-    def test_02_nl1_empty_state_no_leak_no_500(self):
-        """NL1 returns 10 NL1 categories, 4 NL1 sections, 0 leaked NL2 Qs, no 500/ZeroDivision."""
+    def test_02_nl1_wave1_live_no_leak_no_500(self):
+        """NL1 returns 10 NL1 categories, 4 NL1 sections, 295 Wave 1 (2569) Qs, 0 leaked NL2 Qs."""
+        base_nl1 = 295
         cat_res = self.client.get("/api/categories?exam_level=nl1")
         self.assertEqual(cat_res.status_code, 200, cat_res.text)
         cats = cat_res.json()
@@ -122,26 +123,47 @@ class NL1DualTrackSuite(unittest.TestCase):
 
         stats_res = self.client.get("/api/stats?exam_level=nl1")
         self.assertEqual(stats_res.status_code, 200, stats_res.text)
-        self.assertEqual(sum(c["count"] for c in stats_res.json()["categories"]), 0)
+        self.assertEqual(sum(c["count"] for c in stats_res.json()["categories"]), base_nl1)
 
         years_res = self.client.get("/api/years?exam_level=nl1")
         self.assertEqual(years_res.status_code, 200, years_res.text)
-        self.assertEqual(years_res.json()["years_data"], [])
+        years_data = years_res.json()["years_data"]
+        self.assertEqual(len(years_data), 1)
+        self.assertEqual(years_data[0]["year"], "2569")
+        self.assertEqual(years_data[0]["total"], base_nl1)
+        for p in ("1", "2", "3", "4"):
+            self.assertGreater(years_data[0]["parts"][p]["count"], 0, f"Part {p} empty")
 
-        rand_res = self.client.get("/api/exam/random?n=10&exam_level=nl1")
+        rand_res = self.client.get("/api/exam/random?n=10&exam_level=nl1&year=2569&part=1")
         self.assertEqual(rand_res.status_code, 200, rand_res.text)
-        self.assertEqual(rand_res.json(), [])
+        rand_qs = rand_res.json()
+        self.assertGreaterEqual(len(rand_qs), 10)
+        for rq in rand_qs:
+            self.assertEqual(rq["exam_level"], "nl1")
+            self.assertEqual(rq["source_exam"], "NL1_2569_Part1")
+
+        # Search isolation for NL1 keyword
+        s_nl1 = self.client.get("/api/search?q=Tramadol&exam_level=nl1")
+        self.assertEqual(s_nl1.status_code, 200, s_nl1.text)
+        nl1_hits = s_nl1.json()
+        self.assertGreater(len(nl1_hits), 0)
+        for h in nl1_hits:
+            self.assertEqual(h["exam_level"], "nl1")
+        s_nl2 = self.client.get("/api/search?q=Tramadol&exam_level=nl2")
+        self.assertEqual(s_nl2.status_code, 200, s_nl2.text)
+        for h in s_nl2.json():
+            self.assertEqual(h["exam_level"], "nl2")
 
         tos_res = self.client.get("/api/analytics/tos?exam_level=nl1")
         self.assertEqual(tos_res.status_code, 200, tos_res.text)
         tos_json = tos_res.json()
-        self.assertEqual(tos_json["summary"]["total_questions"], 0)
+        self.assertEqual(tos_json["summary"]["total_questions"], base_nl1)
         self.assertEqual(len(tos_json["categories"]), 10)
         self.assertEqual(len(tos_json["tasks"]), 4)
 
         readiness_res = self.client.get("/api/analytics/my-readiness?exam_level=nl1", headers=self.headers)
         self.assertEqual(readiness_res.status_code, 200, readiness_res.text)
-        self.assertEqual(readiness_res.json()["summary"]["total_in_bank"], 0)
+        self.assertEqual(readiness_res.json()["summary"]["total_in_bank"], base_nl1)
 
         plan_res = self.client.get("/api/tracking/daily-plan?exam_level=nl1", headers=self.headers)
         self.assertEqual(plan_res.status_code, 200, plan_res.text)
@@ -155,12 +177,13 @@ class NL1DualTrackSuite(unittest.TestCase):
         health_res = self.client.get("/api/admin/content-health?exam_level=nl1", headers=self.headers)
         self.assertEqual(health_res.status_code, 200, health_res.text)
         bs = health_res.json()["bank_summary"]
-        self.assertEqual(bs["total_questions"], 0)
+        self.assertEqual(bs["total_questions"], base_nl1)
         self.assertEqual(bs["by_exam_level"]["nl2"], 2485)
-        self.assertEqual(bs["by_exam_level"]["nl1"], 0)
+        self.assertEqual(bs["by_exam_level"]["nl1"], base_nl1)
 
     def test_03_bidirectional_isolation_with_temp_nl1_row(self):
         """Inserting a temporary NL1 question never affects NL2 counts or search, and vice versa."""
+        base_nl1 = 295
         tmp_q = models.Question(
             question_text="UNIQUE_NL1_MARKER_FORAMEN_OVALE transmits which cranial nerve branch?",
             stem="Head & Neck Anatomy test stem",
@@ -181,13 +204,13 @@ class NL1DualTrackSuite(unittest.TestCase):
         self.db.commit()
         self.db.refresh(tmp_q)
 
-        # NL1 sees exactly 1 question
+        # NL1 sees base_nl1 + 1 questions
         nl1_stats = self.client.get("/api/stats?exam_level=nl1").json()
-        self.assertEqual(sum(c["count"] for c in nl1_stats["categories"]), 1)
+        self.assertEqual(sum(c["count"] for c in nl1_stats["categories"]), base_nl1 + 1)
 
         nl1_rand = self.client.get("/api/exam/random?n=5&exam_level=nl1").json()
-        self.assertEqual(len(nl1_rand), 1)
-        self.assertEqual(nl1_rand[0]["exam_level"], "nl1")
+        self.assertGreaterEqual(len(nl1_rand), 5)
+        self.assertTrue(all(r["exam_level"] == "nl1" for r in nl1_rand))
 
         # NL2 remains completely untouched at 2083
         nl2_stats = self.client.get("/api/stats?exam_level=nl2").json()
@@ -195,8 +218,8 @@ class NL1DualTrackSuite(unittest.TestCase):
 
         # Admin content-health shows split counts
         health = self.client.get("/api/admin/content-health?exam_level=nl1", headers=self.headers).json()
-        self.assertEqual(health["bank_summary"]["total_questions"], 1)
-        self.assertEqual(health["bank_summary"]["by_exam_level"]["nl1"], 1)
+        self.assertEqual(health["bank_summary"]["total_questions"], base_nl1 + 1)
+        self.assertEqual(health["bank_summary"]["by_exam_level"]["nl1"], base_nl1 + 1)
         self.assertEqual(health["bank_summary"]["by_exam_level"]["nl2"], 2485)
 
         # Search isolation
@@ -278,7 +301,7 @@ class NL1DualTrackSuite(unittest.TestCase):
                 vault_dir=vault_tmp,
                 db_url=f"sqlite:///{TEST_DB_PATH}",
             )
-            self.assertEqual(summary["nl1"], 1)
+            self.assertEqual(summary["nl1"], 296)
             self.assertEqual(summary["nl2"], 2485)
             self.assertTrue((vault_tmp / "00_NL_Master_Index.md").is_file())
             self.assertTrue((vault_tmp / "00_NL2_Master_Index.md").is_file())
