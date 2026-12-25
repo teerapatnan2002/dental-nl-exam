@@ -54,6 +54,7 @@ applicant_emails.*
 !frontend/public/images/**
 
 # Exam PDFs
+NL1Test*/
 NL2Test*/
 NLLaw/
 Obsidian_NL_Exam/

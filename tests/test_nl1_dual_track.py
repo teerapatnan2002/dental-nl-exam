@@ -225,6 +225,75 @@ class NL1DualTrackSuite(unittest.TestCase):
         res_admin = self.client.get("/api/admin/content-health?exam_level=nl3", headers=self.headers)
         self.assertEqual(res_admin.status_code, 400)
 
+    def test_05_admin_quick_edit_nl1_category_and_obsidian_export(self):
+        """Admin quick-edit validates NL1/NL2 categories properly and Obsidian export creates Dual-Track vault."""
+        from export_to_obsidian import export_to_obsidian
+
+        tmp_q = models.Question(
+            question_text="OBSIDIAN_TEST_NL1_QUESTION",
+            stem="Anatomy stem",
+            proposition="Which nerve exits foramen rotundum?",
+            correct_answer="B",
+            category=NL1Category.HEAD_NECK_ANATOMY.value,
+            task=NL1SectionTask.SECTION_I.value,
+            source_exam="__TEST_NL1_TEMP__",
+            exam_origin="real_exam",
+            exam_level="nl1",
+            cognitive_level="R",
+            explanation="V2 exits foramen rotundum.",
+        )
+        self.db.add(tmp_q)
+        self.db.flush()
+        for lbl, txt in [("A", "CN V1"), ("B", "CN V2"), ("C", "CN V3"), ("D", "CN VII")]:
+            self.db.add(models.Choice(question_id=tmp_q.id, label=lbl, text=txt))
+        self.db.commit()
+        self.db.refresh(tmp_q)
+
+        # Reject NL2 category on an NL1 question
+        bad_res = self.client.patch(
+            f"/api/admin/questions/{tmp_q.id}",
+            json={"category": "ศัลยศาสตร์ช่องปาก", "edit_reason": "test invalid nl2 cat"},
+            headers=self.headers,
+        )
+        self.assertEqual(bad_res.status_code, 400, bad_res.text)
+
+        # Accept valid NL1 category on an NL1 question
+        ok_res = self.client.patch(
+            f"/api/admin/questions/{tmp_q.id}",
+            json={"category": NL1Category.PHYSIOLOGY.value, "edit_reason": "test valid nl1 cat"},
+            headers=self.headers,
+        )
+        self.assertEqual(ok_res.status_code, 200, ok_res.text)
+        self.assertEqual(ok_res.json()["sync_status"], "pending_sync")
+
+        # Clean up edit log created by PATCH so tearDown stays tidy
+        self.db.query(models.QuestionEditLog).filter(models.QuestionEditLog.question_id == tmp_q.id).delete()
+        self.db.commit()
+
+        vault_tmp = Path("/tmp/nl-obsidian-unit-test")
+        if vault_tmp.exists():
+            shutil.rmtree(vault_tmp)
+        try:
+            summary = export_to_obsidian(
+                vault_dir=vault_tmp,
+                db_url=f"sqlite:///{TEST_DB_PATH}",
+            )
+            self.assertEqual(summary["nl1"], 1)
+            self.assertEqual(summary["nl2"], 2485)
+            self.assertTrue((vault_tmp / "00_NL_Master_Index.md").is_file())
+            self.assertTrue((vault_tmp / "00_NL2_Master_Index.md").is_file())
+            self.assertTrue((vault_tmp / "NL1" / "00_NL1_Master_Index.md").is_file())
+            self.assertEqual(len(list((vault_tmp / "NL2_Index").glob("*.md"))), 11)
+            self.assertEqual(len(list((vault_tmp / "NL1" / "Subjects").glob("*.md"))), 10)
+            nl1_note = vault_tmp / "NL1" / f"Q{tmp_q.id:04d}_{NL1Category.PHYSIOLOGY.value}.md"
+            self.assertTrue(nl1_note.is_file(), f"Missing {nl1_note}")
+            content = nl1_note.read_text(encoding="utf-8")
+            self.assertIn('exam_level: "nl1"', content)
+            self.assertIn("[[NL1/00_NL1_Master_Index]]", content)
+        finally:
+            if vault_tmp.exists():
+                shutil.rmtree(vault_tmp)
+
 
 if __name__ == "__main__":
     unittest.main()

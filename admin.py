@@ -26,7 +26,7 @@ from auth import (
 from database import get_db
 from observability import mask_identifier, record_admin_audit, record_auth_event
 from presence import _read_presence_snapshot
-from schema import AdminResetLinkRequest, ClinicalCategory, normalize_exam_session_label
+from schema import AdminResetLinkRequest, ClinicalCategory, NL1Category, normalize_exam_session_label
 from tos_blueprint import TOS_CATEGORIES, TZ_BKK, get_tos_blueprint, normalize_exam_level
 
 logger = logging.getLogger(__name__)
@@ -37,6 +37,7 @@ VALID_ROLES = {"user", "admin"}
 VALID_SUBSCRIPTION_TIERS = {"free", "early_access", "pro_monthly", "pro_annual"}
 VALID_SUBSCRIPTION_STATUSES = {"active", "trialing", "past_due", "canceled", "expired"}
 VALID_CATEGORIES = {c.value for c in ClinicalCategory}
+VALID_NL1_CATEGORIES = {c.value for c in NL1Category}
 
 CAPPED_TIME_SECONDS = 300
 OUTLIER_TIME_SECONDS = 600
@@ -1954,8 +1955,15 @@ def admin_quick_edit_question(
 
     if payload.category is not None:
         clean_cat = payload.category.strip()
-        if clean_cat not in VALID_CATEGORIES:
-            raise HTTPException(status_code=400, detail="ชื่อสาขาวิชาไม่ตรงกับเกณฑ์ 11 สาขา")
+        q_level = (question.exam_level or "nl2").strip().lower()
+        allowed_cats = VALID_NL1_CATEGORIES if q_level == "nl1" else VALID_CATEGORIES
+        if clean_cat not in allowed_cats:
+            msg = (
+                "ชื่อสาขาวิชาไม่ตรงกับเกณฑ์ 10 สาขา (NL1)"
+                if q_level == "nl1"
+                else "ชื่อสาขาวิชาไม่ตรงกับเกณฑ์ 11 สาขา (NL2)"
+            )
+            raise HTTPException(status_code=400, detail=msg)
         if question.category != clean_cat:
             changes["category"] = {"before": question.category, "after": clean_cat}
             question.category = clean_cat
