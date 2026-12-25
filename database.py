@@ -92,6 +92,7 @@ _COLUMN_MIGRATIONS = {
         "two_factor_enabled_at": "ALTER TABLE users ADD COLUMN two_factor_enabled_at INTEGER",
     },
     "exam_sessions": {
+        "exam_level": "ALTER TABLE exam_sessions ADD COLUMN exam_level VARCHAR NOT NULL DEFAULT 'nl2'",
         "time_limit_seconds": "ALTER TABLE exam_sessions ADD COLUMN time_limit_seconds INTEGER",
         "time_spent_seconds": "ALTER TABLE exam_sessions ADD COLUMN time_spent_seconds INTEGER",
     },
@@ -114,11 +115,15 @@ _COLUMN_MIGRATIONS = {
     },
     "questions": {
         "exam_origin": "ALTER TABLE questions ADD COLUMN exam_origin VARCHAR NOT NULL DEFAULT 'real_exam'",
+        "exam_level": "ALTER TABLE questions ADD COLUMN exam_level VARCHAR NOT NULL DEFAULT 'nl2'",
     },
 }
 
 _INDEX_MIGRATIONS = [
     "CREATE INDEX IF NOT EXISTS ix_questions_exam_origin ON questions (exam_origin)",
+    "CREATE INDEX IF NOT EXISTS ix_questions_exam_level ON questions (exam_level)",
+    "CREATE INDEX IF NOT EXISTS ix_questions_level_origin ON questions (exam_level, exam_origin)",
+    "CREATE INDEX IF NOT EXISTS ix_exam_sessions_exam_level ON exam_sessions (exam_level)",
     "CREATE INDEX IF NOT EXISTS ix_user_qstat_user_due ON user_question_stats (user_id, next_review_date)",
     "CREATE INDEX IF NOT EXISTS ix_user_card_reviews_user_due ON user_card_reviews (user_id, card_type, next_review_date)",
     "CREATE INDEX IF NOT EXISTS ix_user_notes_tag ON user_notes (user_id, mistake_tag)",

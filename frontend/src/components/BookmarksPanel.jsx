@@ -29,7 +29,7 @@ const escapeTsvCell = (str) =>
 /**
  * Personal High-Yield Knowledge Vault: Bookmarks + Tagged Notes + Topic Notes + Anki/PDF Exam-Day Export.
  */
-export default function BookmarksPanel({ onStartPractice }) {
+export default function BookmarksPanel({ onStartPractice, examLevel = 'nl2' }) {
   const { authFetch } = useAuth();
   const [vault, setVault] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -52,6 +52,7 @@ export default function BookmarksPanel({ onStartPractice }) {
     setError(null);
     try {
       const params = new URLSearchParams();
+      params.set('exam_level', examLevel);
       if (tagVal && tagVal !== 'all') params.set('tag', tagVal);
       if (qVal.trim()) params.set('q', qVal.trim());
       const qs = params.toString();
@@ -64,7 +65,7 @@ export default function BookmarksPanel({ onStartPractice }) {
     } finally {
       setLoading(false);
     }
-  }, [authFetch, selectedTag, appliedQuery]);
+  }, [authFetch, selectedTag, appliedQuery, examLevel]);
 
   useEffect(() => {
     loadVault();

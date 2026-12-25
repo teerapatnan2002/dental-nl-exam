@@ -55,6 +55,8 @@ function useCountUp(target, duration = 680) {
 }
 
 export default function Dashboard({
+  examLevel = 'nl2',
+  onSwitchExamLevel,
   categories,
   stats,
   taskStats,
@@ -70,6 +72,7 @@ export default function Dashboard({
   onOpenAuthModal,
   presenceStats,
 }) {
+  const isNL1 = examLevel === 'nl1';
   const { user, token } = useAuth();
   const [internalTab, setInternalTab] = useState('fullExam');
   const activeTab = controlledTab || internalTab;
@@ -165,8 +168,21 @@ export default function Dashboard({
   }, []);
 
   useEffect(() => {
+    setSelectedYear('');
+    setCustomYear('');
+    setSelectedCategory('');
+    setSelectedTask('');
+    setExpandedCategories({});
+    setActiveCategoryModal(null);
+    if (examLevel === 'nl1' && showcaseTab === 'law_tos') {
+      setShowcaseTab('countdown');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [examLevel]);
+
+  useEffect(() => {
     if (activeTab === 'mystats' && token) {
-      fetch(`${API_BASE}/api/tracking/stats`, {
+      fetch(`${API_BASE}/api/tracking/stats?exam_level=${encodeURIComponent(examLevel)}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       })
       .then(res => (res.ok ? res.json() : null))
@@ -182,38 +198,42 @@ export default function Dashboard({
         setUserStats({ total_sessions: 0, total_questions_answered: 0, overall_accuracy: 0, category_stats: [] });
       });
     }
-  }, [activeTab, token]);
+  }, [activeTab, token, examLevel]);
 
   useEffect(() => {
     if (token) {
-      fetch(`${API_BASE}/api/tracking/review-due`, {
+      const qs = `?exam_level=${encodeURIComponent(examLevel)}`;
+      fetch(`${API_BASE}/api/tracking/review-due${qs}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       })
       .then(res => (res.ok ? res.json() : null))
       .then(data => { if (data && typeof data === 'object') setReviewData(data); })
       .catch(err => console.error(err));
 
-      fetch(`${API_BASE}/api/tracking/daily-plan`, {
+      fetch(`${API_BASE}/api/tracking/daily-plan${qs}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       })
       .then(res => (res.ok ? res.json() : null))
       .then(data => { if (data) setDailyPlan(data); })
       .catch(err => console.error(err));
     } else {
+      setReviewData(null);
       setDailyPlan(null);
     }
-  }, [token]);
+  }, [token, examLevel]);
 
   const handleStart = (category = '', task = '', count = 10, mode = 'exam', ordered = false, clinical_only = false, part = '', year = undefined, source_exam = '', exam_origin = '') => {
     const safeDefaultYear = (selectedYear === 'MOCK_DSAT' || selectedYear === 'MOCK_AI') ? '' : selectedYear;
     if (typeof category === 'object' && category !== null) {
       onStart({
+        exam_level: examLevel,
         year: safeDefaultYear,
         ...category
       });
       return;
     }
     onStart({
+      exam_level: examLevel,
       category,
       task,
       count,
@@ -290,22 +310,34 @@ export default function Dashboard({
 
   const selectedYearData = selectedYear ? safeYears.find(y => y.year === selectedYear) : null;
 
-  const mainTabs = [
-    { id: 'fullExam', label: 'สนามสอบจำลอง', Icon: Target },
-    { id: 'practice', label: 'ฝึกซ้อมรายวิชา', Icon: BookOpen },
-    { id: 'study_hub', label: 'เลกเชอร์คลินิก', Icon: GraduationCap },
-    { id: 'law_hub', label: 'สรุปกฎหมาย', Icon: Scale },
-    { id: 'custom', label: 'จัดชุดสอบเอง', Icon: Settings2 },
-  ];
+  const mainTabs = isNL1
+    ? [
+        { id: 'fullExam', label: 'คลังข้อสอบ NL1', Icon: Target },
+        { id: 'practice', label: 'ฝึก 10 สาขาพื้นฐาน', Icon: BookOpen },
+        { id: 'custom', label: 'จัดชุดสอบเอง', Icon: Settings2 },
+        { id: 'tos_analytics', label: 'TOS Analytics', Icon: BarChart3 },
+      ]
+    : [
+        { id: 'fullExam', label: 'สนามสอบจำลอง', Icon: Target },
+        { id: 'practice', label: 'ฝึกซ้อมรายวิชา', Icon: BookOpen },
+        { id: 'study_hub', label: 'เลกเชอร์คลินิก', Icon: GraduationCap },
+        { id: 'law_hub', label: 'สรุปกฎหมาย', Icon: Scale },
+        { id: 'custom', label: 'จัดชุดสอบเอง', Icon: Settings2 },
+      ];
 
   // Utility dropdown holds only tools, analytics & account views (no overlap with mainTabs)
-  const toolsGroup = [
-    { id: 'calc_lab_tool', label: 'Calc Lab คำนวณคลินิก', desc: 'สุ่มฝึก MRD ยาชา, ฟลูออไรด์ PTD, สถิติ 2×2, CAL & จัดฟัน', Icon: Calculator },
-    { id: 'cloze_arena_tool', label: 'Cloze & กับดักข้อสอบ', desc: 'ฝึกเติมตัวเลข-กฎหมาย จับไต๋ตัวลวง + จับเวลา 25 วิ & SM-2', Icon: Zap },
-    { id: 'search', label: 'ค้นหาข้อสอบ', desc: 'ค้นหาโจทย์ตามคำค้นหา ชื่อโรค หรือเลขมาตรา', Icon: Search },
-    { id: 'tos_analytics', label: 'TOS Analytics', desc: 'เปรียบเทียบสัดส่วนข้อสอบจริงกับเกณฑ์ ศ.ป.ท. 2563', Icon: BarChart3 },
-    { id: 'leaderboard', label: 'Leaderboard', desc: 'ดูอันดับคะแนนสะสมและสถิติรวมผู้เข้าฝึกซ้อม', Icon: Trophy },
-  ];
+  const toolsGroup = isNL1
+    ? [
+        { id: 'search', label: 'ค้นหาข้อสอบ NL1', desc: 'ค้นหาโจทย์วิทยาศาสตร์พื้นฐานตามคำค้นหรือสาขาวิชา', Icon: Search },
+        { id: 'leaderboard', label: 'Leaderboard NL1', desc: 'ดูอันดับคะแนนสะสมของสนามสอบ NL1', Icon: Trophy },
+      ]
+    : [
+        { id: 'calc_lab_tool', label: 'Calc Lab คำนวณคลินิก', desc: 'สุ่มฝึก MRD ยาชา, ฟลูออไรด์ PTD, สถิติ 2×2, CAL & จัดฟัน', Icon: Calculator },
+        { id: 'cloze_arena_tool', label: 'Cloze & กับดักข้อสอบ', desc: 'ฝึกเติมตัวเลข-กฎหมาย จับไต๋ตัวลวง + จับเวลา 25 วิ & SM-2', Icon: Zap },
+        { id: 'search', label: 'ค้นหาข้อสอบ', desc: 'ค้นหาโจทย์ตามคำค้นหา ชื่อโรค หรือเลขมาตรา', Icon: Search },
+        { id: 'tos_analytics', label: 'TOS Analytics', desc: 'เปรียบเทียบสัดส่วนข้อสอบจริงกับเกณฑ์ ศ.ป.ท. 2563', Icon: BarChart3 },
+        { id: 'leaderboard', label: 'Leaderboard', desc: 'ดูอันดับคะแนนสะสมและสถิติรวมผู้เข้าฝึกซ้อม', Icon: Trophy },
+      ];
 
   const personalGroup = [
     { id: 'account_profile', label: 'โปรไฟล์ & เป้าหมายสอบ', desc: 'ตั้งค่าสถาบัน ชั้นปี รอบสอบเป้าหมาย และคะแนนที่ตั้งไว้', Icon: GraduationCap },
@@ -351,28 +383,55 @@ export default function Dashboard({
         <section className="editorial-hero-header" aria-label="ภาพรวมคลังข้อสอบเตรียมสอบ ศ.ป.ท.">
           <div className="editorial-hero-eyebrow tabular-nums">
             <span className="live-status-dot" style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--primary-light)', flexShrink: 0 }} />
-            <span>Thai Dental National License · {animatedTotalQuestions.toLocaleString()} ข้อสอบจริงในคลัง</span>
+            <span>
+              {isNL1
+                ? `Thai Dental National License Part 1 · วิทยาศาสตร์การแพทย์และทันตกรรมพื้นฐาน (${animatedTotalQuestions.toLocaleString()} ข้อในคลัง)`
+                : `Thai Dental National License · ${animatedTotalQuestions.toLocaleString()} ข้อสอบจริงในคลัง`}
+            </span>
           </div>
 
           <h1 className="editorial-hero-title">
-            เตรียมสอบ ศ.ป.ท.
-            <br />
-            <span className="hero-title-accent">ครบจบในที่เดียว.</span>
+            {isNL1 ? (
+              <>
+                เตรียมสอบ ศ.ป.ท. NL1
+                <br />
+                <span className="hero-title-accent">10 สาขาพื้นฐานครบถ้วน.</span>
+              </>
+            ) : (
+              <>
+                เตรียมสอบ ศ.ป.ท.
+                <br />
+                <span className="hero-title-accent">ครบจบในที่เดียว.</span>
+              </>
+            )}
           </h1>
 
           <p className="editorial-hero-subtitle">
-            รวมข้อสอบจริง {years ? years.length : 7} ปีการศึกษา ({totalQuestions.toLocaleString()} ข้อ) แยกส่วนกับชุดจำลอง Mock ({mockSummary?.total_mock ?? 165} ข้อ) ชัดเจน — นับถอยหลังวันสอบและเริ่มฝึกได้ทันทีบนทุกอุปกรณ์
+            {isNL1
+              ? `โครงสร้าง Dual-Track แยกคลังข้อสอบ สถิติ และพิมพ์เขียว TOS ของ NL1 (Basic Medical & Dental Sciences) ออกจาก NL2 อย่างสมบูรณ์ — พร้อมนำเข้าไฟล์จริง พ.ศ. 2561–2569 รวม 33 ไฟล์`
+              : `รวมข้อสอบจริง ${years ? years.length : 7} ปีการศึกษา (${totalQuestions.toLocaleString()} ข้อ) แยกส่วนกับชุดจำลอง Mock (${mockSummary?.total_mock ?? 165} ข้อ) ชัดเจน — นับถอยหลังวันสอบและเริ่มฝึกได้ทันทีบนทุกอุปกรณ์`}
           </p>
 
           <div className="editorial-hero-ctas">
-            <button
-              type="button"
-              className="btn btn-primary btn-sheen editorial-hero-cta-btn"
-              onClick={() => handleStart('', '', 20, 'practice', false, true)}
-            >
-              <Zap size={16} />
-              <span>สุ่มฝึกคลินิก 20 ข้อ</span>
-            </button>
+            {isNL1 ? (
+              <button
+                type="button"
+                className="btn btn-primary btn-sheen editorial-hero-cta-btn"
+                onClick={() => jumpToWorkspaceTab('tos_analytics')}
+              >
+                <BarChart3 size={16} />
+                <span>ดูพิมพ์เขียว TOS NL1</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-primary btn-sheen editorial-hero-cta-btn"
+                onClick={() => handleStart('', '', 20, 'practice', false, true)}
+              >
+                <Zap size={16} />
+                <span>สุ่มฝึกคลินิก 20 ข้อ</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -385,17 +444,39 @@ export default function Dashboard({
           </div>
 
           <div className="editorial-hero-meta tabular-nums">
-            <span>ทฤษฎีคลินิก <strong>{animatedTotalClinical.toLocaleString()}</strong> ข้อ</span>
-            <span aria-hidden="true">·</span>
-            <span>กฎหมายวิชาชีพ <strong>{animatedTotalLaw.toLocaleString()}</strong> ข้อ</span>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              className="editorial-hero-inline-link"
-              onClick={onOpenScheduleModal}
-            >
-              ดูตารางสอบทั้งหมด
-            </button>
+            {isNL1 ? (
+              <>
+                <span>วิทยาศาสตร์พื้นฐาน <strong>{animatedTotalQuestions.toLocaleString()}</strong> ข้อ</span>
+                <span aria-hidden="true">·</span>
+                <span>4 Section · 10 สาขาวิชา</span>
+                {onSwitchExamLevel && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      className="editorial-hero-inline-link"
+                      onClick={() => onSwitchExamLevel('nl2')}
+                    >
+                      สลับกลับไปสนามสอบ NL2
+                    </button>
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                <span>ทฤษฎีคลินิก <strong>{animatedTotalClinical.toLocaleString()}</strong> ข้อ</span>
+                <span aria-hidden="true">·</span>
+                <span>กฎหมายวิชาชีพ <strong>{animatedTotalLaw.toLocaleString()}</strong> ข้อ</span>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  className="editorial-hero-inline-link"
+                  onClick={onOpenScheduleModal}
+                >
+                  ดูตารางสอบทั้งหมด
+                </button>
+              </>
+            )}
             {reviewData && reviewData.count > 0 && (
               <>
                 <span aria-hidden="true">·</span>
@@ -1069,8 +1150,9 @@ export default function Dashboard({
         <div className="animate-fade-in">
           <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลด TOS Analytics...</div>}>
             <TOSAnalytics
+              examLevel={examLevel}
               onStartPractice={handleStartPracticeQuestions}
-              onOpenTopic={(topicId) => handleOpenStudyTopic(topicId, 'synthesized', 'exam_topics')}
+              onOpenTopic={isNL1 ? undefined : (topicId) => handleOpenStudyTopic(topicId, 'synthesized', 'exam_topics')}
             />
           </Suspense>
         </div>
@@ -1083,6 +1165,7 @@ export default function Dashboard({
         <div className="animate-fade-in">
           <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดระบบค้นหา...</div>}>
             <SearchPanel
+              examLevel={examLevel}
               categories={categories.categories}
               onStartPractice={handleStartPracticeQuestions}
             />
@@ -1096,7 +1179,7 @@ export default function Dashboard({
       {activeTab === 'bookmarks' && user && (
         <div className="animate-fade-in">
           <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดบุ๊กมาร์ก...</div>}>
-            <BookmarksPanel onStartPractice={handleStartPracticeQuestions} />
+            <BookmarksPanel examLevel={examLevel} onStartPractice={handleStartPracticeQuestions} />
           </Suspense>
         </div>
       )}
@@ -1176,29 +1259,33 @@ export default function Dashboard({
                   </button>
                 );
               })}
-              <span aria-hidden="true" style={{ width: '1px', height: '22px', background: 'var(--border)', margin: '0 0.25rem' }} />
-              <button
-                type="button"
-                className={`exam-year-pill ${selectedYear === 'MOCK_DSAT' ? 'active' : ''}`}
-                onClick={() => setSelectedYear('MOCK_DSAT')}
-                style={{
-                  borderColor: selectedYear === 'MOCK_DSAT' ? undefined : 'rgba(37, 99, 235, 0.35)',
-                }}
-              >
-                <Scale size={13} />
-                <span>Mock สนทท. (3 ชุด · {mockSummary?.dsat_mock_total ?? 90} ข้อ)</span>
-              </button>
-              <button
-                type="button"
-                className={`exam-year-pill ${selectedYear === 'MOCK_AI' ? 'active' : ''}`}
-                onClick={() => setSelectedYear('MOCK_AI')}
-                style={{
-                  borderColor: selectedYear === 'MOCK_AI' ? undefined : 'rgba(245, 158, 11, 0.4)',
-                }}
-              >
-                <Target size={13} />
-                <span>Mock สร้างเสริม / AI ({mockSummary?.ai_mock_total ?? 75} ข้อ)</span>
-              </button>
+              {!isNL1 && (
+                <>
+                  <span aria-hidden="true" style={{ width: '1px', height: '22px', background: 'var(--border)', margin: '0 0.25rem' }} />
+                  <button
+                    type="button"
+                    className={`exam-year-pill ${selectedYear === 'MOCK_DSAT' ? 'active' : ''}`}
+                    onClick={() => setSelectedYear('MOCK_DSAT')}
+                    style={{
+                      borderColor: selectedYear === 'MOCK_DSAT' ? undefined : 'rgba(37, 99, 235, 0.35)',
+                    }}
+                  >
+                    <Scale size={13} />
+                    <span>Mock สนทท. (3 ชุด · {mockSummary?.dsat_mock_total ?? 90} ข้อ)</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`exam-year-pill ${selectedYear === 'MOCK_AI' ? 'active' : ''}`}
+                    onClick={() => setSelectedYear('MOCK_AI')}
+                    style={{
+                      borderColor: selectedYear === 'MOCK_AI' ? undefined : 'rgba(245, 158, 11, 0.4)',
+                    }}
+                  >
+                    <Target size={13} />
+                    <span>Mock สร้างเสริม / AI ({mockSummary?.ai_mock_total ?? 75} ข้อ)</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -2212,7 +2299,8 @@ export default function Dashboard({
                 {/* Law & Ethics & All Parts Options */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.15rem' }}>
                   
-                  {/* Law Card */}
+                  {/* Law Card (NL2 only) */}
+                  {!isNL1 && (
                   <div className="day-sim-section law" style={{ margin: 0 }}>
                     <div className="part-sim-header">
                       <div>
@@ -2278,6 +2366,7 @@ export default function Dashboard({
                       )}
                     </div>
                   </div>
+                  )}
 
                   {/* All 4 Parts Marathon Card */}
                   <div className="day-sim-section" style={{ margin: 0, borderTop: '3px solid var(--primary)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
@@ -2358,30 +2447,34 @@ export default function Dashboard({
                   </div>
                 </div>
 
-                <h3 style={{ margin: '1.75rem 0 0.85rem', color: 'var(--danger)', fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <ShieldAlert size={17} /> สถิติ: กฎหมายและจรรยาบรรณ (Law)
-                </h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.15rem' }}>
-                  {/* Law Tasks */}
-                  <div className="insight-card" style={{ borderTop: '2px solid rgba(239, 68, 68, 0.35)' }}>
-                    <div className="insight-card-title" style={{ color: 'var(--danger)' }}>
-                      ทักษะที่เน้น (Top Law Tasks)
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                      {selectedYearData.tasks.filter(t => ['พ.ร.บ.', 'กฎหมาย', 'จรรยาบรรณ'].some(kw => t.name.includes(kw))).map((task, idx) => (
-                        <div key={task.name} className="insight-row">
-                          <div className="insight-rank" style={{ background: idx < 3 ? 'rgba(239, 68, 68, 0.14)' : 'var(--surface-subtle)', color: idx < 3 ? 'var(--danger)' : 'var(--text-muted)' }}>
-                            {idx + 1}
-                          </div>
-                          <div style={{ flex: 1, fontSize: '0.88rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {task.name}
-                          </div>
-                          <div className="badge badge-primary tabular-nums" style={{ background: 'rgba(239, 68, 68, 0.12)', color: 'var(--danger)', border: '1px solid rgba(239, 68, 68, 0.25)', fontSize: '0.76rem' }}>{task.count} ข้อ</div>
+                {!isNL1 && (
+                  <>
+                    <h3 style={{ margin: '1.75rem 0 0.85rem', color: 'var(--danger)', fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                      <ShieldAlert size={17} /> สถิติ: กฎหมายและจรรยาบรรณ (Law)
+                    </h3>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.15rem' }}>
+                      {/* Law Tasks */}
+                      <div className="insight-card" style={{ borderTop: '2px solid rgba(239, 68, 68, 0.35)' }}>
+                        <div className="insight-card-title" style={{ color: 'var(--danger)' }}>
+                          ทักษะที่เน้น (Top Law Tasks)
                         </div>
-                      ))}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                          {selectedYearData.tasks.filter(t => ['พ.ร.บ.', 'กฎหมาย', 'จรรยาบรรณ'].some(kw => t.name.includes(kw))).map((task, idx) => (
+                            <div key={task.name} className="insight-row">
+                              <div className="insight-rank" style={{ background: idx < 3 ? 'rgba(239, 68, 68, 0.14)' : 'var(--surface-subtle)', color: idx < 3 ? 'var(--danger)' : 'var(--text-muted)' }}>
+                                {idx + 1}
+                              </div>
+                              <div style={{ flex: 1, fontSize: '0.88rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {task.name}
+                              </div>
+                              <div className="badge badge-primary tabular-nums" style={{ background: 'rgba(239, 68, 68, 0.12)', color: 'var(--danger)', border: '1px solid rgba(239, 68, 68, 0.25)', fontSize: '0.76rem' }}>{task.count} ข้อ</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
+                  </>
+                )}
               </div>
             </div>
           ) : (
@@ -2391,17 +2484,58 @@ export default function Dashboard({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.1rem', paddingBottom: '0.85rem', borderBottom: '1px solid var(--border)' }}>
                   <div>
                     <h3 style={{ margin: '0 0 0.2rem 0', color: 'var(--text)', fontSize: '1.08rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                      <Layers size={17} color="var(--primary-light)" /> คลังข้อสอบจริง ศ.ป.ท. รายปี (Real National License)
+                      <Layers size={17} color="var(--primary-light)" /> {isNL1 ? 'คลังข้อสอบจริง NL1 รายปี (Basic Medical & Dental Sciences)' : 'คลังข้อสอบจริง ศ.ป.ท. รายปี (Real National License)'}
                     </h3>
                     <p style={{ margin: 0, color: 'var(--text-sub)', fontSize: '0.83rem' }}>
-                      คัดเฉพาะข้อสอบจริงย้อนหลัง พ.ศ. 2563–2569 ({totalQuestions.toLocaleString()} ข้อ) โดยแยกข้อสอบ Mock และข้อสอบซ้ำออกเรียบร้อยแล้ว
+                      {isNL1
+                        ? `แยกคลังข้อสอบ NL1 ออกจาก NL2 อย่างสมบูรณ์ (${totalQuestions.toLocaleString()} ข้อในระบบปัจจุบัน)`
+                        : `คัดเฉพาะข้อสอบจริงย้อนหลัง พ.ศ. 2563–2569 (${totalQuestions.toLocaleString()} ข้อ) โดยแยกข้อสอบ Mock และข้อสอบซ้ำออกเรียบร้อยแล้ว`}
                     </p>
                   </div>
                   <div className="tabular-nums" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                    {years ? years.length : 0} ปีการศึกษาจริง
+                    {safeYears.length} ปีการศึกษาจริง
                   </div>
                 </div>
 
+                {isNL1 && safeYears.length === 0 ? (
+                  <div style={{
+                    padding: '1.65rem 1.35rem',
+                    borderRadius: '12px',
+                    background: 'var(--surface-subtle)',
+                    border: '1px solid var(--border)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.65rem',
+                  }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', color: 'var(--primary-light)', fontSize: '0.78rem', fontWeight: 700 }}>
+                      <Layers size={14} /> PHASE 0 COMPLETE · READY FOR INGESTION
+                    </div>
+                    <h4 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text)' }}>
+                      โครงสร้าง Dual-Track NL1 พร้อมใช้งานแล้ว — เตรียมนำเข้าข้อสอบจริง 2561–2569
+                    </h4>
+                    <p style={{ margin: 0, color: 'var(--text-sub)', fontSize: '0.86rem', lineHeight: 1.6 }}>
+                      เอกสารข้อสอบ NL1 ทั้ง 9 ปี (33 ไฟล์ PDF) กำลังถูกจัดเก็บและตรวจสอบความสมบูรณ์เพื่อทยอยนำเข้าตามแผน Wave 1 (ปี 2569) ถึง Wave 9 (ปี 2561) โดยไม่กระทบคลังข้อสอบ NL2 เดิมแม้แต่ข้อเดียว
+                    </p>
+                    <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginTop: '0.3rem' }}>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => jumpToWorkspaceTab('tos_analytics')}
+                      >
+                        <BarChart3 size={14} /> ดูพิมพ์เขียว TOS NL1
+                      </button>
+                      {onSwitchExamLevel && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => onSwitchExamLevel('nl2')}
+                        >
+                          <ArrowRight size={14} /> กลับไปฝึกคลัง NL2
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ) : (
                 <div className="exam-series-grid">
                   {years && years.map((yData, seriesIdx) => {
                     const isLatestReal = yData.year === '2569';
@@ -2460,9 +2594,11 @@ export default function Dashboard({
                     );
                   })}
                 </div>
+                )}
               </div>
 
-              {/* Separated Mock Exam Section */}
+              {/* Separated Mock Exam Section (NL2 only) */}
+              {!isNL1 && (
               <div className="glass-panel animate-fade-in" style={{ padding: 'clamp(1.15rem, 2.5vw, 1.5rem)', borderTop: '3px solid rgba(245, 158, 11, 0.5)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.1rem', paddingBottom: '0.85rem', borderBottom: '1px solid var(--border)' }}>
                   <div>
@@ -2535,6 +2671,7 @@ export default function Dashboard({
                   </button>
                 </div>
               </div>
+              )}
             </div>
           )}
         </div>
@@ -2544,7 +2681,64 @@ export default function Dashboard({
          TAB 2: ฝึกซ้อมรายวิชา (Practice by Subject)
       ════════════════════════════════════════════════ */}
       {activeTab === 'practice' && (() => {
-        const domainGroupsDef = [
+        const domainGroupsDef = isNL1
+          ? [
+              {
+                id: 'nl1_structure',
+                title: 'กลุ่มโครงสร้างร่างกายและพัฒนาการช่องปาก',
+                sub: 'Head & Neck Anatomy, Oral Histology & Oral Biology',
+                color: 'var(--primary-light)',
+                bg: 'rgba(13, 148, 136, 0.12)',
+                borderColor: 'rgba(13, 148, 136, 0.28)',
+                icon: <Layers size={17} />,
+                categoryNames: [
+                  'กายวิภาคศาสตร์และศีรษะ-ลำคอ',
+                  'จุลกายวิภาคศาสตร์และชีววิทยาช่องปาก',
+                ],
+              },
+              {
+                id: 'nl1_biomedical',
+                title: 'กลุ่มวิทยาศาสตร์ชีวการแพทย์ (Biomedical Sciences)',
+                sub: 'Physiology, Biochemistry & Molecular Biology, Microbiology & Immunology',
+                color: 'var(--ink-sky)',
+                bg: 'rgba(56, 189, 248, 0.1)',
+                borderColor: 'rgba(56, 189, 248, 0.25)',
+                icon: <Activity size={17} />,
+                categoryNames: [
+                  'สรีรวิทยา',
+                  'ชีวเคมีและอณูชีววิทยา',
+                  'จุลชีววิทยาและวิทยาภูมิคุ้มกัน',
+                ],
+              },
+              {
+                id: 'nl1_path_pharm',
+                title: 'กลุ่มพยาธิวิทยาและเภสัชวิทยา',
+                sub: 'General & Oral Pathology, Pharmacology',
+                color: 'var(--ink-amber)',
+                bg: 'rgba(245, 158, 11, 0.1)',
+                borderColor: 'rgba(245, 158, 11, 0.25)',
+                icon: <ShieldAlert size={17} />,
+                categoryNames: [
+                  'พยาธิวิทยาทั่วไปและพยาธิวิทยาช่องปาก',
+                  'เภสัชวิทยา',
+                ],
+              },
+              {
+                id: 'nl1_masticatory_materials',
+                title: 'กลุ่มระบบบดเคี้ยว ทันตวัสดุ และพฤติกรรมศาสตร์/วิจัย',
+                sub: 'Dental Anatomy & Occlusion, Dental Materials, Behavioral Science & Epidemiology',
+                color: 'var(--ink-emerald)',
+                bg: 'rgba(16, 185, 129, 0.1)',
+                borderColor: 'rgba(16, 185, 129, 0.25)',
+                icon: <GraduationCap size={17} />,
+                categoryNames: [
+                  'ทันตกายวิภาคศาสตร์และการสบฟัน',
+                  'ทันตวัสดุศาสตร์',
+                  'พฤติกรรมศาสตร์ ระบาดวิทยา และวิจัย',
+                ],
+              },
+            ]
+          : [
           {
             id: 'restorative',
             title: 'กลุ่มทันตกรรมบูรณะและการฟื้นฟูสภาพช่องปาก',
@@ -2603,15 +2797,15 @@ export default function Dashboard({
           }
         ];
 
-        // Match categories to domain groups
+        // Match categories to domain groups (in NL1 empty state, keep cards visible with 0 ข้อ)
         const grouped = domainGroupsDef.map(grp => {
           const items = grp.categoryNames.map(cName => {
-            const found = stats.find(s => s.category === cName);
+            const found = safeStats.find(s => s.category === cName);
             return {
               category: cName,
               count: found ? found.count : 0
             };
-          }).filter(item => item.count > 0);
+          }).filter(item => isNL1 || item.count > 0);
           return {
             ...grp,
             items,
@@ -2626,20 +2820,24 @@ export default function Dashboard({
             <div className="glass-panel" style={{ padding: '1.15rem 1.35rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
               <div>
                 <h2 style={{ fontSize: '1.18rem', margin: '0 0 0.2rem 0', color: 'var(--text)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <BookOpen size={18} color="var(--primary-light)" /> ฝึกซ้อมแยกตามสาขาวิชาทันตกรรม
+                  <BookOpen size={18} color="var(--primary-light)" /> {isNL1 ? 'ฝึกซ้อมแยกตาม 10 สาขาวิชาพื้นฐาน (NL1)' : 'ฝึกซ้อมแยกตามสาขาวิชาทันตกรรม'}
                 </h2>
                 <p className="tabular-nums" style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                  รวมข้อสอบทั้งหมด {totalQuestions.toLocaleString()} ข้อ (ทฤษฎีคลินิก {totalClinical} ข้อ | กฎหมาย {totalLaw} ข้อ)
+                  {isNL1
+                    ? `รวมข้อสอบ NL1 ในคลัง ${totalQuestions.toLocaleString()} ข้อ (แบ่ง 4 Section ตามเกณฑ์ ศ.ป.ท.)`
+                    : `รวมข้อสอบทั้งหมด ${totalQuestions.toLocaleString()} ข้อ (ทฤษฎีคลินิก ${totalClinical} ข้อ | กฎหมาย ${totalLaw} ข้อ)`}
                 </p>
               </div>
-              <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
-                <button className="btn btn-secondary btn-sm" onClick={() => handleStart('', '', 20, 'exam', false, false, '', '')}>
-                  <PlayCircle size={14} /> สุ่มสอบคลินิก 20 ข้อ
-                </button>
-                <button className="btn btn-primary btn-sm" onClick={() => handleStart('', '', 20, 'practice', false, false, '', '')}>
-                  <BookOpen size={14} /> สุ่มฝึกคลินิก 20 ข้อ
-                </button>
-              </div>
+              {(!isNL1 || totalQuestions > 0) && (
+                <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
+                  <button className="btn btn-secondary btn-sm" onClick={() => handleStart('', '', 20, 'exam', false, false, '', '')}>
+                    <PlayCircle size={14} /> {isNL1 ? 'สุ่มสอบ NL1 20 ข้อ' : 'สุ่มสอบคลินิก 20 ข้อ'}
+                  </button>
+                  <button className="btn btn-primary btn-sm" onClick={() => handleStart('', '', 20, 'practice', false, false, '', '')}>
+                    <BookOpen size={14} /> {isNL1 ? 'สุ่มฝึก NL1 20 ข้อ' : 'สุ่มฝึกคลินิก 20 ข้อ'}
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Render 4 Domain Groups */}
@@ -2684,18 +2882,20 @@ export default function Dashboard({
                             <button
                               className="btn btn-secondary btn-sm"
                               style={{ flex: 1 }}
+                              disabled={stat.count === 0}
                               onClick={() => handleStart(stat.category, '', Math.min(stat.count, 20), 'exam', false, false, '', '')}
-                              title={`สุ่มสอบ ${stat.category} 20 ข้อ`}
+                              title={stat.count === 0 ? 'ยังไม่มีข้อสอบในสาขานี้ (รอนำเข้า)' : `สุ่มสอบ ${stat.category} 20 ข้อ`}
                             >
-                              <PlayCircle size={13} /> สอบ
+                              <PlayCircle size={13} /> {stat.count === 0 ? 'รอนำเข้า' : 'สอบ'}
                             </button>
                             <button
                               className="btn btn-sm"
-                              style={{ flex: 1, background: grp.bg, color: grp.color, border: `1px solid ${grp.borderColor}` }}
+                              disabled={stat.count === 0}
+                              style={{ flex: 1, background: grp.bg, color: grp.color, border: `1px solid ${grp.borderColor}`, opacity: stat.count === 0 ? 0.55 : 1 }}
                               onClick={() => handleStart(stat.category, '', Math.min(stat.count, 20), 'practice', false, false, '', '')}
-                              title={`ฝึกซ้อม ${stat.category} 20 ข้อ`}
+                              title={stat.count === 0 ? 'ยังไม่มีข้อสอบในสาขานี้ (รอนำเข้า)' : `ฝึกซ้อม ${stat.category} 20 ข้อ`}
                             >
-                              <BookOpen size={13} /> ฝึก
+                              <BookOpen size={13} /> {stat.count === 0 ? 'รอนำเข้า' : 'ฝึก'}
                             </button>
                           </div>
 
@@ -2752,7 +2952,7 @@ export default function Dashboard({
       ════════════════════════════════════════════════ */}
       {activeTab === 'leaderboard' && (
         <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลด Leaderboard...</div>}>
-          <Leaderboard onStartMock={() => onStart({ category: '', task: '', count: 100, mode: 'exam', examType: 'mock' })} />
+          <Leaderboard examLevel={examLevel} onStartMock={() => onStart({ exam_level: examLevel, category: '', task: '', count: 100, mode: 'exam', examType: 'mock' })} />
         </Suspense>
       )}
 
@@ -2783,14 +2983,25 @@ export default function Dashboard({
               </div>
 
               <div className="input-group" style={{ margin: 0 }}>
-                <label className="input-label">ทักษะวิชาชีพ (Task)</label>
+                <label className="input-label">{isNL1 ? 'หมวด Section (ศ.ป.ท. NL1)' : 'ทักษะวิชาชีพ (Task)'}</label>
                 <select
                   className="input-select"
                   value={selectedTask}
                   onChange={e => setSelectedTask(e.target.value)}
                 >
-                  <option value="">ทุก Task (ทั้งหมด)</option>
+                  <option value="">{isNL1 ? 'ทุก Section (ทั้งหมด)' : 'ทุก Task (ทั้งหมด)'}</option>
                   {(() => {
+                    if (isNL1) {
+                      const nl1Sections = (categories.tasks && categories.tasks.length > 0)
+                        ? categories.tasks
+                        : [
+                            'Section I: อวัยวะ โครงสร้าง และหน้าที่ (Development, Structure & Function)',
+                            'Section II: วิทยาศาสตร์ชีวการแพทย์ที่เกี่ยวข้องกับทันตกรรม (Biomedical Sciences)',
+                            'Section III: พยาธิสภาพและกลไกการเกิดโรคในช่องปาก (Homeostasis & Pathology)',
+                            'Section IV: วิทยาการระบบบดเคี้ยวและทันตวัสดุ (Masticatory & Material Sciences)',
+                          ];
+                      return nl1Sections.map(t => <option key={t} value={t}>{t}</option>);
+                    }
                     const clinicalTasks = categories.clinical_tasks || [
                       "การวินิจฉัยโรค",
                       "การจัดการและการรักษาผู้ป่วย",

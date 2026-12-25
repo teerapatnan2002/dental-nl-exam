@@ -14,7 +14,7 @@ const READINESS_STATUS_META = {
   unpracticed: { label: 'ยังไม่เคยฝึก', color: 'var(--text-muted)', bg: 'var(--surface-subtle)', border: 'var(--border)' },
 };
 
-export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
+export default function TOSAnalytics({ onStartPractice, onOpenTopic, examLevel = 'nl2' }) {
   const { user, token, authFetch } = useAuth() || {};
   const [data, setData] = useState(null);
   const [readiness, setReadiness] = useState(null);
@@ -27,8 +27,11 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('ALL');
 
   useEffect(() => {
+    setSelectedCategoryFilter('ALL');
+    setSearchTopic('');
     fetchTOSData();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [examLevel]);
 
   useEffect(() => {
     if (!token || !authFetch) {
@@ -39,7 +42,7 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
     const loadReadiness = async () => {
       try {
         setLoadingReadiness(true);
-        const res = await authFetch(`${API_BASE}/api/analytics/my-readiness`);
+        const res = await authFetch(`${API_BASE}/api/analytics/my-readiness?exam_level=${encodeURIComponent(examLevel)}`);
         if (res.ok && !cancelled) {
           setReadiness(await res.json());
         }
@@ -51,7 +54,7 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
     };
     loadReadiness();
     return () => { cancelled = true; };
-  }, [token, authFetch]);
+  }, [token, authFetch, examLevel]);
 
   const handleStartRemediation = async (keyId, questionIds) => {
     if (!onStartPractice || !questionIds || questionIds.length === 0) return;
@@ -76,7 +79,8 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
   const fetchTOSData = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`${API_BASE}/api/analytics/tos`);
+      setError(null);
+      const res = await fetch(`${API_BASE}/api/analytics/tos?exam_level=${encodeURIComponent(examLevel)}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       setData(json);
@@ -93,7 +97,7 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
       <div className="glass-panel" style={{ padding: '3rem', textAlign: 'center' }}>
         <div className="spinner" style={{ margin: '0 auto 1.5rem', width: 40, height: 40, border: '3px solid var(--surface-subtle)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
         <h3 style={{ marginBottom: '0.5rem' }}>กำลังประมวลผลข้อมูล TOS Analytics...</h3>
-        <p style={{ color: 'var(--text-sub)' }}>วิเคราะห์พิมพ์เขียวเกณฑ์มาตรฐาน ศ.ป.ท. 2563 เทียบกับคลังข้อสอบจริง 2,249 ข้อ</p>
+        <p style={{ color: 'var(--text-sub)' }}>วิเคราะห์พิมพ์เขียวเกณฑ์มาตรฐาน ศ.ป.ท. ({examLevel.toUpperCase()}) เทียบกับคลังข้อสอบจริง</p>
       </div>
     );
   }
@@ -110,18 +114,18 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
   }
 
   const { summary, categories, tasks, cognitive, heatmap_matrix, top_topics, topics_by_category } = data;
+  const isNL1 = examLevel === 'nl1';
+  const totalQ = summary?.total_questions || 0;
 
-  const clinicalCategories = categories.filter(c => c.category !== 'กฎหมายและจรรยาบรรณ');
-  const lawCategory = categories.find(c => c.category === 'กฎหมายและจรรยาบรรณ');
+  const clinicalCategories = isNL1
+    ? categories
+    : categories.filter(c => c.category !== 'กฎหมายและจรรยาบรรณ');
+  const lawCategory = isNL1
+    ? null
+    : categories.find(c => c.category === 'กฎหมายและจรรยาบรรณ');
 
-  // Heatmap Tasks headers
-  const taskHeaders = [
-    'การสร้างเสริมสุขภาพและการป้องกัน',
-    'การเกิดและการดำเนินโรค',
-    'การวินิจฉัยโรค',
-    'การจัดการและการรักษาผู้ป่วย',
-    'ขั้นตอนและวิธีการรักษา'
-  ];
+  // Dynamic Heatmap Tasks headers (supports 5 NL2 clinical tasks or 4 NL1 Sections)
+  const taskHeaders = (tasks || []).map(t => t.task);
 
   // Helper for heatmap cell color (Clinical Teal density ramp — works on Dark & Light)
   const getCellStyle = (count) => {
@@ -154,36 +158,47 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
           <div>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', background: 'var(--primary-surface)', border: '1px solid var(--primary-border)', color: 'var(--primary-light)', padding: '0.3rem 0.7rem', borderRadius: 'var(--radius-pill)', fontSize: '0.78rem', fontWeight: 600, marginBottom: '0.75rem' }}>
-              <Shield size={13} /> ศ.ป.ท. Dental Licensing Blueprint 2563
+              <Shield size={13} /> {isNL1 ? 'ศ.ป.ท. NL1 Basic Sciences Blueprint' : 'ศ.ป.ท. Dental Licensing Blueprint 2563'}
             </div>
             <h2 style={{ fontSize: 'clamp(1.35rem, 2.5vw, 1.75rem)', fontWeight: 800, margin: '0 0 0.5rem 0', display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
               <BarChart3 size={24} color="var(--primary-light)" style={{ flexShrink: 0 }} />
-              <span>TOS Analytics &amp; Exam Bank Matrix</span>
+              <span>TOS Analytics &amp; Exam Bank Matrix ({examLevel.toUpperCase()})</span>
             </h2>
             <p style={{ color: 'var(--text-sub)', fontSize: '0.92rem', maxWidth: '780px', margin: 0, lineHeight: 1.6 }}>
-              วิเคราะห์ความสอดคล้องระหว่างเกณฑ์มาตรฐานการประเมินความรู้ทันตแพทย์ (TOS 2563) กับคลังข้อสอบจริง {summary.total_questions.toLocaleString()} ข้อ ทั้ง 10 สาขาวิชาคลินิก, 5 สมรรถนะ และระดับพฤติกรรม R / A / P
+              {isNL1
+                ? `พิมพ์เขียวเกณฑ์มาตรฐาน NL1 วิทยาศาสตร์การแพทย์และทันตกรรมพื้นฐาน 10 สาขา, 4 Section และระดับพฤติกรรม R 30% / A 40% / P 30% (ปัจจุบันในคลัง ${totalQ.toLocaleString()} ข้อ)`
+                : `วิเคราะห์ความสอดคล้องระหว่างเกณฑ์มาตรฐานการประเมินความรู้ทันตแพทย์ (TOS 2563) กับคลังข้อสอบจริง ${totalQ.toLocaleString()} ข้อ ทั้ง 10 สาขาวิชาคลินิก, 5 สมรรถนะ และระดับพฤติกรรม R / A / P`}
             </p>
           </div>
 
-          {/* Quick Stats Grid (full-width balanced 4 KPI row) */}
+          {/* Quick Stats Grid */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: '0.85rem', width: '100%', minWidth: 0 }}>
             <div className="stat-card" style={{ background: 'var(--surface-subtle)', padding: '1rem', borderRadius: 'var(--radius-inner)', border: '1px solid var(--border)', textAlign: 'center' }}>
-              <div className="tabular-nums" style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text)' }}>{summary.total_questions.toLocaleString()}</div>
+              <div className="tabular-nums" style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text)' }}>{totalQ.toLocaleString()}</div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>ข้อสอบทั้งหมด</div>
             </div>
             <div className="stat-card" style={{ background: 'var(--surface-subtle)', padding: '1rem', borderRadius: 'var(--radius-inner)', border: '1px solid var(--border)', textAlign: 'center' }}>
-              <div className="tabular-nums" style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--primary-light)' }}>{summary.clinical_questions.toLocaleString()}</div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>ภาคคลินิก (7.2x)</div>
+              <div className="tabular-nums" style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--primary-light)' }}>{(summary.clinical_questions || 0).toLocaleString()}</div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>{isNL1 ? 'วิทยาศาสตร์พื้นฐาน (10 สาขา)' : 'ภาคคลินิก (7.2x)'}</div>
             </div>
+            {!isNL1 && (
+              <div className="stat-card" style={{ background: 'var(--surface-subtle)', padding: '1rem', borderRadius: 'var(--radius-inner)', border: '1px solid var(--border)', textAlign: 'center' }}>
+                <div className="tabular-nums" style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--ink-amber)' }}>{(summary.law_questions || 0).toLocaleString()}</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>หมวดกฎหมาย (9.5x)</div>
+              </div>
+            )}
             <div className="stat-card" style={{ background: 'var(--surface-subtle)', padding: '1rem', borderRadius: 'var(--radius-inner)', border: '1px solid var(--border)', textAlign: 'center' }}>
-              <div className="tabular-nums" style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--ink-amber)' }}>{summary.law_questions.toLocaleString()}</div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>หมวดกฎหมาย (9.5x)</div>
-            </div>
-            <div className="stat-card" style={{ background: 'var(--surface-subtle)', padding: '1rem', borderRadius: 'var(--radius-inner)', border: '1px solid var(--border)', textAlign: 'center' }}>
-              <div className="tabular-nums" style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--ink-sky)' }}>{summary.total_must_know_topics}</div>
+              <div className="tabular-nums" style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--ink-sky)' }}>{summary.total_must_know_topics || 0}</div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>Must-Know Topics</div>
             </div>
           </div>
+
+          {isNL1 && totalQ === 0 && (
+            <div style={{ padding: '0.85rem 1rem', borderRadius: 'var(--radius-inner)', background: 'var(--surface-subtle)', border: '1px solid var(--border)', color: 'var(--text-sub)', fontSize: '0.86rem', display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+              <Info size={16} color="var(--primary-light)" style={{ flexShrink: 0 }} />
+              <span>ยังไม่มีข้อสอบ NL1 ในคลัง (อยู่ระหว่างเตรียมนำเข้า Wave 1: ปี 2569) — ตารางด้านล่างแสดงพิมพ์เขียวเป้าหมาย ศ.ป.ท. NL1 เต็มรูปแบบ</span>
+            </div>
+          )}
         </div>
 
         {/* Sub Navigation Pills */}
@@ -244,7 +259,7 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
               <Award size={18} color="var(--accent)" /> ระดับพฤติกรรมการเรียนรู้ (Cognitive Domains) เทียบเกณฑ์ TOS
             </h3>
             <p style={{ color: 'var(--text-sub)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
-              สัดส่วนข้อสอบจริงในระบบจำแนกตาม Bloom's Taxonomy เทียบกับพิมพ์เขียว ศ.ป.ท. (R 17.3% : A 29.7% : P 53.0%)
+              สัดส่วนข้อสอบจริงในระบบจำแนกตาม Bloom's Taxonomy เทียบกับพิมพ์เขียว ศ.ป.ท. ({isNL1 ? 'R 30% : A 40% : P 30%' : 'R 17.3% : A 29.7% : P 53.0%'})
             </p>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '1rem' }}>
@@ -284,10 +299,10 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
           {/* 10 Clinical Categories vs TOS Table */}
           <div className="glass-panel" style={{ padding: '1.5rem' }}>
             <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Layers size={18} color="var(--primary-light)" /> ภาควิทยาคลินิก 10 สาขาวิชา: เป้าหมาย TOS vs ข้อสอบจริงในคลัง
+              <Layers size={18} color="var(--primary-light)" /> {isNL1 ? '10 สาขาวิชาวิทยาศาสตร์พื้นฐาน (NL1): เป้าหมาย TOS vs ข้อสอบจริงในคลัง' : 'ภาควิทยาคลินิก 10 สาขาวิชา: เป้าหมาย TOS vs ข้อสอบจริงในคลัง'}
             </h3>
             <p style={{ color: 'var(--text-sub)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
-              เปรียบเทียบโควตา 300 ข้อ (1 รอบสอบ) กับจำนวนข้อสอบคลินิกจริงในฐานข้อมูล {summary.clinical_questions.toLocaleString()} ข้อ
+              เปรียบเทียบโควตา 300 ข้อ (1 รอบสอบ) กับจำนวนข้อสอบจริงในฐานข้อมูล {(summary.clinical_questions || 0).toLocaleString()} ข้อ
             </p>
 
             <div style={{ overflowX: 'auto' }}>
@@ -374,7 +389,7 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
           {/* 5 Tasks vs TOS Table */}
           <div className="glass-panel" style={{ padding: '1.5rem' }}>
             <h3 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <TrendingUp size={18} color="var(--primary-light)" /> 5 สมรรถนะทางคลินิก (Clinical Tasks)
+              <TrendingUp size={18} color="var(--primary-light)" /> {isNL1 ? '4 Section ตามเกณฑ์ ศ.ป.ท. NL1' : '5 สมรรถนะทางคลินิก (Clinical Tasks)'}
             </h3>
             <p style={{ color: 'var(--text-sub)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
               สัดส่วนข้อสอบจริงเทียบกับเกณฑ์สมรรถนะ ศ.ป.ท.
@@ -413,7 +428,7 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
             <div>
               <h3 style={{ fontSize: '1.2rem', fontWeight: 700, margin: '0 0 0.3rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Layers size={18} color="var(--primary-light)" /> 2D Coverage Heatmap: 10 สาขาวิชา × 5 สมรรถนะ
+                <Layers size={18} color="var(--primary-light)" /> 2D Coverage Heatmap: 10 สาขาวิชา × {taskHeaders.length} {isNL1 ? 'Section' : 'สมรรถนะ'}
               </h3>
               <p style={{ color: 'var(--text-sub)', fontSize: '0.85rem', margin: 0 }}>
                 ความหนาแน่นของข้อสอบจริงในแต่ละช่องพิกัด ยิ่งสีเข้มแสดงว่ามีข้อสอบสะสมมาก
@@ -436,12 +451,12 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
             <table className="tabular-nums" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem', textAlign: 'center' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border-hover)', color: 'var(--text-muted)' }}>
-                  <th style={{ padding: '0.75rem 1rem', textAlign: 'left', minWidth: '180px' }}>สาขาวิชา \ สมรรถนะ</th>
-                  <th style={{ padding: '0.75rem 0.5rem', width: '13%' }}>Task 1: ป้องกัน</th>
-                  <th style={{ padding: '0.75rem 0.5rem', width: '13%' }}>Task 2: กลไกโรค</th>
-                  <th style={{ padding: '0.75rem 0.5rem', width: '13%' }}>Task 3: วินิจฉัย</th>
-                  <th style={{ padding: '0.75rem 0.5rem', width: '13%' }}>Task 4: วางแผนรักษา</th>
-                  <th style={{ padding: '0.75rem 0.5rem', width: '13%' }}>Task 5: หัตถการ</th>
+                  <th style={{ padding: '0.75rem 1rem', textAlign: 'left', minWidth: '180px' }}>สาขาวิชา \ {isNL1 ? 'Section' : 'สมรรถนะ'}</th>
+                  {taskHeaders.map((th, idx) => (
+                    <th key={th} style={{ padding: '0.75rem 0.5rem', width: `${Math.floor(65 / Math.max(1, taskHeaders.length))}%` }}>
+                      {isNL1 ? `Section ${idx + 1}` : th.replace('การสร้างเสริมสุขภาพและการป้องกัน', 'Task 1: ป้องกัน').replace('การเกิดและการดำเนินโรค', 'Task 2: กลไกโรค').replace('การวินิจฉัยโรค', 'Task 3: วินิจฉัย').replace('การจัดการและการรักษาผู้ป่วย', 'Task 4: วางแผนรักษา').replace('ขั้นตอนและวิธีการรักษา', 'Task 5: หัตถการ')}
+                    </th>
+                  ))}
                   <th style={{ padding: '0.75rem 0.75rem', width: '12%', fontWeight: 700, color: 'var(--text)' }}>รวมสาขา</th>
                 </tr>
               </thead>
@@ -605,7 +620,7 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
                     {readiness.summary.weighted_accuracy_pct}%
                   </div>
                   <div style={{ fontSize: '0.76rem', color: 'var(--text-sub)' }}>
-                    เกณฑ์ผ่าน ศ.ป.ท.: 60.0% ({readiness.summary.practiced_categories_count}/11 หมวดที่ฝึกแล้ว)
+                    เกณฑ์ผ่าน ศ.ป.ท.: 60.0% ({readiness.summary.practiced_categories_count}/{categories.length} หมวดที่ฝึกแล้ว)
                   </div>
                 </div>
 
@@ -669,7 +684,7 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
 
                 <div className="glass-panel" style={{ padding: '1.4rem' }}>
                   <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <Activity size={18} color="var(--ink-sky)" /> ความพร้อมตาม 5 สมรรถนะ (Tasks)
+                    <Activity size={18} color="var(--ink-sky)" /> ความพร้อมตาม {isNL1 ? '4 Section (NL1)' : '5 สมรรถนะ (Tasks)'}
                   </h3>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
                     {readiness.task_readiness.map(task => {
@@ -769,7 +784,7 @@ export default function TOSAnalytics({ onStartPractice, onOpenTopic }) {
               {/* 11 Categories Readiness Breakdown */}
               <div className="glass-panel" style={{ padding: '1.5rem' }}>
                 <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: '0 0 1rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <TrendingUp size={18} color="var(--ink-emerald)" /> ความพร้อมรายสาขาวิชา (11 หมวดเทียบน้ำหนัก TOS)
+                  <TrendingUp size={18} color="var(--ink-emerald)" /> ความพร้อมรายสาขาวิชา ({categories.length} หมวดเทียบน้ำหนัก TOS)
                 </h3>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: '0.85rem' }}>
                   {readiness.category_readiness.map(cat => {

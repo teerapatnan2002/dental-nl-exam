@@ -11,7 +11,7 @@ from auth import get_current_user, _check_rate_limit, _get_client_ip
 from database import get_db
 from learning import _parse_explanation, get_topic_meta
 from pathways import get_topic_pathways
-from tos_blueprint import is_mock_70_locked
+from tos_blueprint import is_mock_70_locked, normalize_exam_level
 
 router = APIRouter(prefix="/api/bookmarks", tags=["bookmarks"])
 
@@ -59,6 +59,7 @@ def _serialize_vault_question(
         "task": q.task,
         "cognitive_level": q.cognitive_level,
         "source_exam": q.source_exam,
+        "exam_level": getattr(q, "exam_level", None) or "nl2",
         "image_path": q.image_path,
         "question_text": q.question_text,
         "stem": q.stem,
@@ -132,10 +133,17 @@ def list_bookmarks(
 def list_bookmarks_with_notes(
     tag: Optional[str] = Query(None),
     q: Optional[str] = Query(None),
+    exam_level: Optional[str] = Query(None),
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Single joined Knowledge Vault endpoint: Bookmarks + Question Notes + Topic Notes + Repeat-Wrong Triggers (zero N+1)."""
+    level_filter: Optional[str] = None
+    if exam_level:
+        try:
+            level_filter = normalize_exam_level(exam_level)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
     bm_rows = (
         db.query(models.Bookmark)
         .filter(models.Bookmark.user_id == current_user.id)
@@ -187,7 +195,10 @@ def list_bookmarks_with_notes(
         )
         locked = is_mock_70_locked()
         for ques in questions:
-            if locked and ques.source_exam and "2570" in ques.source_exam:
+            ques_level = getattr(ques, "exam_level", None) or "nl2"
+            if level_filter and ques_level != level_filter:
+                continue
+            if locked and ques_level == "nl2" and ques.source_exam and "2570" in ques.source_exam:
                 continue
             q_map[ques.id] = ques
 

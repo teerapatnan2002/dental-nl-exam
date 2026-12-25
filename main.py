@@ -12,7 +12,9 @@ from tos_blueprint import (
     TOS_COGNITIVE,
     TOS_TASKS,
     TZ_BKK,
+    get_tos_blueprint,
     is_mock_70_locked,
+    normalize_exam_level,
 )
 
 
@@ -35,7 +37,7 @@ from database import (
     run_fts_migration,
 )
 import models
-from schema import ClinicalCategory, ProfessionalTask
+from schema import ClinicalCategory, NL1Category, NL1SectionTask, ProfessionalTask
 from explainer import explain_question_async
 
 # ── Logging ──
@@ -190,6 +192,7 @@ class QuestionResponse(BaseModel):
     explanation: Optional[str] = None
     source_exam: Optional[str] = None
     exam_origin: Optional[str] = "real_exam"
+    exam_level: Optional[str] = "nl2"
     image_path: Optional[str] = None
     cognitive_level: Optional[str] = None
     must_know_topic: Optional[str] = None
@@ -215,6 +218,7 @@ def _serialize_question(q: models.Question, include_answers: bool = False) -> di
         "explanation": q.explanation if include_answers else None,
         "source_exam": q.source_exam,
         "exam_origin": getattr(q, "exam_origin", None) or "real_exam",
+        "exam_level": getattr(q, "exam_level", None) or "nl2",
         "image_path": q.image_path,
         "cognitive_level": q.cognitive_level,
         "must_know_topic": q.must_know_topic,
@@ -224,8 +228,26 @@ def _serialize_question(q: models.Question, include_answers: bool = False) -> di
 
 # ── Public endpoints (no auth required) ──
 
+def _resolve_exam_level(exam_level: Optional[str]) -> str:
+    try:
+        return normalize_exam_level(exam_level)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
 @app.get("/api/categories")
-def get_categories():
+def get_categories(exam_level: str = Query("nl2")):
+    level = _resolve_exam_level(exam_level)
+    if level == "nl1":
+        nl1_tasks = [t.value for t in NL1SectionTask]
+        return {
+            "exam_level": "nl1",
+            "categories": [c.value for c in NL1Category],
+            "tasks": nl1_tasks,
+            "clinical_tasks": nl1_tasks,
+            "law_tasks": [],
+        }
+
     clinical_tasks = [
         ProfessionalTask.HEALTH_PROMOTION_AND_PREVENTION.value,
         ProfessionalTask.MECHANISM_OF_DISEASES.value,
@@ -240,6 +262,7 @@ def get_categories():
         ProfessionalTask.LAW_OTHER.value,
     ]
     return {
+        "exam_level": "nl2",
         "categories": [c.value for c in ClinicalCategory],
         "tasks": [t.value for t in ProfessionalTask],
         "clinical_tasks": clinical_tasks,
@@ -248,8 +271,9 @@ def get_categories():
 
 
 @app.get("/api/stats")
-def get_stats(db: Session = Depends(get_db)):
-    real_filter = (models.Question.exam_origin == "real_exam")
+def get_stats(exam_level: str = Query("nl2"), db: Session = Depends(get_db)):
+    level = _resolve_exam_level(exam_level)
+    real_filter = (models.Question.exam_origin == "real_exam") & (models.Question.exam_level == level)
     cat_stats = (
         db.query(models.Question.category, func.count(models.Question.id))
         .filter(real_filter)
@@ -289,7 +313,10 @@ def get_stats(db: Session = Depends(get_db)):
             models.Question.category,
             func.count(models.Question.id),
         )
-        .filter(models.Question.exam_origin.in_(["dsat_mock", "ai_mock"]))
+        .filter(
+            models.Question.exam_origin.in_(["dsat_mock", "ai_mock"]),
+            models.Question.exam_level == level,
+        )
         .group_by(models.Question.exam_origin, models.Question.source_exam, models.Question.category)
         .all()
     )
@@ -319,6 +346,7 @@ def get_stats(db: Session = Depends(get_db)):
     )
 
     return {
+        "exam_level": level,
         "categories": [{"category": c, "count": count} for c, count in cat_stats],
         "tasks": [{"task": t, "count": count} for t, count in task_stats],
         "category_tasks": category_tasks,
@@ -333,19 +361,24 @@ def get_stats(db: Session = Depends(get_db)):
 
 @app.get("/api/analytics/my-readiness")
 def get_analytics_my_readiness(
+    exam_level: str = Query("nl2"),
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     from tracking import compute_user_readiness
 
-    return compute_user_readiness(current_user, db)
+    level = _resolve_exam_level(exam_level)
+    return compute_user_readiness(current_user, db, exam_level=level)
 
 
 @app.get("/api/analytics/tos")
-def get_tos_analytics(db: Session = Depends(get_db)):
-    tos_categories = TOS_CATEGORIES
-    tos_tasks = TOS_TASKS
-    tos_cognitive = TOS_COGNITIVE
+def get_tos_analytics(exam_level: str = Query("nl2"), db: Session = Depends(get_db)):
+    level = _resolve_exam_level(exam_level)
+    bp = get_tos_blueprint(level)
+    tos_categories = bp["categories"]
+    tos_tasks = bp["tasks"]
+    tos_cognitive = bp["cognitive"]
+    has_law = bp["has_law"]
 
     all_q = (
         db.query(
@@ -355,11 +388,14 @@ def get_tos_analytics(db: Session = Depends(get_db)):
             models.Question.cognitive_level,
             models.Question.must_know_topic,
         )
-        .filter(models.Question.exam_origin == "real_exam")
+        .filter(
+            models.Question.exam_origin == "real_exam",
+            models.Question.exam_level == level,
+        )
         .all()
     )
     total_q = len(all_q)
-    clinical_q = [q for q in all_q if q.category != "กฎหมายและจรรยาบรรณ"]
+    clinical_q = [q for q in all_q if (not has_law or q.category != "กฎหมายและจรรยาบรรณ")]
     clinical_total = len(clinical_q)
 
     cat_counts = {}
@@ -457,6 +493,7 @@ def get_tos_analytics(db: Session = Depends(get_db)):
 
     return {
         "summary": {
+            "exam_level": level,
             "total_questions": total_q,
             "clinical_questions": clinical_total,
             "law_questions": len(all_q) - clinical_total,
@@ -476,7 +513,8 @@ def get_tos_analytics(db: Session = Depends(get_db)):
 
 
 @app.get("/api/years")
-def get_years(db: Session = Depends(get_db)):
+def get_years(exam_level: str = Query("nl2"), db: Session = Depends(get_db)):
+    level = _resolve_exam_level(exam_level)
     questions = (
         db.query(
             models.Question.id,
@@ -486,7 +524,10 @@ def get_years(db: Session = Depends(get_db)):
             models.Question.stem,
             models.Question.question_text,
         )
-        .filter(models.Question.exam_origin == "real_exam")
+        .filter(
+            models.Question.exam_origin == "real_exam",
+            models.Question.exam_level == level,
+        )
         .all()
     )
 
@@ -517,7 +558,9 @@ def get_years(db: Session = Depends(get_db)):
                 }
             s = year_stats[y]
             s["total"] += 1
-            is_law = (cat == "กฎหมายและจรรยาบรรณ") or bool(re.search(r"(law|กฎหมาย|กฏหมาย)", exam.lower()))
+            is_law = (level == "nl2") and (
+                (cat == "กฎหมายและจรรยาบรรณ") or bool(re.search(r"(law|กฎหมาย|กฏหมาย)", exam.lower()))
+            )
             
             if is_law:
                 s["law_count"] += 1
@@ -585,12 +628,18 @@ def get_questions(
     category: Optional[str] = None,
     task: Optional[str] = None,
     exam_origin: Optional[str] = "real_exam",
+    exam_level: str = Query("nl2"),
     skip: int = Query(0, ge=0, le=5000),
     limit: int = Query(50, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     _check_rate_limit(f"q-list:{_get_client_ip(request)}", max_attempts=30, window_seconds=300)
-    query = db.query(models.Question).options(selectinload(models.Question.choices))
+    level = _resolve_exam_level(exam_level)
+    query = (
+        db.query(models.Question)
+        .options(selectinload(models.Question.choices))
+        .filter(models.Question.exam_level == level)
+    )
     if exam_origin == "mock":
         query = query.filter(models.Question.exam_origin.in_(["dsat_mock", "ai_mock"]))
     elif exam_origin == "all":
@@ -605,7 +654,7 @@ def get_questions(
     if task:
         query = query.filter(models.Question.task == task)
 
-    if is_mock_70_locked():
+    if level == "nl2" and is_mock_70_locked():
         query = query.filter(~models.Question.source_exam.like("%2570%"))
 
     questions = query.offset(skip).limit(limit).all()
@@ -642,12 +691,14 @@ def search_questions(
     request: Request,
     q: str = Query(..., min_length=2, max_length=200),
     category: Optional[str] = None,
+    exam_level: str = Query("nl2"),
     limit: int = Query(30, gt=0, le=100),
     db: Session = Depends(get_db),
 ):
     """Full-text search over real exam question text/stem/proposition via SQLite FTS5.
     Falls back to LIKE matching if the FTS table is unavailable (e.g. Postgres)."""
     _check_rate_limit(f"q-search:{_get_client_ip(request)}", max_attempts=60, window_seconds=300)
+    level = _resolve_exam_level(exam_level)
     fts_available = None
     is_sqlite = bool(db.bind and db.bind.dialect.name == "sqlite")
     if is_sqlite:
@@ -677,9 +728,12 @@ def search_questions(
     query = (
         db.query(models.Question)
         .options(selectinload(models.Question.choices))
-        .filter(models.Question.exam_origin == "real_exam")
+        .filter(
+            models.Question.exam_origin == "real_exam",
+            models.Question.exam_level == level,
+        )
     )
-    if is_mock_70_locked():
+    if level == "nl2" and is_mock_70_locked():
         query = query.filter(~models.Question.source_exam.like("%2570%"))
 
     if question_ids:
@@ -714,16 +768,21 @@ def generate_random_exam(
     part: Optional[str] = None,
     source_exam: Optional[str] = None,
     exam_origin: Optional[str] = None,
+    exam_level: str = Query("nl2"),
     include_mock: bool = False,
     ordered: bool = False,
     clinical_only: bool = False,
     db: Session = Depends(get_db),
 ):
     _check_rate_limit(f"exam-rand:{_get_client_ip(request)}", max_attempts=40, window_seconds=300)
+    level = _resolve_exam_level(exam_level)
     query = (
         db.query(models.Question)
         .options(selectinload(models.Question.choices))
-        .filter(models.Question.exam_origin != "duplicate_archive")
+        .filter(
+            models.Question.exam_origin != "duplicate_archive",
+            models.Question.exam_level == level,
+        )
     )
 
     # Strictly separate Mock sets from Real National License questions unless explicitly requested
@@ -776,7 +835,7 @@ def generate_random_exam(
                 y_be = y_val
                 y_ce = y_val - 543
 
-            if is_mock_70_locked() and (y_be == 2570 or y_val == 70 or y_ce == 2027):
+            if level == "nl2" and is_mock_70_locked() and (y_be == 2570 or y_val == 70 or y_ce == 2027):
                 raise HTTPException(
                     status_code=403,
                     detail="ห้องสอบ Mock 70 ถูกล็อคตามกำหนดการ ระบบจะเปิดสอบพร้อมกันในวันเสาร์ที่ 26 กันยายน 2569 เวลา 13:00 น. ไม่มีการเปิดสอบหรือฝึกทำล่วงหน้า"
@@ -792,7 +851,7 @@ def generate_random_exam(
         except HTTPException:
             raise
         except (ValueError, TypeError):
-            if is_mock_70_locked() and "2570" in str(year):
+            if level == "nl2" and is_mock_70_locked() and "2570" in str(year):
                 raise HTTPException(
                     status_code=403,
                     detail="ห้องสอบ Mock 70 ถูกล็อคตามกำหนดการ ระบบจะเปิดสอบพร้อมกันในวันเสาร์ที่ 26 กันยายน 2569 เวลา 13:00 น. ไม่มีการเปิดสอบหรือฝึกทำล่วงหน้า"
@@ -800,7 +859,7 @@ def generate_random_exam(
             query = query.filter(models.Question.source_exam.like(f"%{year}%"))
     else:
         # Exclude locked Mock 70 questions from general randomized queries before opening
-        if is_mock_70_locked():
+        if level == "nl2" and is_mock_70_locked():
             query = query.filter(~models.Question.source_exam.like("%2570%"))
 
     if part:

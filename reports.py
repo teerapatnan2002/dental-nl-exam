@@ -215,6 +215,7 @@ def list_reports(
                 "category": question.category if question else None,
                 "source_exam": question.source_exam if question else None,
                 "exam_origin": question.exam_origin if question else None,
+                "exam_level": (getattr(question, "exam_level", None) or "nl2") if question else None,
                 "must_know_topic": question.must_know_topic if question else None,
                 "correct_answer": question.correct_answer if question else None,
                 "choices": sorted_choices,
@@ -290,6 +291,7 @@ def list_my_reports(
                 "status": r.status,
                 "admin_reply": r.admin_reply,
                 "created_at": r.created_at,
+                "exam_level": (getattr(question, "exam_level", None) or "nl2") if question else None,
                 "question_text": question.question_text if question else "(question deleted)",
             }
         )

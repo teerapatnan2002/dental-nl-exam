@@ -2,6 +2,31 @@ from enum import Enum
 from pydantic import BaseModel, Field
 from typing import List, Optional
 
+class ExamLevel(str, Enum):
+    NL1 = "nl1"
+    NL2 = "nl2"
+
+
+class NL1Category(str, Enum):
+    HEAD_NECK_ANATOMY = "กายวิภาคศาสตร์และศีรษะ-ลำคอ"
+    ORAL_HISTOLOGY_BIOLOGY = "จุลกายวิภาคศาสตร์และชีววิทยาช่องปาก"
+    PHYSIOLOGY = "สรีรวิทยา"
+    BIOCHEMISTRY_MOLECULAR = "ชีวเคมีและอณูชีววิทยา"
+    MICROBIOLOGY_IMMUNOLOGY = "จุลชีววิทยาและวิทยาภูมิคุ้มกัน"
+    PATHOLOGY = "พยาธิวิทยาทั่วไปและพยาธิวิทยาช่องปาก"
+    PHARMACOLOGY = "เภสัชวิทยา"
+    DENTAL_ANATOMY_OCCLUSION = "ทันตกายวิภาคศาสตร์และการสบฟัน"
+    DENTAL_MATERIALS = "ทันตวัสดุศาสตร์"
+    BEHAVIORAL_EPIDEMIOLOGY_RESEARCH = "พฤติกรรมศาสตร์ ระบาดวิทยา และวิจัย"
+
+
+class NL1SectionTask(str, Enum):
+    SECTION_I = "Section I: อวัยวะ โครงสร้าง และหน้าที่ (Development, Structure & Function)"
+    SECTION_II = "Section II: วิทยาศาสตร์ชีวการแพทย์ที่เกี่ยวข้องกับทันตกรรม (Biomedical Sciences)"
+    SECTION_III = "Section III: พยาธิสภาพและกลไกการเกิดโรคในช่องปาก (Homeostasis & Pathology)"
+    SECTION_IV = "Section IV: วิทยาการระบบบดเคี้ยวและทันตวัสดุ (Masticatory & Material Sciences)"
+
+
 class ClinicalCategory(str, Enum):
     ORAL_DIAGNOSIS_AND_ORAL_MEDICINE = "วิทยาการวินิจฉัยและเวชศาสตร์ช่องปาก"
     OCCLUSION_AND_OROFACIAL_PAIN = "ทันตกรรมบดเคี้ยวและอาการปวดบริเวณช่องปากและใบหน้า"
@@ -241,6 +266,7 @@ class ExamSessionCreate(BaseModel):
     start_time: int
     end_time: int
     exam_type: str = Field(..., min_length=1, max_length=50)
+    exam_level: Optional[str] = Field(default="nl2", max_length=10)
     score: Optional[int]
     total_questions: int
     time_limit_seconds: Optional[int] = None  # NULL = untimed practice mode
@@ -252,6 +278,7 @@ class ExamSessionResponse(BaseModel):
     start_time: int
     end_time: Optional[int]
     exam_type: str
+    exam_level: Optional[str] = "nl2"
     score: Optional[int]
     total_questions: int
     time_limit_seconds: Optional[int] = None

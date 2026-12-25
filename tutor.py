@@ -427,12 +427,23 @@ def _collect_tutor_context(req: ChatRequest, current_user: models.User, db: Sess
 
 
 def _build_system_prompt(req: ChatRequest, ctx: Dict[str, Any]) -> str:
-    prompt_path = os.path.join("Obsidian_NL_Exam", "AI_Tutor_Prompt.md")
-    try:
-        with open(prompt_path, "r", encoding="utf-8") as f:
-            professor_prompt = f.read()
-    except Exception:
-        professor_prompt = "คุณคืออาจารย์ทันตแพทย์ผู้เชี่ยวชาญ (Professor Doctor of Dentistry)"
+    q: Optional[models.Question] = ctx.get("question")
+    q_level = (getattr(q, "exam_level", None) or "nl2") if q else "nl2"
+    if q_level == "nl1":
+        professor_prompt = (
+            "คุณคืออาจารย์ประจำสาขาวิทยาศาสตร์การแพทย์และทันตแพทย์พื้นฐาน (Basic Medical & Dental Sciences) "
+            "สำหรับเตรียมสอบประเมินความรู้ขั้นที่ 1 (NL1 ศ.ป.ท.) โดยอ้างอิงตำรามาตรฐาน ได้แก่ "
+            "Guyton & Hall (Physiology), Harper's (Biochemistry), Netter's (Head & Neck Anatomy), "
+            "Ten Cate's (Oral Histology), Neville's (Oral Pathology), Katzung (Pharmacology), "
+            "Wheeler's (Dental Anatomy & Occlusion), Phillips' (Dental Materials) และ Murray (Medical Microbiology)"
+        )
+    else:
+        prompt_path = os.path.join("Obsidian_NL_Exam", "AI_Tutor_Prompt.md")
+        try:
+            with open(prompt_path, "r", encoding="utf-8") as f:
+                professor_prompt = f.read()
+        except Exception:
+            professor_prompt = "คุณคืออาจารย์ทันตแพทย์ผู้เชี่ยวชาญ (Professor Doctor of Dentistry)"
 
     context_blocks: List[str] = []
     if ctx["category"]:
@@ -442,7 +453,6 @@ def _build_system_prompt(req: ChatRequest, ctx: Dict[str, Any]) -> str:
             f"หัวข้อ Must-Know: {ctx['topic_id']} — {ctx['topic_title_th']} ({ctx['topic_title_en']})"
         )
 
-    q: Optional[models.Question] = ctx.get("question")
     if q:
         if q.task:
             context_blocks.append(f"บทบาทหน้าที่ (Task): {q.task}")
@@ -490,6 +500,19 @@ def _build_system_prompt(req: ChatRequest, ctx: Dict[str, Any]) -> str:
         context_blocks.append("เกณฑ์และแนวทางทันตแพทย์เฉพาะทางประเทศไทย:\n" + "\n".join(tp_lines))
 
     full_context = "\n".join(context_blocks)
+    if q_level == "nl1":
+        return f"""{professor_prompt}
+
+คุณกำลังสอนนักศึกษาทันตแพทย์เตรียมสอบ NL1 (Basic Medical & Dental Sciences) แบบ Socratic Multi-turn Dialogue:
+---
+{full_context}
+---
+แนวทางการตอบ:
+1. อธิบายกลไกระดับเซลล์ โมเลกุล กายวิภาค สรีรวิทยา พยาธิกำเนิด หรือเภสัชวิทยาอย่างกระชับ ชัดเจน ใช้ศัพท์ภาษาอังกฤษคู่คำอธิบายภาษาไทย
+2. เปรียบเทียบจุดตัดสำคัญกับตัวลวงในข้อสอบ NL1
+3. ปิดท้ายด้วยคำถามเช็กความเข้าใจแบบ Socratic 1 คำถามสั้นๆ
+"""
+
     return f"""{professor_prompt}
 
 คุณกำลังสอนนักศึกษาทันตแพทย์แบบ Socratic Multi-turn Dialogue (ถาม-ตอบต่อเนื่อง เชื่อมโยง Clinical Pathway และมาตรฐานทันตแพทย์ไทย):

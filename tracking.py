@@ -18,7 +18,9 @@ from tos_blueprint import (
     TOS_TASKS,
     TOS_WEIGHT_MAP,
     TZ_BKK,
+    get_tos_blueprint,
     is_mock_70_locked,
+    normalize_exam_level,
 )
 
 router = APIRouter(prefix="/api/tracking", tags=["tracking"])
@@ -107,9 +109,22 @@ def _classify_readiness(accuracy: Optional[float], attempts: int) -> str:
     return "ready"
 
 
-def compute_user_readiness(current_user: models.User, db: Session) -> dict:
-    """Overlay personal user performance onto the Thai Dental Council TOS 2563 blueprint."""
-    locked = is_mock_70_locked()
+def _resolve_tracking_level(exam_level: Optional[str]) -> str:
+    try:
+        return normalize_exam_level(exam_level)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+def compute_user_readiness(current_user: models.User, db: Session, exam_level: str = "nl2") -> dict:
+    """Overlay personal user performance onto the Thai Dental Council TOS blueprint (NL1 or NL2)."""
+    level = _resolve_tracking_level(exam_level)
+    bp = get_tos_blueprint(level)
+    bp_categories = bp["categories"]
+    bp_tasks = bp["tasks"]
+    bp_cognitive = bp["cognitive"]
+    has_law = bp["has_law"]
+    locked = (level == "nl2") and is_mock_70_locked()
 
     q_rows = (
         db.query(
@@ -120,7 +135,10 @@ def compute_user_readiness(current_user: models.User, db: Session) -> dict:
             models.Question.must_know_topic,
             models.Question.source_exam,
         )
-        .filter(models.Question.exam_origin == "real_exam")
+        .filter(
+            models.Question.exam_origin == "real_exam",
+            models.Question.exam_level == level,
+        )
         .all()
     )
 
@@ -192,7 +210,7 @@ def compute_user_readiness(current_user: models.User, db: Session) -> dict:
         topic = q["must_know_topic"]
 
         cat_bank[cat] = cat_bank.get(cat, 0) + 1
-        if cat != "กฎหมายและจรรยาบรรณ":
+        if (not has_law) or cat != "กฎหมายและจรรยาบรรณ":
             task_bank[task] = task_bank.get(task, 0) + 1
         cog_bank[cog] = cog_bank.get(cog, 0) + 1
 
@@ -209,7 +227,7 @@ def compute_user_readiness(current_user: models.User, db: Session) -> dict:
             if is_c:
                 cat_corr[cat] = cat_corr.get(cat, 0) + 1
 
-            if cat != "กฎหมายและจรรยาบรรณ":
+            if (not has_law) or cat != "กฎหมายและจรรยาบรรณ":
                 task_ans[task] = task_ans.get(task, 0) + 1
                 if is_c:
                     task_corr[task] = task_corr.get(task, 0) + 1
@@ -232,7 +250,7 @@ def compute_user_readiness(current_user: models.User, db: Session) -> dict:
     total_weight_sum = 0.0
     projected_weighted_sum = 0.0
 
-    for tc in TOS_CATEGORIES:
+    for tc in bp_categories:
         cat = tc["category"]
         weight = tc["target_pct"]
         in_bank = cat_bank.get(cat, 0)
@@ -274,7 +292,7 @@ def compute_user_readiness(current_user: models.User, db: Session) -> dict:
 
     # Task readiness
     task_readiness = []
-    for tt in TOS_TASKS:
+    for tt in bp_tasks:
         t_name = tt["task"]
         in_bank = task_bank.get(t_name, 0)
         u_ans = task_ans.get(t_name, 0)
@@ -294,7 +312,7 @@ def compute_user_readiness(current_user: models.User, db: Session) -> dict:
 
     # Cognitive readiness (R / A / P)
     cognitive_readiness = []
-    for tcog in TOS_COGNITIVE:
+    for tcog in bp_cognitive:
         lvl = tcog["level"]
         in_bank = cog_bank.get(lvl, 0)
         u_ans = cog_ans.get(lvl, 0)
@@ -428,13 +446,15 @@ def submit_exam_session(
 
     qids = [ans.question_id for ans in dedup_answers]
     db_questions = (
-        db.query(models.Question.id, models.Question.correct_answer)
+        db.query(models.Question.id, models.Question.correct_answer, models.Question.exam_level)
         .filter(models.Question.id.in_(qids))
         .all()
         if qids
         else []
     )
-    correct_by_qid = {qid: corr for qid, corr in db_questions}
+    correct_by_qid = {qid: corr for qid, corr, _lvl in db_questions}
+    inferred_level = db_questions[0][2] if db_questions and db_questions[0][2] else None
+    resolved_exam_level = _resolve_tracking_level(session.exam_level or inferred_level or "nl2")
 
     verified_records = []
     verified_correct_count = 0
@@ -479,6 +499,7 @@ def submit_exam_session(
         start_time=session.start_time,
         end_time=session.end_time,
         exam_type=resolved_exam_type,
+        exam_level=resolved_exam_level,
         score=verified_score,
         total_questions=verified_total,
         time_limit_seconds=session.time_limit_seconds,
@@ -541,38 +562,50 @@ def submit_exam_session(
 
 @router.get("/history", response_model=List[schema.ExamSessionResponse])
 def get_user_history(
+    exam_level: Optional[str] = Query(None),
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return (
-        db.query(models.ExamSession)
-        .filter(models.ExamSession.user_id == current_user.id)
-        .order_by(models.ExamSession.start_time.desc())
-        .all()
-    )
+    q = db.query(models.ExamSession).filter(models.ExamSession.user_id == current_user.id)
+    if exam_level:
+        q = q.filter(models.ExamSession.exam_level == _resolve_tracking_level(exam_level))
+    return q.order_by(models.ExamSession.start_time.desc()).all()
 
 
 @router.get("/stats")
 def get_user_stats(
+    exam_level: str = Query("nl2"),
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    level = _resolve_tracking_level(exam_level)
     total_sessions = (
         db.query(models.ExamSession)
-        .filter(models.ExamSession.user_id == current_user.id)
+        .filter(
+            models.ExamSession.user_id == current_user.id,
+            models.ExamSession.exam_level == level,
+        )
         .count()
     )
     total_questions = (
         db.query(models.UserAnswer)
         .join(models.ExamSession)
-        .filter(models.ExamSession.user_id == current_user.id)
+        .join(models.Question, models.Question.id == models.UserAnswer.question_id)
+        .filter(
+            models.ExamSession.user_id == current_user.id,
+            models.ExamSession.exam_level == level,
+            models.Question.exam_level == level,
+        )
         .count()
     )
     correct_answers = (
         db.query(models.UserAnswer)
         .join(models.ExamSession)
+        .join(models.Question, models.Question.id == models.UserAnswer.question_id)
         .filter(
             models.ExamSession.user_id == current_user.id,
+            models.ExamSession.exam_level == level,
+            models.Question.exam_level == level,
             models.UserAnswer.is_correct == 1,
         )
         .count()
@@ -586,7 +619,11 @@ def get_user_stats(
         )
         .join(models.UserAnswer, models.UserAnswer.question_id == models.Question.id)
         .join(models.ExamSession, models.ExamSession.id == models.UserAnswer.session_id)
-        .filter(models.ExamSession.user_id == current_user.id)
+        .filter(
+            models.ExamSession.user_id == current_user.id,
+            models.ExamSession.exam_level == level,
+            models.Question.exam_level == level,
+        )
         .group_by(models.Question.category)
         .all()
     )
@@ -604,6 +641,7 @@ def get_user_stats(
         )
 
     return {
+        "exam_level": level,
         "total_sessions": total_sessions,
         "total_questions_answered": total_questions,
         "total_correct": correct_answers,
@@ -615,16 +653,21 @@ def get_user_stats(
 @router.get("/review-due")
 def get_questions_due_for_review(
     limit: int = Query(20, ge=1, le=100),
+    exam_level: str = Query("nl2"),
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    level = _resolve_tracking_level(exam_level)
     now_ts = int(time.time())
 
     due_stats = (
         db.query(models.UserQuestionStat)
+        .join(models.Question, models.Question.id == models.UserQuestionStat.question_id)
         .filter(
             models.UserQuestionStat.user_id == current_user.id,
             models.UserQuestionStat.next_review_date <= now_ts,
+            models.Question.exam_level == level,
+            models.Question.exam_origin != "duplicate_archive",
         )
         .order_by(
             models.UserQuestionStat.next_review_date.asc(),
@@ -648,7 +691,7 @@ def get_questions_due_for_review(
         .all()
     )
     q_map = {q.id: q for q in questions}
-    locked = is_mock_70_locked()
+    locked = (level == "nl2") and is_mock_70_locked()
 
     result = []
     for qid in review_ids:
@@ -844,18 +887,22 @@ def delete_card_review(
 
 @router.get("/my-readiness")
 def get_my_readiness(
+    exam_level: str = Query("nl2"),
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return compute_user_readiness(current_user, db)
+    level = _resolve_tracking_level(exam_level)
+    return compute_user_readiness(current_user, db, exam_level=level)
 
 
 @router.get("/daily-plan")
 def get_daily_study_plan(
     days_until_exam: Optional[int] = Query(None, ge=1, le=365),
+    exam_level: str = Query("nl2"),
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    level = _resolve_tracking_level(exam_level)
     now_ts = int(time.time())
     bkk_midnight = datetime.now(TZ_BKK).replace(hour=0, minute=0, second=0, microsecond=0)
     today_start_ts = int(bkk_midnight.timestamp())
@@ -863,9 +910,11 @@ def get_daily_study_plan(
     answered_today = (
         db.query(func.count(models.UserAnswer.id))
         .join(models.ExamSession, models.ExamSession.id == models.UserAnswer.session_id)
+        .join(models.Question, models.Question.id == models.UserAnswer.question_id)
         .filter(
             models.ExamSession.user_id == current_user.id,
             models.ExamSession.start_time >= today_start_ts,
+            models.Question.exam_level == level,
         )
         .scalar()
         or 0
@@ -873,9 +922,12 @@ def get_daily_study_plan(
 
     due_q_rows = (
         db.query(models.UserQuestionStat.question_id)
+        .join(models.Question, models.Question.id == models.UserQuestionStat.question_id)
         .filter(
             models.UserQuestionStat.user_id == current_user.id,
             models.UserQuestionStat.next_review_date <= now_ts,
+            models.Question.exam_level == level,
+            models.Question.exam_origin != "duplicate_archive",
         )
         .order_by(
             models.UserQuestionStat.next_review_date.asc(),
@@ -906,7 +958,7 @@ def get_daily_study_plan(
         or 0
     )
 
-    readiness = compute_user_readiness(current_user, db)
+    readiness = compute_user_readiness(current_user, db, exam_level=level)
     summary = readiness["summary"]
     top_weak = readiness["top_weak_topics"][0] if readiness["top_weak_topics"] else None
 
@@ -930,10 +982,14 @@ def get_daily_study_plan(
 
 
 @router.get("/leaderboard")
-def get_leaderboard(db: Session = Depends(get_db)):
+def get_leaderboard(exam_level: str = Query("nl2"), db: Session = Depends(get_db)):
+    level = _resolve_tracking_level(exam_level)
     mock_sessions = (
         db.query(models.ExamSession)
-        .filter(models.ExamSession.exam_type == "mock")
+        .filter(
+            models.ExamSession.exam_type == "mock",
+            models.ExamSession.exam_level == level,
+        )
         .all()
     )
 

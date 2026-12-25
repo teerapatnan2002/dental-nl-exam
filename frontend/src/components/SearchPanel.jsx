@@ -5,13 +5,18 @@ import { API_BASE } from '../config';
 /**
  * Full-text question search panel (uses /api/search with Thai substring support).
  */
-export default function SearchPanel({ categories, onStartPractice }) {
+export default function SearchPanel({ categories, onStartPractice, examLevel = 'nl2' }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const debounceRef = useRef(null);
+
+  useEffect(() => {
+    setCategory('');
+    setResults(null);
+  }, [examLevel]);
 
   const doSearch = async (q = query, cat = category) => {
     if (!q || q.trim().length < 2) {
@@ -21,7 +26,7 @@ export default function SearchPanel({ categories, onStartPractice }) {
     setLoading(true);
     setError(null);
     try {
-      let url = `${API_BASE}/api/search?q=${encodeURIComponent(q.trim())}&limit=30`;
+      let url = `${API_BASE}/api/search?q=${encodeURIComponent(q.trim())}&limit=30&exam_level=${encodeURIComponent(examLevel)}`;
       if (cat) url += `&category=${encodeURIComponent(cat)}`;
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -43,7 +48,7 @@ export default function SearchPanel({ categories, onStartPractice }) {
     }, 400);
     return () => clearTimeout(debounceRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, category]);
+  }, [query, category, examLevel]);
 
   const highlight = (text) => {
     if (!text || !query.trim()) return text;
@@ -67,7 +72,7 @@ export default function SearchPanel({ categories, onStartPractice }) {
   return (
     <div className="glass-panel" style={{ padding: '1.75rem' }}>
       <h3 style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-        <Search size={19} /> ค้นหาข้อสอบ
+        <Search size={19} /> ค้นหาข้อสอบ ({examLevel.toUpperCase()})
       </h3>
 
       <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>

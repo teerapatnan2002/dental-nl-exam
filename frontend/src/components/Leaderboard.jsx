@@ -3,13 +3,14 @@ import { Trophy, Award, Medal, Users, Loader2 } from 'lucide-react';
 import { API_BASE } from '../config';
 import { useAuth } from '../contexts/AuthContext';
 
-export default function Leaderboard({ onStartMock }) {
+export default function Leaderboard({ onStartMock, examLevel = 'nl2' }) {
   const { token, user } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`${API_BASE}/api/tracking/leaderboard`)
+    setLoading(true);
+    fetch(`${API_BASE}/api/tracking/leaderboard?exam_level=${encodeURIComponent(examLevel)}`)
       .then(res => (res.ok ? res.json() : null))
       .then(d => {
         if (d && typeof d === 'object') setData(d);
@@ -19,7 +20,7 @@ export default function Leaderboard({ onStartMock }) {
         console.error(err);
         setLoading(false);
       });
-  }, []);
+  }, [examLevel]);
 
   if (loading) {
     return (
@@ -52,7 +53,7 @@ export default function Leaderboard({ onStartMock }) {
         }}>
           <Trophy size={28} color="var(--ink-amber)" />
         </div>
-        <h2 style={{ fontSize: '1.65rem', marginBottom: '0.5rem', color: 'var(--text)' }}>Live Mock Exam Leaderboard</h2>
+        <h2 style={{ fontSize: '1.65rem', marginBottom: '0.5rem', color: 'var(--text)' }}>Live Mock Exam Leaderboard ({examLevel.toUpperCase()})</h2>
         <p style={{ color: 'var(--text-sub)', maxWidth: '520px', margin: '0 auto 1.75rem', lineHeight: 1.6 }}>
           ข้อสอบจำลอง 100 ข้อ เหมือนสนามสอบจริง เข้าร่วมเพื่อวัดระดับเปอร์เซ็นไทล์เทียบกับผู้เข้าสอบทั่วประเทศ
         </p>

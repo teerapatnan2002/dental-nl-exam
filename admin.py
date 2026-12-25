@@ -27,7 +27,7 @@ from database import get_db
 from observability import mask_identifier, record_admin_audit, record_auth_event
 from presence import _read_presence_snapshot
 from schema import AdminResetLinkRequest, ClinicalCategory, normalize_exam_session_label
-from tos_blueprint import TOS_CATEGORIES, TZ_BKK
+from tos_blueprint import TOS_CATEGORIES, TZ_BKK, get_tos_blueprint, normalize_exam_level
 
 logger = logging.getLogger(__name__)
 
@@ -1166,6 +1166,7 @@ def get_admin_psychometrics(
 
 @router.get("/content-health")
 def get_admin_content_health(
+    exam_level: Optional[str] = Query(None, description="Filter by exam level ('nl1' or 'nl2')"),
     admin: models.User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
@@ -1173,20 +1174,34 @@ def get_admin_content_health(
     now_ts = int(time.time())
     fs_root = _resolve_image_fs_root()
 
-    q_rows = (
-        db.query(
-            models.Question.id,
-            models.Question.category,
-            models.Question.exam_origin,
-            models.Question.cognitive_level,
-            models.Question.must_know_topic,
-            models.Question.correct_answer,
-            models.Question.explanation,
-            models.Question.image_path,
-        )
-        .order_by(models.Question.id.asc())
-        .all()
+    try:
+        resolved_level = normalize_exam_level(exam_level) if exam_level is not None and str(exam_level).strip() else None
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    q_query = db.query(
+        models.Question.id,
+        models.Question.category,
+        models.Question.exam_origin,
+        models.Question.cognitive_level,
+        models.Question.must_know_topic,
+        models.Question.correct_answer,
+        models.Question.explanation,
+        models.Question.image_path,
+        models.Question.exam_level,
     )
+    if resolved_level:
+        q_query = q_query.filter(models.Question.exam_level == resolved_level)
+    q_rows = q_query.order_by(models.Question.id.asc()).all()
+
+    # Always report full bank breakdown by exam_level
+    by_exam_level: Dict[str, int] = defaultdict(int)
+    for lvl, cnt in (
+        db.query(models.Question.exam_level, func.count(models.Question.id))
+        .group_by(models.Question.exam_level)
+        .all()
+    ):
+        by_exam_level[lvl or "nl2"] += int(cnt or 0)
 
     # Fetch choice labels grouped in memory (single lean query)
     choice_labels_by_q: Dict[int, set] = defaultdict(set)
@@ -1207,7 +1222,7 @@ def get_admin_content_health(
     invalid_image_path_ids: List[int] = []
     questions_with_images = 0
 
-    for qid, cat, origin, cog, topic, ans, expl, img_path in q_rows:
+    for qid, cat, origin, cog, topic, ans, expl, img_path, q_lvl in q_rows:
         origin_key = origin or "unknown"
         origin_counts[origin_key] += 1
         total_cat_counts[cat] += 1
@@ -1247,8 +1262,9 @@ def get_admin_content_health(
                 invalid_image_path_ids.append(qid)
 
     real_exam_total = origin_counts.get("real_exam", 0)
+    bp = get_tos_blueprint(resolved_level or "nl2")
     tos_coverage = []
-    for item in TOS_CATEGORIES:
+    for item in bp["categories"]:
         cat_name = item["category"]
         real_cnt = real_cat_counts.get(cat_name, 0)
         actual_pct = _pct(real_cnt, real_exam_total, digits=2) or 0.0
@@ -1363,10 +1379,15 @@ def get_admin_content_health(
     return {
         "generated_at": now_ts,
         "bank_summary": {
+            "exam_level": resolved_level or "all",
             "total_questions": len(q_rows),
             "real_exam_count": real_exam_total,
             "questions_with_images": questions_with_images,
             "image_fs_checked": fs_root is not None,
+            "by_exam_level": {
+                "nl1": by_exam_level.get("nl1", 0),
+                "nl2": by_exam_level.get("nl2", 0),
+            },
             "by_exam_origin": [
                 {"origin": k, "count": v, "pct": _pct(v, len(q_rows)) or 0.0}
                 for k, v in sorted(origin_counts.items(), key=lambda kv: (-kv[1], kv[0]))

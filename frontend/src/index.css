@@ -454,6 +454,50 @@ a  { color: var(--primary-light); }
   opacity: 1;
 }
 
+.exam-level-switcher {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.exam-level-switcher-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-mono, inherit);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.28rem 0.58rem;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+  line-height: 1.2;
+  min-height: 28px;
+}
+
+.exam-level-switcher-btn:hover {
+  color: var(--text);
+}
+
+.exam-level-switcher-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+@media (max-width: 767px) {
+  .exam-level-switcher-btn {
+    padding: 0.26rem 0.48rem;
+    font-size: 0.72rem;
+    min-height: 30px;
+  }
+}
+
 .app-brand {
   display: inline-flex;
   align-items: center;

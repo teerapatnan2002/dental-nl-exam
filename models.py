@@ -17,6 +17,7 @@ class Question(Base):
     explanation = Column(Text, nullable=True)
     source_exam = Column(String, nullable=True)
     exam_origin = Column(String, default="real_exam", index=True, nullable=False)
+    exam_level = Column(String, default="nl2", index=True, nullable=False)
     image_path = Column(String, nullable=True)
     cognitive_level = Column(String, index=True, nullable=True)
     must_know_topic = Column(String, index=True, nullable=True)
@@ -89,6 +90,7 @@ class ExamSession(Base):
     start_time = Column(Integer, nullable=False)  # Unix timestamp
     end_time = Column(Integer, nullable=True)  # Unix timestamp
     exam_type = Column(String, nullable=False)  # 'category', 'task', 'full', 'random'
+    exam_level = Column(String, default="nl2", index=True, nullable=False)
     score = Column(Integer, nullable=True)
     total_questions = Column(Integer, nullable=False)
     time_limit_seconds = Column(Integer, nullable=True)  # NULL = untimed (practice mode)

@@ -84,6 +84,14 @@ function AppContent() {
   const [activeDashboardTab, setActiveDashboardTab] = useState('fullExam');
   const [studyHubInitialSpecialty, setStudyHubInitialSpecialty] = useState(null);
   const [pendingExamExit, setPendingExamExit] = useState(null);
+  const [examLevel, setExamLevel] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem('nl_exam_level_v1');
+      return saved === 'nl1' || saved === 'nl2' ? saved : 'nl2';
+    } catch {
+      return 'nl2';
+    }
+  });
 
   const [theme, setTheme] = useState(() => {
     try {
@@ -275,7 +283,7 @@ function AppContent() {
   const nextExam = getPrimaryUpcomingExam();
   const nextExamTimeLeft = nextExam?.timing || (nextExam ? calculateTimeRemaining(nextExam.targetDate, nextExam.endDate) : null);
 
-  // Fetch categories and stats on load (with transient cold-start retry & schema validation)
+  // Fetch categories and stats on load & whenever examLevel switches (with transient cold-start retry & schema validation)
   useEffect(() => {
     let cancelled = false;
     const fetchJsonSafe = async (url, retries = 2) => {
@@ -294,10 +302,11 @@ function AppContent() {
       return null;
     };
 
+    const qs = `?exam_level=${encodeURIComponent(examLevel)}`;
     Promise.all([
-      fetchJsonSafe(`${API_BASE}/api/categories`),
-      fetchJsonSafe(`${API_BASE}/api/stats`),
-      fetchJsonSafe(`${API_BASE}/api/years`),
+      fetchJsonSafe(`${API_BASE}/api/categories${qs}`),
+      fetchJsonSafe(`${API_BASE}/api/stats${qs}`),
+      fetchJsonSafe(`${API_BASE}/api/years${qs}`),
     ]).then(([catData, statsData, yearsData]) => {
       if (cancelled) return;
       if (catData && typeof catData === 'object' && Array.isArray(catData.categories)) {
@@ -322,7 +331,7 @@ function AppContent() {
     });
 
     return () => { cancelled = true; };
-  }, []);
+  }, [examLevel]);
 
   const startExam = async (config) => {
     if (!user) {
@@ -419,7 +428,8 @@ function AppContent() {
         setExamConfig({ ...config, timeLimit });
         setCurrentView('exam');
       } else {
-        let url = `${API_BASE}/api/exam/random?n=` + config.count;
+        const level = config.exam_level || examLevel;
+        let url = `${API_BASE}/api/exam/random?n=` + config.count + '&exam_level=' + encodeURIComponent(level);
         if (config.category) url += '&category=' + encodeURIComponent(config.category);
         if (config.task)     url += '&task='     + encodeURIComponent(config.task);
         if (config.must_know_topic) url += '&must_know_topic=' + encodeURIComponent(config.must_know_topic);
@@ -519,6 +529,7 @@ function AppContent() {
             total_questions: questions.length,
             time_limit_seconds: timeLimitSec,
             time_spent_seconds: durationSec,
+            exam_level: examConfig?.exam_level || examLevel,
             answers: mappedAnswers
           })
         });
@@ -575,6 +586,26 @@ function AppContent() {
     setCurrentView('study_hub');
   };
 
+  const handleSwitchExamLevel = (nextLevel) => {
+    if (nextLevel !== 'nl1' && nextLevel !== 'nl2') return;
+    if (nextLevel === examLevel) return;
+    requestExamExit(`สลับไปสนามสอบ ${nextLevel.toUpperCase()}`, () => {
+      try {
+        window.localStorage.setItem('nl_exam_level_v1', nextLevel);
+      } catch {}
+      setExamLevel(nextLevel);
+      setExamConfig(null);
+      setQuestions([]);
+      setUserAnswers({});
+      setAnalysisData(null);
+      setStudyHubInitialSpecialty(null);
+      setCurrentView('dashboard');
+      if (nextLevel === 'nl1' && (activeDashboardTab === 'study_hub' || activeDashboardTab === 'law_hub')) {
+        setActiveDashboardTab('fullExam');
+      }
+    });
+  };
+
   const handleHeaderNav = (tabId) => {
     requestExamExit('เปลี่ยนหน้า', () => {
       if (tabId === 'law_hub') {
@@ -589,6 +620,21 @@ function AppContent() {
       }, 40);
     });
   };
+
+  const headerNavLinks = examLevel === 'nl1'
+    ? [
+        { id: 'fullExam', label: 'คลังข้อสอบ NL1' },
+        { id: 'practice', label: 'ฝึก 10 สาขาพื้นฐาน' },
+        { id: 'custom', label: 'จัดชุดสอบเอง' },
+        { id: 'tos_analytics', label: 'TOS Analytics' },
+      ]
+    : [
+        { id: 'fullExam', label: 'สนามสอบจำลอง' },
+        { id: 'practice', label: 'ฝึกซ้อมรายวิชา' },
+        { id: 'study_hub', label: 'เลกเชอร์คลินิก' },
+        { id: 'law_hub', label: 'สรุปกฎหมาย' },
+        { id: 'tos_analytics', label: 'TOS Analytics' },
+      ];
 
   return (
     <>
@@ -630,14 +676,26 @@ function AppContent() {
             </span>
           </button>
 
+          <div className="exam-level-switcher" role="group" aria-label="สลับสนามสอบ NL1 หรือ NL2">
+            {['nl1', 'nl2'].map((lvl) => {
+              const isActive = examLevel === lvl;
+              return (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => handleSwitchExamLevel(lvl)}
+                  aria-pressed={isActive}
+                  className={`exam-level-switcher-btn ${isActive ? 'active' : ''}`}
+                  title={lvl === 'nl1' ? 'สนามสอบ NL1 (Basic Medical & Dental Sciences)' : 'สนามสอบ NL2 (Clinical Sciences & Thai Dental Law)'}
+                >
+                  {lvl.toUpperCase()}
+                </button>
+              );
+            })}
+          </div>
+
           <nav className="app-header-nav" aria-label="เมนูหลักด้านบน">
-            {[
-              { id: 'fullExam', label: 'สนามสอบจำลอง' },
-              { id: 'practice', label: 'ฝึกซ้อมรายวิชา' },
-              { id: 'study_hub', label: 'เลกเชอร์คลินิก' },
-              { id: 'law_hub', label: 'สรุปกฎหมาย' },
-              { id: 'tos_analytics', label: 'TOS Analytics' },
-            ].map(link => {
+            {headerNavLinks.map(link => {
               const isLinkActive =
                 (link.id === 'law_hub' && currentView === 'law_hub') ||
                 (currentView === 'dashboard' && activeDashboardTab === link.id);
@@ -812,6 +870,8 @@ function AppContent() {
       <main className="container">
         {currentView === 'dashboard' && (
           <Dashboard
+            examLevel={examLevel}
+            onSwitchExamLevel={handleSwitchExamLevel}
             categories={categories}
             stats={stats}
             taskStats={taskStats}
@@ -994,19 +1054,35 @@ function AppContent() {
           </button>
           <button
             type="button"
-            onClick={() => setCurrentView('study_hub')}
-            className={`mobile-bottom-nav-btn ${currentView === 'study_hub' || (currentView === 'dashboard' && activeDashboardTab === 'study_hub') ? 'active' : ''}`}
+            onClick={() => {
+              if (examLevel === 'nl1') {
+                handleHeaderNav('practice');
+              } else {
+                setCurrentView('study_hub');
+              }
+            }}
+            className={`mobile-bottom-nav-btn ${examLevel === 'nl1'
+              ? (currentView === 'dashboard' && activeDashboardTab === 'practice' ? 'active' : '')
+              : (currentView === 'study_hub' || (currentView === 'dashboard' && activeDashboardTab === 'study_hub') ? 'active' : '')}`}
           >
             <BookOpen size={19} aria-hidden="true" />
-            <span>เลกเชอร์</span>
+            <span>{examLevel === 'nl1' ? 'ฝึก 10 สาขา' : 'เลกเชอร์'}</span>
           </button>
           <button
             type="button"
-            onClick={() => setCurrentView('law_hub')}
-            className={`mobile-bottom-nav-btn ${currentView === 'law_hub' ? 'active' : ''}`}
+            onClick={() => {
+              if (examLevel === 'nl1') {
+                handleHeaderNav('tos_analytics');
+              } else {
+                setCurrentView('law_hub');
+              }
+            }}
+            className={`mobile-bottom-nav-btn ${examLevel === 'nl1'
+              ? (currentView === 'dashboard' && activeDashboardTab === 'tos_analytics' ? 'active' : '')
+              : (currentView === 'law_hub' ? 'active' : '')}`}
           >
             <Scale size={19} aria-hidden="true" />
-            <span>กฎหมาย</span>
+            <span>{examLevel === 'nl1' ? 'TOS' : 'กฎหมาย'}</span>
           </button>
           <button
             type="button"
