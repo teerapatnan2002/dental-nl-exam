@@ -535,7 +535,8 @@ export default function Dashboard({
         </section>
       </div>
 
-      {/* ── Floating Icon-Docked Showcase Frame ─────────────────── */}
+      {/* ── Floating Icon-Docked Showcase Frame (NL2 only) ─────────────────── */}
+      {!isNL1 && (
       <div
         ref={showcaseRef}
         className="editorial-showcase-frame"
@@ -807,9 +808,10 @@ export default function Dashboard({
           )}
         </div>
       </div>
+      )}
 
       {/* ── Today's Study Queue (Daily Adaptive Mission) ── */}
-      {user && dailyPlan && (
+      {user && dailyPlan && (!isNL1 || totalQuestions > 0) && (
         <div
           className="glass-panel animate-fade-in"
           style={{
@@ -878,25 +880,27 @@ export default function Dashboard({
               )}
             </div>
 
-            <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.9rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.55rem' }}>
-              <div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--ink-sky)', fontWeight: 700, marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <Layers size={12} /> Active Recall Flashcards
+            {!isNL1 && (
+              <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.9rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.55rem' }}>
+                <div>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--ink-sky)', fontWeight: 700, marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <Layers size={12} /> Active Recall Flashcards
+                  </div>
+                  <div className="tabular-nums" style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text)' }}>
+                    การ์ดถึงกำหนด {dailyPlan.due_flashcards_count} ใบ
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>ซิงค์วันทบทวนบนบัญชีของคุณอัตโนมัติ</div>
                 </div>
-                <div className="tabular-nums" style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text)' }}>
-                  การ์ดถึงกำหนด {dailyPlan.due_flashcards_count} ใบ
-                </div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>ซิงค์วันทบทวนบนบัญชีของคุณอัตโนมัติ</div>
+                <button
+                  type="button"
+                  onClick={() => handleOpenStudyTopic(dailyPlan.recommended_weak_topic?.topic_id || 'Endo-Pulp-Periapical-Diagnosis', 'flashcards', 'exam_topics')}
+                  className="btn btn-secondary btn-sm"
+                  style={{ fontWeight: 600 }}
+                >
+                  <Layers size={13} /> เปิดโหมด Flashcards SM-2
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => handleOpenStudyTopic(dailyPlan.recommended_weak_topic?.topic_id || 'Endo-Pulp-Periapical-Diagnosis', 'flashcards', 'exam_topics')}
-                className="btn btn-secondary btn-sm"
-                style={{ fontWeight: 600 }}
-              >
-                <Layers size={13} /> เปิดโหมด Flashcards SM-2
-              </button>
-            </div>
+            )}
 
             {dailyPlan.recommended_weak_topic && (
               <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.9rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.55rem' }}>
@@ -923,14 +927,16 @@ export default function Dashboard({
                       <Zap size={13} /> {launchingDailyFix ? 'กำลังโหลด...' : 'ติวชุดซ่อม'}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => handleOpenStudyTopic(dailyPlan.recommended_weak_topic.topic_id, 'synthesized', 'exam_topics')}
-                    className="btn btn-secondary btn-sm"
-                    style={{ fontSize: '0.76rem' }}
-                  >
-                    <BookOpen size={13} /> เรียนบทนี้
-                  </button>
+                  {!isNL1 && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenStudyTopic(dailyPlan.recommended_weak_topic.topic_id, 'synthesized', 'exam_topics')}
+                      className="btn btn-secondary btn-sm"
+                      style={{ fontSize: '0.76rem' }}
+                    >
+                      <BookOpen size={13} /> เรียนบทนี้
+                    </button>
+                  )}
                 </div>
               </div>
             )}
