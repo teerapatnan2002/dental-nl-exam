@@ -1,6 +1,7 @@
 import os
 import re
 import json
+import hashlib
 import random
 import logging
 from datetime import datetime, timezone, timedelta
@@ -19,7 +20,7 @@ from tos_blueprint import (
 
 
 from fastapi import FastAPI, Depends, HTTPException, Query, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -156,6 +157,8 @@ async def add_security_headers(request: Request, call_next):
     )
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store, max-age=0"
+    elif request.url.path in ("/", "/index.html") or response.headers.get("content-type", "").startswith("text/html"):
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     elif request.url.path.startswith("/assets/") and response.status_code == 200:
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     return response
@@ -1399,29 +1402,59 @@ if os.path.exists(frontend_path):
     if os.path.exists(assets_path):
         app.mount("/assets", StaticFiles(directory=assets_path), name="assets")
 
+    def _serve_no_cache_index(index_file: str):
+        # Compute a real content SHA-256 ETag instead of Starlette FileResponse's mtime-size ETag,
+        # because Vercel serverless clamps file mtimes to 1540000000.0 (2018-10-20), causing
+        # stale 304 Not Modified responses whenever index.html happens to keep the same byte length.
+        with open(index_file, "rb") as f:
+            content = f.read()
+        content_etag = f'"{hashlib.sha256(content).hexdigest()[:16]}"'
+        return Response(
+            content=content,
+            media_type="text/html; charset=utf-8",
+            headers={
+                "Cache-Control": "no-cache, no-store, must-revalidate",
+                "Pragma": "no-cache",
+                "Expires": "0",
+                "ETag": content_etag,
+            },
+        )
+
     @app.api_route("/{full_path:path}", methods=["GET", "HEAD"])
     async def serve_spa(full_path: str):
         # Do not intercept API, Vercel telemetry, or missing static asset paths with index.html
         if full_path.startswith(("api", "_vercel/", "assets/")):
             raise HTTPException(status_code=404, detail="Not found")
 
-        # Serve static file if it directly exists inside frontend/dist (guard against path traversal)
         real_root = os.path.realpath(frontend_path)
-        if full_path:
-            real_target = os.path.realpath(os.path.join(real_root, full_path))
-            if real_target.startswith(real_root + os.sep) and os.path.isfile(real_target):
-                return FileResponse(real_target)
+        index_file = os.path.join(real_root, "index.html")
+
+        # Always serve index.html with content-hash ETag and no-store (handles both / and /index.html)
+        if not full_path or full_path == "index.html":
+            if os.path.exists(index_file):
+                return _serve_no_cache_index(index_file)
+            raise HTTPException(status_code=404, detail="index.html not found")
+
+        # Serve static file if it directly exists inside frontend/dist (guard against path traversal)
+        real_target = os.path.realpath(os.path.join(real_root, full_path))
+        if real_target.startswith(real_root + os.sep) and os.path.isfile(real_target):
+            if full_path.startswith("data/") and full_path.endswith(".json"):
+                with open(real_target, "rb") as f:
+                    data_bytes = f.read()
+                data_etag = f'"{hashlib.sha256(data_bytes).hexdigest()[:16]}"'
+                return Response(
+                    content=data_bytes,
+                    media_type="application/json; charset=utf-8",
+                    headers={
+                        "Cache-Control": "public, max-age=300, must-revalidate",
+                        "ETag": data_etag,
+                    },
+                )
+            return FileResponse(real_target)
 
         # Fallback to index.html for React SPA client-side routing (never cache stale entry HTML)
-        index_file = os.path.join(real_root, "index.html")
         if os.path.exists(index_file):
-            return FileResponse(
-                index_file,
-                headers={
-                    "Cache-Control": "no-cache, no-store, must-revalidate",
-                    "Pragma": "no-cache",
-                },
-            )
+            return _serve_no_cache_index(index_file)
         raise HTTPException(status_code=404, detail="index.html not found")
 
 if __name__ == "__main__":
