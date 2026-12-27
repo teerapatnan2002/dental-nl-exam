@@ -163,12 +163,13 @@ async def add_security_headers(request: Request, call_next):
 # GZip middleware
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
-# Serve static images
-try:
-    os.makedirs("images", exist_ok=True)
-    app.mount("/images", StaticFiles(directory="images"), name="images")
-except Exception as e:
-    logger.warning("Could not mount /images: %s", e)
+# Serve static images (local dev/Docker only; on Vercel, CDN serves frontend/dist/images/)
+if not os.environ.get("VERCEL"):
+    try:
+        os.makedirs("images", exist_ok=True)
+        app.mount("/images", StaticFiles(directory="images"), name="images")
+    except Exception as e:
+        logger.warning("Could not mount /images: %s", e)
 
 
 # ── Response Schemas ──
