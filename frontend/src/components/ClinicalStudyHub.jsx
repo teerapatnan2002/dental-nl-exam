@@ -169,6 +169,20 @@ function highlightClinicalClues(text, enabled) {
 }
 
 const FONT_SCALES = [0.9, 1, 1.12, 1.24];
+const LECTURE_MODES = ['by_specialty', 'pre_exam_cram', 'exam_topics', 'masterclass', 'textbooks'];
+const LAB_MODES = ['visual_atlas', 'calc_lab', 'cloze_arena', 'mistake_clinic'];
+const LAW_SPECIALTY_ID = 'กฎหมายและจรรยาบรรณ';
+
+function resolveInitialHubMode(sectionView, initialHubMode, initialTopicId, isModal) {
+  if (sectionView === 'labs') {
+    return initialHubMode && LAB_MODES.includes(initialHubMode) ? initialHubMode : 'visual_atlas';
+  }
+  if (sectionView === 'lectures') {
+    if (initialHubMode && LECTURE_MODES.includes(initialHubMode)) return initialHubMode;
+    return initialTopicId || isModal ? 'exam_topics' : 'by_specialty';
+  }
+  return initialHubMode || (initialTopicId || isModal ? 'exam_topics' : 'by_specialty');
+}
 
 export default function ClinicalStudyHub({ 
   onBack, 
@@ -181,23 +195,40 @@ export default function ClinicalStudyHub({
   initialQuestion = null,
   initialQuestionId = null,
   isModal = false,
-  onClose = null 
+  onClose = null,
+  embedded = false,
+  sectionView = 'all',
+  onSwitchToLaw = null,
+  onOpenLabMode = null,
+  onOpenLectureTopic = null,
 }) {
   const auth = useAuth() || {};
   const { token, authFetch } = auth;
+  const isLecturesOnly = sectionView === 'lectures';
+  const isLabsOnly = sectionView === 'labs';
 
-  // Primary Mode: 'by_specialty' (11 Specialties Directory), 'exam_topics' (83 DB Topics), 'textbooks' (14 Gold Standard Textbooks), 'masterclass' (Curated Guides), 'mistake_clinic'
-  const [hubMode, setHubMode] = useState(
-    initialHubMode || (initialTopicId || isModal ? 'exam_topics' : 'by_specialty')
+  // Primary Mode: lectures ('by_specialty', 'pre_exam_cram', 'exam_topics', 'masterclass', 'textbooks') | labs ('visual_atlas', 'calc_lab', 'cloze_arena', 'mistake_clinic')
+  const [hubMode, setHubMode] = useState(() =>
+    resolveInitialHubMode(sectionView, initialHubMode, initialTopicId, isModal)
   );
-  const [selectedSpecialty, setSelectedSpecialty] = useState(initialSpecialty || 'all');
+  const [selectedSpecialty, setSelectedSpecialty] = useState(
+    initialSpecialty && !(onSwitchToLaw && initialSpecialty === LAW_SPECIALTY_ID)
+      ? initialSpecialty
+      : 'all'
+  );
 
   useEffect(() => {
     if (initialSpecialty) {
+      if (onSwitchToLaw && initialSpecialty === LAW_SPECIALTY_ID && !isModal) {
+        onSwitchToLaw();
+        return;
+      }
       setSelectedSpecialty(initialSpecialty);
-      setHubMode('by_specialty');
+      if (!isLabsOnly) {
+        setHubMode('by_specialty');
+      }
     }
-  }, [initialSpecialty]);
+  }, [initialSpecialty, onSwitchToLaw, isModal, isLabsOnly]);
   const [searchQuery, setSearchQuery] = useState('');
   const [collapsedSidebarSpecs, setCollapsedSidebarSpecs] = useState({});
 
@@ -274,12 +305,22 @@ export default function ClinicalStudyHub({
       }
     }
     if (initialHubMode) {
-      setHubMode(initialHubMode);
+      if (sectionView === 'labs') {
+        setHubMode(LAB_MODES.includes(initialHubMode) ? initialHubMode : 'visual_atlas');
+      } else if (sectionView === 'lectures') {
+        setHubMode(LECTURE_MODES.includes(initialHubMode) ? initialHubMode : 'by_specialty');
+      } else {
+        setHubMode(initialHubMode);
+      }
+    } else if (sectionView === 'labs' && !LAB_MODES.includes(hubMode)) {
+      setHubMode('visual_atlas');
+    } else if (sectionView === 'lectures' && !LECTURE_MODES.includes(hubMode)) {
+      setHubMode(initialTopicId ? 'exam_topics' : 'by_specialty');
     }
     if (initialClassroomTab) {
       setClassroomTab(initialClassroomTab);
     }
-  }, [initialTopicId, initialClassroomTab, initialHubMode, allStudyGuides]);
+  }, [initialTopicId, initialClassroomTab, initialHubMode, sectionView, allStudyGuides]);
   const [selectedTaskFilter, setSelectedTaskFilter] = useState('all');
   const [selectedCogFilter, setSelectedCogFilter] = useState('all');
 
@@ -695,7 +736,9 @@ export default function ClinicalStudyHub({
     const rawTextbooks = overviewData?.textbooks || [];
     const allGuidesList = Object.entries(allStudyGuides).map(([id, g]) => ({ id, ...g }));
 
-    return SPECIALTY_CATEGORIES.filter(cat => cat.id !== 'all').map((cat, idx) => {
+    return SPECIALTY_CATEGORIES.filter(
+      cat => cat.id !== 'all' && !(onSwitchToLaw && !isModal && cat.id === LAW_SPECIALTY_ID)
+    ).map((cat, idx) => {
       const color = SPECIALTY_COLOR_MAP[cat.id] || cat.color || '#2563eb';
       const topics = rawTopics.filter(t => t.category === cat.id);
       const guides = allGuidesList.filter(g => (g.category || g.specialty) === cat.id);
@@ -717,7 +760,7 @@ export default function ClinicalStudyHub({
         masteryCounts,
       };
     });
-  }, [overviewData, allStudyGuides, topicMastery]);
+  }, [overviewData, allStudyGuides, topicMastery, onSwitchToLaw, isModal]);
 
   const visibleSpecialtySections = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -772,6 +815,10 @@ export default function ClinicalStudyHub({
   }, [filteredMasterclass]);
 
   const handleSelectSpecialty = useCallback((specId) => {
+    if (specId === LAW_SPECIALTY_ID && onSwitchToLaw && !isModal) {
+      onSwitchToLaw();
+      return;
+    }
     setSelectedSpecialty(specId);
     if (specId && specId !== 'all') {
       const specSec = specialtySections.find(s => s.id === specId);
@@ -787,7 +834,7 @@ export default function ClinicalStudyHub({
         }
       }
     }
-  }, [specialtySections, selectedTopicId, selectedTextbookId, selectedMasterclassId]);
+  }, [specialtySections, selectedTopicId, selectedTextbookId, selectedMasterclassId, onSwitchToLaw, isModal]);
 
   const currentSpecialtyNav = useMemo(() => {
     if (hubMode === 'exam_topics') {
@@ -1058,6 +1105,10 @@ export default function ClinicalStudyHub({
 
   const handleOpenTopicMistakes = useCallback(
     (topicId) => {
+      if (isLecturesOnly && onOpenLabMode && !isModal) {
+        onOpenLabMode('mistake_clinic', { topicId: topicId || 'all' });
+        return;
+      }
       setSelectedClinicTopicId(topicId || 'all');
       setFocusReaderMode(false);
       setHubMode('mistake_clinic');
@@ -1066,7 +1117,7 @@ export default function ClinicalStudyHub({
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     },
-    [token, fetchMistakeClinic, isModal]
+    [token, fetchMistakeClinic, isModal, isLecturesOnly, onOpenLabMode]
   );
 
   const handleDrillQuestions = (questionsList) => {
@@ -1236,6 +1287,10 @@ export default function ClinicalStudyHub({
   const handleOpenLabLink = useCallback(
     (link) => {
       if (!link) return;
+      if (isLecturesOnly && onOpenLabMode && !isModal) {
+        onOpenLabMode(link.type, link);
+        return;
+      }
       setFocusReaderMode(false);
       if (link.type === 'calc_lab') {
         setCalcLabDomain(link.domain || 'all');
@@ -1251,7 +1306,21 @@ export default function ClinicalStudyHub({
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     },
-    [isModal]
+    [isModal, isLecturesOnly, onOpenLabMode]
+  );
+
+  const handleOpenTopicFromLab = useCallback(
+    (topicId, nextClassroomTab = 'synthesized') => {
+      if (isLabsOnly && onOpenLectureTopic && !isModal) {
+        onOpenLectureTopic(topicId, nextClassroomTab);
+        return;
+      }
+      setSelectedSpecialty('all');
+      if (topicId) setSelectedTopicId(topicId);
+      setHubMode('exam_topics');
+      setClassroomTab(nextClassroomTab);
+    },
+    [isLabsOnly, onOpenLectureTopic, isModal]
   );
 
   useEffect(() => {
@@ -1859,9 +1928,9 @@ export default function ClinicalStudyHub({
         )}
 
         {/* ══════════════════════════════════════════════════════════════════
-            1. PINNED TITLE HEADER (hidden when embedded in Cram mode, slim when standalone Cram)
+            1. PINNED TITLE HEADER (hidden when embedded or Focus Reader active)
         ══════════════════════════════════════════════════════════════════ */}
-        {!isFocusActive && !(hubMode === 'pre_exam_cram' && !isModal && !onBack) && (
+        {!isFocusActive && !embedded && !(hubMode === 'pre_exam_cram' && !isModal && !onBack) && (
         <div style={{
           display: 'flex',
           alignItems: 'center',
@@ -1961,214 +2030,158 @@ export default function ClinicalStudyHub({
           <div
             className="study-mode-tabs study-mode-groups"
             style={{
-              padding: '0.7rem 1.35rem',
+              padding: embedded ? '0.85rem 1rem' : '0.7rem 1.35rem',
               borderBottom: '1px solid var(--border)',
               background: 'var(--bg-panel)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '0.65rem',
             }}
           >
-            <div className="study-mode-group">
-              <span className="study-mode-group-label">📖 เลกเชอร์:</span>
+            {!isLabsOnly && (
+            <div className="oa-seg-control" role="tablist" aria-label="โหมดคลังเลกเชอร์คลินิก">
               <button
+                type="button"
+                role="tab"
+                aria-selected={hubMode === 'by_specialty'}
+                className={`oa-seg-btn oa-tabular ${hubMode === 'by_specialty' ? 'active' : ''}`}
                 onClick={() => setHubMode('by_specialty')}
-                title="สารบัญแยกตามสาขาวิชาทันตแพทยศาสตร์ (11 สาขา)"
-                style={{
-                  padding: '0.4rem 0.85rem',
-                  borderRadius: '10px',
-                  fontSize: '0.8rem',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  background: hubMode === 'by_specialty' ? 'var(--primary)' : 'var(--surface-card)',
-                  color: hubMode === 'by_specialty' ? '#fff' : 'var(--text-sub)',
-                  border: hubMode === 'by_specialty' ? '1px solid var(--primary)' : '1px solid var(--border)',
-                }}
+                title="สารบัญแยกตามสาขาวิชาทันตแพทยศาสตร์"
+                style={{ minHeight: '44px' }}
               >
-                <Layers size={14} /> แยกตามสาขา (11)
+                <Layers size={14} /> แยกตามสาขา ({onSwitchToLaw && !isModal ? 10 : 11})
               </button>
 
               <button
+                type="button"
+                role="tab"
+                aria-selected={hubMode === 'pre_exam_cram'}
+                className={`oa-seg-btn oa-tabular ${hubMode === 'pre_exam_cram' ? 'active' : ''}`}
                 onClick={() => setHubMode('pre_exam_cram')}
                 title="สูตรโกง 15 นาทีสุดท้าย & หลุมพรางก่อนเข้าห้องสอบ NL2 (10 สาขา)"
-                style={{
-                  padding: '0.4rem 0.85rem',
-                  borderRadius: '10px',
-                  fontSize: '0.8rem',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  background: hubMode === 'pre_exam_cram' ? '#d97706' : 'rgba(245,158,11,0.12)',
-                  color: hubMode === 'pre_exam_cram' ? '#fff' : 'var(--ink-amber)',
-                  border: hubMode === 'pre_exam_cram' ? '1px solid #d97706' : '1px solid rgba(245,158,11,0.38)',
-                }}
+                style={{ minHeight: '44px' }}
               >
                 <Zap size={14} /> สรุปก่อนสอบ NL2
               </button>
 
               <button
+                type="button"
+                role="tab"
+                aria-selected={hubMode === 'exam_topics'}
+                className={`oa-seg-btn oa-tabular ${hubMode === 'exam_topics' ? 'active' : ''}`}
                 onClick={() => setHubMode('exam_topics')}
                 title="เรียนตามหัวข้อข้อสอบ (83 Topics)"
-                style={{
-                  padding: '0.4rem 0.82rem',
-                  borderRadius: '10px',
-                  fontSize: '0.8rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  background: hubMode === 'exam_topics' ? 'var(--primary)' : 'var(--surface-card)',
-                  color: hubMode === 'exam_topics' ? '#fff' : 'var(--text-sub)',
-                  border: hubMode === 'exam_topics' ? '1px solid var(--primary)' : '1px solid var(--border)',
-                }}
+                style={{ minHeight: '44px' }}
               >
                 บทเรียนข้อสอบ ({overviewData?.summary?.total_topics || 83})
               </button>
 
               <button
+                type="button"
+                role="tab"
+                aria-selected={hubMode === 'masterclass'}
+                className={`oa-seg-btn oa-tabular ${hubMode === 'masterclass' ? 'active' : ''}`}
                 onClick={() => setHubMode('masterclass')}
                 title="ตารางสรุป Masterclass (89 Guides)"
-                style={{
-                  padding: '0.4rem 0.82rem',
-                  borderRadius: '10px',
-                  fontSize: '0.8rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  background: hubMode === 'masterclass' ? 'var(--primary)' : 'var(--surface-card)',
-                  color: hubMode === 'masterclass' ? '#fff' : 'var(--text-sub)',
-                  border: hubMode === 'masterclass' ? '1px solid var(--primary)' : '1px solid var(--border)',
-                }}
+                style={{ minHeight: '44px' }}
               >
-                ตาราง Masterclass ({Object.keys(allStudyGuides).length || TOTAL_STUDY_GUIDES})
+                Masterclass ({Object.keys(allStudyGuides).length || TOTAL_STUDY_GUIDES})
               </button>
 
               <button
+                type="button"
+                role="tab"
+                aria-selected={hubMode === 'textbooks'}
+                className={`oa-seg-btn oa-tabular ${hubMode === 'textbooks' ? 'active' : ''}`}
                 onClick={() => setHubMode('textbooks')}
                 title="ตำราสากล & เกณฑ์สมาคมทันตแพทย์ไทย (14 ชุด)"
-                style={{
-                  padding: '0.4rem 0.82rem',
-                  borderRadius: '10px',
-                  fontSize: '0.8rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  background: hubMode === 'textbooks' ? '#10b981' : 'var(--surface-card)',
-                  color: hubMode === 'textbooks' ? '#fff' : 'var(--text-sub)',
-                  border: hubMode === 'textbooks' ? '1px solid var(--primary)' : '1px solid var(--border)',
-                }}
+                style={{ minHeight: '44px' }}
               >
-                ตำรา & เกณฑ์ไทย ({overviewData?.summary?.total_textbooks || 14})
+                ตำรา &amp; เกณฑ์ไทย ({overviewData?.summary?.total_textbooks || 14})
               </button>
             </div>
+            )}
 
-            {!isModal && (
-              <>
-                <div className="study-mode-group">
-                  <span className="study-mode-group-label">🛠️ ห้องฝึก:</span>
-                  <button
-                    onClick={() => setHubMode('visual_atlas')}
-                    title="คลังภาพวินิจฉัย (112 ภาพ)"
-                    style={{
-                      padding: '0.4rem 0.8rem',
-                      borderRadius: '10px',
-                      fontSize: '0.8rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      background: hubMode === 'visual_atlas' ? '#0284c7' : 'rgba(56,189,248,0.1)',
-                      color: hubMode === 'visual_atlas' ? '#fff' : 'var(--ink-sky)',
-                      border: hubMode === 'visual_atlas' ? '1px solid #0284c7' : '1px solid rgba(56,189,248,0.32)',
-                    }}
-                  >
-                    คลังภาพ (112)
-                  </button>
+            {isLecturesOnly && onSwitchToLaw && !isModal && (
+              <button
+                type="button"
+                onClick={onSwitchToLaw}
+                className="btn btn-secondary oa-btn-secondary"
+                style={{ minHeight: '44px', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
+                title="สลับไปคลังสรุปกฎหมายและจรรยาบรรณ"
+              >
+                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--oa-law-ink, #9A3412)', display: 'inline-block' }} />
+                สรุปกฎหมาย ↗
+              </button>
+            )}
 
-                  <button
-                    onClick={() => setHubMode('calc_lab')}
-                    title="ห้องฝึกคำนวณคลินิก"
-                    style={{
-                      padding: '0.4rem 0.8rem',
-                      borderRadius: '10px',
-                      fontSize: '0.8rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      background: hubMode === 'calc_lab' ? '#059669' : 'rgba(16,185,129,0.1)',
-                      color: hubMode === 'calc_lab' ? '#fff' : 'var(--ink-emerald)',
-                      border: hubMode === 'calc_lab' ? '1px solid #059669' : '1px solid rgba(16,185,129,0.32)',
-                    }}
-                  >
-                    ฝึกคำนวณ
-                  </button>
+            {!isModal && !isLecturesOnly && (
+              <div className="oa-seg-control" role="tablist" aria-label="ห้องฝึกทักษะคลินิก (Interactive Labs)">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={hubMode === 'visual_atlas'}
+                  className={`oa-seg-btn oa-tabular ${hubMode === 'visual_atlas' ? 'active' : ''}`}
+                  onClick={() => setHubMode('visual_atlas')}
+                  title="คลังภาพวินิจฉัย (112 ภาพ)"
+                  style={{ minHeight: '44px' }}
+                >
+                  <Eye size={14} /> คลังภาพ (112)
+                </button>
 
-                  <button
-                    onClick={() => setHubMode('cloze_arena')}
-                    title="Cloze & กับดักข้อสอบ"
-                    style={{
-                      padding: '0.4rem 0.8rem',
-                      borderRadius: '10px',
-                      fontSize: '0.8rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      background: hubMode === 'cloze_arena' ? 'var(--primary)' : 'var(--surface-card)',
-                      color: hubMode === 'cloze_arena' ? '#fff' : 'var(--text-sub)',
-                      border: hubMode === 'cloze_arena' ? '1px solid var(--primary)' : '1px solid var(--border)',
-                    }}
-                  >
-                    Cloze & กับดัก
-                  </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={hubMode === 'calc_lab'}
+                  className={`oa-seg-btn oa-tabular ${hubMode === 'calc_lab' ? 'active' : ''}`}
+                  onClick={() => setHubMode('calc_lab')}
+                  title="ห้องฝึกคำนวณคลินิก"
+                  style={{ minHeight: '44px' }}
+                >
+                  <Target size={14} /> ฝึกคำนวณคลินิก
+                </button>
 
-                  <button
-                    onClick={() => {
-                      setHubMode('mistake_clinic');
-                      if (token) fetchMistakeClinic();
-                    }}
-                    title="คลินิกซ่อมจุดอ่อน"
-                    style={{
-                      padding: '0.4rem 0.8rem',
-                      borderRadius: '10px',
-                      fontSize: '0.8rem',
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={hubMode === 'cloze_arena'}
+                  className={`oa-seg-btn oa-tabular ${hubMode === 'cloze_arena' ? 'active' : ''}`}
+                  onClick={() => setHubMode('cloze_arena')}
+                  title="Cloze & กับดักข้อสอบ 25 วินาที + SM-2"
+                  style={{ minHeight: '44px' }}
+                >
+                  <Zap size={14} /> Cloze &amp; กับดัก
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={hubMode === 'mistake_clinic'}
+                  className={`oa-seg-btn oa-tabular ${hubMode === 'mistake_clinic' ? 'active' : ''}`}
+                  onClick={() => {
+                    setHubMode('mistake_clinic');
+                    if (token) fetchMistakeClinic();
+                  }}
+                  title="คลินิกซ่อมจุดอ่อน"
+                  style={{ minHeight: '44px' }}
+                >
+                  <Stethoscope size={14} /> คลินิกจุดอ่อน
+                  {mistakeClinicData?.total_wrong_unique > 0 && (
+                    <span className="oa-tabular" style={{
+                      fontSize: '0.7rem',
                       fontWeight: 700,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      background: hubMode === 'mistake_clinic' ? '#f43f5e' : 'rgba(244,63,94,0.1)',
-                      color: hubMode === 'mistake_clinic' ? '#fff' : 'var(--ink-rose)',
-                      border: hubMode === 'mistake_clinic' ? '1px solid #f43f5e' : '1px solid rgba(244,63,94,0.32)',
-                    }}
-                  >
-                    <Stethoscope size={14} /> คลินิกจุดอ่อน
-                    {mistakeClinicData?.total_wrong_unique > 0 && (
-                      <span style={{
-                        fontSize: '0.68rem',
-                        fontWeight: 800,
-                        padding: '0.05rem 0.42rem',
-                        borderRadius: '10px',
-                        background: hubMode === 'mistake_clinic' ? 'rgba(255,255,255,0.25)' : '#f43f5e',
-                        color: '#fff',
-                      }}>
-                        {mistakeClinicData.total_wrong_unique}
-                      </span>
-                    )}
-                  </button>
-                </div>
-              </>
+                      padding: '0.06rem 0.45rem',
+                      borderRadius: '10px',
+                      background: 'rgba(225, 29, 72, 0.14)',
+                      color: 'var(--ink-rose, #B91C1C)',
+                    }}>
+                      {mistakeClinicData.total_wrong_unique}
+                    </span>
+                  )}
+                </button>
+              </div>
             )}
 
             {copiedNotification && (
@@ -2180,11 +2193,11 @@ export default function ClinicalStudyHub({
           )}
 
         {/* ══════════════════════════════════════════════════════════════════
-            2. SEARCH & SPECIALTY PILL FILTERS
+            2. SEARCH & SPECIALTY PILL FILTERS (Lectures only — hidden in Labs)
         ══════════════════════════════════════════════════════════════════ */}
-        {!isFocusActive && hubMode !== 'pre_exam_cram' && (!isModal || showModalSidebar) && (
+        {!isFocusActive && !isLabsOnly && !LAB_MODES.includes(hubMode) && hubMode !== 'pre_exam_cram' && (!isModal || showModalSidebar) && (
         <div
-          className={`clinical-filter-bar ${(hubMode === 'exam_topics' || hubMode === 'textbooks' || hubMode === 'masterclass' || hubMode === 'mistake_clinic') && !mobileSidebarOpen ? 'is-collapsed-mobile' : ''}`}
+          className={`clinical-filter-bar ${(hubMode === 'exam_topics' || hubMode === 'textbooks' || hubMode === 'masterclass') && !mobileSidebarOpen ? 'is-collapsed-mobile' : ''}`}
           style={{
           padding: '0.85rem 1.5rem',
           borderBottom: '1px solid var(--border)',
@@ -2206,23 +2219,31 @@ export default function ClinicalStudyHub({
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
                 width: '100%',
-                padding: '0.55rem 1rem 0.55rem 2.4rem',
+                minHeight: '44px',
+                padding: '0.55rem 2.75rem 0.55rem 2.4rem',
                 borderRadius: '10px',
                 border: '1px solid var(--border)',
                 background: 'var(--surface-card)',
                 color: 'var(--text)',
-                fontSize: '0.88rem',
+                fontSize: '0.9rem',
                 outline: 'none'
               }}
             />
             {searchQuery && (
               <button 
+                type="button"
+                aria-label="ล้างคำค้นหา"
                 onClick={() => setSearchQuery('')}
                 style={{
                   position: 'absolute',
-                  right: '12px',
+                  right: '4px',
                   top: '50%',
                   transform: 'translateY(-50%)',
+                  minWidth: '44px',
+                  minHeight: '44px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                   background: 'transparent',
                   border: 'none',
                   color: 'var(--text-muted)',
@@ -2242,41 +2263,65 @@ export default function ClinicalStudyHub({
             scrollbarWidth: 'none',
           }}>
             {SPECIALTY_CATEGORIES.map(cat => {
-              const isActive = selectedSpecialty === cat.id;
+              const isLawCrossLink = Boolean(onSwitchToLaw && !isModal && cat.id === LAW_SPECIALTY_ID);
+              const isActive = !isLawCrossLink && selectedSpecialty === cat.id;
               const specSec = cat.id !== 'all' ? specialtySections.find(s => s.id === cat.id) : null;
               return (
                 <button
                   key={cat.id}
+                  type="button"
                   onClick={() => handleSelectSpecialty(cat.id)}
                   style={{
-                    padding: '0.32rem 0.78rem',
+                    minHeight: '44px',
+                    padding: '0 0.85rem',
                     borderRadius: '20px',
-                    fontSize: '0.78rem',
+                    fontSize: '0.8rem',
                     fontWeight: isActive ? 700 : 500,
                     whiteSpace: 'nowrap',
                     cursor: 'pointer',
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
                     gap: '6px',
                     transition: 'all 0.15s ease',
-                    background: isActive ? cat.color : 'var(--surface-subtle)',
-                    color: isActive ? '#ffffff' : 'var(--text-sub)',
-                    border: isActive ? `1px solid ${cat.color}` : '1px solid var(--border)',
+                    background: isLawCrossLink
+                      ? 'var(--oa-law-tint, rgba(154, 52, 18, 0.08))'
+                      : isActive
+                        ? 'var(--oa-track-solid, #1D4ED8)'
+                        : 'var(--surface-subtle)',
+                    color: isLawCrossLink
+                      ? 'var(--oa-law-ink, #9A3412)'
+                      : isActive
+                        ? '#ffffff'
+                        : 'var(--oa-text-sub, var(--text-sub))',
+                    border: isLawCrossLink
+                      ? '1px solid var(--oa-law-border, rgba(154, 52, 18, 0.26))'
+                      : isActive
+                        ? '1px solid var(--oa-track-solid, #1D4ED8)'
+                        : '1px solid var(--border)',
                   }}
                 >
-                  {cat.icon ? <span>{cat.icon}</span> : null}
-                  <span>{cat.name}</span>
-                  {specSec && specSec.topics.length > 0 && (
-                    <span style={{
-                      fontSize: '0.68rem',
-                      fontWeight: 800,
-                      padding: '0.05rem 0.42rem',
-                      borderRadius: '999px',
-                      background: isActive ? 'rgba(255,255,255,0.22)' : 'var(--surface-card)',
-                      color: isActive ? '#ffffff' : specSec.color,
-                    }}>
-                      {specSec.topics.length} บท
-                    </span>
+                  {isLawCrossLink ? (
+                    <>
+                      <span>{cat.name}</span>
+                      <span aria-hidden="true">↗</span>
+                    </>
+                  ) : (
+                    <>
+                      {cat.icon ? <span>{cat.icon}</span> : null}
+                      <span>{cat.name}</span>
+                      {specSec && specSec.topics.length > 0 && (
+                        <span className="oa-tabular" style={{
+                          fontSize: '0.7rem',
+                          fontWeight: 700,
+                          padding: '0.08rem 0.45rem',
+                          borderRadius: '999px',
+                          background: isActive ? 'rgba(255,255,255,0.2)' : 'var(--oa-surface, var(--surface-card))',
+                          color: isActive ? '#ffffff' : 'var(--oa-text-sub, var(--text-sub))',
+                        }}>
+                          {specSec.topics.length} บท
+                        </span>
+                      )}
+                    </>
                   )}
                 </button>
               );
@@ -2289,36 +2334,79 @@ export default function ClinicalStudyHub({
             3. MAIN SPLIT LAYOUT OR INTERACTIVE FULL-WIDTH LABS
         ══════════════════════════════════════════════════════════════════ */}
         {hubMode === 'by_specialty' ? (
-          <SpecialtyDirectoryView
-            specialtySections={specialtySections}
-            visibleSpecialtySections={visibleSpecialtySections}
-            selectedSpecialty={selectedSpecialty}
-            searchQuery={searchQuery}
-            allStudyGuides={allStudyGuides}
-            topicMastery={topicMastery}
-            masteryMeta={MASTERY_META}
-            wrongCountByTopic={wrongCountByTopic}
-            onSelectSpecialty={handleSelectSpecialty}
-            onOpenTextbook={(specId, tbId) => {
-              setSelectedSpecialty(specId);
-              setSelectedTextbookId(tbId);
-              setHubMode('textbooks');
-            }}
-            onOpenTopic={(specId, topicId) => {
-              setSelectedSpecialty(specId);
-              setSelectedTopicId(topicId);
-              if (allStudyGuides[topicId]) {
-                setSelectedMasterclassId(topicId);
-              }
-              setHubMode('exam_topics');
-              setClassroomTab('synthesized');
-            }}
-            onOpenMasterclass={(specId, guideId) => {
-              setSelectedSpecialty(specId);
-              setSelectedMasterclassId(guideId);
-              setHubMode('masterclass');
-            }}
-          />
+          <>
+            {onSwitchToLaw && !isModal && (
+              <div
+                style={{
+                  padding: '0.75rem 1.25rem',
+                  borderBottom: '1px solid var(--border)',
+                  background: 'var(--oa-law-tint, rgba(154, 52, 18, 0.06))',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '0.65rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.84rem', color: 'var(--text)' }}>
+                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--oa-law-ink, #9A3412)', flexShrink: 0 }} />
+                  <span>
+                    <strong>กฎหมายและจรรยาบรรณ</strong> ย้ายไปอยู่ในสนาม <strong>NL กฎหมาย</strong> แยกต่างหาก (สรุป 10 นาที · ผัง 5 เสาหลัก · 48 Flashcards)
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onSwitchToLaw}
+                  className="btn btn-secondary btn-sm"
+                  style={{ minHeight: '44px', color: 'var(--oa-law-ink, #9A3412)', borderColor: 'var(--oa-law-border, rgba(154, 52, 18, 0.28))' }}
+                >
+                  เปิดคลังสรุปกฎหมาย →
+                </button>
+              </div>
+            )}
+            <SpecialtyDirectoryView
+              specialtySections={specialtySections}
+              visibleSpecialtySections={visibleSpecialtySections}
+              selectedSpecialty={selectedSpecialty}
+              searchQuery={searchQuery}
+              allStudyGuides={allStudyGuides}
+              topicMastery={topicMastery}
+              masteryMeta={MASTERY_META}
+              wrongCountByTopic={wrongCountByTopic}
+              onSelectSpecialty={handleSelectSpecialty}
+              onOpenTextbook={(specId, tbId) => {
+                if (specId === LAW_SPECIALTY_ID && onSwitchToLaw && !isModal) {
+                  onSwitchToLaw();
+                  return;
+                }
+                setSelectedSpecialty(specId);
+                setSelectedTextbookId(tbId);
+                setHubMode('textbooks');
+              }}
+              onOpenTopic={(specId, topicId) => {
+                if (specId === LAW_SPECIALTY_ID && onSwitchToLaw && !isModal) {
+                  onSwitchToLaw();
+                  return;
+                }
+                setSelectedSpecialty(specId);
+                setSelectedTopicId(topicId);
+                if (allStudyGuides[topicId]) {
+                  setSelectedMasterclassId(topicId);
+                }
+                setHubMode('exam_topics');
+                setClassroomTab('synthesized');
+              }}
+              onOpenMasterclass={(specId, guideId) => {
+                if (specId === LAW_SPECIALTY_ID && onSwitchToLaw && !isModal) {
+                  onSwitchToLaw();
+                  return;
+                }
+                setSelectedSpecialty(specId);
+                setSelectedMasterclassId(guideId);
+                setHubMode('masterclass');
+              }}
+            />
+          </>
         ) : hubMode === 'pre_exam_cram' ? (
           <div style={{ padding: '1.25rem' }}>
             <Suspense fallback={<div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดสรุปก่อนสอบ NL2...</div>}>
@@ -2348,12 +2436,7 @@ export default function ClinicalStudyHub({
             onOpenAuthModal={onOpenAuthModal}
             isModal={isModal}
             onClose={onClose}
-            onOpenTopic={(topicId) => {
-              setSelectedSpecialty('all');
-              setSelectedTopicId(topicId);
-              setHubMode('exam_topics');
-              setClassroomTab('synthesized');
-            }}
+            onOpenTopic={(topicId) => handleOpenTopicFromLab(topicId, 'synthesized')}
           />
           </Suspense>
           </div>
@@ -2362,12 +2445,7 @@ export default function ClinicalStudyHub({
             <Suspense fallback={<div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดห้องฝึกคำนวณ...</div>}>
               <CalcSimulator
                 initialDomain={calcLabDomain}
-                onOpenTopic={(topicId) => {
-                  setSelectedSpecialty('all');
-                  setSelectedTopicId(topicId);
-                  setHubMode('exam_topics');
-                  setClassroomTab('synthesized');
-                }}
+                onOpenTopic={(topicId) => handleOpenTopicFromLab(topicId, 'synthesized')}
               />
             </Suspense>
           </div>
@@ -2381,12 +2459,7 @@ export default function ClinicalStudyHub({
                 onOpenAuthModal={onOpenAuthModal}
                 isModal={isModal}
                 onClose={onClose}
-                onOpenTopic={(topicId) => {
-                  setSelectedSpecialty('all');
-                  setSelectedTopicId(topicId);
-                  setHubMode('exam_topics');
-                  setClassroomTab('synthesized');
-                }}
+                onOpenTopic={(topicId) => handleOpenTopicFromLab(topicId, 'synthesized')}
               />
             </Suspense>
           </div>
@@ -4929,11 +5002,11 @@ export default function ClinicalStudyHub({
                     </p>
                     <button
                       type="button"
-                      onClick={() => setHubMode('exam_topics')}
+                      onClick={() => handleOpenTopicFromLab(null, 'synthesized')}
                       className="btn btn-primary"
-                      style={{ fontWeight: 700 }}
+                      style={{ fontWeight: 700, minHeight: '44px' }}
                     >
-                      🎓 กลับไปเรียนตาม 83 หัวข้อข้อสอบ
+                      กลับไปเรียนตาม 83 หัวข้อข้อสอบ
                     </button>
                   </div>
                 ) : loadingClinic ? (
@@ -4960,11 +5033,11 @@ export default function ClinicalStudyHub({
                     </p>
                     <button
                       type="button"
-                      onClick={() => setHubMode('exam_topics')}
+                      onClick={() => handleOpenTopicFromLab(null, 'synthesized')}
                       className="btn btn-primary"
-                      style={{ fontWeight: 700 }}
+                      style={{ fontWeight: 700, minHeight: '44px' }}
                     >
-                      🎓 เปิดบทเรียนจาก Textbook & ข้อสอบ
+                      เปิดบทเรียนจาก Textbook &amp; ข้อสอบ
                     </button>
                   </div>
                 ) : (
@@ -5047,13 +5120,10 @@ export default function ClinicalStudyHub({
                               </div>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setSelectedTopicId(wt.topic_id);
-                                  setHubMode('exam_topics');
-                                  setClassroomTab('cheat_sheet');
-                                }}
+                                onClick={() => handleOpenTopicFromLab(wt.topic_id, 'cheat_sheet')}
                                 style={{
-                                  fontSize: '0.72rem',
+                                  minHeight: '44px',
+                                  fontSize: '0.78rem',
                                   fontWeight: 700,
                                   color: 'var(--primary-light)',
                                   background: 'transparent',
@@ -5062,7 +5132,7 @@ export default function ClinicalStudyHub({
                                   cursor: 'pointer'
                                 }}
                               >
-                                📖 เปิดบทเรียน & Cheat Sheet หัวข้อนี้ ➔
+                                เปิดบทเรียน &amp; Cheat Sheet หัวข้อนี้ ➔
                               </button>
                             </div>
                           ))}
@@ -5098,14 +5168,11 @@ export default function ClinicalStudyHub({
                               {wc.topic_id && (
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setSelectedTopicId(wc.topic_id);
-                                    setHubMode('exam_topics');
-                                  }}
+                                  onClick={() => handleOpenTopicFromLab(wc.topic_id, 'synthesized')}
                                   className="btn btn-secondary btn-sm"
-                                  style={{ fontSize: '0.72rem' }}
+                                  style={{ fontSize: '0.75rem', minHeight: '44px' }}
                                 >
-                                  🎓 เรียนหัวข้อนี้
+                                  เรียนหัวข้อนี้
                                 </button>
                               )}
                             </div>

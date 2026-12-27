@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import './index.css'
+import './styles/optionA.css'
 import { triggerStaleChunkReload } from './utils/lazyWithRetry'
 
 // Recover cleanly when a browser tab holds stale chunk references after a new deployment

@@ -1,15 +1,15 @@
-import React, { useState, useEffect, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import {
   BookOpen, PlayCircle, ShieldAlert, Brain,
-  Stethoscope, ChevronDown, ChevronUp, Sparkles, Settings2,
-  Target, GraduationCap, Wrench, Clock, AlertTriangle, User as UserIcon, Users, Activity, Trophy,
-  Search, BookmarkCheck, ShieldCheck, MoreHorizontal, ChevronRight, Calendar, Flame, Lock,
-  Zap, RotateCcw, Scale, BarChart3, Bookmark, Layers, FileText, CheckCircle2, ArrowRight, Calculator
+  Stethoscope, ChevronDown, ChevronUp, Settings2,
+  Target, GraduationCap, Clock, AlertTriangle, Activity, Trophy,
+  Search, ShieldCheck, ChevronRight, Calendar, Flame, Lock,
+  Zap, RotateCcw, Scale, BarChart3, Bookmark, Layers, FileText,
+  CheckCircle2, ArrowRight, ArrowLeft, FlaskConical, X
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { API_BASE } from '../config';
 import CategoryDetailModal from './CategoryDetailModal';
-import ExamCountdown from './ExamCountdown';
 import { calculateTimeRemaining, formatElapsedSinceExam } from '../data/examSchedule';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 
@@ -20,41 +20,231 @@ const AdminPanel = lazyWithRetry(() => import('./AdminPanel'));
 const MyReports = lazyWithRetry(() => import('./MyReports'));
 const TOSAnalytics = lazyWithRetry(() => import('./TOSAnalytics'));
 const ClinicalStudyHub = lazyWithRetry(() => import('./ClinicalStudyHub'));
+const LawStudyHub = lazyWithRetry(() => import('./LawStudyHub'));
 
-const lawCategoryName = 'กฎหมายและจรรยาบรรณ';
+const LAW_CATEGORY = 'กฎหมายและจรรยาบรรณ';
 
-function useCountUp(target, duration = 680) {
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    if (!target || target <= 0) {
-      setValue(0);
-      return;
-    }
-    if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setValue(target);
-      return;
-    }
-    let rafId = null;
-    const startVal = Math.floor(target * 0.72);
-    const startTs = performance.now();
-    const step = (now) => {
-      const elapsed = now - startTs;
-      const progress = Math.min(1, elapsed / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(Math.round(startVal + (target - startVal) * eased));
-      if (progress < 1) {
-        rafId = window.requestAnimationFrame(step);
-      }
-    };
-    rafId = window.requestAnimationFrame(step);
-    return () => {
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-    };
-  }, [target, duration]);
-  return value;
+const UTILITY_TABS = new Set([
+  'search',
+  'mystats',
+  'bookmarks',
+  'leaderboard',
+  'myreports',
+  'admin',
+]);
+
+const UTILITY_META = {
+  search: { title: 'ค้นหาข้อสอบทั้งคลัง', Icon: Search },
+  mystats: { title: 'สถิติส่วนตัว & ความพร้อม', Icon: Activity },
+  bookmarks: { title: 'บุ๊กมาร์ก & โน้ตส่วนตัว', Icon: Bookmark },
+  leaderboard: { title: 'ตารางอันดับ (Leaderboard)', Icon: Trophy },
+  myreports: { title: 'ประวัติการแจ้งปัญหาข้อสอบ', Icon: AlertTriangle },
+  admin: { title: 'แผงควบคุมผู้ดูแลระบบ (Admin)', Icon: ShieldCheck },
+};
+
+const NL1_DOMAIN_GROUPS = [
+  {
+    id: 'nl1_structure',
+    domainShort: 'โครงสร้าง & พัฒนาการช่องปาก',
+    title: 'กลุ่มโครงสร้างร่างกายและพัฒนาการช่องปาก',
+    sub: 'Head & Neck Anatomy, Oral Histology & Oral Biology',
+    categoryNames: [
+      'กายวิภาคศาสตร์และศีรษะ-ลำคอ',
+      'จุลกายวิภาคศาสตร์และชีววิทยาช่องปาก',
+    ],
+  },
+  {
+    id: 'nl1_biomedical',
+    domainShort: 'วิทยาศาสตร์ชีวการแพทย์',
+    title: 'กลุ่มวิทยาศาสตร์ชีวการแพทย์ (Biomedical Sciences)',
+    sub: 'Physiology, Biochemistry & Molecular Biology, Microbiology & Immunology',
+    categoryNames: [
+      'สรีรวิทยา',
+      'ชีวเคมีและอณูชีววิทยา',
+      'จุลชีววิทยาและวิทยาภูมิคุ้มกัน',
+    ],
+  },
+  {
+    id: 'nl1_path_pharm',
+    domainShort: 'พยาธิวิทยา & เภสัชวิทยา',
+    title: 'กลุ่มพยาธิวิทยาและเภสัชวิทยา',
+    sub: 'General & Oral Pathology, Pharmacology',
+    categoryNames: [
+      'พยาธิวิทยาทั่วไปและพยาธิวิทยาช่องปาก',
+      'เภสัชวิทยา',
+    ],
+  },
+  {
+    id: 'nl1_masticatory_materials',
+    domainShort: 'ระบบบดเคี้ยว ทันตวัสดุ & วิจัย',
+    title: 'กลุ่มระบบบดเคี้ยว ทันตวัสดุ และพฤติกรรมศาสตร์/วิจัย',
+    sub: 'Dental Anatomy & Occlusion, Dental Materials, Behavioral Science & Epidemiology',
+    categoryNames: [
+      'ทันตกายวิภาคศาสตร์และการสบฟัน',
+      'ทันตวัสดุศาสตร์',
+      'พฤติกรรมศาสตร์ ระบาดวิทยา และวิจัย',
+    ],
+  },
+];
+
+const NL2_DOMAIN_GROUPS = [
+  {
+    id: 'restorative',
+    domainShort: 'บูรณะ & ฟื้นฟูสภาพช่องปาก',
+    title: 'กลุ่มทันตกรรมบูรณะและการฟื้นฟูสภาพช่องปาก',
+    sub: 'Restorative, Endodontics, Prosthodontics, Periodontics & Occlusion',
+    categoryNames: [
+      'ทันตกรรมบูรณะ/หัตถการ',
+      'วิทยาเอ็นโดดอนต์',
+      'ปริทันตวิทยา',
+      'ทันตกรรมประดิษฐ์',
+      'ทันตกรรมบดเคี้ยวและอาการปวดบริเวณช่องปากและใบหน้า',
+    ],
+  },
+  {
+    id: 'surgery_diagnosis',
+    domainShort: 'ศัลยศาสตร์ & วินิจฉัยโรคช่องปาก',
+    title: 'กลุ่มศัลยศาสตร์และวิทยาการวินิจฉัยโรคช่องปาก',
+    sub: 'Oral & Maxillofacial Surgery, Oral Medicine, Pathology & Radiology',
+    categoryNames: [
+      'วิทยาการวินิจฉัยและเวชศาสตร์ช่องปาก',
+      'ศัลยศาสตร์ช่องปาก',
+    ],
+  },
+  {
+    id: 'pediatric_ortho_community',
+    domainShort: 'เด็ก จัดฟัน & ทันตสาธารณสุข',
+    title: 'กลุ่มทันตกรรมเด็ก จัดฟัน และทันตสาธารณสุข',
+    sub: 'Pediatric Dentistry, Orthodontics & Dental Public Health',
+    categoryNames: [
+      'ทันตกรรมสำหรับเด็ก',
+      'ทันตกรรมจัดฟัน',
+      'ทันตกรรมชุมชน',
+    ],
+  },
+];
+
+const DSAT_SETS = [
+  {
+    setNum: 1,
+    title: 'DSAT Mock Law ชุดที่ 1',
+    subtitle: 'มาตรฐานสภา & ทันตกรรมทั่วไป',
+    desc: 'อายุใบอนุญาต 5 ปี, CDEC 80 หน่วยที่ 4 ปี, ปริญญาบัตรยังไม่มีใบอนุญาต, ผู้ดำเนินการคลินิก, ภาวะแทรกซ้อนถอนฟัน, DVI 4 ขั้นตอน, ประเมินอายุแรงงาน',
+    qRange: 'ข้อ 1–30 (IDs 2400–2429)',
+    sourceExam: 'DSAT Mock Law ชุดที่ 1',
+    stems: [
+      { stem: 1, q: '1–3', title: 'การนับอายุใบอนุญาต 5 ปี และการเตือน CDEC 80 หน่วยที่ 4 ปี' },
+      { stem: 2, q: '4–6', title: 'การสะสม CDEC ของทันตแพทย์ รพช. (คลินิก, วิทยากร, วารสาร)' },
+      { stem: 3, q: '7–9', title: 'ผู้จบ ท.บ. ยังไม่มีใบอนุญาตกับการทำหน้าที่ผู้ช่วยทันตแพทย์' },
+      { stem: 4, q: '10–12', title: 'ผู้รับอนุญาตสถานพยาบาลที่ไม่ใช่ทันตแพทย์ & ความรับผิดชอบร่วม' },
+      { stem: 5, q: '13–15', title: 'วุฒิบัตรทันตกรรมประดิษฐ์ & การโฆษณาในสถานพยาบาล' },
+      { stem: 6, q: '16–18', title: 'ถอนฟันกรามบนรากหักเข้า Maxillary Sinus & Informed Consent' },
+      { stem: 7, q: '19–21', title: 'ขอบเขตงานทันตาภิบาลใน รพช. ตามระเบียบกระทรวงสาธารณสุข' },
+      { stem: 8, q: '22–24', title: 'จรรยาบรรณความสัมพันธ์ & การวิจารณ์งานรักษาของเพื่อนร่วมวิชาชีพ' },
+      { stem: 9, q: '25–27', title: 'ทันตนิติเวชเหตุเพลิงไหม้รถโดยสาร & กระบวนการ DVI INTERPOL 4 ขั้นตอน' },
+      { stem: 10, q: '28–30', title: 'การตรวจประเมินอายุแรงงานต่างด้าว (Panoramic, Demirjian, Clavicle)' },
+    ],
+  },
+  {
+    setNum: 2,
+    title: 'DSAT Mock Law ชุดที่ 2',
+    subtitle: 'สถานพยาบาลเอกชน & การส่งต่อ',
+    desc: 'การนับเวลา 5 ปีบริบูรณ์, ช่างทันตกรรมทำฟันปลอมเถื่อน, ผู้ดำเนินการสถานพยาบาล, วุฒิบัตร vs ป.โทห้ามอ้างผู้เชี่ยวชาญ, ถ่ายโอน รพ.สต. ไป อบจ., ทันตนิติเวชศพเน่าสลาย',
+    qRange: 'ข้อ 1–30 (IDs 2430–2459)',
+    sourceExam: 'DSAT Mock Law ชุดที่ 2',
+    stems: [
+      { stem: 1, q: '1–3', title: 'การนับระยะเวลาใบอนุญาต 5 ปีบริบูรณ์ (สิ้นสุดในวันก่อนหน้าวันตรงกัน)' },
+      { stem: 2, q: '4–6', title: 'การสะสมหน่วย CDEC ในคลินิกเอกชน & เกณฑ์ขั้นต่ำในการต่ออายุ' },
+      { stem: 3, q: '7–9', title: 'ช่างทันตกรรมทำฟันปลอมเถื่อน & การปราบปรามตาม พ.ร.บ.วิชาชีพ' },
+      { stem: 4, q: '10–12', title: 'ผู้รับอนุญาต & ผู้ดำเนินการสถานพยาบาล (หน้าที่ทางกฎหมายและมาตรฐาน)' },
+      { stem: 5, q: '13–15', title: 'จบ ป.โท จัดฟันแต่ยังไม่มีวุฒิบัตร/อนุมัติบัตร (ห้ามอ้างผู้เชี่ยวชาญ)' },
+      { stem: 6, q: '16–18', title: 'การวางแผนการรักษาผู้ป่วยสูงอายุ & ทางเลือกรากเทียม vs ฟันปลอมถอดได้' },
+      { stem: 7, q: '19–21', title: 'การถ่ายโอน รพ.สต. ไปยัง อบจ. & ขอบเขตงานทันตสาธารณสุข' },
+      { stem: 8, q: '22–24', title: 'จรรยาบรรณในการให้ความเห็นต่องานรักษาของทันตแพทย์ท่านอื่น' },
+      { stem: 9, q: '25–27', title: 'ทันตนิติเวชศพเน่าสลายในป่า (Ante-mortem vs Post-mortem Dental Records)' },
+      { stem: 10, q: '28–30', title: 'การประมาณอายุผู้ใหญ่จากโครงกระดูก (Gustafson & Root Transparency)' },
+    ],
+  },
+  {
+    setNum: 3,
+    title: 'DSAT Mock Law ชุดที่ 3',
+    subtitle: 'จรรยาบรรณ สิทธิผู้ป่วย & นิติทันตวิทยา',
+    desc: 'การถอนคำร้องจรรยาบรรณ, ใบอนุญาตสถานพยาบาลสิ้นปีที่สอง, ผู้ป่วย HIV ห้ามปฏิเสธ, นักวิชาการสาธารณสุข, รอยกัด ABFO No.2, สงสัย Child Abuse, DVI เครื่องบินตก',
+    qRange: 'ข้อ 1–30 (IDs 2460–2489)',
+    sourceExam: 'DSAT Mock Law ชุดที่ 3',
+    stems: [
+      { stem: 1, q: '1–3', title: 'การร้องเรียนจรรยาบรรณต่อทันตแพทยสภา & การถอนคำร้องไม่ระงับคดี' },
+      { stem: 2, q: '4–6', title: 'ทันตแพทย์ทำงานหลายแห่ง & ข้อกำหนดการเป็นผู้ดำเนินการสถานพยาบาล' },
+      { stem: 3, q: '7–9', title: 'นิติบุคคลเป็นผู้รับอนุญาตสถานพยาบาล & การแจ้งเปลี่ยนผู้ดำเนินการ' },
+      { stem: 4, q: '10–12', title: 'อายุใบอนุญาตให้ประกอบกิจการสถานพยาบาล (สิ้นปีปฏิทินของปีที่สอง)' },
+      { stem: 5, q: '13–15', title: 'วุฒิบัตรศัลยศาสตร์ช่องปาก & ขอบเขตการให้ข้อมูลความรู้ทางสื่อออนไลน์' },
+      { stem: 6, q: '16–18', title: 'สิทธิผู้ป่วยติดเชื้อ HIV & การห้ามเลือกปฏิบัติหรือปฏิเสธการรักษา' },
+      { stem: 7, q: '19–21', title: 'นักวิชาการสาธารณสุข (ทันตสาธารณสุข) ใน รพ.สต. & งานที่ทำได้' },
+      { stem: 8, q: '22–24', title: 'ความสัมพันธ์ระหว่างทันตแพทย์ & การดึงผู้ป่วยข้ามคลินิก' },
+      { stem: 9, q: '25–27', title: 'การตรวจชันสูตรรอยกัด (Bite Marks), ABFO No.2 & สงสัย Child Abuse' },
+      { stem: 10, q: '28–30', title: 'ภัยพิบัติเครื่องบินตก 180 ราย & DVI Primary Identifiers (ฟัน, นิ้วมือ, DNA)' },
+    ],
+  },
+];
+
+const MOCK70_STEMS = [
+  { stem: 1, qRange: 'ข้อ 1–3', title: 'โฆษณาจัดฟันใส Before–After & แอบอ้างผู้เชี่ยวชาญ', law: 'พ.ร.บ.วิชาชีพ ม.28, พ.ร.บ.สถานพยาบาล ม.34, อำนาจทันตแพทยสภา' },
+  { stem: 2, qRange: 'ข้อ 4–6', title: 'การเปิดคลินิกเอกชน & อายุใบอนุญาตสถานพยาบาล', law: 'พ.ร.บ.สถานพยาบาล ม.16, ม.26 (สิ้นปีที่ 2), คลินิกเถื่อน ม.16' },
+  { stem: 3, qRange: 'ข้อ 7–9', title: 'ขอบเขตงานทันตาภิบาล รพ.สต. & การควบคุมกำกับ', law: 'ประกาศกระทรวงฯ ขอบเขตงาน, ห้ามผ่าฟันคุด/รักษาราก, วินัยข้าราชการ' },
+  { stem: 4, qRange: 'ข้อ 10–12', title: 'สิทธิผู้ป่วยขอเวชระเบียน & ข้อพิพาทการชำระเงิน', law: 'พ.ร.บ.สุขภาพแห่งชาติ ม.7, ห้ามยึดเวชระเบียนเพื่อทวงหนี้' },
+  { stem: 5, qRange: 'ข้อ 13–15', title: 'ภาวะแทรกซ้อนผ่าฟันคุด, Informed Consent & คดีละเมิด', law: 'ป.พ.พ. ม.420 ละเมิด, ม.448 อายุความ 1 ปี/10 ปี, การส่งต่อผู้ป่วย' },
+  { stem: 6, qRange: 'ข้อ 16–18', title: 'การคุ้มครองข้อมูลส่วนบุคคล (PDPA) & ความลับผู้ป่วย HIV', law: 'ป.อาญา ม.323 เปิดเผยความลับ, พ.ร.บ.สุขภาพแห่งชาติ, PDPA' },
+  { stem: 7, qRange: 'ข้อ 19–21', title: 'ทันตนิติเวชศาสตร์ & ตรวจพิสูจน์เอกลักษณ์บุคคลเหตุเพลิงไหม้', law: 'Ante-mortem vs Post-mortem records, Root Transparency, ฟันกรามทนความร้อน' },
+  { stem: 8, qRange: 'ข้อ 22–24', title: 'ทันตแพทย์ต้องคดีอาญา & ผลต่อใบประกอบวิชาชีพ', law: 'พ.ร.บ.วิชาชีพ ม.24 ลักษณะต้องห้าม, คณะกรรมการฯ วินิจฉัยพักใช้/เพิกถอน' },
+  { stem: 9, qRange: 'ข้อ 25–27', title: 'การออกใบรับรองแพทย์เท็จ & โทษทางอาญาและวิชาชีพ', law: 'ป.อาญา ม.269 รับรองเอกสารเท็จ, ม.39 พักใช้/เพิกถอน, ขอใหม่ได้หลัง 2 ปี' },
+  { stem: 10, qRange: 'ข้อ 28–30', title: 'สัญญาจ้างคลินิกเอกชน & ข้อกำหนดห้ามเปิดคลินิกแข่งขัน', law: 'พ.ร.บ.ข้อสัญญาไม่เป็นธรรม พ.ศ. 2540, บทบาทสภาในข้อพิพาทธุรกิจ' },
+];
+
+const LAW_YEAR_NOTES = {
+  '2569': 'รอบ 1/2569 · ไฟล์จริง 10 ข้อ',
+  '2568': 'รอบ 3/2568 · 10 STEMs เต็มชุด',
+  '2567': 'ข้อสอบจริง ศ.ป.ท. 2567 (ตรวจทานแล้ว)',
+  '2566': 'ข้อสอบจริง ศ.ป.ท. 2566 · 10 STEMs',
+  '2565': 'ข้อสอบจริง ศ.ป.ท. 2565 · 10 STEMs',
+  '2564': 'ข้อสอบจริง ศ.ป.ท. 2564',
+  '2563': 'ข้อสอบจริง ศ.ป.ท. 2563',
+};
+
+const FALLBACK_CLINICAL_TASKS = [
+  'การวินิจฉัยโรค',
+  'การจัดการและการรักษาผู้ป่วย',
+  'ขั้นตอนและวิธีการรักษา',
+  'การเกิดและการดำเนินโรค',
+  'การสร้างเสริมสุขภาพและการป้องกัน',
+];
+
+const FALLBACK_LAW_TASKS = [
+  'พ.ร.บ. วิชาชีพทันตกรรม พ.ศ. 2537',
+  'จรรยาบรรณแห่งวิชาชีพทันตกรรม',
+  'พ.ร.บ. สถานพยาบาล พ.ศ. 2541',
+  'กฎหมายอื่นๆ ที่เกี่ยวข้อง',
+];
+
+const FALLBACK_NL1_SECTIONS = [
+  'Section I: อวัยวะ โครงสร้าง และหน้าที่ (Development, Structure & Function)',
+  'Section II: วิทยาศาสตร์ชีวการแพทย์ที่เกี่ยวข้องกับทันตกรรม (Biomedical Sciences)',
+  'Section III: พยาธิสภาพและกลไกการเกิดโรคในช่องปาก (Homeostasis & Pathology)',
+  'Section IV: วิทยาการระบบบดเคี้ยวและทันตวัสดุ (Masticatory & Material Sciences)',
+];
+
+function formatYearRange(list, fallback) {
+  if (!Array.isArray(list) || list.length === 0) return fallback;
+  const nums = list
+    .map((y) => Number(y.year))
+    .filter((n) => Number.isFinite(n))
+    .sort((a, b) => a - b);
+  if (nums.length === 0) return fallback;
+  return nums.length === 1 ? `พ.ศ. ${nums[0]}` : `พ.ศ. ${nums[0]}–${nums[nums.length - 1]}`;
 }
 
 export default function Dashboard({
+  activeTrack = 'nl2',
+  onSwitchTrack,
   examLevel = 'nl2',
   onSwitchExamLevel,
   categories,
@@ -71,174 +261,255 @@ export default function Dashboard({
   onOpenAccountModal,
   onOpenAuthModal,
   presenceStats,
+  studyHubInitialSpecialty = null,
+  onClearInitialSpecialty,
 }) {
-  const isNL1 = examLevel === 'nl1';
+  const track = activeTrack || (examLevel === 'nl1' ? 'nl1' : 'nl2');
+  const isNL1 = track === 'nl1';
+  const isNL2 = track === 'nl2';
+  const isLaw = track === 'law';
+  const apiExamLevel = isNL1 ? 'nl1' : 'nl2';
+
   const { user, token } = useAuth();
   const [internalTab, setInternalTab] = useState('fullExam');
   const activeTab = controlledTab || internalTab;
+
   const setActiveTab = (tabId) => {
     setInternalTab(tabId);
     if (onTabChange) onTabChange(tabId);
   };
-  const [showcaseTab, setShowcaseTab] = useState('countdown');
+
+  const handleTrackSwitch = (nextTrack, targetTab) => {
+    if (onSwitchTrack) {
+      onSwitchTrack(nextTrack, targetTab);
+    } else if (onSwitchExamLevel) {
+      onSwitchExamLevel(nextTrack === 'nl1' ? 'nl1' : 'nl2');
+      if (targetTab) setActiveTab(targetTab);
+    } else if (targetTab) {
+      setActiveTab(targetTab);
+    }
+  };
+
+  // Practice vs Custom Builder segmented state (also opens automatically when activeTab === 'custom')
+  const [practiceSubMode, setPracticeSubMode] = useState(activeTab === 'custom' ? 'custom' : 'cats');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedTask, setSelectedTask] = useState('');
-  const [questionCount, setQuestionCount] = useState(10);
+  const [questionCount, setQuestionCount] = useState(20);
   const [selectedYear, setSelectedYear] = useState('');
   const [customYear, setCustomYear] = useState('');
   const [userStats, setUserStats] = useState(null);
   const [reviewData, setReviewData] = useState(null);
   const [dailyPlan, setDailyPlan] = useState(null);
+  const [dailyCollapsed, setDailyCollapsed] = useState(false);
   const [launchingDailyFix, setLaunchingDailyFix] = useState(false);
   const [studyHubLaunch, setStudyHubLaunch] = useState({
     topicId: null,
     classroomTab: 'synthesized',
     hubMode: 'by_specialty',
   });
-  const [expandedCategories, setExpandedCategories] = useState({});
+  const [labLaunch, setLabLaunch] = useState({
+    hubMode: 'visual_atlas',
+  });
   const [activeCategoryModal, setActiveCategoryModal] = useState(null);
-  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [expandedDsatSet, setExpandedDsatSet] = useState(null);
-  const dropdownRef = useRef(null);
-  const showcaseRef = useRef(null);
-  const tabRefs = useRef([]);
-
-  const handleShowcaseMouseMove = (e) => {
-    const el = showcaseRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty('--spot-x', `${e.clientX - rect.left}px`);
-    el.style.setProperty('--spot-y', `${e.clientY - rect.top}px`);
-    el.style.setProperty('--spot-opacity', '1');
-  };
-
-  const handleShowcaseMouseLeave = () => {
-    const el = showcaseRef.current;
-    if (el) el.style.setProperty('--spot-opacity', '0');
-  };
+  const [showMock70Stems, setShowMock70Stems] = useState(false);
+  const subnavTabRefs = useRef([]);
 
   // Live countdown to Saturday Mock 70 Exam (26 Sep 2026, 13:00)
-  const [mock70TimeLeft, setMock70TimeLeft] = useState(() => calculateTimeRemaining('2026-09-26T13:00:00+07:00', '2026-09-26T14:00:00+07:00'));
+  const [mock70TimeLeft, setMock70TimeLeft] = useState(() =>
+    calculateTimeRemaining('2026-09-26T13:00:00+07:00', '2026-09-26T14:00:00+07:00')
+  );
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setMock70TimeLeft(calculateTimeRemaining('2026-09-26T13:00:00+07:00', '2026-09-26T14:00:00+07:00'));
+      setMock70TimeLeft(
+        calculateTimeRemaining('2026-09-26T13:00:00+07:00', '2026-09-26T14:00:00+07:00')
+      );
     }, 1000);
     return () => clearInterval(timer);
   }, []);
 
-  const toggleCategoryExpand = (catName) => {
-    setExpandedCategories(prev => ({
-      ...prev,
-      [catName]: !prev[catName]
-    }));
-  };
-
-  const handleCategorySelect = (cat) => {
-    setSelectedCategory(cat);
-    const isLaw = cat === lawCategoryName;
-    const clinicalTasks = categories.clinical_tasks || [
-      "การวินิจฉัยโรค",
-      "การจัดการและการรักษาผู้ป่วย",
-      "ขั้นตอนและวิธีการรักษา",
-      "การเกิดและการดำเนินโรค",
-      "การสร้างเสริมสุขภาพและการป้องกัน"
-    ];
-    const lawTasks = categories.law_tasks || [
-      "พ.ร.บ. วิชาชีพทันตกรรม พ.ศ. 2537",
-      "จรรยาบรรณแห่งวิชาชีพทันตกรรม",
-      "พ.ร.บ. สถานพยาบาล พ.ศ. 2541",
-      "กฎหมายอื่นๆ ที่เกี่ยวข้อง"
-    ];
-    if (isLaw && clinicalTasks.includes(selectedTask)) {
-      setSelectedTask('');
-    } else if (cat && !isLaw && lawTasks.includes(selectedTask)) {
-      setSelectedTask('');
-    }
-  };
-
+  // Sync custom tab seamlessly into Practice & Custom view
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setMoreMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    if (activeTab === 'custom') {
+      setPracticeSubMode('custom');
+    }
+  }, [activeTab]);
 
+  // Reset track-scoped selections on track switch
   useEffect(() => {
     setSelectedYear('');
     setCustomYear('');
-    setSelectedCategory('');
+    setSelectedCategory(isLaw ? LAW_CATEGORY : '');
     setSelectedTask('');
-    setExpandedCategories({});
     setActiveCategoryModal(null);
-    if (examLevel === 'nl1' && showcaseTab === 'law_tos') {
-      setShowcaseTab('countdown');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [examLevel]);
+    setExpandedDsatSet(null);
+    setShowMock70Stems(false);
+  }, [track, isLaw]);
 
+  // Clear initial specialty once user leaves NL2 study_hub
+  useEffect(() => {
+    if (studyHubInitialSpecialty && (!isNL2 || activeTab !== 'study_hub') && onClearInitialSpecialty) {
+      onClearInitialSpecialty();
+    }
+  }, [studyHubInitialSpecialty, isNL2, activeTab, onClearInitialSpecialty]);
+
+  // Fetch MyStats when viewing mystats tab
   useEffect(() => {
     if (activeTab === 'mystats' && token) {
-      fetch(`${API_BASE}/api/tracking/stats?exam_level=${encodeURIComponent(examLevel)}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+      fetch(`${API_BASE}/api/tracking/stats?exam_level=${encodeURIComponent(apiExamLevel)}`, {
+        headers: { Authorization: `Bearer ${token}` },
       })
-      .then(res => (res.ok ? res.json() : null))
-      .then(data => {
-        if (data && typeof data === 'object' && Array.isArray(data.category_stats)) {
-          setUserStats(data);
-        } else {
-          setUserStats({ total_sessions: 0, total_questions_answered: 0, overall_accuracy: 0, category_stats: [] });
-        }
-      })
-      .catch(err => {
-        console.error(err);
-        setUserStats({ total_sessions: 0, total_questions_answered: 0, overall_accuracy: 0, category_stats: [] });
-      });
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data && typeof data === 'object' && Array.isArray(data.category_stats)) {
+            setUserStats(data);
+          } else {
+            setUserStats({
+              total_sessions: 0,
+              total_questions_answered: 0,
+              overall_accuracy: 0,
+              category_stats: [],
+            });
+          }
+        })
+        .catch(() => {
+          setUserStats({
+            total_sessions: 0,
+            total_questions_answered: 0,
+            overall_accuracy: 0,
+            category_stats: [],
+          });
+        });
     }
-  }, [activeTab, token, examLevel]);
+  }, [activeTab, token, apiExamLevel]);
 
+  // Fetch SM-2 review due & daily plan keyed on apiExamLevel (0ms on nl2 <-> law!)
   useEffect(() => {
     if (token) {
-      const qs = `?exam_level=${encodeURIComponent(examLevel)}`;
+      const qs = `?exam_level=${encodeURIComponent(apiExamLevel)}`;
       fetch(`${API_BASE}/api/tracking/review-due${qs}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
       })
-      .then(res => (res.ok ? res.json() : null))
-      .then(data => { if (data && typeof data === 'object') setReviewData(data); })
-      .catch(err => console.error(err));
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data && typeof data === 'object') setReviewData(data);
+        })
+        .catch(() => {});
 
       fetch(`${API_BASE}/api/tracking/daily-plan${qs}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
       })
-      .then(res => (res.ok ? res.json() : null))
-      .then(data => { if (data) setDailyPlan(data); })
-      .catch(err => console.error(err));
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data) setDailyPlan(data);
+        })
+        .catch(() => {});
     } else {
       setReviewData(null);
       setDailyPlan(null);
     }
-  }, [token, examLevel]);
+  }, [token, apiExamLevel]);
 
-  const handleStart = (category = '', task = '', count = 10, mode = 'exam', ordered = false, clinical_only = false, part = '', year = undefined, source_exam = '', exam_origin = '') => {
-    const safeDefaultYear = (selectedYear === 'MOCK_DSAT' || selectedYear === 'MOCK_AI') ? '' : selectedYear;
+  // Track-scoped live DB counts (derived cleanly from props, zero hardcoded drift)
+  const safeStats = useMemo(() => (Array.isArray(stats) ? stats : []), [stats]);
+  const safeYears = useMemo(() => (Array.isArray(years) ? years : []), [years]);
+  const lawYears = useMemo(
+    () => safeYears.filter((y) => (y.law_count || 0) > 0),
+    [safeYears]
+  );
+
+  const lawStat = useMemo(
+    () => safeStats.find((s) => s.category === LAW_CATEGORY),
+    [safeStats]
+  );
+  const clinicalStats = useMemo(
+    () => safeStats.filter((s) => s.category && s.category !== LAW_CATEGORY),
+    [safeStats]
+  );
+
+  const totalNL1Real = useMemo(
+    () => safeStats.reduce((acc, cur) => acc + (cur.count || 0), 0),
+    [safeStats]
+  );
+  const totalClinicalReal = useMemo(
+    () => clinicalStats.reduce((acc, cur) => acc + (cur.count || 0), 0),
+    [clinicalStats]
+  );
+  const totalLawReal = useMemo(() => {
+    if (lawStat && typeof lawStat.count === 'number' && lawStat.count > 0) {
+      return lawStat.count;
+    }
+    return lawYears.reduce((acc, y) => acc + (y.law_count || 0), 0);
+  }, [lawStat, lawYears]);
+
+  const aiClinicalMockCount = useMemo(() => {
+    if (Array.isArray(mockSummary?.sets) && mockSummary.sets.length > 0) {
+      return mockSummary.sets
+        .filter((s) => !s.is_law)
+        .reduce((acc, s) => acc + (s.count || 0), 0);
+    }
+    return 15;
+  }, [mockSummary]);
+
+  const dsatMockCount = mockSummary?.dsat_mock_total ?? 90;
+
+  const lawMockTotal = useMemo(() => {
+    if (Array.isArray(mockSummary?.sets) && mockSummary.sets.length > 0) {
+      return mockSummary.sets
+        .filter((s) => s.is_law)
+        .reduce((acc, s) => acc + (s.count || 0), 0);
+    }
+    return 150;
+  }, [mockSummary]);
+
+  const aiLawMockCount = Math.max(0, lawMockTotal - dsatMockCount);
+  const totalNL2ClinicalAll = totalClinicalReal + aiClinicalMockCount;
+  const totalLawAll = totalLawReal + lawMockTotal;
+
+  const selectedYearData = useMemo(
+    () => (selectedYear ? safeYears.find((y) => String(y.year) === String(selectedYear)) : null),
+    [selectedYear, safeYears]
+  );
+
+  // Scoped review count (filters client-side when switching between NL2 clinical vs Law)
+  const scopedReviewQuestions = useMemo(() => {
+    const list = Array.isArray(reviewData?.questions) ? reviewData.questions : [];
+    if (isLaw) return list.filter((q) => q.category === LAW_CATEGORY);
+    if (isNL2) return list.filter((q) => q.category !== LAW_CATEGORY);
+    return list;
+  }, [reviewData, isLaw, isNL2]);
+
+  const scopedReviewCount = scopedReviewQuestions.length;
+
+  // Exam launch helpers
+  const handleStart = (
+    category = '',
+    task = '',
+    count = 20,
+    mode = 'exam',
+    ordered = false,
+    clinical_only = false,
+    part = '',
+    year = undefined,
+    source_exam = '',
+    exam_origin = ''
+  ) => {
     if (typeof category === 'object' && category !== null) {
       onStart({
-        exam_level: examLevel,
-        year: safeDefaultYear,
-        ...category
+        exam_level: apiExamLevel,
+        year: selectedYear || '',
+        ...category,
       });
       return;
     }
     onStart({
-      exam_level: examLevel,
+      exam_level: apiExamLevel,
       category,
       task,
       count,
       mode,
-      year: year !== undefined ? year : safeDefaultYear,
+      year: year !== undefined ? year : selectedYear || '',
       ordered,
       clinical_only,
       part,
@@ -248,22 +519,22 @@ export default function Dashboard({
   };
 
   const handleStartReview = () => {
-    if (reviewData && reviewData.questions && reviewData.questions.length > 0) {
+    const qs = scopedReviewQuestions.length > 0 ? scopedReviewQuestions : reviewData?.questions || [];
+    if (qs.length > 0) {
       onStart({
         mode: 'practice',
-        questions: reviewData.questions,
-        count: reviewData.questions.length
+        questions: qs,
+        count: qs.length,
       });
     }
   };
 
-  // Start a practice session from an arbitrary set of questions (search results / bookmarks)
   const handleStartPracticeQuestions = (questionSet) => {
     if (questionSet && questionSet.length > 0) {
       onStart({
         mode: 'practice',
         questions: questionSet,
-        count: questionSet.length
+        count: questionSet.length,
       });
     }
   };
@@ -274,7 +545,11 @@ export default function Dashboard({
       classroomTab: classroomTab || 'synthesized',
       hubMode: hubMode || 'exam_topics',
     });
-    setActiveTab('study_hub');
+    if (!isNL2) {
+      handleTrackSwitch('nl2', 'study_hub');
+    } else {
+      setActiveTab('study_hub');
+    }
   };
 
   const handleStartQuestionIds = async (questionIds) => {
@@ -297,2854 +572,2434 @@ export default function Dashboard({
     }
   };
 
-  const safeStats = Array.isArray(stats) ? stats : [];
-  const safeYears = Array.isArray(years) ? years : [];
-  const lawStats = safeStats.find(s => s.category === lawCategoryName);
-  const clinicalStats = safeStats.filter(s => s.category && s.category !== lawCategoryName);
-  const totalClinical = clinicalStats.reduce((acc, cur) => acc + (cur.count || 0), 0);
-  const totalLaw = lawStats ? (lawStats.count || 0) : 0;
-  const totalQuestions = totalClinical + totalLaw;
-  const animatedTotalQuestions = useCountUp(totalQuestions);
-  const animatedTotalClinical = useCountUp(totalClinical);
-  const animatedTotalLaw = useCountUp(totalLaw);
-
-  const selectedYearData = selectedYear ? safeYears.find(y => y.year === selectedYear) : null;
-
-  const mainTabs = isNL1
-    ? [
-        { id: 'fullExam', label: 'คลังข้อสอบ NL1', Icon: Target },
-        { id: 'practice', label: 'ฝึก 10 สาขาพื้นฐาน', Icon: BookOpen },
-        { id: 'custom', label: 'จัดชุดสอบเอง', Icon: Settings2 },
-        { id: 'tos_analytics', label: 'TOS Analytics', Icon: BarChart3 },
-      ]
-    : [
-        { id: 'fullExam', label: 'สนามสอบจำลอง', Icon: Target },
-        { id: 'practice', label: 'ฝึกซ้อมรายวิชา', Icon: BookOpen },
-        { id: 'study_hub', label: 'เลกเชอร์คลินิก', Icon: GraduationCap },
-        { id: 'law_hub', label: 'สรุปกฎหมาย', Icon: Scale },
-        { id: 'custom', label: 'จัดชุดสอบเอง', Icon: Settings2 },
-      ];
-
-  // Utility dropdown holds only tools, analytics & account views (no overlap with mainTabs)
-  const toolsGroup = isNL1
-    ? [
-        { id: 'search', label: 'ค้นหาข้อสอบ NL1', desc: 'ค้นหาโจทย์วิทยาศาสตร์พื้นฐานตามคำค้นหรือสาขาวิชา', Icon: Search },
-        { id: 'leaderboard', label: 'Leaderboard NL1', desc: 'ดูอันดับคะแนนสะสมของสนามสอบ NL1', Icon: Trophy },
-      ]
-    : [
-        { id: 'calc_lab_tool', label: 'Calc Lab คำนวณคลินิก', desc: 'สุ่มฝึก MRD ยาชา, ฟลูออไรด์ PTD, สถิติ 2×2, CAL & จัดฟัน', Icon: Calculator },
-        { id: 'cloze_arena_tool', label: 'Cloze & กับดักข้อสอบ', desc: 'ฝึกเติมตัวเลข-กฎหมาย จับไต๋ตัวลวง + จับเวลา 25 วิ & SM-2', Icon: Zap },
-        { id: 'search', label: 'ค้นหาข้อสอบ', desc: 'ค้นหาโจทย์ตามคำค้นหา ชื่อโรค หรือเลขมาตรา', Icon: Search },
-        { id: 'tos_analytics', label: 'TOS Analytics', desc: 'เปรียบเทียบสัดส่วนข้อสอบจริงกับเกณฑ์ ศ.ป.ท. 2563', Icon: BarChart3 },
-        { id: 'leaderboard', label: 'Leaderboard', desc: 'ดูอันดับคะแนนสะสมและสถิติรวมผู้เข้าฝึกซ้อม', Icon: Trophy },
-      ];
-
-  const personalGroup = [
-    { id: 'account_profile', label: 'โปรไฟล์ & เป้าหมายสอบ', desc: 'ตั้งค่าสถาบัน ชั้นปี รอบสอบเป้าหมาย และคะแนนที่ตั้งไว้', Icon: GraduationCap },
-    { id: 'account_subscription', label: 'สิทธิ์การใช้งาน (Free Plan)', desc: 'ดูรายละเอียดสิทธิ์ Free Plan และฟีเจอร์ที่เปิดให้ใช้งานฟรีทั้งหมด', Icon: Sparkles },
-    ...(user ? [
-      { id: 'bookmarks', label: 'บุ๊กมาร์กของฉัน', desc: 'ข้อสอบที่บันทึกไว้ทบทวน', Icon: Bookmark },
-      { id: 'mystats', label: 'สถิติของฉัน', desc: 'ประวัติและวิเคราะห์จุดอ่อน', Icon: Activity },
-      { id: 'myreports', label: 'ประวัติแจ้งปัญหา', desc: 'ติดตามสถานะการแจ้งข้อสอบ', Icon: AlertTriangle },
-    ] : []),
-  ];
-
-  const adminGroup = (user && user.role === 'admin') ? [
-    { id: 'admin', label: 'Admin Panel', desc: 'จัดการข้อสอบและรายงานปัญหา', Icon: ShieldCheck },
-  ] : [];
-
-  const allMoreTabs = [...toolsGroup, ...personalGroup, ...adminGroup];
-  const activeMoreTab = allMoreTabs.find(t => t.id === activeTab);
-  const isMoreActive = Boolean(activeMoreTab);
-
-  const jumpToWorkspaceTab = (tabId) => {
-    setActiveTab(tabId);
-    setTimeout(() => {
-      const el = document.getElementById('workspace-tabs');
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 40);
+  const handleCategorySelect = (cat) => {
+    setSelectedCategory(cat);
+    const clinicalTasks = categories?.clinical_tasks || FALLBACK_CLINICAL_TASKS;
+    const lawTasks = categories?.law_tasks || FALLBACK_LAW_TASKS;
+    if (cat === LAW_CATEGORY && clinicalTasks.includes(selectedTask)) {
+      setSelectedTask('');
+    } else if (cat && cat !== LAW_CATEGORY && lawTasks.includes(selectedTask)) {
+      setSelectedTask('');
+    }
   };
 
-  const featuredYears = Array.isArray(years)
-    ? years.filter(y => ['2569', '2568', '2567'].includes(y.year)).slice(0, 3)
-    : [];
+  // Track-specific Sub-Nav Tabs (exact Option A structure)
+  const subnavTabs = useMemo(() => {
+    if (isNL1) {
+      return [
+        { id: 'fullExam', label: `สนามสอบ ${safeYears.length || 9} ปี`, Icon: Target },
+        { id: 'practice', label: 'ฝึก 10 สาขา & จัดชุดเอง', Icon: BookOpen },
+        { id: 'tos_analytics', label: 'TOS Analytics', Icon: BarChart3 },
+      ];
+    }
+    if (isLaw) {
+      return [
+        { id: 'fullExam', label: 'ข้อสอบจริง & Mock', Icon: Scale },
+        { id: 'practice', label: 'ฝึก 4 หมวด & จัดชุดเอง', Icon: BookOpen },
+        { id: 'study_hub', label: 'คลังสรุป & Flashcards', Icon: Layers },
+        { id: 'tos_analytics', label: 'TOS กฎหมาย', Icon: BarChart3 },
+      ];
+    }
+    return [
+      { id: 'fullExam', label: `สนามสอบ ${safeYears.length || 7} ปี`, Icon: Target },
+      { id: 'practice', label: 'ฝึก 10 สาขา & จัดชุดเอง', Icon: BookOpen },
+      { id: 'study_hub', label: 'คลังเลกเชอร์ & Cram', Icon: GraduationCap },
+      { id: 'labs', label: 'ห้องฝึก Labs', Icon: FlaskConical },
+      { id: 'tos_analytics', label: 'TOS Analytics', Icon: BarChart3 },
+    ];
+  }, [isNL1, isLaw, safeYears.length]);
+
+  const subnavNote = isNL1
+    ? 'คลังสรุป NL 1 · กำลังพัฒนา'
+    : isLaw
+      ? `ข้อสอบจริง ${totalLawReal || 151} · Mock ${lawMockTotal || 150}`
+      : 'สลับ NL 2 ↔ กฎหมาย ทันที 0ms';
+
+  const trackMeta = useMemo(() => {
+    if (isNL1) {
+      const range = formatYearRange(safeYears, 'พ.ศ. 2561–2569');
+      return {
+        short: 'NL 1',
+        title: 'NL 1 พื้นฐานวิทยาศาสตร์การแพทย์',
+        subtitle: `ข้อสอบจริง ${totalNL1Real.toLocaleString()} ข้อ · ${safeYears.length || 9} ปีการศึกษา (${range}) · 10 สาขาพื้นฐาน`,
+        ctaLabel: 'สุ่มฝึก NL 1 (20 ข้อ)',
+        totalLabel: totalNL1Real.toLocaleString(),
+        onQuickStart: () => handleStart('', '', 20, 'practice', false, false, '', ''),
+      };
+    }
+    if (isLaw) {
+      const range = formatYearRange(lawYears, 'พ.ศ. 2563–2569');
+      return {
+        short: 'NL กฎหมาย',
+        title: 'NL กฎหมายและจรรยาบรรณวิชาชีพ',
+        subtitle: `กฎหมาย ${totalLawAll.toLocaleString()} ข้อ (จริง ${totalLawReal.toLocaleString()} + Mock ${lawMockTotal.toLocaleString()}) · ${lawYears.length || 7} ปี (${range}) · 4 หมวด`,
+        ctaLabel: 'เริ่มสอบกฎหมาย 30 ข้อ',
+        totalLabel: totalLawAll.toLocaleString(),
+        onQuickStart: () => handleStart(LAW_CATEGORY, '', 30, 'exam', false, false, 'law', ''),
+      };
+    }
+    const range = formatYearRange(safeYears, 'พ.ศ. 2563–2569');
+    return {
+      short: 'NL 2 คลินิก',
+      title: 'NL 2 ทฤษฎีคลินิกทันตกรรม',
+      subtitle: `คลินิก ${totalNL2ClinicalAll.toLocaleString()} ข้อ (จริง ${totalClinicalReal.toLocaleString()} + AI Mock ${aiClinicalMockCount}) · ${safeYears.length || 7} ปี (${range}) · 10 สาขาคลินิก`,
+      ctaLabel: 'สุ่มฝึกคลินิก 20 ข้อ',
+      totalLabel: totalNL2ClinicalAll.toLocaleString(),
+      onQuickStart: () => handleStart('', '', 20, 'practice', false, true, '', ''),
+    };
+  }, [
+    isNL1,
+    isLaw,
+    safeYears,
+    lawYears,
+    totalNL1Real,
+    totalLawAll,
+    totalLawReal,
+    lawMockTotal,
+    totalNL2ClinicalAll,
+    totalClinicalReal,
+    aiClinicalMockCount,
+  ]);
+
+  const isUtilityView = UTILITY_TABS.has(activeTab);
+  const isReaderOrLabView = activeTab === 'study_hub' || activeTab === 'labs';
+  const showFocusStrip = !isUtilityView && !isReaderOrLabView;
+  const showDailyStrip = Boolean(
+    user &&
+      dailyPlan &&
+      activeTab === 'fullExam' &&
+      !selectedYearData &&
+      (!isNL1 || totalNL1Real > 0)
+  );
+  const showMobileOverflow = !isUtilityView && (isNL2 || isLaw);
+
+  // Scoped custom builder lists
+  const customCategories = useMemo(() => {
+    const raw = Array.isArray(categories?.categories) ? categories.categories : [];
+    if (isLaw) return [LAW_CATEGORY];
+    if (isNL2) return raw.filter((c) => c !== LAW_CATEGORY);
+    return raw;
+  }, [categories, isLaw, isNL2]);
+
+  const customTasksList = useMemo(() => {
+    if (isNL1) {
+      return categories?.tasks?.length > 0 ? categories.tasks : FALLBACK_NL1_SECTIONS;
+    }
+    if (isLaw) {
+      return categories?.law_tasks?.length > 0 ? categories.law_tasks : FALLBACK_LAW_TASKS;
+    }
+    return categories?.clinical_tasks?.length > 0
+      ? categories.clinical_tasks
+      : FALLBACK_CLINICAL_TASKS;
+  }, [categories, isNL1, isLaw]);
+
+  const customYearsList = isLaw ? lawYears : safeYears;
+
+  // Law 4 tasks list for Practice view
+  const lawPracticeTasks = useMemo(() => {
+    const fromApi = Array.isArray(categoryTasks?.[LAW_CATEGORY])
+      ? categoryTasks[LAW_CATEGORY]
+      : [];
+    if (fromApi.length > 0) return fromApi;
+    const names = categories?.law_tasks?.length > 0 ? categories.law_tasks : FALLBACK_LAW_TASKS;
+    return names.map((name) => ({ task: name, count: 0 }));
+  }, [categoryTasks, categories]);
+
+  // Filtered MyStats categories for the active track
+  const scopedUserCategoryStats = useMemo(() => {
+    const raw = Array.isArray(userStats?.category_stats) ? userStats.category_stats : [];
+    if (isLaw) return raw.filter((c) => c.category === LAW_CATEGORY);
+    if (isNL2) return raw.filter((c) => c.category !== LAW_CATEGORY);
+    return raw;
+  }, [userStats, isLaw, isNL2]);
 
   return (
     <div className="animate-fade-in">
-
-      {/* ── Centered Editorial Hero with Ambient Backdrop ── */}
-      <div className="editorial-hero-stage">
-        <div className="hero-ambient-backdrop" aria-hidden="true">
-          <div className="hero-ambient-orb hero-ambient-orb--1" />
-          <div className="hero-ambient-orb hero-ambient-orb--2" />
-          <div className="hero-ambient-grid" />
+      {/* ══════════════════════════════════════════════════════════
+          DESKTOP ADAPTIVE SUB-NAV BAR (.oa-subnav-bar)
+      ══════════════════════════════════════════════════════════ */}
+      <nav className="oa-subnav-bar" aria-label={`เมนูย่อยสนามสอบ ${trackMeta.short}`}>
+        <div className="oa-subnav-inner">
+          <div className="oa-subnav-tabs" role="tablist" aria-label="หัวข้อย่อยสนามสอบ">
+            {subnavTabs.map((tab, idx) => {
+              const TabIcon = tab.Icon;
+              const isSelected =
+                activeTab === tab.id || (tab.id === 'practice' && activeTab === 'custom');
+              return (
+                <button
+                  key={tab.id}
+                  ref={(el) => {
+                    subnavTabRefs.current[idx] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  tabIndex={isSelected ? 0 : -1}
+                  className={`oa-subnav-tab oa-tabular ${isSelected ? 'active' : ''}`}
+                  onKeyDown={(e) => {
+                    let nextIdx = null;
+                    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % subnavTabs.length;
+                    else if (e.key === 'ArrowLeft')
+                      nextIdx = (idx - 1 + subnavTabs.length) % subnavTabs.length;
+                    else if (e.key === 'Home') nextIdx = 0;
+                    else if (e.key === 'End') nextIdx = subnavTabs.length - 1;
+                    if (nextIdx !== null) {
+                      e.preventDefault();
+                      subnavTabRefs.current[nextIdx]?.focus();
+                      setActiveTab(subnavTabs[nextIdx].id);
+                    }
+                  }}
+                  onClick={() => {
+                    if (tab.id === 'practice') {
+                      setPracticeSubMode('cats');
+                    }
+                    setActiveTab(tab.id);
+                  }}
+                >
+                  <TabIcon size={15} aria-hidden="true" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <span className="oa-subnav-note oa-tabular">{subnavNote}</span>
         </div>
+      </nav>
 
-        <section className="editorial-hero-header" aria-label="ภาพรวมคลังข้อสอบเตรียมสอบ ศ.ป.ท.">
-          <div className="editorial-hero-eyebrow tabular-nums">
-            <span className="live-status-dot" style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--primary-light)', flexShrink: 0 }} />
-            <span>
-              {isNL1
-                ? `Thai Dental National License Part 1 · วิทยาศาสตร์การแพทย์และทันตกรรมพื้นฐาน (${animatedTotalQuestions.toLocaleString()} ข้อในคลัง)`
-                : `Thai Dental National License · ${animatedTotalQuestions.toLocaleString()} ข้อสอบจริงในคลัง`}
-            </span>
-          </div>
+      {/* ══════════════════════════════════════════════════════════
+          CENTERED 1200PX WORKSPACE CONTAINER (.oa-container)
+      ══════════════════════════════════════════════════════════ */}
+      <div className="oa-container">
+        {/* ── Utility View Breadcrumb Header ── */}
+        {isUtilityView && (() => {
+          const meta = UTILITY_META[activeTab] || { title: 'เครื่องมือ', Icon: Layers };
+          const MetaIcon = meta.Icon;
+          return (
+            <div className="oa-utility-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="oa-btn-secondary"
+                  onClick={() => setActiveTab('fullExam')}
+                >
+                  <ArrowLeft size={15} />
+                  <span>กลับสู่สนาม {trackMeta.short}</span>
+                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <span className={`oa-dot oa-dot-${track}`} aria-hidden="true" />
+                  <MetaIcon size={17} style={{ color: 'var(--oa-track-ink)' }} aria-hidden="true" />
+                  <h1 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, color: 'var(--oa-text)' }}>
+                    {meta.title}
+                  </h1>
+                </div>
+              </div>
+              <span className="oa-badge oa-badge-track oa-tabular">
+                สนามปัจจุบัน: {trackMeta.short}
+              </span>
+            </div>
+          );
+        })()}
 
-          <h1 className="editorial-hero-title">
-            {isNL1 ? (
-              <>
-                เตรียมสอบ ศ.ป.ท. NL1
-                <br />
-                <span className="hero-title-accent">10 สาขาพื้นฐานครบถ้วน.</span>
-              </>
-            ) : (
-              <>
-                เตรียมสอบ ศ.ป.ท.
-                <br />
-                <span className="hero-title-accent">ครบจบในที่เดียว.</span>
-              </>
-            )}
-          </h1>
+        {/* ── Compact Track Focus Strip (.oa-focus-strip) ── */}
+        {showFocusStrip && (
+          <section className="oa-focus-strip" aria-label={`ภาพรวมสนามสอบ ${trackMeta.short}`}>
+            <div>
+              <div className="oa-focus-title-row">
+                <span
+                  className={`oa-dot oa-dot-${track}`}
+                  style={{ width: '9px', height: '9px' }}
+                  aria-hidden="true"
+                />
+                <h1 className="oa-focus-title">{trackMeta.title}</h1>
+              </div>
+              <div className="oa-focus-meta oa-tabular">
+                <span>{trackMeta.subtitle}</span>
+              </div>
+            </div>
 
-          <p className="editorial-hero-subtitle">
-            {isNL1
-              ? `โครงสร้าง Dual-Track แยกคลังข้อสอบ สถิติ และพิมพ์เขียว TOS ของ NL1 (Basic Medical & Dental Sciences) ออกจาก NL2 อย่างสมบูรณ์ — พร้อมนำเข้าไฟล์จริง พ.ศ. 2561–2569 รวม 33 ไฟล์`
-              : `รวมข้อสอบจริง ${years ? years.length : 7} ปีการศึกษา (${totalQuestions.toLocaleString()} ข้อ) แยกส่วนกับชุดจำลอง Mock (${mockSummary?.total_mock ?? 165} ข้อ) ชัดเจน — นับถอยหลังวันสอบและเริ่มฝึกได้ทันทีบนทุกอุปกรณ์`}
-          </p>
-
-          <div className="editorial-hero-ctas">
-            {isNL1 ? (
+            <div className="oa-focus-actions">
+              {user && scopedReviewCount > 0 && (
+                <button
+                  type="button"
+                  className="oa-btn-track-soft oa-tabular"
+                  onClick={handleStartReview}
+                >
+                  <RotateCcw size={15} />
+                  <span>ทบทวนค้าง {scopedReviewCount} ข้อ</span>
+                </button>
+              )}
               <button
                 type="button"
-                className="btn btn-primary btn-sheen editorial-hero-cta-btn"
-                onClick={() => jumpToWorkspaceTab('tos_analytics')}
+                className="oa-btn-primary"
+                onClick={trackMeta.onQuickStart}
               >
-                <BarChart3 size={16} />
-                <span>ดูพิมพ์เขียว TOS NL1</span>
+                <PlayCircle size={16} />
+                <span>{trackMeta.ctaLabel}</span>
               </button>
-            ) : (
+            </div>
+          </section>
+        )}
+
+        {/* ── Mobile Overflow Strip (<768px — 1-tap 44px chips for Labs / TOS) ── */}
+        {showMobileOverflow && (
+          <div
+            className="oa-mobile-overflow-strip"
+            aria-label={isLaw ? 'เครื่องมือเสริมกฎหมาย' : 'เครื่องมือเสริม NL 2'}
+          >
+            {isNL2 && (
+              <>
+                <button
+                  type="button"
+                  className={activeTab === 'labs' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
+                  style={{ flex: 1, padding: '0 12px', fontSize: '12.5px' }}
+                  onClick={() => setActiveTab('labs')}
+                >
+                  <FlaskConical size={15} />
+                  <span>ห้องฝึก Labs (4)</span>
+                </button>
+                <button
+                  type="button"
+                  className={activeTab === 'tos_analytics' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
+                  style={{ flex: 1, padding: '0 12px', fontSize: '12.5px' }}
+                  onClick={() => setActiveTab('tos_analytics')}
+                >
+                  <BarChart3 size={15} />
+                  <span>TOS Analytics</span>
+                </button>
+              </>
+            )}
+            {isLaw && (
               <button
                 type="button"
-                className="btn btn-primary btn-sheen editorial-hero-cta-btn"
-                onClick={() => handleStart('', '', 20, 'practice', false, true)}
+                className={activeTab === 'tos_analytics' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
+                style={{ width: '100%', padding: '0 12px', fontSize: '12.5px' }}
+                onClick={() => setActiveTab('tos_analytics')}
               >
-                <Zap size={16} />
-                <span>สุ่มฝึกคลินิก 20 ข้อ</span>
+                <BarChart3 size={15} />
+                <span>ดูสัดส่วน TOS กฎหมาย (4 หมวด)</span>
               </button>
             )}
-
-            <button
-              type="button"
-              className="btn btn-editorial-contrast editorial-hero-cta-btn"
-              onClick={() => jumpToWorkspaceTab('custom')}
-            >
-              <Settings2 size={16} />
-              <span>จัดชุดสอบเอง</span>
-            </button>
           </div>
+        )}
 
-          <div className="editorial-hero-meta tabular-nums">
-            {isNL1 ? (
-              <>
-                <span>วิทยาศาสตร์พื้นฐาน <strong>{animatedTotalQuestions.toLocaleString()}</strong> ข้อ</span>
-                <span aria-hidden="true">·</span>
-                <span>4 Section · 10 สาขาวิชา</span>
-                {onSwitchExamLevel && (
+        {/* ── Compact Collapsible Daily Study Strip (.oa-daily-strip) ── */}
+        {showDailyStrip && (
+          dailyCollapsed ? (
+            <div className="oa-daily-strip" style={{ padding: '6px 12px 6px 14px' }}>
+              <span className="oa-daily-label oa-tabular">
+                <Clock size={14} style={{ color: 'var(--oa-track-ink)' }} />
+                แผนทบทวนวันนี้ · ทำแล้ว{' '}
+                <strong>
+                  {dailyPlan.answered_today}/{dailyPlan.daily_target_questions}
+                </strong>{' '}
+                ข้อ
+              </span>
+              <button
+                type="button"
+                className="oa-btn-ghost"
+                style={{ padding: '0 10px', fontSize: '12.5px' }}
+                onClick={() => setDailyCollapsed(false)}
+              >
+                แสดงรายละเอียด
+              </button>
+            </div>
+          ) : (
+            <div className="oa-daily-strip" aria-label="แผนการอ่านประจำวัน">
+              <div className="oa-daily-left">
+                <div className="oa-daily-goal">
+                  <span className="oa-daily-label">เป้าหมายวันนี้</span>
+                  <div className="oa-daily-bar-wrap oa-tabular">
+                    <div className="oa-daily-bar" aria-hidden="true">
+                      <div
+                        className="oa-daily-bar-fill"
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.round(
+                              (dailyPlan.answered_today /
+                                Math.max(1, dailyPlan.daily_target_questions)) *
+                                100
+                            )
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                    <span>
+                      <strong>{dailyPlan.answered_today}</strong> / {dailyPlan.daily_target_questions} ข้อ
+                    </span>
+                  </div>
+                </div>
+
+                {dailyPlan.readiness_summary?.unique_answered > 0 && (
                   <>
-                    <span aria-hidden="true">·</span>
+                    <span className="oa-daily-divider" aria-hidden="true" />
                     <button
                       type="button"
-                      className="editorial-hero-inline-link"
-                      onClick={() => onSwitchExamLevel('nl2')}
+                      className="oa-daily-chip oa-tabular"
+                      onClick={() => setActiveTab('tos_analytics')}
                     >
-                      สลับกลับไปสนามสอบ NL2
+                      <BarChart3 size={14} />
+                      <span>TOS Readiness {dailyPlan.readiness_summary.weighted_accuracy_pct}%</span>
                     </button>
                   </>
                 )}
-              </>
-            ) : (
-              <>
-                <span>ทฤษฎีคลินิก <strong>{animatedTotalClinical.toLocaleString()}</strong> ข้อ</span>
-                <span aria-hidden="true">·</span>
-                <span>กฎหมายวิชาชีพ <strong>{animatedTotalLaw.toLocaleString()}</strong> ข้อ</span>
-                <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  className="editorial-hero-inline-link"
-                  onClick={onOpenScheduleModal}
-                >
-                  ดูตารางสอบทั้งหมด
-                </button>
-              </>
-            )}
-            {reviewData && reviewData.count > 0 && (
-              <>
-                <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  className="editorial-hero-inline-link"
-                  style={{ color: 'var(--ink-amber)' }}
-                  onClick={handleStartReview}
-                >
-                  ทบทวนข้อที่เคยผิด ({reviewData.count} ข้อ)
-                </button>
-              </>
-            )}
-          </div>
 
-          <div className="hero-community-strip tabular-nums" aria-label="สถานะผู้ใช้งานออนไลน์และจำนวนสมาชิก">
-            <div className="community-stat-pill is-online">
-              <span className="community-online-dot" aria-hidden="true" />
-              <span>
-                ออนไลน์ตอนนี้{' '}
-                <strong>
-                  {presenceStats?.online_count !== null && presenceStats?.online_count !== undefined
-                    ? presenceStats.online_count.toLocaleString()
-                    : '—'}
-                </strong>{' '}
-                คน
-              </span>
-            </div>
+                {!isNL1 && (
+                  <>
+                    <span className="oa-daily-divider" aria-hidden="true" />
+                    <button
+                      type="button"
+                      className="oa-daily-chip oa-tabular"
+                      onClick={() => {
+                        if (isLaw) {
+                          setActiveTab('study_hub');
+                        } else {
+                          handleOpenStudyTopic(
+                            dailyPlan.recommended_weak_topic?.topic_id ||
+                              'Endo-Pulp-Periapical-Diagnosis',
+                            'flashcards',
+                            'exam_topics'
+                          );
+                        }
+                      }}
+                    >
+                      <Layers size={14} />
+                      <span>
+                        Flashcards ครบกำหนด {dailyPlan.due_flashcards_count || 0} ใบ
+                      </span>
+                    </button>
+                  </>
+                )}
 
-            <span className="community-strip-sep" aria-hidden="true" />
-
-            <button
-              type="button"
-              className="community-stat-pill is-members"
-              onClick={() => {
-                if (user) {
-                  if (onOpenAccountModal) onOpenAccountModal('profile');
-                } else if (onOpenAuthModal) {
-                  onOpenAuthModal();
-                }
-              }}
-              title={user ? 'เปิดโปรไฟล์ของคุณ' : 'สมัครสมาชิกเพื่อบันทึกสถิติและเป้าหมายการสอบ'}
-            >
-              <Users size={13} className="community-members-icon" aria-hidden="true" />
-              <span>
-                สมาชิกที่สมัครใช้งาน{' '}
-                <strong>
-                  {presenceStats?.registered_members !== null && presenceStats?.registered_members !== undefined
-                    ? presenceStats.registered_members.toLocaleString()
-                    : '—'}
-                </strong>{' '}
-                คน
-              </span>
-            </button>
-          </div>
-        </section>
-      </div>
-
-      {/* ── Floating Icon-Docked Showcase Frame (NL2 only) ─────────────────── */}
-      {!isNL1 && (
-      <div
-        ref={showcaseRef}
-        className="editorial-showcase-frame"
-        onMouseMove={handleShowcaseMouseMove}
-        onMouseLeave={handleShowcaseMouseLeave}
-      >
-        <div className="showcase-dock" role="tablist" aria-label="สลับมุมมองไฮไลต์ระบบเตรียมสอบ">
-          {[
-            { id: 'countdown', label: 'กำหนดสอบ', Icon: Clock },
-            { id: 'fullExam', label: 'สนามสอบจำลอง', Icon: Target },
-            { id: 'practice', label: 'ฝึก 10 สาขา', Icon: BookOpen },
-            { id: 'law_tos', label: 'กฎหมาย & TOS', Icon: Scale },
-          ].map(item => {
-            const DockIcon = item.Icon;
-            const isDockActive = showcaseTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={isDockActive}
-                className={`showcase-dock-btn ${isDockActive ? 'active' : ''}`}
-                onClick={() => setShowcaseTab(item.id)}
-              >
-                <DockIcon size={16} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div key={showcaseTab} className="showcase-inner-card showcase-panel-enter">
-          {showcaseTab === 'countdown' && (
-            <ExamCountdown
-              embedded
-              onStartExam={handleStart}
-              onOpenLawHub={onOpenLawHub}
-              onOpenScheduleModal={onOpenScheduleModal}
-            />
-          )}
-
-          {showcaseTab === 'fullExam' && (
-            <div className="showcase-split-grid animate-fade-in">
-              <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-                <div style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  padding: '0.24rem 0.62rem',
-                  borderRadius: '8px',
-                  background: 'rgba(37, 99, 235, 0.1)',
-                  border: '1px solid rgba(37, 99, 235, 0.22)',
-                  color: 'var(--primary-light)',
-                  fontSize: '0.73rem',
-                  fontWeight: 700,
-                  width: 'fit-content',
-                }}>
-                  <Target size={13} />
-                  <span>สนามสอบจำลองจับเวลาจริง</span>
-                </div>
-                <h2 style={{ fontSize: 'clamp(1.2rem, 2.2vw, 1.5rem)', fontWeight: 800, margin: 0, color: 'var(--text)', letterSpacing: '-0.025em', lineHeight: 1.28 }}>
-                  จำลองสอบแยก Day 1 / Day 2 หรือราย Part เหมือนวันจริง
-                </h2>
-                <p style={{ fontSize: '0.84rem', color: 'var(--text-sub)', margin: 0, lineHeight: 1.58 }}>
-                  แบ่งโครงสร้าง 4 Parts (75 ข้อต่อ Part • 105 นาที) และวิชาเฉพาะกฎหมายวิชาชีพ (30 ข้อ • 60 นาที) พร้อมจับเวลาถอยหลังและบันทึกประวัติคะแนน
-                </p>
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={() => jumpToWorkspaceTab('fullExam')}
-                    style={{ borderRadius: '9px', minHeight: '40px' }}
-                  >
-                    <Layers size={15} />
-                    <span>ดูทั้ง {years ? years.length : 7} ปีการศึกษาจริงด้านล่าง</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => handleStart('', '', 20, 'exam', false, true)}
-                    style={{ borderRadius: '9px', minHeight: '40px' }}
-                  >
-                    <PlayCircle size={15} />
-                    <span>ทดลองจับเวลา 20 ข้อ</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="showcase-preview-tray">
-                <div className="showcase-preview-widget" style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-                  <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span>ข้อสอบจริงปีล่าสุด</span>
-                    <span className="tabular-nums">{totalQuestions.toLocaleString()} ข้อ</span>
-                  </div>
-                  {(featuredYears.length > 0 ? featuredYears : [
-                    { year: '2569', total: 294 },
-                    { year: '2568', total: 277 },
-                    { year: '2567', total: 435 },
-                  ]).map(item => {
-                    const label = `ข้อสอบจริง พ.ศ. ${item.year}`;
-                    return (
-                      <button
-                        key={item.year}
-                        type="button"
-                        className="showcase-row-btn"
-                        onClick={() => { setSelectedYear(item.year); jumpToWorkspaceTab('fullExam'); }}
-                      >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                          <Calendar size={14} color="var(--primary-light)" />
-                          {label}
-                        </span>
-                        <span className="tabular-nums row-arrow-wrap" style={{ color: 'var(--primary-light)', fontFamily: 'var(--font-mono)', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
-                          {item.total} ข้อ <span className="row-arrow" aria-hidden="true">→</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {showcaseTab === 'practice' && (
-            <div className="showcase-split-grid animate-fade-in">
-              <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-                <div style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  padding: '0.24rem 0.62rem',
-                  borderRadius: '8px',
-                  background: 'rgba(37, 99, 235, 0.1)',
-                  border: '1px solid rgba(37, 99, 235, 0.22)',
-                  color: 'var(--primary-light)',
-                  fontSize: '0.73rem',
-                  fontWeight: 700,
-                  width: 'fit-content',
-                }}>
-                  <BookOpen size={13} />
-                  <span>ฝึกซ้อมแยก 10 สาขาคลินิก & กฎหมาย</span>
-                </div>
-                <h2 style={{ fontSize: 'clamp(1.2rem, 2.2vw, 1.5rem)', fontWeight: 800, margin: 0, color: 'var(--text)', letterSpacing: '-0.025em', lineHeight: 1.28 }}>
-                  เจาะจุดอ่อนรายสาขาและสมรรถนะ 5 ด้าน
-                </h2>
-                <p style={{ fontSize: '0.84rem', color: 'var(--text-sub)', margin: 0, lineHeight: 1.58 }}>
-                  เลือกฝึกแบบแสดงเฉลยทันทีหรือจัดชุดตามสมรรถนะ (Clinical Tasks) พร้อมคลังเลกเชอร์และ Flashcards สำหรับทบทวนเชิงลึก
-                </p>
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={() => jumpToWorkspaceTab('practice')}
-                    style={{ borderRadius: '9px', minHeight: '40px' }}
-                  >
-                    <BookOpen size={15} />
-                    <span>เลือกสาขาวิชาด้านล่าง</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => jumpToWorkspaceTab('study_hub')}
-                    style={{ borderRadius: '9px', minHeight: '40px' }}
-                  >
-                    <GraduationCap size={15} />
-                    <span>เปิดเลกเชอร์คลินิก</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="showcase-preview-tray">
-                <div className="showcase-preview-widget" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.55rem' }}>
-                  {[
-                    { title: 'ทฤษฎีคลินิกทั้งหมด', val: totalClinical.toLocaleString(), sub: '10 สาขาวิชาหลัก', color: 'var(--primary-light)', pct: 88 },
-                    { title: 'กฎหมาย & จรรยาบรรณ', val: totalLaw.toLocaleString(), sub: '36 หมวดย่อย / มาตรา', color: 'var(--ink-amber)', pct: 64 },
-                    { title: 'สมรรถนะวิชาชีพ', val: '5 Tasks', sub: 'Diagnosis → Treatment', color: 'var(--ink-sky)', pct: 100 },
-                    { title: 'คลังข้อสอบรวม', val: totalQuestions.toLocaleString(), sub: 'พร้อมเฉลยละเอียดทุกข้อ', color: 'var(--ink-emerald)', pct: 95 },
-                  ].map((kpi, kpiIdx) => (
-                    <div key={kpi.title} className="showcase-kpi-tile" style={{ '--stagger-idx': kpiIdx }}>
-                      <div className="tabular-nums" style={{ fontSize: '1.15rem', fontWeight: 700, fontFamily: 'var(--font-mono)', color: kpi.color }}>
-                        {kpi.val}
-                      </div>
-                      <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text)', marginTop: '0.12rem' }}>{kpi.title}</div>
-                      <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>{kpi.sub}</div>
-                      <div className="showcase-meter-track" aria-hidden="true" style={{ marginTop: '0.45rem' }}>
-                        <div className="showcase-meter-fill" style={{ width: `${kpi.pct}%`, background: kpi.color }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {showcaseTab === 'law_tos' && (
-            <div className="showcase-split-grid animate-fade-in">
-              <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-                <div style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  padding: '0.24rem 0.62rem',
-                  borderRadius: '8px',
-                  background: 'rgba(37, 99, 235, 0.1)',
-                  border: '1px solid rgba(37, 99, 235, 0.22)',
-                  color: 'var(--primary-light)',
-                  fontSize: '0.73rem',
-                  fontWeight: 700,
-                  width: 'fit-content',
-                }}>
-                  <Scale size={13} />
-                  <span>สรุปกฎหมายทันตแพทย์ & วิเคราะห์ TOS</span>
-                </div>
-                <h2 style={{ fontSize: 'clamp(1.2rem, 2.2vw, 1.5rem)', fontWeight: 800, margin: 0, color: 'var(--text)', letterSpacing: '-0.025em', lineHeight: 1.28 }}>
-                  เทียบความพร้อมตามเกณฑ์มาตรฐาน ศ.ป.ท. 2563
-                </h2>
-                <p style={{ fontSize: '0.84rem', color: 'var(--text-sub)', margin: 0, lineHeight: 1.58 }}>
-                  สำรวจ Heatmap 10 สาขา × 5 สมรรถนะ พร้อมสรุป พ.ร.บ. วิชาชีพ, พ.ร.บ. สถานพยาบาล, จรรยาบรรณ และทันตนิติเวชแบบจับคู่ Flashcards
-                </p>
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={onOpenLawHub}
-                    style={{ borderRadius: '9px', minHeight: '40px' }}
-                  >
-                    <Scale size={15} />
-                    <span>เปิดสรุปกฎหมายวิชาชีพ</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => jumpToWorkspaceTab('tos_analytics')}
-                    style={{ borderRadius: '9px', minHeight: '40px' }}
-                  >
-                    <BarChart3 size={15} />
-                    <span>ดู TOS Analytics</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="showcase-preview-tray">
-                <div className="showcase-preview-widget" style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                  <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)' }}>
-                    เกณฑ์สัดส่วนมาตรฐาน (Cognitive & TOS Blueprint)
-                  </div>
-                  {[
-                    { label: 'Recall (ความจำและเข้าใจ)', pct: '17.3%', pctNum: 17.3, count: 'R Domain', color: 'var(--ink-emerald)' },
-                    { label: 'Application (ประยุกต์ใช้คลินิก)', pct: '29.7%', pctNum: 29.7, count: 'A Domain', color: 'var(--ink-amber)' },
-                    { label: 'Problem Solving (วิเคราะห์/แก้ปัญหา)', pct: '53.0%', pctNum: 53.0, count: 'P Domain', color: 'var(--primary-light)' },
-                  ].map(row => (
-                    <div key={row.label} className="showcase-tos-row">
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', width: '100%' }}>
-                        <div>
-                          <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text)' }}>{row.label}</div>
-                          <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>{row.count}</div>
-                        </div>
-                        <span className="tabular-nums" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.92rem', fontWeight: 700, color: row.color }}>
-                          {row.pct}
-                        </span>
-                      </div>
-                      <div className="showcase-meter-track" aria-hidden="true">
-                        <div className="showcase-meter-fill" style={{ width: `${row.pctNum}%`, background: row.color }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-      )}
-
-      {/* ── Today's Study Queue (Daily Adaptive Mission) ── */}
-      {user && dailyPlan && (!isNL1 || totalQuestions > 0) && (
-        <div
-          className="glass-panel animate-fade-in"
-          style={{
-            marginTop: '1rem',
-            marginBottom: '1rem',
-            padding: '1.2rem 1.35rem',
-            borderLeft: '3px solid var(--primary)',
-            background: 'var(--bg-panel)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
-            <div>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--primary-light)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.15rem' }}>
-                Adaptive Daily Queue
-              </div>
-              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--text)' }}>
-                <Target size={16} color="var(--primary-light)" /> ภารกิจทบทวนวันนี้ (Today&apos;s Study Plan)
-              </h3>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <div className="tabular-nums" style={{ fontSize: '0.82rem', color: 'var(--text-sub)' }}>
-                ทำวันนี้: <strong style={{ color: 'var(--primary-light)', fontFamily: 'var(--font-mono)' }}>{dailyPlan.answered_today}</strong> / {dailyPlan.daily_target_questions} ข้อ
-              </div>
-              {dailyPlan.readiness_summary?.unique_answered > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('tos_analytics')}
-                  className="btn btn-secondary btn-sm tabular-nums"
-                  style={{ fontSize: '0.76rem', padding: '0.32rem 0.7rem' }}
-                >
-                  <BarChart3 size={13} /> Readiness TOS: <strong>{dailyPlan.readiness_summary.weighted_accuracy_pct}%</strong>
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div style={{ height: '5px', background: 'var(--surface-subtle)', borderRadius: '3px', overflow: 'hidden', marginBottom: '0.9rem' }}>
-            <div style={{
-              height: '100%',
-              width: `${Math.min(100, Math.round((dailyPlan.answered_today / Math.max(1, dailyPlan.daily_target_questions)) * 100))}%`,
-              background: 'var(--primary)',
-              transition: 'width 0.35s ease',
-            }} />
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 235px), 1fr))', gap: '0.8rem' }}>
-            <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.9rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.55rem' }}>
-              <div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--ink-amber)', fontWeight: 700, marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <RotateCcw size={12} /> Spaced Repetition (SM-2)
-                </div>
-                <div className="tabular-nums" style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text)' }}>
-                  ข้อสอบถึงกำหนด {dailyPlan.due_questions_count} ข้อ
-                </div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>คัดเฉพาะข้อที่เคยพลาดหรือตอบแบบไม่มั่นใจ</div>
-              </div>
-              {dailyPlan.due_questions_count > 0 && reviewData?.questions?.length > 0 ? (
-                <button type="button" onClick={handleStartReview} className="btn btn-sm" style={{ background: 'rgba(245, 158, 11, 0.14)', color: 'var(--ink-amber)', border: '1px solid rgba(245, 158, 11, 0.3)', fontWeight: 600 }}>
-                  <RotateCcw size={13} /> ทบทวนเลย ({Math.min(20, dailyPlan.due_questions_count)} ข้อ)
-                </button>
-              ) : (
-                <span style={{ fontSize: '0.75rem', color: 'var(--ink-emerald)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                  <CheckCircle2 size={13} /> เคลียร์ข้อสอบค้างทวนครบแล้ว
-                </span>
-              )}
-            </div>
-
-            {!isNL1 && (
-              <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.9rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.55rem' }}>
-                <div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--ink-sky)', fontWeight: 700, marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <Layers size={12} /> Active Recall Flashcards
-                  </div>
-                  <div className="tabular-nums" style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text)' }}>
-                    การ์ดถึงกำหนด {dailyPlan.due_flashcards_count} ใบ
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>ซิงค์วันทบทวนบนบัญชีของคุณอัตโนมัติ</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleOpenStudyTopic(dailyPlan.recommended_weak_topic?.topic_id || 'Endo-Pulp-Periapical-Diagnosis', 'flashcards', 'exam_topics')}
-                  className="btn btn-secondary btn-sm"
-                  style={{ fontWeight: 600 }}
-                >
-                  <Layers size={13} /> เปิดโหมด Flashcards SM-2
-                </button>
-              </div>
-            )}
-
-            {dailyPlan.recommended_weak_topic && (
-              <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.9rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.55rem' }}>
-                <div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--primary-light)', fontWeight: 700, marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <Target size={12} /> จุดอ่อนคุ้มคะแนนสุดวันนี้
-                  </div>
-                  <div style={{ fontSize: '0.94rem', fontWeight: 700, color: 'var(--text)', lineHeight: 1.35 }}>
-                    {dailyPlan.recommended_weak_topic.title_th}
-                  </div>
-                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-                    {dailyPlan.recommended_weak_topic.reason_th}
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-                  {dailyPlan.recommended_weak_topic.question_ids?.length > 0 && (
+                {dailyPlan.recommended_weak_topic && (
+                  <>
+                    <span className="oa-daily-divider" aria-hidden="true" />
                     <button
                       type="button"
                       disabled={launchingDailyFix}
-                      onClick={() => handleStartQuestionIds(dailyPlan.recommended_weak_topic.question_ids)}
-                      className="btn btn-primary btn-sm"
-                      style={{ flex: 1, fontSize: '0.76rem' }}
+                      className="oa-daily-chip"
+                      onClick={() => {
+                        if (dailyPlan.recommended_weak_topic.question_ids?.length > 0) {
+                          handleStartQuestionIds(dailyPlan.recommended_weak_topic.question_ids);
+                        } else if (isNL2) {
+                          handleOpenStudyTopic(
+                            dailyPlan.recommended_weak_topic.topic_id,
+                            'synthesized',
+                            'exam_topics'
+                          );
+                        } else {
+                          setActiveTab('practice');
+                        }
+                      }}
                     >
-                      <Zap size={13} /> {launchingDailyFix ? 'กำลังโหลด...' : 'ติวชุดซ่อม'}
+                      <Zap size={14} />
+                      <span>
+                        {launchingDailyFix
+                          ? 'กำลังเปิดชุดซ่อม...'
+                          : `จุดอ่อน: ${dailyPlan.recommended_weak_topic.title_th} · ติวชุดซ่อม`}
+                      </span>
                     </button>
-                  )}
-                  {!isNL1 && (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenStudyTopic(dailyPlan.recommended_weak_topic.topic_id, 'synthesized', 'exam_topics')}
-                      className="btn btn-secondary btn-sm"
-                      style={{ fontSize: '0.76rem' }}
-                    >
-                      <BookOpen size={13} /> เรียนบทนี้
-                    </button>
-                  )}
-                </div>
+                  </>
+                )}
               </div>
-            )}
-          </div>
-        </div>
-      )}
 
-      {/* ── Grouped Tab Bar with Dropdown ─────────────── */}
-      <div id="workspace-tabs" className="dashboard-tab-bar" role="tablist" aria-label="Main Navigation">
-        {mainTabs.map((tab, idx) => {
-          const TabIcon = tab.Icon;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              ref={(el) => { tabRefs.current[idx] = el; }}
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              tabIndex={activeTab === tab.id ? 0 : -1}
-              className={`dashboard-tab-item ${activeTab === tab.id ? 'active' : ''}`}
-              onKeyDown={(e) => {
-                let nextIdx = null;
-                if (e.key === 'ArrowRight') nextIdx = (idx + 1) % mainTabs.length;
-                else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + mainTabs.length) % mainTabs.length;
-                else if (e.key === 'Home') nextIdx = 0;
-                else if (e.key === 'End') nextIdx = mainTabs.length - 1;
-                if (nextIdx !== null) {
-                  e.preventDefault();
-                  const nextTab = mainTabs[nextIdx];
-                  tabRefs.current[nextIdx]?.focus();
-                  if (nextTab && nextTab.id !== 'law_hub') {
-                    setActiveTab(nextTab.id);
-                    setMoreMenuOpen(false);
-                  }
-                }
-              }}
-              onClick={() => {
-                if (tab.id === 'law_hub') {
-                  if (onOpenLawHub) onOpenLawHub();
-                } else {
-                  setActiveTab(tab.id);
-                  setMoreMenuOpen(false);
-                }
-              }}
-            >
-              <span className="dashboard-tab-emoji" aria-hidden="true">
-                <TabIcon size={15} />
-              </span>
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-
-        {/* Dropdown Menu for Extra & Personal Features */}
-        <div className="tab-dropdown-wrapper" ref={dropdownRef}>
-          <button
-            type="button"
-            className={`dashboard-tab-item ${isMoreActive ? 'active' : ''}`}
-            style={{ width: '100%', justifyContent: 'space-between' }}
-            onClick={() => setMoreMenuOpen(!moreMenuOpen)}
-            aria-expanded={moreMenuOpen}
-            aria-haspopup="true"
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
-              <span className="dashboard-tab-emoji" aria-hidden="true">
-                {activeMoreTab ? <activeMoreTab.Icon size={15} /> : <Wrench size={15} />}
-              </span>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {activeMoreTab ? activeMoreTab.label : 'เครื่องมือ & สถิติ'}
-              </span>
-            </div>
-            {moreMenuOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-          </button>
-
-          {moreMenuOpen && (
-            <div className="tab-dropdown-menu" role="menu">
-              {/* Group 1: Tools & Community */}
-              <div className="tab-dropdown-section-title">เครื่องมือ & สถิติ</div>
-              {toolsGroup.map(item => {
-                const ItemIcon = item.Icon;
-                return (
-                  <button
-                    key={item.id}
-                    role="menuitem"
-                    className={`tab-dropdown-item ${activeTab === item.id ? 'active' : ''}`}
-                    onClick={() => {
-                      if (item.id === 'calc_lab_tool') {
-                        handleOpenStudyTopic(null, 'synthesized', 'calc_lab');
-                        setMoreMenuOpen(false);
-                        return;
-                      }
-                      if (item.id === 'cloze_arena_tool') {
-                        handleOpenStudyTopic(null, 'synthesized', 'cloze_arena');
-                        setMoreMenuOpen(false);
-                        return;
-                      }
-                      setActiveTab(item.id);
-                      setMoreMenuOpen(false);
-                    }}
-                  >
-                    <span className="tab-dropdown-item-icon" aria-hidden="true">
-                      <ItemIcon size={16} />
-                    </span>
-                    <div className="tab-dropdown-item-info">
-                      <span className="tab-dropdown-item-label">{item.label}</span>
-                      <span className="tab-dropdown-item-desc">{item.desc}</span>
-                    </div>
-                  </button>
-                );
-              })}
-
-              {/* Group 2: Personal */}
-              {personalGroup.length > 0 && (
-                <>
-                  <div className="tab-dropdown-divider" />
-                  <div className="tab-dropdown-section-title">ข้อมูลของฉัน</div>
-                  {personalGroup.map(item => {
-                    const ItemIcon = item.Icon;
-                    return (
-                      <button
-                        key={item.id}
-                        role="menuitem"
-                        className={`tab-dropdown-item ${activeTab === item.id ? 'active' : ''}`}
-                        onClick={() => {
-                          if (item.id === 'account_profile') {
-                            if (onOpenAccountModal) onOpenAccountModal('profile');
-                            setMoreMenuOpen(false);
-                            return;
-                          }
-                          if (item.id === 'account_subscription') {
-                            if (onOpenAccountModal) onOpenAccountModal('subscription');
-                            setMoreMenuOpen(false);
-                            return;
-                          }
-                          setActiveTab(item.id);
-                          setMoreMenuOpen(false);
-                        }}
-                      >
-                        <span className="tab-dropdown-item-icon" aria-hidden="true">
-                          <ItemIcon size={16} />
-                        </span>
-                        <div className="tab-dropdown-item-info">
-                          <span className="tab-dropdown-item-label">{item.label}</span>
-                          <span className="tab-dropdown-item-desc">{item.desc}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </>
-              )}
-
-              {/* Group 3: Admin */}
-              {adminGroup.length > 0 && (
-                <>
-                  <div className="tab-dropdown-divider" />
-                  <div className="tab-dropdown-section-title">ผู้ดูแลระบบ</div>
-                  {adminGroup.map(item => {
-                    const ItemIcon = item.Icon;
-                    return (
-                      <button
-                        key={item.id}
-                        role="menuitem"
-                        className={`tab-dropdown-item ${activeTab === item.id ? 'active' : ''}`}
-                        onClick={() => {
-                          if (item.id === 'account_profile') {
-                            if (onOpenAccountModal) onOpenAccountModal('profile');
-                            setMoreMenuOpen(false);
-                            return;
-                          }
-                          if (item.id === 'account_subscription') {
-                            if (onOpenAccountModal) onOpenAccountModal('subscription');
-                            setMoreMenuOpen(false);
-                            return;
-                          }
-                          setActiveTab(item.id);
-                          setMoreMenuOpen(false);
-                        }}
-                      >
-                        <span className="tab-dropdown-item-icon" aria-hidden="true">
-                          <ItemIcon size={16} />
-                        </span>
-                        <div className="tab-dropdown-item-info">
-                          <span className="tab-dropdown-item-label">{item.label}</span>
-                          <span className="tab-dropdown-item-desc">{item.desc}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ════════════════════════════════════════════════
-         TAB: Clinical Masterclass & Study Hub (คลังบทเรียนเจาะลึก)
-      ════════════════════════════════════════════════ */}
-      {activeTab === 'study_hub' && (
-        <div className="animate-fade-in">
-          <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดโมดูลเลกเชอร์...</div>}>
-            <ClinicalStudyHub
-              onStartExam={handleStart}
-              onOpenAuthModal={onOpenAuthModal}
-              initialTopicId={studyHubLaunch.topicId}
-              initialClassroomTab={studyHubLaunch.classroomTab}
-              initialHubMode={studyHubLaunch.hubMode}
-            />
-          </Suspense>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════
-         TAB: TOS Analytics & Blueprint Benchmark
-      ════════════════════════════════════════════════ */}
-      {activeTab === 'tos_analytics' && (
-        <div className="animate-fade-in">
-          <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลด TOS Analytics...</div>}>
-            <TOSAnalytics
-              examLevel={examLevel}
-              onStartPractice={handleStartPracticeQuestions}
-              onOpenTopic={isNL1 ? undefined : (topicId) => handleOpenStudyTopic(topicId, 'synthesized', 'exam_topics')}
-            />
-          </Suspense>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════
-         TAB: ค้นหาข้อสอบ (Full-text Search)
-      ════════════════════════════════════════════════ */}
-      {activeTab === 'search' && (
-        <div className="animate-fade-in">
-          <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดระบบค้นหา...</div>}>
-            <SearchPanel
-              examLevel={examLevel}
-              categories={categories.categories}
-              onStartPractice={handleStartPracticeQuestions}
-            />
-          </Suspense>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════
-         TAB: บุ๊กมาร์กของฉัน
-      ════════════════════════════════════════════════ */}
-      {activeTab === 'bookmarks' && user && (
-        <div className="animate-fade-in">
-          <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดบุ๊กมาร์ก...</div>}>
-            <BookmarksPanel examLevel={examLevel} onStartPractice={handleStartPracticeQuestions} />
-          </Suspense>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════
-         TAB: Admin (รายการแจ้งปัญหา)
-      ════════════════════════════════════════════════ */}
-      {activeTab === 'admin' && user && user.role === 'admin' && (
-        <div className="animate-fade-in">
-          <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดหน้าผู้ดูแล...</div>}>
-            <AdminPanel />
-          </Suspense>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════
-         TAB: ประวัติการแจ้งปัญหาของฉัน
-      ════════════════════════════════════════════════ */}
-      {activeTab === 'myreports' && user && (
-        <div className="animate-fade-in">
-          <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดประวัติแจ้งปัญหา...</div>}>
-            <MyReports />
-          </Suspense>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════
-         TAB 1: สอบจัดเต็ม (Full Exam Mode)
-      ════════════════════════════════════════════════ */}
-      {activeTab === 'fullExam' && (
-        <div className="animate-fade-in">
-
-          {/* Year Filter */}
-          <div className="glass-panel" style={{ marginBottom: '1.25rem', padding: '1.15rem 1.35rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Layers size={16} color="var(--primary-light)" />
-                <span style={{ fontWeight: 700, color: 'var(--text)', fontSize: '0.95rem' }}>เลือกปีหรือชุดข้อสอบจำลอง</span>
-              </div>
-              {selectedYear !== '' && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedYear('')}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--text-muted)',
-                    fontSize: '0.78rem',
-                    cursor: 'pointer',
-                    fontFamily: 'inherit',
-                    padding: '0.2rem 0.4rem'
-                  }}
-                >
-                  ดูภาพรวมทั้งหมด
-                </button>
-              )}
-            </div>
-            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
               <button
                 type="button"
-                className={`exam-year-pill ${selectedYear === '' ? 'active' : ''}`}
-                onClick={() => setSelectedYear('')}
+                className="oa-daily-close"
+                onClick={() => setDailyCollapsed(true)}
+                title="ซ่อนแถบแผนวันนี้"
+                aria-label="ซ่อนแถบแผนวันนี้"
               >
-                <Layers size={13} /> ทั้งหมด
+                <X size={16} />
               </button>
-              {years && years.map(yData => {
-                const isActive = selectedYear === yData.year;
-                return (
-                  <button
-                    key={yData.year}
-                    type="button"
-                    className={`exam-year-pill ${isActive ? 'active' : ''}`}
-                    onClick={() => setSelectedYear(yData.year)}
-                  >
-                    <Calendar size={13} />
-                    <span>พ.ศ. {yData.year}</span>
-                  </button>
-                );
-              })}
-              {!isNL1 && (
-                <>
-                  <span aria-hidden="true" style={{ width: '1px', height: '22px', background: 'var(--border)', margin: '0 0.25rem' }} />
-                  <button
-                    type="button"
-                    className={`exam-year-pill ${selectedYear === 'MOCK_DSAT' ? 'active' : ''}`}
-                    onClick={() => setSelectedYear('MOCK_DSAT')}
-                    style={{
-                      borderColor: selectedYear === 'MOCK_DSAT' ? undefined : 'rgba(37, 99, 235, 0.35)',
-                    }}
-                  >
-                    <Scale size={13} />
-                    <span>Mock สนทท. (3 ชุด · {mockSummary?.dsat_mock_total ?? 90} ข้อ)</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`exam-year-pill ${selectedYear === 'MOCK_AI' ? 'active' : ''}`}
-                    onClick={() => setSelectedYear('MOCK_AI')}
-                    style={{
-                      borderColor: selectedYear === 'MOCK_AI' ? undefined : 'rgba(245, 158, 11, 0.4)',
-                    }}
-                  >
-                    <Target size={13} />
-                    <span>Mock สร้างเสริม / AI ({mockSummary?.ai_mock_total ?? 75} ข้อ)</span>
-                  </button>
-                </>
-              )}
             </div>
-          </div>
+          )
+        )}
 
-          {/* Year / Mock Insights & Action Buttons */}
-          {selectedYear === 'MOCK_AI' ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              <div style={{
-                padding: '0.9rem 1.15rem',
-                borderRadius: '10px',
-                background: 'rgba(245, 158, 11, 0.1)',
-                border: '1px solid rgba(245, 158, 11, 0.35)',
-                color: 'var(--text)',
-                fontSize: '0.86rem',
-                lineHeight: 1.55,
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '0.6rem',
-              }}>
-                <AlertTriangle size={18} color="#d97706" style={{ flexShrink: 0, marginTop: '2px' }} />
-                <div>
-                  <strong>ชุดข้อสอบ Mock ที่สร้างขึ้นเสริม / สร้างโดย AI (แยกออกจากคลังข้อสอบจริง 100%):</strong>{' '}
-                  ข้อสอบทั้ง {mockSummary?.ai_mock_total ?? 75} ข้อในหน้านี้ไม่ได้มาจากไฟล์ข้อสอบจริง ศ.ป.ท. หรือ สนทท. และไม่ถูกนับรวมในสถิติข้อสอบจริงรายปีหรือคะแนน readiness หลัก
-                </div>
-              </div>
-              <div className="special-exam-panel animate-fade-in">
-                {/* ── Mock 70 Header ── */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.35rem' }}>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.4rem',
-                      padding: '0.28rem 0.65rem',
-                      borderRadius: '6px',
-                      background: mock70TimeLeft.isPassed
-                        ? 'rgba(16, 185, 129, 0.12)'
-                        : 'rgba(37, 99, 235, 0.12)',
-                      border: '1px solid ' + (mock70TimeLeft.isPassed ? 'rgba(16, 185, 129, 0.28)' : 'rgba(37, 99, 235, 0.28)'),
-                      color: mock70TimeLeft.isPassed ? 'var(--ink-emerald)' : 'var(--primary-light)',
-                      fontSize: '0.76rem',
-                      fontWeight: 600,
-                      marginBottom: '0.55rem'
-                    }}>
-                      {mock70TimeLeft.isPassed ? <Clock size={13} /> : (mock70TimeLeft.isExpired ? <Flame size={13} /> : <Lock size={13} />)}
-                      {mock70TimeLeft.isPassed
-                        ? `ผ่านกำหนดการสอบมาแล้ว (${formatElapsedSinceExam(mock70TimeLeft)}) • เปิดทำย้อนหลังได้`
-                        : (mock70TimeLeft.isExpired ? 'เปิดห้องสอบแล้ว' : 'ล็อคระบบ • รอเปิดสอบพร้อมกัน')}
-                    </div>
-                    <h2 style={{ fontSize: 'clamp(1.2rem, 2.2vw, 1.45rem)', fontWeight: 700, margin: '0 0 0.35rem 0', color: 'var(--text)', letterSpacing: '-0.02em', wordBreak: 'break-word', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <Target size={20} color="var(--primary-light)" style={{ flexShrink: 0 }} />
-                      <span>Mock Exam 2570 (ชุดจำลองสร้างเสริม): กฎหมายและจรรยาบรรณวิชาชีพ</span>
-                    </h2>
-                    <div style={{ color: 'var(--text-sub)', fontSize: '0.88rem', maxWidth: '680px', lineHeight: 1.55, wordBreak: 'break-word' }}>
-                      ชุดข้อสอบจำลองเสมือนจริง <strong>30 ข้อ (10 STEM สถานการณ์คลินิก × 3 ข้อย่อย)</strong> กำหนดสอบเดิมวันเสาร์ที่ 26 ก.ย. 69 เวลา 13:00 – 14:00 น. {mock70TimeLeft.isPassed ? 'ปัจจุบันสามารถเข้าสอบย้อนหลังและฝึกซ้อมได้ทันที' : ''}
+        {/* ══════════════════════════════════════════════════════════
+            VIEW: FULL EXAM LIBRARY (TRACK-CLEAN)
+        ══════════════════════════════════════════════════════════ */}
+        {activeTab === 'fullExam' && (
+          <div className="animate-fade-in">
+            {/* ── YEAR DETAIL VIEW (NL 1 & NL 2 Clinical Part 1–4 drilldown) ── */}
+            {(isNL1 || isNL2) && selectedYearData ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <div className="oa-section-head">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="oa-btn-secondary"
+                      onClick={() => setSelectedYear('')}
+                    >
+                      <ArrowLeft size={15} />
+                      <span>กลับดูทุกปี ({trackMeta.short})</span>
+                    </button>
+                    <div>
+                      <h2 className="oa-section-title oa-tabular">
+                        ข้อสอบจริง {isNL1 ? 'NL 1' : 'NL 2 คลินิก'} ปี พ.ศ. {selectedYearData.year}
+                      </h2>
+                      <p className="oa-section-sub oa-tabular">
+                        {isNL1
+                          ? `วิทยาศาสตร์พื้นฐาน ${selectedYearData.total} ข้อ · 4 Parts`
+                          : `คลินิกทันตกรรม ${selectedYearData.clinical_count} ข้อ · 4 Parts (10 สาขาคลินิก)`}
+                      </p>
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.35rem', flexShrink: 0 }}>
-                    <span className="tabular-nums" style={{ fontSize: '0.8rem', padding: '0.32rem 0.7rem', borderRadius: '6px', background: 'var(--surface-subtle)', border: '1px solid var(--border)', color: 'var(--text)', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                      {mock70TimeLeft.isExpired ? '30 ข้อ • 60 นาที' : '30 ข้อ (ล็อค)'}
-                    </span>
-                    <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                      เกณฑ์ผ่าน: 60% (18/30 ข้อ)
-                    </div>
-                  </div>
+                  {isNL2 && (selectedYearData.law_count || 0) > 0 && (
+                    <button
+                      type="button"
+                      className="oa-btn-secondary oa-tabular"
+                      onClick={() => handleTrackSwitch('law', 'fullExam')}
+                      style={{ color: 'var(--oa-law-ink)', borderColor: 'var(--oa-law-border)' }}
+                    >
+                      <span className="oa-dot oa-dot-law" aria-hidden="true" />
+                      <span>ดูกฎหมายปี {selectedYearData.year} ({selectedYearData.law_count} ข้อ)</span>
+                    </button>
+                  )}
                 </div>
 
-                {/* ── Schedule & Status Banner ── */}
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
-                  gap: '1rem',
-                  marginBottom: '1.5rem',
-                  background: 'var(--surface-subtle)',
-                  padding: 'clamp(0.85rem, 2.2vw, 1.15rem)',
-                  borderRadius: '12px',
-                  border: '1px solid var(--border)',
-                  width: '100%',
-                  boxSizing: 'border-box'
-                }}>
-                  {/* Schedule Info */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', justifyContent: 'center', minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--primary-light)', fontWeight: 700, fontSize: '0.88rem', flexWrap: 'wrap' }}>
-                      <Calendar size={15} style={{ flexShrink: 0 }} /> กำหนดการจำลองสอบ (Mock Exam บนเว็บไซต์)
+                {/* Day 1 & Day 2 Cards */}
+                <div className="oa-two-col-grid">
+                  {/* Day 1 */}
+                  <div className="oa-card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', flexWrap: 'wrap' }}>
+                      <div>
+                        <div className="oa-section-title" style={{ fontSize: '15px' }}>
+                          <Calendar size={15} style={{ color: 'var(--oa-track-ink)' }} />
+                          <span>Day 1 — Part 1 &amp; Part 2</span>
+                        </div>
+                        <div className="oa-section-sub oa-tabular">
+                          150 ข้อ · รวม 210 นาที (Part ละ 105 นาที)
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="oa-btn-primary"
+                        onClick={() =>
+                          handleStart('', '', 200, 'exam', true, isNL2, 'day1', selectedYearData.year)
+                        }
+                      >
+                        <PlayCircle size={15} /> สอบรวม Day 1
+                      </button>
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.32rem', fontSize: '0.84rem', color: 'var(--text)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <span style={{ color: 'var(--text-muted)', width: '82px', flexShrink: 0 }}>วันที่สอบ:</span>
-                        <strong>วันเสาร์ที่ 26 กันยายน 2569</strong>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <span style={{ color: 'var(--text-muted)', width: '82px', flexShrink: 0 }}>เวลาสอบ:</span>
-                        <strong className="tabular-nums" style={{ color: 'var(--primary-light)' }}>13:00 – 14:00 น.</strong>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <span style={{ color: 'var(--text-muted)', width: '82px', flexShrink: 0 }}>ระยะเวลา:</span>
-                        <span><strong>60 นาที</strong> (ฝึกจับเวลา · สอบจริง ศ.ป.ท. 45 นาที)</span>
-                      </div>
-                    </div>
-                  </div>
 
-                  {/* Countdown / Elapsed Box */}
-                  <div style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '0.85rem',
-                    borderRadius: '10px',
-                    background: 'var(--bg-panel)',
-                    border: '1px solid var(--border)',
-                    textAlign: 'center',
-                    minWidth: 0,
-                    boxSizing: 'border-box'
-                  }}>
-                    <div style={{ fontSize: '0.78rem', color: mock70TimeLeft.isPassed ? 'var(--ink-amber)' : 'var(--primary-light)', fontWeight: 700, marginBottom: '0.45rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                      {mock70TimeLeft.isPassed
-                        ? <><Clock size={13} /> ผ่านกำหนดการสอบมาแล้ว</>
-                        : mock70TimeLeft.isExpired
-                          ? <><Clock size={13} /> กำลังดำเนินการสอบอยู่</>
-                          : <><Lock size={13} /> นับถอยหลังสู่เวลาเปิดสอบ</>}
-                    </div>
-                    {mock70TimeLeft.isPassed ? (
-                      <div style={{ padding: '0.5rem 0.75rem', borderRadius: '8px', background: 'var(--surface-subtle)', border: '1px solid var(--border)', width: '100%', boxSizing: 'border-box' }}>
-                        <div className="tabular-nums" style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--text)', fontFamily: 'var(--font-mono)' }}>
-                          {formatElapsedSinceExam(mock70TimeLeft)}
-                        </div>
-                        <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-                          กำหนดสอบเดิม: 26 ก.ย. 2569 (13:00–14:00 น.) • เปิดทำข้อสอบย้อนหลังแล้ว
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="tabular-nums" style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', margin: '0.2rem 0', flexWrap: 'wrap', justifyContent: 'center' }}>
-                          {[
-                            { val: mock70TimeLeft.days, unit: 'วัน' },
-                            { val: mock70TimeLeft.hours, unit: 'ชม.' },
-                            { val: mock70TimeLeft.minutes, unit: 'นาที' },
-                            { val: mock70TimeLeft.seconds, unit: 'วินาที', accent: true },
-                          ].map((seg, i) => (
-                            <React.Fragment key={seg.unit}>
-                              {i > 0 && <span style={{ fontWeight: 700, color: 'var(--text-muted)' }}>:</span>}
-                              <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border)', padding: '0.32rem 0.45rem', borderRadius: '8px', minWidth: '38px', textAlign: 'center' }}>
-                                <div style={{ fontSize: '1.1rem', fontWeight: 700, color: seg.accent ? 'var(--primary-light)' : 'var(--text)', fontFamily: 'var(--font-mono)' }}>{String(seg.val).padStart(2, '0')}</div>
-                                <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)' }}>{seg.unit}</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {['1', '2'].map((pNum) => {
+                        const partInfo = selectedYearData.parts?.[pNum];
+                        const pCount = partInfo?.count || 0;
+                        const pStems = partInfo?.stems || 0;
+                        return (
+                          <div
+                            key={pNum}
+                            style={{
+                              padding: '12px 14px',
+                              borderRadius: '10px',
+                              background: 'var(--oa-well)',
+                              border: '1px solid var(--oa-border)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '10px',
+                              flexWrap: 'wrap',
+                            }}
+                          >
+                            <div>
+                              <div className="oa-tabular" style={{ fontWeight: 700, fontSize: '14px', color: 'var(--oa-text)' }}>
+                                Part {pNum} · {pCount} ข้อ
                               </div>
-                            </React.Fragment>
+                              <div className="oa-tabular" style={{ fontSize: '12px', color: 'var(--oa-text-muted)' }}>
+                                {pStems > 0 ? `${pStems} STEM · ` : ''}105 นาที
+                              </div>
+                            </div>
+                            {pCount > 0 ? (
+                              <div style={{ display: 'flex', gap: '6px' }}>
+                                <button
+                                  type="button"
+                                  className="oa-btn-primary"
+                                  style={{ padding: '0 12px', fontSize: '12.5px' }}
+                                  onClick={() =>
+                                    handleStart('', '', 100, 'exam', true, isNL2, pNum, selectedYearData.year)
+                                  }
+                                >
+                                  จับเวลา
+                                </button>
+                                <button
+                                  type="button"
+                                  className="oa-btn-secondary"
+                                  style={{ padding: '0 12px', fontSize: '12.5px' }}
+                                  onClick={() =>
+                                    handleStart('', '', 100, 'practice', true, isNL2, pNum, selectedYearData.year)
+                                  }
+                                >
+                                  ฝึกซ้อม
+                                </button>
+                              </div>
+                            ) : (
+                              <span style={{ fontSize: '12px', color: 'var(--oa-text-muted)' }}>ไม่มีข้อมูล</span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Day 2 */}
+                  <div className="oa-card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', flexWrap: 'wrap' }}>
+                      <div>
+                        <div className="oa-section-title" style={{ fontSize: '15px' }}>
+                          <Calendar size={15} style={{ color: 'var(--oa-track-ink)' }} />
+                          <span>Day 2 — Part 3 &amp; Part 4</span>
+                        </div>
+                        <div className="oa-section-sub oa-tabular">
+                          150 ข้อ · รวม 210 นาที (Part ละ 105 นาที)
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="oa-btn-primary"
+                        onClick={() =>
+                          handleStart('', '', 200, 'exam', true, isNL2, 'day2', selectedYearData.year)
+                        }
+                      >
+                        <PlayCircle size={15} /> สอบรวม Day 2
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {['3', '4'].map((pNum) => {
+                        const partInfo = selectedYearData.parts?.[pNum];
+                        const pCount = partInfo?.count || 0;
+                        const pStems = partInfo?.stems || 0;
+                        return (
+                          <div
+                            key={pNum}
+                            style={{
+                              padding: '12px 14px',
+                              borderRadius: '10px',
+                              background: 'var(--oa-well)',
+                              border: '1px solid var(--oa-border)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '10px',
+                              flexWrap: 'wrap',
+                            }}
+                          >
+                            <div>
+                              <div className="oa-tabular" style={{ fontWeight: 700, fontSize: '14px', color: 'var(--oa-text)' }}>
+                                Part {pNum} · {pCount} ข้อ
+                              </div>
+                              <div className="oa-tabular" style={{ fontSize: '12px', color: 'var(--oa-text-muted)' }}>
+                                {pStems > 0 ? `${pStems} STEM · ` : ''}105 นาที
+                              </div>
+                            </div>
+                            {pCount > 0 ? (
+                              <div style={{ display: 'flex', gap: '6px' }}>
+                                <button
+                                  type="button"
+                                  className="oa-btn-primary"
+                                  style={{ padding: '0 12px', fontSize: '12.5px' }}
+                                  onClick={() =>
+                                    handleStart('', '', 100, 'exam', true, isNL2, pNum, selectedYearData.year)
+                                  }
+                                >
+                                  จับเวลา
+                                </button>
+                                <button
+                                  type="button"
+                                  className="oa-btn-secondary"
+                                  style={{ padding: '0 12px', fontSize: '12.5px' }}
+                                  onClick={() =>
+                                    handleStart('', '', 100, 'practice', true, isNL2, pNum, selectedYearData.year)
+                                  }
+                                >
+                                  ฝึกซ้อม
+                                </button>
+                              </div>
+                            ) : (
+                              <span style={{ fontSize: '12px', color: 'var(--oa-text-muted)' }}>ไม่มีข้อมูล</span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Full 4-Part Marathon Launch Bar */}
+                <div
+                  className="oa-card"
+                  style={{
+                    padding: '16px 20px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div>
+                    <div className="oa-section-title" style={{ fontSize: '15px' }}>
+                      <Trophy size={16} style={{ color: 'var(--oa-track-ink)' }} />
+                      <span>
+                        สอบครบทั้ง 4 Parts มาราธอน ({isNL1 ? selectedYearData.total : selectedYearData.clinical_count} ข้อ · 420 นาที)
+                      </span>
+                    </div>
+                    <div className="oa-section-sub">
+                      จำลองสอบต่อเนื่องทั้งชุดสำหรับปี พ.ศ. {selectedYearData.year}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="oa-btn-primary"
+                      onClick={() => handleStart('', '', 500, 'exam', true, isNL2, '', selectedYearData.year)}
+                    >
+                      <PlayCircle size={15} /> เริ่มสอบ 4 Parts
+                    </button>
+                    <button
+                      type="button"
+                      className="oa-btn-secondary"
+                      onClick={() => handleStart('', '', 500, 'practice', true, isNL2, '', selectedYearData.year)}
+                    >
+                      <BookOpen size={15} /> ฝึกซ้อมทั้งหมด
+                    </button>
+                  </div>
+                </div>
+
+                {/* Year Top Subjects & Tasks Insights */}
+                {Array.isArray(selectedYearData.categories) && selectedYearData.categories.length > 0 && (
+                  <div className="oa-two-col-grid">
+                    <div className="oa-card" style={{ padding: '18px 20px' }}>
+                      <h3 className="oa-section-title" style={{ fontSize: '14.5px', marginBottom: '12px' }}>
+                        สาขาที่ออกสอบบ่อยในปี {selectedYearData.year}
+                      </h3>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {selectedYearData.categories
+                          .filter((c) => isNL1 || c.name !== LAW_CATEGORY)
+                          .slice(0, 6)
+                          .map((cat, idx) => (
+                            <div
+                              key={cat.name}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '10px',
+                                paddingBottom: '8px',
+                                borderBottom: '1px solid var(--oa-border)',
+                                fontSize: '13.5px',
+                              }}
+                            >
+                              <span style={{ color: 'var(--oa-text)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                <strong className="oa-mono" style={{ color: 'var(--oa-text-muted)', marginRight: '8px' }}>
+                                  {idx + 1}.
+                                </strong>
+                                {cat.name}
+                              </span>
+                              <span className="oa-badge oa-badge-track oa-tabular">{cat.count} ข้อ</span>
+                            </div>
                           ))}
+                      </div>
+                    </div>
+
+                    {Array.isArray(selectedYearData.tasks) && selectedYearData.tasks.length > 0 && (
+                      <div className="oa-card" style={{ padding: '18px 20px' }}>
+                        <h3 className="oa-section-title" style={{ fontSize: '14.5px', marginBottom: '12px' }}>
+                          {isNL1 ? 'หมวด Section ที่เน้น' : 'สมรรถนะคลินิกที่เน้น (Top Tasks)'}
+                        </h3>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          {selectedYearData.tasks
+                            .filter(
+                              (t) =>
+                                t.name &&
+                                t.name.trim() !== '' &&
+                                (isNL1 || !['พ.ร.บ.', 'กฎหมาย', 'จรรยาบรรณ'].some((kw) => t.name.includes(kw)))
+                            )
+                            .slice(0, 5)
+                            .map((task, idx) => (
+                              <div
+                                key={task.name}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: '10px',
+                                  paddingBottom: '8px',
+                                  borderBottom: '1px solid var(--oa-border)',
+                                  fontSize: '13.5px',
+                                }}
+                              >
+                                <span style={{ color: 'var(--oa-text)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  <strong className="oa-mono" style={{ color: 'var(--oa-text-muted)', marginRight: '8px' }}>
+                                    {idx + 1}.
+                                  </strong>
+                                  {task.name}
+                                </span>
+                                <span className="oa-badge oa-tabular">{task.count} ข้อ</span>
+                              </div>
+                            ))}
                         </div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
-                          เปิดระบบสอบ: วันเสาร์ที่ 26 ก.ย. 2569 เวลา 13:00 น.
-                        </div>
-                      </>
+                      </div>
                     )}
                   </div>
-                </div>
-
-                {/* ── Main Action Buttons Grid (3 Clean Responsive Cards) ── */}
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
-                  gap: '0.85rem',
-                  marginBottom: '1.75rem',
-                  width: '100%',
-                  boxSizing: 'border-box'
-                }}>
-                  {/* 1. Real Exam Simulation Mode */}
-                  <button
-                    type="button"
-                    onClick={() => handleStart({
-                      category: 'กฎหมายและจรรยาบรรณ',
-                      count: 30,
-                      mode: 'exam',
-                      ordered: true,
-                      part: 'law',
-                      year: '',
-                      source_exam: 'NL Law 2570 (Mock Test 70).pdf',
-                      exam_origin: 'ai_mock',
-                      targetExamId: 'mock-law-2570',
-                    })}
-                    className={`mock-action-card ${mock70TimeLeft.isExpired ? 'mock-action-card--primary' : ''}`}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 700, fontSize: '0.96rem', minWidth: 0, wordBreak: 'break-word' }}>
-                        {mock70TimeLeft.isExpired ? <PlayCircle size={17} style={{ flexShrink: 0 }} /> : <Lock size={17} style={{ flexShrink: 0 }} />}
-                        <span>{mock70TimeLeft.isExpired ? 'เข้าสอบจำลองเสมือนจริง (Exam Mode)' : 'เข้าห้องสอบ Mock Test 70'}</span>
-                      </div>
-                      <span style={{ background: mock70TimeLeft.isExpired ? 'rgba(255,255,255,0.2)' : 'var(--bg-panel)', color: mock70TimeLeft.isExpired ? '#fff' : 'var(--text-muted)', padding: '0.12rem 0.48rem', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 600, flexShrink: 0, whiteSpace: 'nowrap' }}>
-                        {mock70TimeLeft.isExpired ? '60 นาที' : 'รอเปิดเสาร์นี้'}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '0.8rem', color: mock70TimeLeft.isExpired ? 'rgba(255,255,255,0.9)' : 'var(--text-sub)', lineHeight: 1.45, whiteSpace: 'normal', wordBreak: 'break-word' }}>
-                      {mock70TimeLeft.isExpired ? 'จับเวลาถอยหลัง 60 นาที ไม่แสดงเฉลยระหว่างทำ ประมวลผลและตัดเกรดเสมือนห้องสอบจริง' : 'ระบบจะปลดล็อคให้เข้าสอบพร้อมกันในวันเสาร์ที่ 26 ก.ย. เวลา 13:00 น. (จับเวลา 60 นาที)'}
-                    </div>
-                  </button>
-
-                  {/* 2. Practice Mode */}
-                  <button
-                    type="button"
-                    onClick={() => handleStart({
-                      category: 'กฎหมายและจรรยาบรรณ',
-                      count: 30,
-                      mode: 'practice',
-                      ordered: true,
-                      part: 'law',
-                      year: '',
-                      source_exam: 'NL Law 2570 (Mock Test 70).pdf',
-                      exam_origin: 'ai_mock',
-                      targetExamId: 'mock-law-2570',
-                    })}
-                    className="mock-action-card"
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 700, fontSize: '0.96rem', color: 'var(--text)', minWidth: 0, wordBreak: 'break-word' }}>
-                        <BookOpen size={17} style={{ flexShrink: 0 }} />
-                        <span>โหมดฝึกซ้อม (Practice Mode)</span>
-                      </div>
-                      <span style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-muted)', padding: '0.12rem 0.48rem', borderRadius: '6px', fontSize: '0.72rem', flexShrink: 0, whiteSpace: 'nowrap' }}>
-                        {mock70TimeLeft.isExpired ? 'เฉลยทันที' : 'รอปลดล็อค'}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-sub)', lineHeight: 1.45, whiteSpace: 'normal', wordBreak: 'break-word' }}>
-                      {mock70TimeLeft.isExpired
-                        ? 'แสดงเฉลยและเหตุผลทางกฎหมายทันทีหลังตอบ เหมาะสำหรับทบทวนข้อสอบ 10 STEMs'
-                        : 'ไม่มีการสอบหรือฝึกทำล่วงหน้า ข้อสอบจะเปิดให้ทำพร้อมกันวันเสาร์ที่ 26 ก.ย. เวลา 13:00 น.'}
-                    </div>
-                  </button>
-
-                  {/* 3. Law Hub / Flashcards */}
-                  <button
-                    type="button"
-                    onClick={() => onOpenLawHub && onOpenLawHub()}
-                    className="mock-action-card"
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 700, fontSize: '0.96rem', color: 'var(--text)', minWidth: 0, wordBreak: 'break-word' }}>
-                        <Scale size={17} color="var(--primary-light)" style={{ flexShrink: 0 }} />
-                        <span>ทบทวนสรุปมาตรา & Flashcards</span>
-                      </div>
-                      <span style={{ background: 'rgba(37, 99, 235, 0.14)', color: 'var(--primary-light)', padding: '0.12rem 0.48rem', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 600, flexShrink: 0, whiteSpace: 'nowrap' }}>
-                        อ่านได้ทันที
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-sub)', lineHeight: 1.45, whiteSpace: 'normal', wordBreak: 'break-word' }}>
-                      อ่านสรุปหัวใจสำคัญ พ.ร.บ. วิชาชีพ, พ.ร.บ. สถานพยาบาล, ทันตนิติเวช และ Flashcards
-                    </div>
-                  </button>
-                </div>
-
-                {/* ── 10 STEMs Breakdown Grid ── */}
-                <div>
-                  <div className="divider" style={{ margin: '1.25rem 0' }} />
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                    <h3 style={{ margin: 0, color: 'var(--text)', fontSize: '1.02rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                      <FileText size={16} color="var(--primary-light)" /> โครงสร้าง 10 STEM สถานการณ์ใน Mock 70 (30 ข้อเต็ม)
-                    </h3>
-                    <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                      10 สถานการณ์ STEM คลินิก × 3 ข้อย่อย = 30 ข้อ
-                    </span>
-                  </div>
-
-                  <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
-                    gap: '0.75rem'
-                  }}>
-                    {[
-                      { stem: 1, qRange: "ข้อ 1 - 3", title: "โฆษณาจัดฟันใส Before-After & แอบอ้างผู้เชี่ยวชาญ", law: "พ.ร.บ.วิชาชีพ ม.28, พ.ร.บ.สถานพยาบาล ม.34, อำนาจทันตแพทยสภา" },
-                      { stem: 2, qRange: "ข้อ 4 - 6", title: "การเปิดคลินิกเอกชน & อายุใบอนุญาตสถานพยาบาล", law: "พ.ร.บ.สถานพยาบาล ม.16, ม.26 (สิ้นปีที่ 2), คลินิกเถื่อน ม.16" },
-                      { stem: 3, qRange: "ข้อ 7 - 9", title: "ขอบเขตงานทันตาภิบาล รพ.สต. & การควบคุมกำกับ", law: "ประกาศกระทรวงฯ ขอบเขตงาน, ห้ามผ่าฟันคุด/รักษาราก, วินัยข้าราชการ" },
-                      { stem: 4, qRange: "ข้อ 10 - 12", title: "สิทธิผู้ป่วยขอเวชระเบียน & ข้อพิพาทการชำระเงิน", law: "พ.ร.บ.สุขภาพแห่งชาติ ม.7, ห้ามยึดเวชระเบียนเพื่อทวงหนี้" },
-                      { stem: 5, qRange: "ข้อ 13 - 15", title: "ภาวะแทรกซ้อนผ่าฟันคุด, Informed Consent & คดีละเมิด", law: "ป.พ.พ. ม.420 ละเมิด, ม.448 อายุความ 1 ปี/10 ปี, การส่งต่อผู้ป่วย" },
-                      { stem: 6, qRange: "ข้อ 16 - 18", title: "การคุ้มครองข้อมูลส่วนบุคคล (PDPA) & ความลับผู้ป่วย HIV", law: "ป.อาญา ม.323 เปิดเผยความลับ, พ.ร.บ.สุขภาพแห่งชาติ, PDPA" },
-                      { stem: 7, qRange: "ข้อ 19 - 21", title: "ทันตนิติเวชศาสตร์ & ตรวจพิสูจน์เอกลักษณ์บุคคลเหตุเพลิงไหม้", law: "Ante-mortem vs Post-mortem records, Root Transparency, ฟันกรามทนความร้อน" },
-                      { stem: 8, qRange: "ข้อ 22 - 24", title: "ทันตแพทย์ต้องคดีอาญา & ผลต่อใบประกอบวิชาชีพ", law: "พ.ร.บ.วิชาชีพ ม.24 ลักษณะต้องห้าม, คณะกรรมการฯ วินิจฉัยพักใช้/เพิกถอน" },
-                      { stem: 9, qRange: "ข้อ 25 - 27", title: "การออกใบรับรองแพทย์เท็จ & โทษทางอาญาและวิชาชีพ", law: "ป.อาญา ม.269 รับรองเอกสารเท็จ, ม.39 พักใช้/เพิกถอน, ขอใหม่ได้หลัง 2 ปี" },
-                      { stem: 10, qRange: "ข้อ 28 - 30", title: "สัญญาจ้างคลินิกเอกชน & ข้อกำหนดห้ามเปิดคลินิกแข่งขัน", law: "พ.ร.บ.ข้อสัญญาไม่เป็นธรรม พ.ศ. 2540, บทบาทสภาในข้อพิพาทธุรกิจ" }
-                    ].map((item) => (
-                      <div
-                        key={item.stem}
-                        style={{
-                          padding: '0.85rem 1rem',
-                          borderRadius: '10px',
-                          background: 'var(--surface-subtle)',
-                          border: '1px solid var(--border)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '0.28rem'
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span className="tabular-nums" style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--primary-light)' }}>
-                            STEM {item.stem} ({item.qRange})
-                          </span>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                            3 ข้อย่อย
-                          </span>
-                        </div>
-                        <div style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--text)' }}>
-                          {item.title}
-                        </div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-sub)' }}>
-                          มาตราหลัก: {item.law}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                )}
               </div>
-
-              {/* ── AI/Self-Made Mock Card 2: Mock Law ชุดที่ 4 (30 ข้อ) & AI Mock Clinical (15 ข้อ) ── */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '1.25rem' }}>
-                <div className="glass-panel" style={{ padding: '1.35rem', borderLeft: '4px solid #b45309', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
+            ) : isNL1 ? (
+              /* ── NL 1 PAST-YEAR LIBRARY (9 YEARS 2561–2569) ── */
+              <>
+                <div className="oa-section-head">
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <span style={{ background: 'rgba(180, 83, 9, 0.14)', color: '#d97706', padding: '0.2rem 0.6rem', borderRadius: '6px', fontSize: '0.73rem', fontWeight: 700 }}>
-                        Mock เสริม • ไม่รวมใน สนทท./ข้อสอบจริง
-                      </span>
-                      <span className="tabular-nums" style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                        30 ข้อ (10 STEMs) • IDs 2490-2519
-                      </span>
-                    </div>
-                    <h3 style={{ fontSize: '1.12rem', fontWeight: 700, margin: '0 0 0.35rem 0', color: 'var(--text)' }}>
-                      Mock กฎหมายเสริม ชุดที่ 4 (จำลอง 2570)
-                    </h3>
-                    <p style={{ fontSize: '0.82rem', color: 'var(--text-sub)', margin: 0, lineHeight: 1.55 }}>
-                      ข้อสอบจำลองกฎหมายวิชาชีพที่สร้างเพิ่มเติมจากแนวข้อสอบ (สถานพยาบาล CDEC สิทธิผู้ป่วย PDPA & DVI) — แยกออกจากชุด DSAT ของ สนทท. เนื่องจากไม่มีไฟล์ PDF ต้นฉบับ สนทท.
-                    </p>
-                  </div>
-                  <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      style={{ flex: 1 }}
-                      onClick={() => handleStart({
-                        category: 'กฎหมายและจรรยาบรรณ',
-                        count: 30,
-                        mode: 'exam',
-                        ordered: true,
-                        part: 'law',
-                        year: '',
-                        source_exam: 'DSAT Mock Law ชุดที่ 4 (2570)',
-                        exam_origin: 'ai_mock',
-                      })}
-                    >
-                      <PlayCircle size={14} /> สอบจับเวลา 30 ข้อ
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      style={{ flex: 1 }}
-                      onClick={() => handleStart({
-                        category: 'กฎหมายและจรรยาบรรณ',
-                        count: 30,
-                        mode: 'practice',
-                        ordered: true,
-                        part: 'law',
-                        year: '',
-                        source_exam: 'DSAT Mock Law ชุดที่ 4 (2570)',
-                        exam_origin: 'ai_mock',
-                      })}
-                    >
-                      <BookOpen size={14} /> ฝึกซ้อม
-                    </button>
-                  </div>
-                </div>
-
-                <div className="glass-panel" style={{ padding: '1.35rem', borderLeft: '4px solid var(--primary)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <span style={{ background: 'rgba(37, 99, 235, 0.14)', color: 'var(--primary-light)', padding: '0.2rem 0.6rem', borderRadius: '6px', fontSize: '0.73rem', fontWeight: 700 }}>
-                        AI Mock Clinical • ไม่รวมในข้อสอบจริงปี 2569
-                      </span>
-                      <span className="tabular-nums" style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                        15 ข้อ • IDs 2355-2369
-                      </span>
-                    </div>
-                    <h3 style={{ fontSize: '1.12rem', fontWeight: 700, margin: '0 0 0.35rem 0', color: 'var(--text)' }}>
-                      AI Mock ทฤษฎีคลินิก (2569)
-                    </h3>
-                    <p style={{ fontSize: '0.82rem', color: 'var(--text-sub)', margin: 0, lineHeight: 1.55 }}>
-                      ข้อสอบคลินิกที่สร้างโดย AI (ศัลยศาสตร์, เอ็นโด, ปริทันต์, ทันตกรรมสำหรับเด็ก ฯลฯ) — แยกออกจากสถิติปี 2569 ของ ศ.ป.ท. แล้ว เพื่อให้ปี 2569 มีเฉพาะข้อสอบจริง 284 ข้อ
-                    </p>
-                  </div>
-                  <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      style={{ flex: 1 }}
-                      onClick={() => handleStart({
-                        category: '',
-                        count: 15,
-                        mode: 'exam',
-                        ordered: true,
-                        clinical_only: true,
-                        year: '',
-                        source_exam: 'AI Mock Test 2569',
-                        exam_origin: 'ai_mock',
-                      })}
-                    >
-                      <PlayCircle size={14} /> สอบจับเวลา 15 ข้อ
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      style={{ flex: 1 }}
-                      onClick={() => handleStart({
-                        category: '',
-                        count: 15,
-                        mode: 'practice',
-                        ordered: true,
-                        clinical_only: true,
-                        year: '',
-                        source_exam: 'AI Mock Test 2569',
-                        exam_origin: 'ai_mock',
-                      })}
-                    >
-                      <BookOpen size={14} /> ฝึกซ้อม
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ) : selectedYear === 'MOCK_DSAT' ? (
-            <div className="special-exam-panel animate-fade-in">
-                {/* ── DSAT Mock Header ── */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.35rem' }}>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.26rem 0.65rem', borderRadius: '6px', background: 'rgba(37, 99, 235, 0.12)', border: '1px solid rgba(37, 99, 235, 0.28)', color: 'var(--primary-light)', fontSize: '0.76rem', fontWeight: 600, marginBottom: '0.55rem' }}>
-                      <ShieldCheck size={13} /> ข้อสอบจำลองมาตรฐาน สโมสรนิสิตนักศึกษาทันตแพทย์แห่งประเทศไทย (สนทท.) — แยกจากข้อสอบจริง ศ.ป.ท.
-                    </div>
-                    <h2 style={{ fontSize: 'clamp(1.2rem, 2.2vw, 1.45rem)', fontWeight: 700, margin: '0 0 0.35rem 0', color: 'var(--text)', letterSpacing: '-0.02em', wordBreak: 'break-word', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <Scale size={20} color="var(--primary-light)" style={{ flexShrink: 0 }} />
-                      <span>DSAT Mock Exam นิติทันตวิทยาและกฎหมาย (ฉบับจำลอง 3 ชุด)</span>
+                    <h2 className="oa-section-title oa-tabular">
+                      คลังข้อสอบจริง NL 1 ย้อนหลัง {safeYears.length || 9} ปี ({formatYearRange(safeYears, 'พ.ศ. 2561–2569')})
                     </h2>
-                    <div style={{ color: 'var(--text-sub)', fontSize: '0.88rem', maxWidth: '720px', lineHeight: 1.55, wordBreak: 'break-word' }}>
-                      ชุดข้อสอบจำลองจากเอกสาร สนทท. จริง <strong>3 ฉบับเต็ม รวม 90 ข้อ (30 STEM สถานการณ์คลินิก)</strong> อิงโครงสร้าง TOS กฎหมายวิชาชีพ 24 ข้อ และนิติทันตวิทยา 6 ข้อต่อชุด (แยกออกจากข้อสอบจริงปี 2569 และแยกจากชุดที่สร้างเสริมแล้ว)
+                    <div className="oa-section-sub oa-tabular">
+                      ครบ 4 Parts ทุกปี · แบ่งสอบ Day 1 (150 ข้อ / 210 นาที) และ Day 2 (150 ข้อ / 210 นาที)
                     </div>
                   </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.35rem', flexShrink: 0 }}>
-                    <span className="tabular-nums" style={{ fontSize: '0.8rem', padding: '0.32rem 0.7rem', borderRadius: '6px', background: 'var(--primary)', color: '#fff', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                      3 ฉบับ • 90 ข้อเต็ม
-                    </span>
-                    <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                      เกณฑ์ผ่าน ศ.ป.ท.: 60% (18/30 ข้อ)
-                    </div>
-                  </div>
+                  <span className="oa-badge">คลังสรุป NL 1 (กำลังพัฒนาจาก 10 หมวด)</span>
                 </div>
 
-                {/* ── Key Highlights Banner ── */}
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))',
-                  gap: '0.75rem',
-                  marginBottom: '1.35rem'
-                }}>
-                  <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.8rem 0.95rem' }}>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <FileText size={12} /> โครงสร้างข้อสอบ (TOS)
-                    </div>
-                    <div className="tabular-nums" style={{ fontSize: '0.98rem', fontWeight: 700, color: 'var(--ink-sky)' }}>10 STEMs / ฉบับ</div>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-sub)' }}>กฎหมาย 24 ข้อ + ทันตนิติเวช 6 ข้อ</div>
+                {safeYears.length === 0 ? (
+                  <div className="oa-card" style={{ padding: '24px' }}>
+                    <h3 className="oa-section-title" style={{ marginBottom: '6px' }}>
+                      กำลังโหลดคลังข้อสอบ NL 1
+                    </h3>
+                    <p className="oa-section-sub">
+                      หากยังไม่มีข้อมูล กรุณารอสักครู่หรือตรวจสอบการเชื่อมต่อฐานข้อมูล
+                    </p>
                   </div>
-                  <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.8rem 0.95rem' }}>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <Brain size={12} /> ระดับการเรียนรู้ (Cognitive)
-                    </div>
-                    <div className="tabular-nums" style={{ fontSize: '0.98rem', fontWeight: 700, color: 'var(--primary-light)' }}>Recall 50% • App 40%</div>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-sub)' }}>Problem Solving 10% ครบทุกมิติ</div>
-                  </div>
-                  <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.8rem 0.95rem' }}>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <Clock size={12} /> เวลาทำข้อสอบ
-                    </div>
-                    <div className="tabular-nums" style={{ fontSize: '0.98rem', fontWeight: 700, color: 'var(--ink-emerald)' }}>60 นาที / ฉบับ</div>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-sub)' }}>หรือ 240 นาทีสำหรับรอบมาราธอน 4 ฉบับ</div>
-                  </div>
-                  <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border)', borderRadius: '10px', padding: '0.8rem 0.95rem' }}>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <Layers size={12} /> โหมดการทำข้อสอบ
-                    </div>
-                    <div style={{ fontSize: '0.98rem', fontWeight: 700, color: 'var(--ink-amber)' }}>Exam & Practice</div>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-sub)' }}>จับเวลาจริง หรือ ตรวจคำตอบทันที</div>
-                  </div>
-                </div>
-
-                {/* ── Marathon & Practice All Bar ── */}
-                <div style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '0.85rem',
-                  padding: '0.95rem 1.15rem',
-                  borderRadius: '10px',
-                  background: 'var(--surface-subtle)',
-                  border: '1px solid var(--border)',
-                  borderLeft: '3px solid var(--primary)',
-                  marginBottom: '1.35rem'
-                }}>
-                  <div>
-                    <div style={{ fontWeight: 700, color: 'var(--text)', fontSize: '0.96rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                      <Zap size={15} color="var(--primary-light)" /> สอบรวม 3 ฉบับรวด (DSAT Marathon 90 ข้อ)
-                    </div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-sub)' }}>
-                      ทดสอบความอึดและความแม่นยำทางกฎหมายทันตกรรมต่อเนื่อง 90 ข้อเต็ม (180 นาที) หรือฝึกซ้อม 3 ฉบับรวด
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={() => handleStart({ category: 'กฎหมายและจรรยาบรรณ', count: 90, mode: 'exam', ordered: true, part: 'law', year: '', source_exam: 'DSAT Mock Law', exam_origin: 'dsat_mock' })}
-                    >
-                      <PlayCircle size={14} /> เริ่มสอบมาราธอน 90 ข้อ
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => handleStart({ category: 'กฎหมายและจรรยาบรรณ', count: 90, mode: 'practice', ordered: true, part: 'law', year: '', source_exam: 'DSAT Mock Law', exam_origin: 'dsat_mock' })}
-                    >
-                      <BookOpen size={14} /> โหมดฝึกซ้อม 90 ข้อ
-                    </button>
-                  </div>
-                </div>
-
-                {/* ── 3 Sets Dedicated Cards Grid ── */}
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 310px), 1fr))',
-                  gap: '1.25rem',
-                  marginBottom: '2rem'
-                }}>
-                  {[
-                    {
-                      setNum: 1,
-                      title: "DSAT Mock Law ชุดที่ 1",
-                      subtitle: "มาตรฐานสภา & ทันตกรรมทั่วไป",
-                      desc: "การนับอายุใบอนุญาต 5 ปี, CDEC 80 หน่วยที่ 4 ปี, ปริญญาบัตรยังไม่มีใบอนุญาต, ผู้ดำเนินการคลินิก, ภาวะแทรกซ้อนถอนฟัน, DVI 4 ขั้นตอน, ประเมินอายุแรงงาน",
-                      badgeColor: "#0284c7",
-                      qRange: "ข้อ 1 - 30 (IDs 2400-2429)",
-                      sourceExam: "DSAT Mock Law ชุดที่ 1",
-                      stems: [
-                        { stem: 1, q: "1-3", title: "การนับอายุใบอนุญาต 5 ปี และการเตือน CDEC 80 หน่วยที่ 4 ปี" },
-                        { stem: 2, q: "4-6", title: "การสะสม CDEC ของทันตแพทย์ รพช. (คลินิก, วิทยากร, วารสาร)" },
-                        { stem: 3, q: "7-9", title: "ผู้จบ ท.บ. ยังไม่มีใบอนุญาตกับการทำหน้าที่ผู้ช่วยทันตแพทย์" },
-                        { stem: 4, q: "10-12", title: "ผู้รับอนุญาตสถานพยาบาลที่ไม่ใช่ทันตแพทย์ & ความรับผิดชอบร่วม" },
-                        { stem: 5, q: "13-15", title: "วุฒิบัตรทันตกรรมประดิษฐ์ & การโฆษณาในสถานพยาบาล" },
-                        { stem: 6, q: "16-18", title: "ถอนฟันกรามบนรากหักเข้า Maxillary Sinus & Informed Consent" },
-                        { stem: 7, q: "19-21", title: "ขอบเขตงานทันตาภิบาลใน รพช. ตามระเบียบกระทรวงสาธารณสุข" },
-                        { stem: 8, q: "22-24", title: "จรรยาบรรณความสัมพันธ์ & การวิจารณ์งานรักษาของเพื่อนร่วมวิชาชีพ" },
-                        { stem: 9, q: "25-27", title: "ทันตนิติเวชเหตุเพลิงไหม้รถโดยสาร & กระบวนการ DVI INTERPOL 4 ขั้นตอน" },
-                        { stem: 10, q: "28-30", title: "การตรวจประเมินอายุแรงงานต่างด้าว (Panoramic, Demirjian, Clavicle)" },
-                      ]
-                    },
-                    {
-                      setNum: 2,
-                      title: "DSAT Mock Law ชุดที่ 2",
-                      subtitle: "สถานพยาบาลเอกชน & การส่งต่อ",
-                      desc: "การนับเวลา 5 ปีบริบูรณ์, ช่างทันตกรรมทำฟันปลอมเถื่อน, ผู้ดำเนินการสถานพยาบาล, วุฒิบัตร vs ป.โทห้ามอ้างผู้เชี่ยวชาญ, ถ่ายโอน รพ.สต. ไป อบจ., ทันตนิติเวชศพเน่าสลาย",
-                      badgeColor: "#2563eb",
-                      qRange: "ข้อ 1 - 30 (IDs 2430-2459)",
-                      sourceExam: "DSAT Mock Law ชุดที่ 2",
-                      stems: [
-                        { stem: 1, q: "1-3", title: "การนับระยะเวลาใบอนุญาต 5 ปีบริบูรณ์ (สิ้นสุดในวันก่อนหน้าวันตรงกัน)" },
-                        { stem: 2, q: "4-6", title: "การสะสมหน่วย CDEC ในคลินิกเอกชน & เกณฑ์ขั้นต่ำในการต่ออายุ" },
-                        { stem: 3, q: "7-9", title: "ช่างทันตกรรมทำฟันปลอมเถื่อน & การปราบปรามตาม พ.ร.บ.วิชาชีพ" },
-                        { stem: 4, q: "10-12", title: "ผู้รับอนุญาต & ผู้ดำเนินการสถานพยาบาล (หน้าที่ทางกฎหมายและมาตรฐาน)" },
-                        { stem: 5, q: "13-15", title: "จบ ป.โท จัดฟันแต่ยังไม่มีวุฒิบัตร/อนุมัติบัตร (ห้ามอ้างผู้เชี่ยวชาญ)" },
-                        { stem: 6, q: "16-18", title: "การวางแผนการรักษาผู้ป่วยสูงอายุ & ทางเลือกรากเทียม vs ฟันปลอมถอดได้" },
-                        { stem: 7, q: "19-21", title: "การถ่ายโอน รพ.สต. ไปยัง อบจ. & ขอบเขตงานทันตสาธารณสุข" },
-                        { stem: 8, q: "22-24", title: "จรรยาบรรณในการให้ความเห็นต่องานรักษาของทันตแพทย์ท่านอื่น" },
-                        { stem: 9, q: "25-27", title: "ทันตนิติเวชศพเน่าสลายในป่า (Ante-mortem vs Post-mortem Dental Records)" },
-                        { stem: 10, q: "28-30", title: "การประมาณอายุผู้ใหญ่จากโครงกระดูก (Gustafson & Root Transparency)" },
-                      ]
-                    },
-                    {
-                      setNum: 3,
-                      title: "DSAT Mock Law ชุดที่ 3",
-                      subtitle: "จรรยาบรรณ สิทธิผู้ป่วย & นิติทันตวิทยา",
-                      desc: "การถอนคำร้องจรรยาบรรณ, ใบอนุญาตสถานพยาบาลสิ้นปีที่สอง, ผู้ป่วย HIV ห้ามปฏิเสธ, นักวิชาการสาธารณสุข, รอยกัด ABFO No.2, สงสัย Child Abuse, DVI เครื่องบินตก",
-                      badgeColor: "#1d4ed8",
-                      qRange: "ข้อ 1 - 30 (IDs 2460-2489)",
-                      sourceExam: "DSAT Mock Law ชุดที่ 3",
-                      stems: [
-                        { stem: 1, q: "1-3", title: "การร้องเรียนจรรยาบรรณต่อทันตแพทยสภา & การถอนคำร้องไม่ระงับคดี" },
-                        { stem: 2, q: "4-6", title: "ทันตแพทย์ทำงานหลายแห่ง & ข้อกำหนดการเป็นผู้ดำเนินการสถานพยาบาล" },
-                        { stem: 3, q: "7-9", title: "นิติบุคคลเป็นผู้รับอนุญาตสถานพยาบาล & การแจ้งเปลี่ยนผู้ดำเนินการ" },
-                        { stem: 4, q: "10-12", title: "อายุใบอนุญาตให้ประกอบกิจการสถานพยาบาล (สิ้นปีปฏิทินของปีที่สอง)" },
-                        { stem: 5, q: "13-15", title: "วุฒิบัตรศัลยศาสตร์ช่องปาก & ขอบเขตการให้ข้อมูลความรู้ทางสื่อออนไลน์" },
-                        { stem: 6, q: "16-18", title: "สิทธิผู้ป่วยติดเชื้อ HIV & การห้ามเลือกปฏิบัติหรือปฏิเสธการรักษา" },
-                        { stem: 7, q: "19-21", title: "นักวิชาการสาธารณสุข (ทันตสาธารณสุข) ใน รพ.สต. & งานที่ทำได้" },
-                        { stem: 8, q: "22-24", title: "ความสัมพันธ์ระหว่างทันตแพทย์ & การดึงผู้ป่วยข้ามคลินิก" },
-                        { stem: 9, q: "25-27", title: "การตรวจชันสูตรรอยกัด (Bite Marks), ABFO No.2 & สงสัย Child Abuse" },
-                        { stem: 10, q: "28-30", title: "ภัยพิบัติเครื่องบินตก 180 ราย & DVI Primary Identifiers (ฟัน, นิ้วมือ, DNA)" },
-                      ]
-                    }
-                  ].map((set) => {
-                    const isExpanded = expandedDsatSet === set.setNum;
-                    return (
-                      <div
-                        key={set.setNum}
-                        style={{
-                          background: 'var(--surface-subtle)',
-                          border: '1px solid var(--border)',
-                          borderRadius: '12px',
-                          padding: '1.15rem',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          justifyContent: 'space-between',
-                          position: 'relative',
-                          overflow: 'hidden'
-                        }}
-                      >
-                        <div>
-                          {/* Card Top Header */}
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.55rem' }}>
-                            <span style={{
-                              background: set.badgeColor,
-                              color: '#fff',
-                              padding: '0.18rem 0.55rem',
-                              borderRadius: '6px',
-                              fontSize: '0.72rem',
-                              fontWeight: 600
-                            }}>
-                              ฉบับที่ {set.setNum}
-                            </span>
-                            <span className="tabular-nums" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                              {set.qRange}
+                ) : (
+                  <div className="oa-year-grid">
+                    {safeYears.map((y, idx) => {
+                      const isLatest = idx === 0 || String(y.year) === '2569';
+                      const day1Count = (y.parts?.['1']?.count || 0) + (y.parts?.['2']?.count || 0);
+                      const day2Count = (y.parts?.['3']?.count || 0) + (y.parts?.['4']?.count || 0);
+                      return (
+                        <article
+                          key={y.year}
+                          className={`oa-card oa-card-interactive oa-year-card ${isLatest ? 'oa-card-featured' : ''}`}
+                        >
+                          <div className="oa-year-card-top">
+                            <div>
+                              <div className="oa-year-title oa-tabular">NL 1 ปี พ.ศ. {y.year}</div>
+                              <div className="oa-year-sub oa-tabular">
+                                วิทยาศาสตร์พื้นฐาน {y.total} ข้อ · 4 Parts
+                              </div>
+                            </div>
+                            <span className="oa-year-count oa-tabular">
+                              {isLatest ? 'ล่าสุด · ' : ''}
+                              {y.total} ข้อ
                             </span>
                           </div>
 
-                          <h3 style={{ fontSize: '1.08rem', fontWeight: 700, margin: '0 0 0.2rem 0', color: 'var(--text)' }}>
-                            {set.title}
-                          </h3>
-                          <div style={{ fontSize: '0.8rem', color: 'var(--primary-light)', fontWeight: 600, marginBottom: '0.55rem' }}>
-                            {set.subtitle}
-                          </div>
-                          <p style={{ fontSize: '0.79rem', color: 'var(--text-sub)', lineHeight: 1.48, margin: '0 0 0.9rem 0' }}>
-                            {set.desc}
-                          </p>
-
-                          {/* Quick Badges */}
-                          <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-                            <span style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', padding: '0.18rem 0.5rem', borderRadius: '6px', fontSize: '0.71rem', color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
-                              <Target size={11} /> 30 ข้อ (10 STEMs)
-                            </span>
-                            <span style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', padding: '0.18rem 0.5rem', borderRadius: '6px', fontSize: '0.71rem', color: 'var(--text)', display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
-                              <Clock size={11} /> 60 นาที
-                            </span>
-                            <span style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', padding: '0.18rem 0.5rem', borderRadius: '6px', fontSize: '0.71rem', color: 'var(--primary-light)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
-                              <Brain size={11} /> TOS ครบ 3 ระดับ
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Action Buttons */}
-                        <div>
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '0.5rem', marginBottom: '0.55rem' }}>
+                          <div className="oa-year-actions">
                             <button
                               type="button"
-                              className="btn btn-primary btn-sm"
-                              onClick={() => handleStart({
-                                category: 'กฎหมายและจรรยาบรรณ',
+                              className="oa-year-action-btn oa-tabular"
+                              onClick={() => handleStart('', '', 200, 'exam', true, false, 'day1', y.year)}
+                            >
+                              Day 1 ({day1Count || 150})
+                            </button>
+                            <button
+                              type="button"
+                              className="oa-year-action-btn oa-tabular"
+                              onClick={() => handleStart('', '', 200, 'exam', true, false, 'day2', y.year)}
+                            >
+                              Day 2 ({day2Count || Math.max(1, y.total - (day1Count || 150))})
+                            </button>
+                          </div>
+
+                          <div className="oa-year-footer oa-tabular">
+                            <button
+                              type="button"
+                              className="oa-inline-link"
+                              style={{ color: 'var(--oa-text-sub)' }}
+                              onClick={() => setSelectedYear(y.year)}
+                            >
+                              แยก Part 1–4
+                            </button>
+                            <button
+                              type="button"
+                              className="oa-inline-link"
+                              onClick={() => handleStart('', '', 500, 'exam', true, false, '', y.year)}
+                            >
+                              ทำเต็มชุด <ChevronRight size={14} />
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            ) : isNL2 ? (
+              /* ── NL 2 CLINICAL PAST-YEAR LIBRARY (7 YEARS 2563–2569) + AI CLINICAL MOCK ONLY ── */
+              <>
+                <div className="oa-section-head">
+                  <div>
+                    <h2 className="oa-section-title oa-tabular">
+                      สนามสอบจำลอง NL 2 คลินิก ({formatYearRange(safeYears, 'พ.ศ. 2563–2569')})
+                    </h2>
+                    <div className="oa-section-sub oa-tabular">
+                      แยกข้อสอบคลินิก {totalClinicalReal.toLocaleString()} ข้อ ชัดเจนจากวิชากฎหมาย · กดสลับไปสนามกฎหมายได้ทันที 0ms
+                    </div>
+                  </div>
+                  <span className="oa-badge oa-badge-track oa-tabular">
+                    คลินิกล้วน · {safeYears.length || 7} ปีการศึกษา
+                  </span>
+                </div>
+
+                <div className="oa-year-grid">
+                  {safeYears.map((y, idx) => {
+                    const isLatest = idx === 0 || String(y.year) === '2569';
+                    const clinicalCount = y.clinical_count || 0;
+                    const lawCount = y.law_count || 0;
+                    return (
+                      <article
+                        key={y.year}
+                        className={`oa-card oa-card-interactive oa-year-card ${isLatest ? 'oa-card-featured' : ''}`}
+                      >
+                        <div className="oa-year-card-top">
+                          <div>
+                            <div className="oa-year-title oa-tabular">NL 2 ปี พ.ศ. {y.year}</div>
+                            <div className="oa-year-sub oa-tabular">
+                              คลินิกทันตกรรม {clinicalCount} ข้อ · 10 สาขา
+                            </div>
+                          </div>
+                          <span className="oa-year-count oa-tabular">
+                            {isLatest ? 'ล่าสุด · ' : ''}
+                            {clinicalCount} ข้อ
+                          </span>
+                        </div>
+
+                        <div className="oa-year-actions">
+                          <button
+                            type="button"
+                            className="oa-year-action-btn oa-tabular"
+                            onClick={() => handleStart('', '', 200, 'exam', true, true, 'day1', y.year)}
+                          >
+                            Day 1 (Part 1–2)
+                          </button>
+                          <button
+                            type="button"
+                            className="oa-year-action-btn oa-tabular"
+                            onClick={() => handleStart('', '', 200, 'exam', true, true, 'day2', y.year)}
+                          >
+                            Day 2 (Part 3–4)
+                          </button>
+                        </div>
+
+                        <div className="oa-year-footer oa-tabular">
+                          {lawCount > 0 ? (
+                            <button
+                              type="button"
+                              className="oa-inline-link oa-inline-link-law"
+                              onClick={() => handleTrackSwitch('law', 'fullExam')}
+                              title={`สลับไปสนามกฎหมายเพื่อทำข้อสอบปี ${y.year}`}
+                            >
+                              <span className="oa-dot oa-dot-law" aria-hidden="true" />
+                              <span>กฎหมายปี {y.year} ({lawCount} ข้อ)</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="oa-inline-link"
+                              style={{ color: 'var(--oa-text-sub)' }}
+                              onClick={() => setSelectedYear(y.year)}
+                            >
+                              แยก Part 1–4
+                            </button>
+                          )}
+
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                            {lawCount > 0 && (
+                              <button
+                                type="button"
+                                className="oa-inline-link"
+                                style={{ color: 'var(--oa-text-sub)' }}
+                                onClick={() => setSelectedYear(y.year)}
+                              >
+                                Part 1–4
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="oa-inline-link"
+                              onClick={() => handleStart('', '', 500, 'exam', true, true, '', y.year)}
+                            >
+                              ทำเต็มชุด <ChevronRight size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                {/* Separate clean card for AI Clinical Mock 2569 (15 ข้อ) ONLY — no Law mocks here */}
+                <hr className="oa-section-divider" />
+
+                <div className="oa-section-head">
+                  <div>
+                    <h2 className="oa-section-title">ชุดข้อสอบจำลองคลินิกเสริม (Clinical Mock)</h2>
+                    <div className="oa-section-sub">
+                      แยกออกจากข้อสอบจริงและแยกออกจากชุด Mock กฎหมายชัดเจน เพื่อให้สถิติคลินิกแม่นยำ
+                    </div>
+                  </div>
+                </div>
+
+                <article
+                  className="oa-card"
+                  style={{
+                    padding: '20px',
+                    maxWidth: '640px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '16px',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+                    <span className="oa-badge oa-badge-track oa-tabular">
+                      AI Clinical Mock 2569 · {aiClinicalMockCount} ข้อ
+                    </span>
+                    <h3 style={{ fontSize: '16px', fontWeight: 700, margin: '8px 0 4px', color: 'var(--oa-text)' }}>
+                      AI Mock ทฤษฎีคลินิกประยุกต์ 2569
+                    </h3>
+                    <p style={{ fontSize: '13px', color: 'var(--oa-text-sub)', margin: 0, lineHeight: 1.5 }}>
+                      เคสคลินิกบูรณาการ ({aiClinicalMockCount} ข้อ) ศัลยศาสตร์ เอ็นโด ปริทันต์ และทันตกรรมเด็ก แยกจากสถิติจริงปี 2569
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="oa-btn-primary oa-tabular"
+                      onClick={() =>
+                        handleStart({
+                          category: '',
+                          count: aiClinicalMockCount,
+                          mode: 'exam',
+                          ordered: true,
+                          clinical_only: true,
+                          year: '',
+                          source_exam: 'AI Mock Test 2569',
+                          exam_origin: 'ai_mock',
+                        })
+                      }
+                    >
+                      <PlayCircle size={15} /> สอบ {aiClinicalMockCount} ข้อ
+                    </button>
+                    <button
+                      type="button"
+                      className="oa-btn-secondary"
+                      onClick={() =>
+                        handleStart({
+                          category: '',
+                          count: aiClinicalMockCount,
+                          mode: 'practice',
+                          ordered: true,
+                          clinical_only: true,
+                          year: '',
+                          source_exam: 'AI Mock Test 2569',
+                          exam_origin: 'ai_mock',
+                        })
+                      }
+                    >
+                      <BookOpen size={15} /> ฝึกซ้อม
+                    </button>
+                  </div>
+                </article>
+              </>
+            ) : (
+              /* ── LAW TRACK FIRST-CLASS EXAM LIBRARY ── */
+              <>
+                <div className="oa-section-head">
+                  <div>
+                    <h2 className="oa-section-title oa-tabular">
+                      ข้อสอบจำลองมาตรฐานกฎหมาย (Mock Law · {lawMockTotal} ข้อ)
+                    </h2>
+                    <div className="oa-section-sub">
+                      รวบรวม DSAT Mock ชุด 1–3, Mock Test 70 และ Mock Law ชุด 4 ไว้ครบในสนามกฎหมาย
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="oa-btn-track-soft"
+                    onClick={() => setActiveTab('study_hub')}
+                  >
+                    <BookOpen size={15} />
+                    <span>เปิดสรุป 10 นาที &amp; 48 Cards</span>
+                  </button>
+                </div>
+
+                {/* Top 2-Column Mock Grid */}
+                <div className="oa-two-col-grid" style={{ marginBottom: '24px' }}>
+                  {/* Card 1: DSAT Mock Law Sets 1-3 + 90Q Marathon + Expandable STEMs */}
+                  <article className="oa-card oa-card-featured" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', flexWrap: 'wrap' }}>
+                      <div>
+                        <span className="oa-badge oa-badge-track oa-tabular">
+                          DSAT Mock Law · {dsatMockCount} ข้อ (สนทท.)
+                        </span>
+                        <h3 style={{ fontSize: '16.5px', fontWeight: 700, margin: '8px 0 3px', color: 'var(--oa-text)' }}>
+                          ข้อสอบจำลอง DSAT ชุดที่ 1–3
+                        </h3>
+                        <p className="oa-tabular" style={{ fontSize: '13px', color: 'var(--oa-text-sub)', margin: 0 }}>
+                          ชุดละ 30 ข้อ (10 STEMs) · จับเวลา 60 นาที (สอบจริง ศ.ป.ท. 45 นาที)
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Sets 1–3 with Exam / Practice / Expandable STEMs */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {DSAT_SETS.map((set) => {
+                        const isExpanded = expandedDsatSet === set.setNum;
+                        return (
+                          <div
+                            key={set.setNum}
+                            style={{
+                              padding: '12px 14px',
+                              borderRadius: '10px',
+                              background: 'var(--oa-well)',
+                              border: '1px solid var(--oa-border)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '8px',
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                              <div style={{ minWidth: 0 }}>
+                                <div style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--oa-text)' }}>
+                                  {set.title} · <span style={{ fontWeight: 500, color: 'var(--oa-text-sub)' }}>{set.subtitle}</span>
+                                </div>
+                                <div className="oa-tabular" style={{ fontSize: '12px', color: 'var(--oa-text-muted)' }}>
+                                  {set.qRange}
+                                </div>
+                              </div>
+                              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                                <button
+                                  type="button"
+                                  className="oa-btn-primary"
+                                  style={{ padding: '0 12px', fontSize: '12.5px' }}
+                                  onClick={() =>
+                                    handleStart({
+                                      category: LAW_CATEGORY,
+                                      count: 30,
+                                      mode: 'exam',
+                                      ordered: true,
+                                      part: 'law',
+                                      year: '',
+                                      source_exam: set.sourceExam,
+                                      exam_origin: 'dsat_mock',
+                                    })
+                                  }
+                                >
+                                  จับเวลา 30
+                                </button>
+                                <button
+                                  type="button"
+                                  className="oa-btn-secondary"
+                                  style={{ padding: '0 12px', fontSize: '12.5px' }}
+                                  onClick={() =>
+                                    handleStart({
+                                      category: LAW_CATEGORY,
+                                      count: 30,
+                                      mode: 'practice',
+                                      ordered: true,
+                                      part: 'law',
+                                      year: '',
+                                      source_exam: set.sourceExam,
+                                      exam_origin: 'dsat_mock',
+                                    })
+                                  }
+                                >
+                                  ฝึกซ้อม
+                                </button>
+                                <button
+                                  type="button"
+                                  className="oa-btn-ghost"
+                                  style={{ padding: '0 10px', fontSize: '12px' }}
+                                  onClick={() => setExpandedDsatSet(isExpanded ? null : set.setNum)}
+                                  aria-expanded={isExpanded}
+                                >
+                                  {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                                  <span>STEMs</span>
+                                </button>
+                              </div>
+                            </div>
+
+                            {isExpanded && (
+                              <div
+                                className="animate-fade-in"
+                                style={{
+                                  padding: '10px 12px',
+                                  borderRadius: '8px',
+                                  background: 'var(--oa-surface)',
+                                  border: '1px solid var(--oa-border)',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: '6px',
+                                  maxHeight: '220px',
+                                  overflowY: 'auto',
+                                  fontSize: '12.5px',
+                                }}
+                              >
+                                {set.stems.map((s) => (
+                                  <div
+                                    key={s.stem}
+                                    style={{
+                                      paddingBottom: '5px',
+                                      borderBottom: '1px solid var(--oa-border)',
+                                    }}
+                                  >
+                                    <strong className="oa-tabular" style={{ color: 'var(--oa-track-ink)' }}>
+                                      STEM {s.stem} (ข้อ {s.q}):
+                                    </strong>{' '}
+                                    <span style={{ color: 'var(--oa-text-sub)' }}>{s.title}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="oa-year-footer" style={{ paddingTop: '10px' }}>
+                      <span className="oa-tabular">DSAT Marathon ครบ 3 ชุด ({dsatMockCount} ข้อ)</span>
+                      <div style={{ display: 'inline-flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="oa-inline-link"
+                          onClick={() =>
+                            handleStart({
+                              category: LAW_CATEGORY,
+                              count: dsatMockCount,
+                              mode: 'exam',
+                              ordered: true,
+                              part: 'law',
+                              year: '',
+                              source_exam: 'DSAT Mock Law',
+                              exam_origin: 'dsat_mock',
+                            })
+                          }
+                        >
+                          มาราธอน {dsatMockCount} ข้อ <ChevronRight size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+
+                  {/* Card 2: Mock Test 70 (30 ข้อ, scheduled gate) + Mock Law ชุด 4 (30 ข้อ) */}
+                  <article className="oa-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '14px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                          <span className="oa-badge oa-badge-warn oa-tabular">
+                            รอบจำลองปี 2570 · {aiLawMockCount || 60} ข้อ
+                          </span>
+                          <span className={`oa-badge ${mock70TimeLeft.isExpired ? 'oa-badge-pass' : 'oa-badge-track'} oa-tabular`}>
+                            {mock70TimeLeft.isPassed ? (
+                              <>
+                                <Clock size={12} /> เปิดทำย้อนหลังได้ทันที
+                              </>
+                            ) : mock70TimeLeft.isExpired ? (
+                              <>
+                                <Flame size={12} /> เปิดห้องสอบแล้ว
+                              </>
+                            ) : (
+                              <>
+                                <Lock size={12} /> เปิดสอบ 26 ก.ย. 69 · 13:00 น.
+                              </>
+                            )}
+                          </span>
+                        </div>
+                        <h3 style={{ fontSize: '16.5px', fontWeight: 700, margin: '0 0 3px', color: 'var(--oa-text)' }}>
+                          Mock Test 70 &amp; Mock Law ชุดที่ 4
+                        </h3>
+                        <p className="oa-tabular" style={{ fontSize: '13px', color: 'var(--oa-text-sub)', margin: 0 }}>
+                          ชุดจำลองเสมือนจริงชุดละ 30 ข้อ (10 STEMs) ·{' '}
+                          {mock70TimeLeft.isPassed
+                            ? `ผ่านรอบสอบมาแล้ว (${formatElapsedSinceExam(mock70TimeLeft)})`
+                            : `เหลือเวลา ${mock70TimeLeft.days} วัน ${String(mock70TimeLeft.hours).padStart(2, '0')}:${String(mock70TimeLeft.minutes).padStart(2, '0')} ชม.`}
+                        </p>
+                      </div>
+
+                      {/* Mock 70 Block */}
+                      <div
+                        style={{
+                          padding: '14px',
+                          borderRadius: '10px',
+                          background: 'var(--oa-well)',
+                          border: '1px solid var(--oa-border)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '10px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <div>
+                            <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--oa-text)' }}>
+                              Mock Test 70 (จำลอง 2570 · 30 ข้อ)
+                            </div>
+                            <div className="oa-tabular" style={{ fontSize: '12px', color: 'var(--oa-text-muted)' }}>
+                              10 STEMs · เกณฑ์ผ่าน 60% (18/30 ข้อ) · จับเวลา 60 นาที
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="oa-btn-ghost"
+                            style={{ padding: '0 10px', fontSize: '12px' }}
+                            onClick={() => setShowMock70Stems((prev) => !prev)}
+                            aria-expanded={showMock70Stems}
+                          >
+                            {showMock70Stems ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                            <span>10 STEMs</span>
+                          </button>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            className="oa-btn-primary"
+                            style={{ flex: 1 }}
+                            onClick={() =>
+                              handleStart({
+                                category: LAW_CATEGORY,
                                 count: 30,
                                 mode: 'exam',
                                 ordered: true,
                                 part: 'law',
                                 year: '',
-                                source_exam: set.sourceExam,
-                                exam_origin: 'dsat_mock'
-                              })}
-                              style={{ borderRadius: '8px', fontSize: '0.8rem' }}
-                            >
-                              <PlayCircle size={14} /> เข้าสอบจริง
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              onClick={() => handleStart({
-                                category: 'กฎหมายและจรรยาบรรณ',
+                                source_exam: 'NL Law 2570 (Mock Test 70).pdf',
+                                exam_origin: 'ai_mock',
+                                targetExamId: 'mock-law-2570',
+                              })
+                            }
+                          >
+                            {mock70TimeLeft.isExpired ? <PlayCircle size={15} /> : <Lock size={15} />}
+                            <span>สอบ Mock 70 (30)</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="oa-btn-secondary"
+                            style={{ flex: 1 }}
+                            onClick={() =>
+                              handleStart({
+                                category: LAW_CATEGORY,
                                 count: 30,
                                 mode: 'practice',
                                 ordered: true,
                                 part: 'law',
                                 year: '',
-                                source_exam: set.sourceExam,
-                                exam_origin: 'dsat_mock'
-                              })}
-                              style={{ borderRadius: '8px', fontSize: '0.8rem' }}
-                            >
-                              <BookOpen size={14} /> ฝึกซ้อม
-                            </button>
-                          </div>
-
-                          {/* Toggle STEMs list */}
-                          <button
-                            type="button"
-                            onClick={() => setExpandedDsatSet(isExpanded ? null : set.setNum)}
-                            style={{
-                              width: '100%',
-                              background: 'transparent',
-                              border: '1px dashed var(--border-hover)',
-                              borderRadius: '8px',
-                              padding: '0.35rem 0.5rem',
-                              color: 'var(--text-muted)',
-                              fontSize: '0.74rem',
-                              fontFamily: 'inherit',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: '0.3rem',
-                              transition: 'all 0.15s ease'
-                            }}
+                                source_exam: 'NL Law 2570 (Mock Test 70).pdf',
+                                exam_origin: 'ai_mock',
+                                targetExamId: 'mock-law-2570',
+                              })
+                            }
                           >
-                            {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                            {isExpanded ? 'ซ่อนโครงสร้าง 10 STEMs' : 'ดูโครงสร้าง 10 STEMs ในชุดนี้'}
+                            <BookOpen size={15} />
+                            <span>ฝึกซ้อม</span>
                           </button>
+                        </div>
 
-                          {/* Expanded 10 STEMs */}
-                          {isExpanded && (
-                            <div className="animate-fade-in" style={{
-                              marginTop: '0.65rem',
-                              padding: '0.6rem',
-                              background: 'var(--bg-panel)',
-                              border: '1px solid var(--border)',
+                        {showMock70Stems && (
+                          <div
+                            className="animate-fade-in"
+                            style={{
+                              padding: '10px 12px',
                               borderRadius: '8px',
-                              maxHeight: '250px',
-                              overflowY: 'auto',
-                              fontSize: '0.74rem',
+                              background: 'var(--oa-surface)',
+                              border: '1px solid var(--oa-border)',
                               display: 'flex',
                               flexDirection: 'column',
-                              gap: '0.4rem'
-                            }}>
-                              {set.stems.map(s => (
-                                <div key={s.stem} style={{ borderBottom: '1px solid var(--border)', paddingBottom: '0.35rem' }}>
-                                  <div style={{ color: 'var(--primary-light)', fontWeight: 600 }}>
-                                    STEM {s.stem} (ข้อ {s.q})
-                                  </div>
-                                  <div style={{ color: 'var(--text-sub)' }}>
-                                    {s.title}
-                                  </div>
+                              gap: '6px',
+                              maxHeight: '220px',
+                              overflowY: 'auto',
+                              fontSize: '12.5px',
+                            }}
+                          >
+                            {MOCK70_STEMS.map((item) => (
+                              <div
+                                key={item.stem}
+                                style={{ paddingBottom: '5px', borderBottom: '1px solid var(--oa-border)' }}
+                              >
+                                <strong className="oa-tabular" style={{ color: 'var(--oa-track-ink)' }}>
+                                  STEM {item.stem} ({item.qRange}):
+                                </strong>{' '}
+                                <span style={{ color: 'var(--oa-text)' }}>{item.title}</span>
+                                <div style={{ fontSize: '11.5px', color: 'var(--oa-text-muted)' }}>
+                                  {item.law}
                                 </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* ── Blueprint & Table of Specifications Details ── */}
-                <div style={{
-                  padding: '1.1rem',
-                  borderRadius: '10px',
-                  background: 'var(--surface-subtle)',
-                  border: '1px solid var(--border)'
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.75rem', color: 'var(--text)', fontWeight: 700, fontSize: '0.92rem' }}>
-                    <ShieldCheck size={16} color="var(--primary-light)" /> การกระจายข้อสอบตามกรอบมาตรฐาน ศ.ป.ท. (TOS Blueprint)
-                  </div>
-                  <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                    gap: '0.9rem',
-                    fontSize: '0.8rem'
-                  }}>
-                    <div>
-                      <div style={{ fontWeight: 600, color: 'var(--ink-sky)', marginBottom: '0.2rem' }}>1. กฎหมายวิชาชีพ (40%)</div>
-                      <div style={{ color: 'var(--text-sub)', lineHeight: 1.45 }}>พ.ร.บ. วิชาชีพทันตกรรม พ.ศ. 2537 และ ฉบับที่ 2 พ.ศ. 2559 (อายุใบอนุญาต, CDEC, การควบคุมการประกอบวิชาชีพ)</div>
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 600, color: 'var(--primary-light)', marginBottom: '0.2rem' }}>2. จรรยาบรรณวิชาชีพ (20%)</div>
-                      <div style={{ color: 'var(--text-sub)', lineHeight: 1.45 }}>ข้อบังคับทันตแพทยสภาว่าด้วยจรรยาบรรณ พ.ศ. 2538 (โฆษณา, การส่งต่อ, สิทธิผู้ป่วย, ความสัมพันธ์ระหว่างวิชาชีพ)</div>
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 600, color: 'var(--ink-emerald)', marginBottom: '0.2rem' }}>3. กฎหมายสถานพยาบาล (20%)</div>
-                      <div style={{ color: 'var(--text-sub)', lineHeight: 1.45 }}>พ.ร.บ. สถานพยาบาล พ.ศ. 2541 และ ฉบับที่ 4 พ.ศ. 2559 (ผู้รับอนุญาต, ผู้ดำเนินการ, การต่ออายุใบอนุญาต)</div>
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 600, color: 'var(--ink-amber)', marginBottom: '0.2rem' }}>4. นิติทันตวิทยา & อื่นๆ (20%)</div>
-                      <div style={{ color: 'var(--text-sub)', lineHeight: 1.45 }}>การพิสูจน์เอกลักษณ์บุคคล DVI, การประมาณอายุ, รอยกัด (Bite Marks), สิทธิผู้ป่วย และคดีละเมิด</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-          ) : selectedYearData ? (
-            <div className="glass-panel animate-fade-in" style={{ padding: 'clamp(1.15rem, 2.5vw, 1.75rem)' }}>
-              <div style={{ marginBottom: '1.25rem' }}>
-                <h2 style={{ fontSize: '1.25rem', margin: '0 0 0.28rem 0', color: 'var(--text)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <FileText size={18} color="var(--primary-light)" /> ข้อสอบจริง ศ.ป.ท. ปี พ.ศ. {selectedYearData.year}
-                </h2>
-                <div className="tabular-nums" style={{ color: 'var(--text-sub)', fontSize: '0.9rem' }}>
-                  จำนวนทั้งหมด <strong>{selectedYearData.total}</strong> ข้อ
-                  (ทฤษฎีคลินิก {selectedYearData.clinical_count} ข้อ | กฎหมาย {selectedYearData.law_count} ข้อ)
-                </div>
-              </div>
-
-              {/* ── 2-Day / 4-Part Exam Simulation System ── */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', margin: '1.25rem 0' }}>
-
-                {/* Day 1: Part 1 & Part 2 */}
-                <div className="day-sim-section day1">
-                  <div className="day-sim-header">
-                    <div>
-                      <div className="day-sim-title">
-                        <Calendar size={16} color="var(--primary-light)" />
-                        <span>วันที่ 1 (Day 1) — ทฤษฎีคลินิก Part 1 & 2</span>
-                        <span className="badge badge-primary tabular-nums">150 ข้อ • รวม 3.5 ชม.</span>
-                      </div>
-                      <div className="day-sim-subtitle">
-                        ข้อสอบ 50 STEM ใหญ่ (75 ข้อย่อต่อ Part) • สอบ Part ละ 1 ชั่วโมง 45 นาที
-                      </div>
-                    </div>
-                    <button
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => handleStart('', '', 200, 'exam', true, false, 'day1')}
-                      title="สอบรวมทั้งวัน Day 1 (150 ข้อรวดเดียว 3.5 ชั่วโมง)"
-                    >
-                      <PlayCircle size={14} /> สอบรวม Day 1
-                    </button>
-                  </div>
-
-                  <div className="part-sim-grid">
-                    {/* Part 1 */}
-                    <div className="part-sim-item">
-                      <div className="part-sim-header">
-                        <div>
-                          <div className="part-sim-name">Part 1</div>
-                          <div className="part-sim-meta tabular-nums">
-                            <span>{selectedYearData.parts?.['1']?.count ?? 0} ข้อย่อ</span>
-                            <span>•</span>
-                            <span>{selectedYearData.parts?.['1']?.stems ?? 0} STEM</span>
-                          </div>
-                        </div>
-                        <div className="part-sim-time">
-                          <Clock size={14} /> 1 ชม. 45 นาที
-                        </div>
-                      </div>
-                      <div className="part-sim-actions">
-                        {(selectedYearData.parts?.['1']?.count || 0) > 0 ? (
-                          <>
-                            <button
-                              className="btn btn-primary btn-sm"
-                              onClick={() => handleStart('', '', 100, 'exam', true, false, '1')}
-                            >
-                              <PlayCircle size={14} /> เริ่มสอบ Part 1
-                            </button>
-                            <button
-                              className="btn btn-secondary btn-sm"
-                              onClick={() => handleStart('', '', 100, 'practice', true, false, '1')}
-                            >
-                              <BookOpen size={14} /> ฝึกซ้อม
-                            </button>
-                          </>
-                        ) : (
-                          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center', width: '100%', padding: '0.4rem 0' }}>
-                            (ไม่มีข้อสอบ Part 1 ในปีนี้)
+                              </div>
+                            ))}
                           </div>
                         )}
                       </div>
-                    </div>
 
-                    {/* Part 2 */}
-                    <div className="part-sim-item">
-                      <div className="part-sim-header">
+                      {/* Mock Law ชุดที่ 4 Block */}
+                      <div
+                        style={{
+                          padding: '14px',
+                          borderRadius: '10px',
+                          background: 'var(--oa-well)',
+                          border: '1px solid var(--oa-border)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '10px',
+                        }}
+                      >
                         <div>
-                          <div className="part-sim-name">Part 2</div>
-                          <div className="part-sim-meta tabular-nums">
-                            <span>{selectedYearData.parts?.['2']?.count ?? 0} ข้อย่อ</span>
-                            <span>•</span>
-                            <span>{selectedYearData.parts?.['2']?.stems ?? 0} STEM</span>
+                          <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--oa-text)' }}>
+                            Mock กฎหมายเสริม ชุดที่ 4 (30 ข้อ)
+                          </div>
+                          <div className="oa-tabular" style={{ fontSize: '12px', color: 'var(--oa-text-muted)' }}>
+                            สถานพยาบาล, CDEC, สิทธิผู้ป่วย, PDPA &amp; DVI · IDs 2490–2519
                           </div>
                         </div>
-                        <div className="part-sim-time">
-                          <Clock size={14} /> 1 ชม. 45 นาที
-                        </div>
-                      </div>
-                      <div className="part-sim-actions">
-                        {(selectedYearData.parts?.['2']?.count || 0) > 0 ? (
-                          <>
-                            <button
-                              className="btn btn-primary btn-sm"
-                              onClick={() => handleStart('', '', 100, 'exam', true, false, '2')}
-                            >
-                              <PlayCircle size={14} /> เริ่มสอบ Part 2
-                            </button>
-                            <button
-                              className="btn btn-secondary btn-sm"
-                              onClick={() => handleStart('', '', 100, 'practice', true, false, '2')}
-                            >
-                              <BookOpen size={14} /> ฝึกซ้อม
-                            </button>
-                          </>
-                        ) : (
-                          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center', width: '100%', padding: '0.4rem 0' }}>
-                            (ไม่มีข้อสอบ Part 2 ในปีนี้)
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Day 2: Part 3 & Part 4 */}
-                <div className="day-sim-section day2">
-                  <div className="day-sim-header">
-                    <div>
-                      <div className="day-sim-title">
-                        <Calendar size={16} color="var(--accent)" />
-                        <span>วันที่ 2 (Day 2) — ทฤษฎีคลินิก Part 3 & 4</span>
-                        <span className="badge badge-accent tabular-nums">150 ข้อ • รวม 3.5 ชม.</span>
-                      </div>
-                      <div className="day-sim-subtitle">
-                        ข้อสอบ 50 STEM ใหญ่ (75 ข้อย่อต่อ Part) • สอบ Part ละ 1 ชั่วโมง 45 นาที
-                      </div>
-                    </div>
-                    <button
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => handleStart('', '', 200, 'exam', true, false, 'day2')}
-                      title="สอบรวมทั้งวัน Day 2 (150 ข้อรวดเดียว 3.5 ชั่วโมง)"
-                    >
-                      <PlayCircle size={14} /> สอบรวม Day 2
-                    </button>
-                  </div>
-
-                  <div className="part-sim-grid">
-                    {/* Part 3 */}
-                    <div className="part-sim-item">
-                      <div className="part-sim-header">
-                        <div>
-                          <div className="part-sim-name">Part 3</div>
-                          <div className="part-sim-meta tabular-nums">
-                            <span>{selectedYearData.parts?.['3']?.count ?? 0} ข้อย่อ</span>
-                            <span>•</span>
-                            <span>{selectedYearData.parts?.['3']?.stems ?? 0} STEM</span>
-                          </div>
-                        </div>
-                        <div className="part-sim-time">
-                          <Clock size={14} /> 1 ชม. 45 นาที
-                        </div>
-                      </div>
-                      <div className="part-sim-actions">
-                        {(selectedYearData.parts?.['3']?.count || 0) > 0 ? (
-                          <>
-                            <button
-                              className="btn btn-accent btn-sm"
-                              onClick={() => handleStart('', '', 100, 'exam', true, false, '3')}
-                            >
-                              <PlayCircle size={14} /> เริ่มสอบ Part 3
-                            </button>
-                            <button
-                              className="btn btn-secondary btn-sm"
-                              onClick={() => handleStart('', '', 100, 'practice', true, false, '3')}
-                            >
-                              <BookOpen size={14} /> ฝึกซ้อม
-                            </button>
-                          </>
-                        ) : (
-                          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center', width: '100%', padding: '0.4rem 0' }}>
-                            (ไม่มีข้อสอบ Part 3 ในปีนี้)
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Part 4 */}
-                    <div className="part-sim-item">
-                      <div className="part-sim-header">
-                        <div>
-                          <div className="part-sim-name">Part 4</div>
-                          <div className="part-sim-meta tabular-nums">
-                            <span>{selectedYearData.parts?.['4']?.count ?? 0} ข้อย่อ</span>
-                            <span>•</span>
-                            <span>{selectedYearData.parts?.['4']?.stems ?? 0} STEM</span>
-                          </div>
-                        </div>
-                        <div className="part-sim-time">
-                          <Clock size={14} /> 1 ชม. 45 นาที
-                        </div>
-                      </div>
-                      <div className="part-sim-actions">
-                        {(selectedYearData.parts?.['4']?.count || 0) > 0 ? (
-                          <>
-                            <button
-                              className="btn btn-accent btn-sm"
-                              onClick={() => handleStart('', '', 100, 'exam', true, false, '4')}
-                            >
-                              <PlayCircle size={14} /> เริ่มสอบ Part 4
-                            </button>
-                            <button
-                              className="btn btn-secondary btn-sm"
-                              onClick={() => handleStart('', '', 100, 'practice', true, false, '4')}
-                            >
-                              <BookOpen size={14} /> ฝึกซ้อม
-                            </button>
-                          </>
-                        ) : (
-                          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center', width: '100%', padding: '0.4rem 0' }}>
-                            (ไม่มีข้อสอบ Part 4 ในปีนี้)
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Law & Ethics & All Parts Options */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.15rem' }}>
-                  
-                  {/* Law Card (NL2 only) */}
-                  {!isNL1 && (
-                  <div className="day-sim-section law" style={{ margin: 0 }}>
-                    <div className="part-sim-header">
-                      <div>
-                        <div className="part-sim-name" style={{ color: 'var(--danger)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          <Scale size={15} /> กฎหมายและจรรยาบรรณ
-                        </div>
-                        <div className="part-sim-meta">
-                          {selectedYearData.law_count > 0 ? (
-                            <span>
-                              {selectedYearData.law_count} ข้อ • ข้อสอบตรงปี พ.ศ. {selectedYearData.year}
-                              {selectedYearData.year === '2569' ? ' (ไฟล์จริง 1/2569 มี 10 ข้อ)' : ''}
-                            </span>
-                          ) : (
-                            <span>30 ข้อ (สุ่มจากคลังรวม) • พ.ร.บ. & วิชาชีพ</span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="part-sim-time" style={{ color: 'var(--danger)' }}>
-                        <Clock size={14} /> 1 ชั่วโมง
-                      </div>
-                    </div>
-                    <div className="part-sim-actions" style={{ marginTop: '1rem' }}>
-                      {selectedYearData.law_count > 0 ? (
-                        <>
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                           <button
-                            className="btn btn-sm"
-                            style={{ background: 'rgba(239, 68, 68, 0.14)', color: 'var(--danger)', border: '1px solid rgba(239, 68, 68, 0.3)', flex: 1 }}
-                            onClick={() => handleStart('กฎหมายและจรรยาบรรณ', '', selectedYearData.law_count, 'exam', true, false, 'law', undefined, '', 'real_exam')}
-                          >
-                            <ShieldAlert size={14} /> สอบกฎหมาย ({selectedYearData.law_count} ข้อ)
-                          </button>
-                          <button
-                            className="btn btn-secondary btn-sm"
+                            type="button"
+                            className="oa-btn-secondary"
                             style={{ flex: 1 }}
-                            onClick={() => handleStart('กฎหมายและจรรยาบรรณ', '', selectedYearData.law_count, 'practice', true, false, 'law', undefined, '', 'real_exam')}
+                            onClick={() =>
+                              handleStart({
+                                category: LAW_CATEGORY,
+                                count: 30,
+                                mode: 'exam',
+                                ordered: true,
+                                part: 'law',
+                                year: '',
+                                source_exam: 'DSAT Mock Law ชุดที่ 4 (2570)',
+                                exam_origin: 'ai_mock',
+                              })
+                            }
                           >
-                            <BookOpen size={14} /> ฝึกซ้อม
+                            <PlayCircle size={15} /> สอบชุด 4 (30)
                           </button>
-                        </>
-                      ) : (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', width: '100%' }}>
-                          <div style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
-                            <button
-                              className="btn btn-sm"
-                              style={{ background: 'rgba(239, 68, 68, 0.14)', color: 'var(--danger)', border: '1px solid rgba(239, 68, 68, 0.3)', flex: 1 }}
-                              onClick={() => handleStart('กฎหมายและจรรยาบรรณ', '', 30, 'exam', false, false, 'law', '')}
-                              title="สุ่มข้อสอบกฎหมาย 30 ข้อจากคลังรวม เพื่อให้จำลองสอบครบทุกวิชา"
-                            >
-                              <ShieldAlert size={14} /> สอบกฎหมาย (สุ่มคลัง 30 ข้อ)
-                            </button>
-                            <button
-                              className="btn btn-secondary btn-sm"
-                              style={{ flex: 1 }}
-                              onClick={() => handleStart('กฎหมายและจรรยาบรรณ', '', 30, 'practice', false, false, 'law', '')}
-                            >
-                              <BookOpen size={14} /> ฝึกซ้อม (30 ข้อ)
-                            </button>
-                          </div>
-                          <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-                            *(ปี พ.ศ. {selectedYearData.year} ไม่มีข้อสอบกฎหมายแยก ระบบจึงสุ่ม 30 ข้อจากคลังรวมให้ฝึกทำครบหมวด)*
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  )}
-
-                  {/* All 4 Parts Marathon Card */}
-                  <div className="day-sim-section" style={{ margin: 0, borderTop: '3px solid var(--primary)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                    <div className="part-sim-header">
-                      <div>
-                        <div className="part-sim-name" style={{ color: 'var(--primary-light)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          <Trophy size={15} /> สอบคลินิกครบ 4 Parts
-                        </div>
-                        <div className="part-sim-meta tabular-nums">
-                          <span>{selectedYearData.clinical_count} ข้อ (100 STEM)</span>
-                        </div>
-                      </div>
-                      <div className="part-sim-time" style={{ color: 'var(--primary-light)' }}>
-                        <Clock size={14} /> รวม 7 ชม.
-                      </div>
-                    </div>
-                    <div className="part-sim-actions" style={{ marginTop: '1rem' }}>
-                      <button
-                        className="btn btn-primary btn-sm"
-                        style={{ width: '100%' }}
-                        onClick={() => handleStart('', '', 500, 'exam', true, true, '')}
-                      >
-                        <PlayCircle size={14} /> เริ่มสอบจำลอง 4 Parts มาราธอน
-                      </button>
-                    </div>
-                  </div>
-
-                </div>
-
-              </div>
-
-              {/* Year Insights Grid */}
-              <div style={{ marginTop: '1.75rem' }}>
-                <div className="divider" />
-                
-                <h3 style={{ margin: '1.25rem 0 0.85rem', color: 'var(--primary-light)', fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <Stethoscope size={17} /> สถิติ: คลินิก (Clinical)
-                </h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.15rem' }}>
-                  {/* Clinical Categories */}
-                  <div className="insight-card">
-                    <div className="insight-card-title">
-                      หมวดวิชาที่ออกมาก (Top Subjects)
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                      {selectedYearData.categories.filter(c => c.name !== 'กฎหมายและจรรยาบรรณ').slice(0, 6).map((cat, idx) => (
-                        <div key={cat.name} className="insight-row">
-                          <div className="insight-rank" style={{ background: idx < 3 ? 'rgba(37, 99, 235, 0.16)' : 'var(--surface-subtle)', color: idx < 3 ? 'var(--primary-light)' : 'var(--text-muted)' }}>
-                            {idx + 1}
-                          </div>
-                          <div style={{ flex: 1, fontSize: '0.88rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {cat.name}
-                          </div>
-                          <div className="badge badge-primary tabular-nums" style={{ fontSize: '0.76rem' }}>{cat.count} ข้อ</div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Clinical Tasks */}
-                  <div className="insight-card">
-                    <div className="insight-card-title">
-                      ทักษะวิชาชีพที่เน้น (Top Tasks)
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                      {selectedYearData.tasks.filter(t => !['พ.ร.บ.', 'กฎหมาย', 'จรรยาบรรณ'].some(kw => t.name.includes(kw)) && t.name.trim() !== '').slice(0, 5).map((task, idx) => (
-                        <div key={task.name} className="insight-row">
-                          <div className="insight-rank" style={{ background: idx < 3 ? 'rgba(56, 189, 248, 0.15)' : 'var(--surface-subtle)', color: idx < 3 ? 'var(--ink-sky)' : 'var(--text-muted)' }}>
-                            {idx + 1}
-                          </div>
-                          <div style={{ flex: 1, fontSize: '0.88rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {task.name}
-                          </div>
-                          <div className="badge badge-accent tabular-nums" style={{ fontSize: '0.76rem' }}>{task.count} ข้อ</div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {!isNL1 && (
-                  <>
-                    <h3 style={{ margin: '1.75rem 0 0.85rem', color: 'var(--danger)', fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                      <ShieldAlert size={17} /> สถิติ: กฎหมายและจรรยาบรรณ (Law)
-                    </h3>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.15rem' }}>
-                      {/* Law Tasks */}
-                      <div className="insight-card" style={{ borderTop: '2px solid rgba(239, 68, 68, 0.35)' }}>
-                        <div className="insight-card-title" style={{ color: 'var(--danger)' }}>
-                          ทักษะที่เน้น (Top Law Tasks)
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                          {selectedYearData.tasks.filter(t => ['พ.ร.บ.', 'กฎหมาย', 'จรรยาบรรณ'].some(kw => t.name.includes(kw))).map((task, idx) => (
-                            <div key={task.name} className="insight-row">
-                              <div className="insight-rank" style={{ background: idx < 3 ? 'rgba(239, 68, 68, 0.14)' : 'var(--surface-subtle)', color: idx < 3 ? 'var(--danger)' : 'var(--text-muted)' }}>
-                                {idx + 1}
-                              </div>
-                              <div style={{ flex: 1, fontSize: '0.88rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                {task.name}
-                              </div>
-                              <div className="badge badge-primary tabular-nums" style={{ background: 'rgba(239, 68, 68, 0.12)', color: 'var(--danger)', border: '1px solid rgba(239, 68, 68, 0.25)', fontSize: '0.76rem' }}>{task.count} ข้อ</div>
-                            </div>
-                          ))}
+                          <button
+                            type="button"
+                            className="oa-btn-secondary"
+                            style={{ flex: 1 }}
+                            onClick={() =>
+                              handleStart({
+                                category: LAW_CATEGORY,
+                                count: 30,
+                                mode: 'practice',
+                                ordered: true,
+                                part: 'law',
+                                year: '',
+                                source_exam: 'DSAT Mock Law ชุดที่ 4 (2570)',
+                                exam_origin: 'ai_mock',
+                              })
+                            }
+                          >
+                            <BookOpen size={15} /> ฝึกซ้อม
+                          </button>
                         </div>
                       </div>
                     </div>
-                  </>
-                )}
-              </div>
-            </div>
-          ) : (
-            /* Quick Exam Library Grid (Real Past Years separated cleanly from Mock Sets) */
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              <div className="glass-panel animate-fade-in" style={{ padding: 'clamp(1.15rem, 2.5vw, 1.5rem)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.1rem', paddingBottom: '0.85rem', borderBottom: '1px solid var(--border)' }}>
-                  <div>
-                    <h3 style={{ margin: '0 0 0.2rem 0', color: 'var(--text)', fontSize: '1.08rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                      <Layers size={17} color="var(--primary-light)" /> {isNL1 ? 'คลังข้อสอบจริง NL1 รายปี (Basic Medical & Dental Sciences)' : 'คลังข้อสอบจริง ศ.ป.ท. รายปี (Real National License)'}
-                    </h3>
-                    <p style={{ margin: 0, color: 'var(--text-sub)', fontSize: '0.83rem' }}>
-                      {isNL1
-                        ? `แยกคลังข้อสอบ NL1 ออกจาก NL2 อย่างสมบูรณ์ (${totalQuestions.toLocaleString()} ข้อในระบบปัจจุบัน)`
-                        : `คัดเฉพาะข้อสอบจริงย้อนหลัง พ.ศ. 2563–2569 (${totalQuestions.toLocaleString()} ข้อ) โดยแยกข้อสอบ Mock และข้อสอบซ้ำออกเรียบร้อยแล้ว`}
-                    </p>
-                  </div>
-                  <div className="tabular-nums" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                    {safeYears.length} ปีการศึกษาจริง
-                  </div>
-                </div>
 
-                {isNL1 && safeYears.length === 0 ? (
-                  <div style={{
-                    padding: '1.65rem 1.35rem',
-                    borderRadius: '12px',
-                    background: 'var(--surface-subtle)',
-                    border: '1px solid var(--border)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.65rem',
-                  }}>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', color: 'var(--primary-light)', fontSize: '0.78rem', fontWeight: 700 }}>
-                      <Layers size={14} /> PHASE 0 COMPLETE · READY FOR INGESTION
-                    </div>
-                    <h4 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text)' }}>
-                      โครงสร้าง Dual-Track NL1 พร้อมใช้งานแล้ว — เตรียมนำเข้าข้อสอบจริง 2561–2569
-                    </h4>
-                    <p style={{ margin: 0, color: 'var(--text-sub)', fontSize: '0.86rem', lineHeight: 1.6 }}>
-                      เอกสารข้อสอบ NL1 ทั้ง 9 ปี (33 ไฟล์ PDF) กำลังถูกจัดเก็บและตรวจสอบความสมบูรณ์เพื่อทยอยนำเข้าตามแผน Wave 1 (ปี 2569) ถึง Wave 9 (ปี 2561) โดยไม่กระทบคลังข้อสอบ NL2 เดิมแม้แต่ข้อเดียว
-                    </p>
-                    <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginTop: '0.3rem' }}>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        onClick={() => jumpToWorkspaceTab('tos_analytics')}
-                      >
-                        <BarChart3 size={14} /> ดูพิมพ์เขียว TOS NL1
-                      </button>
-                      {onSwitchExamLevel && (
+                    <div className="oa-year-footer" style={{ paddingTop: '10px' }}>
+                      <span>รองรับระบบ Scheduled Exam Gate</span>
+                      {onOpenScheduleModal && (
                         <button
                           type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => onSwitchExamLevel('nl2')}
+                          className="oa-inline-link"
+                          onClick={onOpenScheduleModal}
                         >
-                          <ArrowRight size={14} /> กลับไปฝึกคลัง NL2
+                          ดูกำหนดการ ศ.ป.ท. <ChevronRight size={14} />
                         </button>
                       )}
                     </div>
+                  </article>
+                </div>
+
+                {/* Bottom Section: Real Past-Year Law Exams (7 Years, 151 Questions) */}
+                <hr className="oa-section-divider" />
+
+                <div className="oa-section-head">
+                  <div>
+                    <h2 className="oa-section-title oa-tabular">
+                      คลังข้อสอบจริง ศ.ป.ท. ย้อนหลัง {lawYears.length || 7} ปี ({totalLawReal || 151} ข้อ)
+                    </h2>
+                    <div className="oa-section-sub oa-tabular">
+                      คัดแยกเฉพาะข้อสอบจริง {formatYearRange(lawYears, 'พ.ศ. 2563–2569')} (ตัวเลขตรงฐานข้อมูลจริง)
+                    </div>
                   </div>
-                ) : (
-                <div className="exam-series-grid">
-                  {years && years.map((yData, seriesIdx) => {
-                    const isLatestReal = yData.year === '2569';
-                    const isPrevReal = yData.year === '2568';
-                    const isFeatured = isLatestReal || isPrevReal;
-                    const title = `ข้อสอบจริง พ.ศ. ${yData.year}`;
-                    const tagLabel = isLatestReal
-                      ? 'ข้อสอบจริงปีล่าสุด'
-                      : isPrevReal
-                        ? 'ข้อสอบจริง 2568'
-                        : 'ข้อสอบจริงรายปี';
+                  <button
+                    type="button"
+                    className="oa-btn-secondary oa-tabular"
+                    onClick={() =>
+                      handleStart(
+                        LAW_CATEGORY,
+                        '',
+                        totalLawReal || 151,
+                        'practice',
+                        false,
+                        false,
+                        'law',
+                        '',
+                        '',
+                        'real_exam'
+                      )
+                    }
+                  >
+                    ฝึกข้อสอบจริงทั้งหมด {totalLawReal || 151} ข้อ
+                  </button>
+                </div>
 
+                <div className="oa-year-grid">
+                  {lawYears.map((y, idx) => {
+                    const isLatest = idx === 0 || String(y.year) === '2569';
                     return (
-                      <button
-                        key={yData.year}
-                        type="button"
-                        className={`exam-series-card ${isFeatured ? 'is-featured' : ''}`}
-                        style={{ '--stagger-idx': seriesIdx }}
-                        onClick={() => setSelectedYear(yData.year)}
+                      <article
+                        key={y.year}
+                        className={`oa-card oa-card-interactive oa-year-card ${isLatest ? 'oa-card-featured' : ''}`}
                       >
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.55rem' }}>
-                            <span style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.35rem',
-                              fontSize: '0.72rem',
-                              fontWeight: 600,
-                              color: isFeatured ? 'var(--primary-light)' : 'var(--text-muted)',
-                              background: isFeatured ? 'rgba(37, 99, 235, 0.12)' : 'var(--surface-subtle)',
-                              border: `1px solid ${isFeatured ? 'rgba(37, 99, 235, 0.25)' : 'var(--border)'}`,
-                              padding: '0.16rem 0.5rem',
-                              borderRadius: '6px'
-                            }}>
-                              <Calendar size={12} className="series-card-icon" /> {tagLabel}
-                            </span>
-                            <span className="tabular-nums" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text)' }}>
-                              {yData.total} ข้อ
-                            </span>
+                        <div className="oa-year-card-top">
+                          <div>
+                            <div className="oa-year-title oa-tabular">กฎหมาย ปี พ.ศ. {y.year}</div>
+                            <div className="oa-year-sub">
+                              {LAW_YEAR_NOTES[String(y.year)] || 'ข้อสอบจริง ศ.ป.ท.'}
+                            </div>
                           </div>
-                          <div style={{ fontSize: '0.98rem', fontWeight: 700, color: 'var(--text)', marginBottom: '0.3rem' }}>
-                            {title}
-                          </div>
-                          <div className="tabular-nums" style={{ fontSize: '0.77rem', color: 'var(--text-muted)', display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                            <span>คลินิก {yData.clinical_count}</span>
-                            <span>•</span>
-                            <span>กฎหมาย {yData.law_count}</span>
-                          </div>
+                          <span className="oa-year-count oa-tabular">{y.law_count} ข้อ</span>
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '0.55rem', borderTop: '1px solid var(--border)', fontSize: '0.78rem', fontWeight: 600, color: 'var(--primary-light)' }}>
-                          <span>เปิดชุดข้อสอบจริง</span>
-                          <ArrowRight size={14} className="series-card-arrow" />
+                        <div className="oa-year-actions">
+                          <button
+                            type="button"
+                            className="oa-year-action-btn"
+                            onClick={() =>
+                              handleStart(
+                                LAW_CATEGORY,
+                                '',
+                                y.law_count,
+                                'exam',
+                                true,
+                                false,
+                                'law',
+                                y.year,
+                                '',
+                                'real_exam'
+                              )
+                            }
+                          >
+                            จับเวลา 60 นาที
+                          </button>
+                          <button
+                            type="button"
+                            className="oa-year-action-btn"
+                            onClick={() =>
+                              handleStart(
+                                LAW_CATEGORY,
+                                '',
+                                y.law_count,
+                                'practice',
+                                true,
+                                false,
+                                'law',
+                                y.year,
+                                '',
+                                'real_exam'
+                              )
+                            }
+                          >
+                            ฝึกพร้อมเฉลย
+                          </button>
                         </div>
-                      </button>
+                      </article>
                     );
                   })}
-                </div>
-                )}
-              </div>
-
-              {/* Separated Mock Exam Section (NL2 only) */}
-              {!isNL1 && (
-              <div className="glass-panel animate-fade-in" style={{ padding: 'clamp(1.15rem, 2.5vw, 1.5rem)', borderTop: '3px solid rgba(245, 158, 11, 0.5)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.1rem', paddingBottom: '0.85rem', borderBottom: '1px solid var(--border)' }}>
-                  <div>
-                    <h3 style={{ margin: '0 0 0.2rem 0', color: 'var(--text)', fontSize: '1.08rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                      <Target size={17} color="#d97706" /> ข้อสอบจำลอง / Mock Exams (แยกส่วนต่างหาก ไม่รวมในข้อสอบจริง)
-                    </h3>
-                    <p style={{ margin: 0, color: 'var(--text-sub)', fontSize: '0.83rem' }}>
-                      แยกชุดจำลอง สนทท. และชุด Mock ที่สร้างเสริม/AI ออกจากคลังข้อสอบจริง 2,249 ข้อ เพื่อความแม่นยำในการวัดผล
-                    </p>
-                  </div>
-                  <div className="tabular-nums" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                    รวม {mockSummary?.total_mock ?? 165} ข้อ Mock
-                  </div>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))', gap: '1rem' }}>
-                  <button
-                    type="button"
-                    className="exam-series-card is-featured"
-                    onClick={() => setSelectedYear('MOCK_DSAT')}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.55rem' }}>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.72rem', fontWeight: 600, color: 'var(--primary-light)', background: 'rgba(37, 99, 235, 0.12)', border: '1px solid rgba(37, 99, 235, 0.25)', padding: '0.16rem 0.5rem', borderRadius: '6px' }}>
-                          <Scale size={12} /> เอกสารจำลอง สนทท. (3 ชุด)
-                        </span>
-                        <span className="tabular-nums" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text)' }}>
-                          {mockSummary?.dsat_mock_total ?? 90} ข้อ
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '0.98rem', fontWeight: 700, color: 'var(--text)', marginBottom: '0.3rem' }}>
-                        DSAT Mock Law สนทท. (ชุดที่ 1–3)
-                      </div>
-                      <div style={{ fontSize: '0.77rem', color: 'var(--text-muted)' }}>
-                        กฎหมายและนิติทันตวิทยาจากไฟล์ Mock สนทท. จริง (30 ข้อ × 3 ชุด)
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '0.55rem', borderTop: '1px solid var(--border)', fontSize: '0.78rem', fontWeight: 600, color: 'var(--primary-light)' }}>
-                      <span>เปิดคลัง DSAT Mock</span>
-                      <ArrowRight size={14} className="series-card-arrow" />
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="exam-series-card"
-                    style={{ borderColor: 'rgba(245, 158, 11, 0.35)' }}
-                    onClick={() => setSelectedYear('MOCK_AI')}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.55rem' }}>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.72rem', fontWeight: 600, color: '#d97706', background: 'rgba(245, 158, 11, 0.14)', border: '1px solid rgba(245, 158, 11, 0.3)', padding: '0.16rem 0.5rem', borderRadius: '6px' }}>
-                          <Target size={12} /> Mock สร้างเสริม / AI (3 ชุด)
-                        </span>
-                        <span className="tabular-nums" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text)' }}>
-                          {mockSummary?.ai_mock_total ?? 75} ข้อ
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '0.98rem', fontWeight: 700, color: 'var(--text)', marginBottom: '0.3rem' }}>
-                        Mock 70 + Mock Law ชุด 4 + AI คลินิก 2569
-                      </div>
-                      <div style={{ fontSize: '0.77rem', color: 'var(--text-muted)' }}>
-                        ข้อสอบจำลองที่จัดทำเสริม (กฎหมาย 60 ข้อ + คลินิก AI 15 ข้อ)
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '0.55rem', borderTop: '1px solid var(--border)', fontSize: '0.78rem', fontWeight: 600, color: '#d97706' }}>
-                      <span>เปิดคลัง Mock สร้างเสริม</span>
-                      <ArrowRight size={14} className="series-card-arrow" />
-                    </div>
-                  </button>
-                </div>
-              </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════
-         TAB 2: ฝึกซ้อมรายวิชา (Practice by Subject)
-      ════════════════════════════════════════════════ */}
-      {activeTab === 'practice' && (() => {
-        const domainGroupsDef = isNL1
-          ? [
-              {
-                id: 'nl1_structure',
-                title: 'กลุ่มโครงสร้างร่างกายและพัฒนาการช่องปาก',
-                sub: 'Head & Neck Anatomy, Oral Histology & Oral Biology',
-                color: 'var(--primary-light)',
-                bg: 'rgba(13, 148, 136, 0.12)',
-                borderColor: 'rgba(13, 148, 136, 0.28)',
-                icon: <Layers size={17} />,
-                categoryNames: [
-                  'กายวิภาคศาสตร์และศีรษะ-ลำคอ',
-                  'จุลกายวิภาคศาสตร์และชีววิทยาช่องปาก',
-                ],
-              },
-              {
-                id: 'nl1_biomedical',
-                title: 'กลุ่มวิทยาศาสตร์ชีวการแพทย์ (Biomedical Sciences)',
-                sub: 'Physiology, Biochemistry & Molecular Biology, Microbiology & Immunology',
-                color: 'var(--ink-sky)',
-                bg: 'rgba(56, 189, 248, 0.1)',
-                borderColor: 'rgba(56, 189, 248, 0.25)',
-                icon: <Activity size={17} />,
-                categoryNames: [
-                  'สรีรวิทยา',
-                  'ชีวเคมีและอณูชีววิทยา',
-                  'จุลชีววิทยาและวิทยาภูมิคุ้มกัน',
-                ],
-              },
-              {
-                id: 'nl1_path_pharm',
-                title: 'กลุ่มพยาธิวิทยาและเภสัชวิทยา',
-                sub: 'General & Oral Pathology, Pharmacology',
-                color: 'var(--ink-amber)',
-                bg: 'rgba(245, 158, 11, 0.1)',
-                borderColor: 'rgba(245, 158, 11, 0.25)',
-                icon: <ShieldAlert size={17} />,
-                categoryNames: [
-                  'พยาธิวิทยาทั่วไปและพยาธิวิทยาช่องปาก',
-                  'เภสัชวิทยา',
-                ],
-              },
-              {
-                id: 'nl1_masticatory_materials',
-                title: 'กลุ่มระบบบดเคี้ยว ทันตวัสดุ และพฤติกรรมศาสตร์/วิจัย',
-                sub: 'Dental Anatomy & Occlusion, Dental Materials, Behavioral Science & Epidemiology',
-                color: 'var(--ink-emerald)',
-                bg: 'rgba(16, 185, 129, 0.1)',
-                borderColor: 'rgba(16, 185, 129, 0.25)',
-                icon: <GraduationCap size={17} />,
-                categoryNames: [
-                  'ทันตกายวิภาคศาสตร์และการสบฟัน',
-                  'ทันตวัสดุศาสตร์',
-                  'พฤติกรรมศาสตร์ ระบาดวิทยา และวิจัย',
-                ],
-              },
-            ]
-          : [
-          {
-            id: 'restorative',
-            title: 'กลุ่มทันตกรรมบูรณะและการฟื้นฟูสภาพช่องปาก',
-            sub: 'Restorative, Endodontics, Prosthodontics, Periodontics & Occlusion',
-            color: 'var(--ink-sky)',
-            bg: 'rgba(56, 189, 248, 0.1)',
-            borderColor: 'rgba(56, 189, 248, 0.25)',
-            icon: <Activity size={17} />,
-            categoryNames: [
-              'ทันตกรรมบูรณะ/หัตถการ',
-              'วิทยาเอ็นโดดอนต์',
-              'ปริทันตวิทยา',
-              'ทันตกรรมประดิษฐ์',
-              'ทันตกรรมบดเคี้ยวและอาการปวดบริเวณช่องปากและใบหน้า'
-            ]
-          },
-          {
-            id: 'surgery_diagnosis',
-            title: 'กลุ่มศัลยศาสตร์และวิทยาการวินิจฉัยโรคช่องปาก',
-            sub: 'Oral & Maxillofacial Surgery, Oral Medicine, Pathology & Radiology',
-            color: 'var(--primary-light)',
-            bg: 'rgba(37, 99, 235, 0.12)',
-            borderColor: 'rgba(37, 99, 235, 0.28)',
-            icon: <Stethoscope size={17} />,
-            categoryNames: [
-              'วิทยาการวินิจฉัยและเวชศาสตร์ช่องปาก',
-              'ศัลยศาสตร์ช่องปาก'
-            ]
-          },
-          {
-            id: 'pediatric_ortho_community',
-            title: 'กลุ่มทันตกรรมเด็ก จัดฟัน และทันตสาธารณสุข',
-            sub: 'Pediatric Dentistry, Orthodontics & Dental Public Health',
-            color: 'var(--ink-emerald)',
-            bg: 'rgba(16, 185, 129, 0.1)',
-            borderColor: 'rgba(16, 185, 129, 0.25)',
-            icon: <GraduationCap size={17} />,
-            categoryNames: [
-              'ทันตกรรมสำหรับเด็ก',
-              'ทันตกรรมจัดฟัน',
-              'ทันตกรรมชุมชน'
-            ]
-          },
-          {
-            id: 'law_ethics',
-            title: 'กลุ่มกฎหมาย จรรยาบรรณ และการบริหารงานทันตกรรม',
-            sub: 'Dental Law, Professional Ethics & Healthcare Facilities Act',
-            color: 'var(--ink-amber)',
-            bg: 'rgba(245, 158, 11, 0.1)',
-            borderColor: 'rgba(245, 158, 11, 0.25)',
-            icon: <Scale size={17} />,
-            isLaw: true,
-            categoryNames: [
-              'กฎหมายและจรรยาบรรณ'
-            ]
-          }
-        ];
-
-        // Match categories to domain groups (in NL1 empty state, keep cards visible with 0 ข้อ)
-        const grouped = domainGroupsDef.map(grp => {
-          const items = grp.categoryNames.map(cName => {
-            const found = safeStats.find(s => s.category === cName);
-            return {
-              category: cName,
-              count: found ? found.count : 0
-            };
-          }).filter(item => isNL1 || item.count > 0);
-          return {
-            ...grp,
-            items,
-            count: items.reduce((acc, c) => acc + c.count, 0)
-          };
-        });
-
-        return (
-          <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
-
-            {/* Quick Random Buttons */}
-            <div className="glass-panel" style={{ padding: '1.15rem 1.35rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-              <div>
-                <h2 style={{ fontSize: '1.18rem', margin: '0 0 0.2rem 0', color: 'var(--text)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <BookOpen size={18} color="var(--primary-light)" /> {isNL1 ? 'ฝึกซ้อมแยกตาม 10 สาขาวิชาพื้นฐาน (NL1)' : 'ฝึกซ้อมแยกตามสาขาวิชาทันตกรรม'}
-                </h2>
-                <p className="tabular-nums" style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                  {isNL1
-                    ? `รวมข้อสอบ NL1 ในคลัง ${totalQuestions.toLocaleString()} ข้อ (แบ่ง 4 Section ตามเกณฑ์ ศ.ป.ท.)`
-                    : `รวมข้อสอบทั้งหมด ${totalQuestions.toLocaleString()} ข้อ (ทฤษฎีคลินิก ${totalClinical} ข้อ | กฎหมาย ${totalLaw} ข้อ)`}
-                </p>
-              </div>
-              {(!isNL1 || totalQuestions > 0) && (
-                <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
-                  <button className="btn btn-secondary btn-sm" onClick={() => handleStart('', '', 20, 'exam', false, false, '', '')}>
-                    <PlayCircle size={14} /> {isNL1 ? 'สุ่มสอบ NL1 20 ข้อ' : 'สุ่มสอบคลินิก 20 ข้อ'}
-                  </button>
-                  <button className="btn btn-primary btn-sm" onClick={() => handleStart('', '', 20, 'practice', false, false, '', '')}>
-                    <BookOpen size={14} /> {isNL1 ? 'สุ่มฝึก NL1 20 ข้อ' : 'สุ่มฝึกคลินิก 20 ข้อ'}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Render 4 Domain Groups */}
-            {grouped.map(grp => (
-              grp.items.length > 0 && (
-                <div key={grp.id} className="day-sim-section" style={{ borderTop: `3px solid ${grp.color}`, margin: 0 }}>
-                  <div className="day-sim-header" style={{ marginBottom: '1rem', paddingBottom: '0.75rem' }}>
-                    <div>
-                      <div className="day-sim-title" style={{ fontSize: '1.08rem' }}>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                          <span style={{ color: grp.color, display: 'inline-flex' }}>{grp.icon}</span>
-                          {grp.title}
-                        </span>
-                        <span className="badge tabular-nums" style={{ background: grp.bg, color: grp.color, border: `1px solid ${grp.borderColor}`, fontSize: '0.78rem' }}>
-                          {grp.count} ข้อ
-                        </span>
-                      </div>
-                      <div className="day-sim-subtitle" style={{ fontSize: '0.8rem' }}>{grp.sub}</div>
-                    </div>
-                  </div>
-
-                  <div className={`category-grid${grp.items.length === 1 ? ' category-grid--single' : ''}`}>
-                    {grp.items.map((stat) => {
-                      const subtasks = categoryTasks[stat.category] || [];
-
-                      return (
-                        <div
-                          key={stat.category}
-                          className="category-card"
-                          style={{ borderLeft: `3px solid ${grp.color}` }}
-                        >
-                          <div>
-                            <div className="category-count tabular-nums" style={{ color: grp.color }}>
-                              {stat.count}
-                              <span className="category-count-unit"> ข้อ</span>
-                            </div>
-                            <div className="category-card-name">{stat.category}</div>
-                          </div>
-
-                          {/* Primary actions: Entire category */}
-                          <div className="category-actions">
-                            <button
-                              className="btn btn-secondary btn-sm"
-                              style={{ flex: 1 }}
-                              disabled={stat.count === 0}
-                              onClick={() => handleStart(stat.category, '', Math.min(stat.count, 20), 'exam', false, false, '', '')}
-                              title={stat.count === 0 ? 'ยังไม่มีข้อสอบในสาขานี้ (รอนำเข้า)' : `สุ่มสอบ ${stat.category} 20 ข้อ`}
-                            >
-                              <PlayCircle size={13} /> {stat.count === 0 ? 'รอนำเข้า' : 'สอบ'}
-                            </button>
-                            <button
-                              className="btn btn-sm"
-                              disabled={stat.count === 0}
-                              style={{ flex: 1, background: grp.bg, color: grp.color, border: `1px solid ${grp.borderColor}`, opacity: stat.count === 0 ? 0.55 : 1 }}
-                              onClick={() => handleStart(stat.category, '', Math.min(stat.count, 20), 'practice', false, false, '', '')}
-                              title={stat.count === 0 ? 'ยังไม่มีข้อสอบในสาขานี้ (รอนำเข้า)' : `ฝึกซ้อม ${stat.category} 20 ข้อ`}
-                            >
-                              <BookOpen size={13} /> {stat.count === 0 ? 'รอนำเข้า' : 'ฝึก'}
-                            </button>
-                          </div>
-
-                          {/* Law Flashcard Hub Button if Law Category */}
-                          {grp.isLaw && onOpenLawHub && (
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              onClick={onOpenLawHub}
-                              style={{ width: '100%', fontSize: '0.78rem' }}
-                            >
-                              <Scale size={14} /> สรุปกฎหมาย & Flashcards
-                            </button>
-                          )}
-
-                          {/* Drill-down Subtopics / Tasks Modal Trigger */}
-                          {subtasks.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => setActiveCategoryModal({
-                                name: stat.category,
-                                count: stat.count,
-                                color: grp.color,
-                                bg: grp.bg,
-                                borderColor: grp.borderColor,
-                                icon: grp.icon,
-                                isLaw: grp.isLaw,
-                                tasks: subtasks
-                              })}
-                              className="drilldown-subtopics-btn"
-                              title={`ดูรายละเอียดและเลือกทำตามสมรรถนะของ ${stat.category}`}
-                            >
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                                <Target size={13} />
-                                {grp.isLaw ? 'เลือกตามหมวดกฎหมาย' : 'เลือกตามสมรรถนะ'} ({subtasks.length})
-                              </span>
-                              <ChevronRight size={14} />
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )
-            ))}
-
-          </div>
-        );
-      })()}
-
-      {/* ════════════════════════════════════════════════
-         TAB 4: Leaderboard
-      ════════════════════════════════════════════════ */}
-      {activeTab === 'leaderboard' && (
-        <Suspense fallback={<div className="glass-panel" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลด Leaderboard...</div>}>
-          <Leaderboard examLevel={examLevel} onStartMock={() => onStart({ exam_level: examLevel, category: '', task: '', count: 100, mode: 'exam', examType: 'mock' })} />
-        </Suspense>
-      )}
-
-      {/* ════════════════════════════════════════════════
-         TAB 3: สร้างข้อสอบเอง (Custom Builder)
-      ════════════════════════════════════════════════ */}
-      {activeTab === 'custom' && (
-        <div className="animate-fade-in">
-          <div className="glass-panel" style={{ padding: 'clamp(1.25rem, 2.5vw, 1.75rem)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', marginBottom: '1.35rem' }}>
-              <Settings2 size={18} color="var(--primary-light)" />
-              <h2 style={{ margin: 0, fontSize: '1.18rem', color: 'var(--text)' }}>สร้างข้อสอบเองตามต้องการ</h2>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.15rem' }}>
-              <div className="input-group" style={{ margin: 0 }}>
-                <label className="input-label">วิชา / สาขา</label>
-                <select
-                  className="input-select"
-                  value={selectedCategory}
-                  onChange={e => handleCategorySelect(e.target.value)}
-                >
-                  <option value="">ทุกวิชา (ทั้งหมด)</option>
-                  {categories.categories?.map(c => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="input-group" style={{ margin: 0 }}>
-                <label className="input-label">{isNL1 ? 'หมวด Section (ศ.ป.ท. NL1)' : 'ทักษะวิชาชีพ (Task)'}</label>
-                <select
-                  className="input-select"
-                  value={selectedTask}
-                  onChange={e => setSelectedTask(e.target.value)}
-                >
-                  <option value="">{isNL1 ? 'ทุก Section (ทั้งหมด)' : 'ทุก Task (ทั้งหมด)'}</option>
-                  {(() => {
-                    if (isNL1) {
-                      const nl1Sections = (categories.tasks && categories.tasks.length > 0)
-                        ? categories.tasks
-                        : [
-                            'Section I: อวัยวะ โครงสร้าง และหน้าที่ (Development, Structure & Function)',
-                            'Section II: วิทยาศาสตร์ชีวการแพทย์ที่เกี่ยวข้องกับทันตกรรม (Biomedical Sciences)',
-                            'Section III: พยาธิสภาพและกลไกการเกิดโรคในช่องปาก (Homeostasis & Pathology)',
-                            'Section IV: วิทยาการระบบบดเคี้ยวและทันตวัสดุ (Masticatory & Material Sciences)',
-                          ];
-                      return nl1Sections.map(t => <option key={t} value={t}>{t}</option>);
-                    }
-                    const clinicalTasks = categories.clinical_tasks || [
-                      "การวินิจฉัยโรค",
-                      "การจัดการและการรักษาผู้ป่วย",
-                      "ขั้นตอนและวิธีการรักษา",
-                      "การเกิดและการดำเนินโรค",
-                      "การสร้างเสริมสุขภาพและการป้องกัน"
-                    ];
-                    const lawTasks = categories.law_tasks || [
-                      "พ.ร.บ. วิชาชีพทันตกรรม พ.ศ. 2537",
-                      "จรรยาบรรณแห่งวิชาชีพทันตกรรม",
-                      "พ.ร.บ. สถานพยาบาล พ.ศ. 2541",
-                      "กฎหมายอื่นๆ ที่เกี่ยวข้อง"
-                    ];
-
-                    if (selectedCategory === lawCategoryName) {
-                      return lawTasks.map(t => <option key={t} value={t}>{t}</option>);
-                    } else if (selectedCategory && selectedCategory !== '') {
-                      return clinicalTasks.map(t => <option key={t} value={t}>{t}</option>);
-                    } else {
-                      return (
-                        <>
-                          <optgroup label="ทักษะทางคลินิก (Clinical Tasks)">
-                            {clinicalTasks.map(t => <option key={t} value={t}>{t}</option>)}
-                          </optgroup>
-                          <optgroup label="หมวดกฎหมาย (Law & Ethics)">
-                            {lawTasks.map(t => <option key={t} value={t}>{t}</option>)}
-                          </optgroup>
-                        </>
-                      );
-                    }
-                  })()}
-                </select>
-              </div>
-
-              <div className="input-group" style={{ margin: 0 }}>
-                <label className="input-label">ปีข้อสอบ (พ.ศ.)</label>
-                <select
-                  className="input-select"
-                  value={customYear}
-                  onChange={e => setCustomYear(e.target.value)}
-                >
-                  <option value="">ทุกปี (ทั้งหมด)</option>
-                  {years && years.map(yData => (
-                    <option key={yData.year} value={yData.year}>พ.ศ. {yData.year}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="input-group" style={{ margin: 0 }}>
-                <label className="input-label">จำนวนข้อ</label>
-                <input
-                  type="number"
-                  className="input-number tabular-nums"
-                  value={questionCount}
-                  min="1"
-                  max="500"
-                  onChange={e => setQuestionCount(Number(e.target.value))}
-                />
-              </div>
-            </div>
-
-            <div className="divider" style={{ margin: '1.5rem 0' }} />
-
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <button
-                className="btn btn-primary"
-                onClick={() => handleStart(selectedCategory, selectedTask, questionCount, 'exam', false, false, '', customYear)}
-              >
-                <PlayCircle size={17} /> เริ่มสอบ (Exam Mode)
-              </button>
-              <button
-                className="btn btn-secondary"
-                onClick={() => handleStart(selectedCategory, selectedTask, questionCount, 'practice', false, false, '', customYear)}
-                style={{ borderColor: 'var(--primary-border)', color: 'var(--primary-light)' }}
-              >
-                <BookOpen size={17} /> ฝึกซ้อม (Practice Mode)
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════
-         TAB 4: สถิติของฉัน (My Stats)
-      ════════════════════════════════════════════════ */}
-      {activeTab === 'mystats' && (
-        <div className="animate-fade-in">
-          <div className="glass-panel" style={{ padding: '2rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.5rem' }}>
-              <Activity size={20} color="var(--primary-light)" />
-              <h2 style={{ margin: 0, fontSize: '1.2rem' }}>สถิติส่วนตัวของคุณ {user?.username}</h2>
-            </div>
-            
-            {!userStats ? (
-              <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>กำลังโหลดข้อมูล...</div>
-            ) : (
-              <>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1rem', marginBottom: '2rem' }}>
-                  <div className="glass-panel" style={{ padding: '1.5rem', textAlign: 'center' }}>
-                    <div className="tabular-nums" style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--text)' }}>{userStats.total_sessions}</div>
-                    <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>จำนวนครั้งที่ทำข้อสอบ</div>
-                  </div>
-                  <div className="glass-panel" style={{ padding: '1.5rem', textAlign: 'center' }}>
-                    <div className="tabular-nums" style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--accent)' }}>{userStats.total_questions_answered}</div>
-                    <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>จำนวนข้อที่ตอบทั้งหมด</div>
-                  </div>
-                  <div className="glass-panel" style={{ padding: '1.5rem', textAlign: 'center' }}>
-                    <div className="tabular-nums" style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--success)' }}>{userStats.overall_accuracy}%</div>
-                    <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>ความแม่นยำรวม</div>
-                  </div>
-                </div>
-
-                <h3 style={{ fontSize: '1rem', marginBottom: '1rem', color: 'var(--primary-light)' }}>สถิติแยกตามรายวิชา</h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: '1rem' }}>
-                  {(Array.isArray(userStats.category_stats) ? userStats.category_stats : []).map((cat, idx) => (
-                    <div key={idx} className="glass-panel" style={{ padding: '1rem', borderLeft: `3px solid ${cat.accuracy >= 60 ? 'var(--success)' : 'var(--danger)'}` }}>
-                      <div style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text)', marginBottom: '0.5rem' }}>{cat.category}</div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
-                        <span>ตอบถูก {cat.correct}/{cat.total} ข้อ</span>
-                        <span className="tabular-nums" style={{ fontWeight: 600, color: cat.accuracy >= 60 ? 'var(--success)' : 'var(--danger)' }}>{cat.accuracy}%</span>
-                      </div>
-                      <div style={{ height: '5px', background: 'var(--surface-subtle)', borderRadius: '3px', overflow: 'hidden' }}>
-                        <div style={{ height: '100%', width: `${cat.accuracy}%`, background: cat.accuracy >= 60 ? 'var(--success)' : 'var(--danger)' }} />
-                      </div>
-                    </div>
-                  ))}
-                  {(!Array.isArray(userStats.category_stats) || userStats.category_stats.length === 0) && (
-                    <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', gridColumn: '1 / -1', textAlign: 'center', padding: '1rem' }}>
-                      คุณยังไม่มีประวัติการทำข้อสอบ ทำข้อสอบเพื่อดูสถิติแยกรายวิชาได้ที่นี่
-                    </div>
-                  )}
                 </div>
               </>
             )}
           </div>
-        </div>
-      )}
+        )}
+
+        {/* ══════════════════════════════════════════════════════════
+            VIEW: PRACTICE BY SUBJECT & CUSTOM EXAM BUILDER
+        ══════════════════════════════════════════════════════════ */}
+        {(activeTab === 'practice' || activeTab === 'custom') && (
+          <div className="animate-fade-in">
+            <div className="oa-mode-bar">
+              <div className="oa-seg-control" role="tablist" aria-label="สลับโหมดฝึกซ้อม">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={practiceSubMode === 'cats'}
+                  className={`oa-seg-btn ${practiceSubMode === 'cats' ? 'active' : ''}`}
+                  onClick={() => {
+                    setPracticeSubMode('cats');
+                    if (activeTab === 'custom') setActiveTab('practice');
+                  }}
+                >
+                  <BookOpen size={15} />
+                  <span>ฝึกแยกตาม{isLaw ? ' 4 หมวดกฎหมาย' : ' 10 สาขาวิชา'}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={practiceSubMode === 'custom'}
+                  className={`oa-seg-btn ${practiceSubMode === 'custom' ? 'active' : ''}`}
+                  onClick={() => {
+                    setPracticeSubMode('custom');
+                    if (activeTab === 'custom') setActiveTab('practice');
+                  }}
+                >
+                  <Settings2 size={15} />
+                  <span>จัดชุดข้อสอบเอง (Custom Builder)</span>
+                </button>
+              </div>
+              <span className="oa-section-sub oa-tabular">
+                ขอบเขตปัจจุบัน: {trackMeta.short} ({trackMeta.totalLabel} ข้อ)
+              </span>
+            </div>
+
+            {practiceSubMode === 'cats' ? (
+              isLaw ? (
+                /* ── LAW 4 TASKS PRACTICE GRID ── */
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  <div className="oa-cat-grid">
+                    {lawPracticeTasks.map((tItem) => {
+                      const tName = typeof tItem === 'string' ? tItem : tItem.task;
+                      const tCount = typeof tItem === 'object' ? tItem.count || 0 : 0;
+                      return (
+                        <article key={tName} className="oa-card oa-card-interactive oa-cat-card">
+                          <div className="oa-cat-info">
+                            <div className="oa-cat-name">{tName}</div>
+                            <div className="oa-cat-meta oa-tabular">
+                              <span>{tCount > 0 ? `${tCount} ข้อในคลังจริง` : 'หมวดกฎหมาย ศ.ป.ท.'}</span>
+                              <span>·</span>
+                              <span>NL กฎหมาย</span>
+                            </div>
+                          </div>
+                          <div className="oa-cat-actions">
+                            <button
+                              type="button"
+                              className="oa-btn-secondary"
+                              style={{ padding: '0 12px', fontSize: '12.5px' }}
+                              onClick={() =>
+                                handleStart(
+                                  LAW_CATEGORY,
+                                  tName,
+                                  tCount > 0 ? Math.min(tCount, 20) : 20,
+                                  'exam',
+                                  false,
+                                  false,
+                                  'law',
+                                  ''
+                                )
+                              }
+                            >
+                              สอบ
+                            </button>
+                            <button
+                              type="button"
+                              className="oa-btn-track-soft oa-tabular"
+                              style={{ padding: '0 12px', fontSize: '12.5px' }}
+                              onClick={() =>
+                                handleStart(
+                                  LAW_CATEGORY,
+                                  tName,
+                                  tCount > 0 ? Math.min(tCount, 20) : 20,
+                                  'practice',
+                                  false,
+                                  false,
+                                  'law',
+                                  ''
+                                )
+                              }
+                            >
+                              ฝึก {tCount > 0 ? Math.min(tCount, 20) : 20}
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+
+                  <div
+                    className="oa-card"
+                    style={{
+                      padding: '16px 20px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '14.5px', color: 'var(--oa-text)' }}>
+                        ต้องการทบทวนตัวเลขสำคัญและ Flashcards ก่อนฝึกโจทย์?
+                      </div>
+                      <div style={{ fontSize: '13px', color: 'var(--oa-text-sub)' }}>
+                        เปิดสรุป 10 นาทีสุดท้าย ผัง 5 เสาหลัก และ 48 Flashcards กฎหมายได้ทันที
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="oa-btn-track-soft"
+                      onClick={() => setActiveTab('study_hub')}
+                    >
+                      <Scale size={15} /> เปิดคลังสรุปกฎหมาย
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* ── NL 1 (10 BASIC SCIENCE) or NL 2 (10 CLINICAL, EXCLUDING LAW) ── */
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                  {(isNL1 ? NL1_DOMAIN_GROUPS : NL2_DOMAIN_GROUPS).map((grp) => {
+                    const items = grp.categoryNames
+                      .map((cName) => {
+                        const found = safeStats.find((s) => s.category === cName);
+                        return { category: cName, count: found ? found.count : 0 };
+                      })
+                      .filter((item) => isNL1 || item.count > 0);
+                    if (items.length === 0) return null;
+                    const groupTotal = items.reduce((a, b) => a + b.count, 0);
+
+                    return (
+                      <section key={grp.id}>
+                        <div className="oa-section-head" style={{ marginBottom: '10px' }}>
+                          <div>
+                            <h2 className="oa-section-title" style={{ fontSize: '15px' }}>
+                              {grp.title}
+                            </h2>
+                            <div className="oa-section-sub">{grp.sub}</div>
+                          </div>
+                          <span className="oa-badge oa-badge-track oa-tabular">{groupTotal} ข้อ</span>
+                        </div>
+
+                        <div className="oa-cat-grid">
+                          {items.map((stat) => {
+                            const subtasks = categoryTasks[stat.category] || [];
+                            return (
+                              <article
+                                key={stat.category}
+                                className="oa-card oa-card-interactive oa-cat-card"
+                              >
+                                <div className="oa-cat-info">
+                                  <div className="oa-cat-name">{stat.category}</div>
+                                  <div className="oa-cat-meta oa-tabular">
+                                    <span>{stat.count} ข้อ</span>
+                                    <span>·</span>
+                                    <span>{grp.domainShort}</span>
+                                  </div>
+                                </div>
+                                <div className="oa-cat-actions">
+                                  {subtasks.length > 0 && (
+                                    <button
+                                      type="button"
+                                      className="oa-btn-secondary oa-tabular"
+                                      style={{ padding: '0 11px', fontSize: '12.5px' }}
+                                      onClick={() =>
+                                        setActiveCategoryModal({
+                                          name: stat.category,
+                                          count: stat.count,
+                                          color: 'var(--oa-track-ink)',
+                                          bg: 'var(--oa-track-tint)',
+                                          borderColor: 'var(--oa-track-border)',
+                                          isLaw: false,
+                                          tasks: subtasks,
+                                        })
+                                      }
+                                      title={`เลือกฝึกตาม${isNL1 ? ' Section ' : 'สมรรถนะ'}ของ ${stat.category}`}
+                                    >
+                                      {isNL1 ? 'Sections' : 'Tasks'} ({subtasks.length})
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="oa-btn-secondary"
+                                    disabled={stat.count === 0}
+                                    style={{ padding: '0 11px', fontSize: '12.5px' }}
+                                    onClick={() =>
+                                      handleStart(
+                                        stat.category,
+                                        '',
+                                        Math.min(stat.count, 20),
+                                        'exam',
+                                        false,
+                                        false,
+                                        '',
+                                        ''
+                                      )
+                                    }
+                                  >
+                                    สอบ
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="oa-btn-track-soft oa-tabular"
+                                    disabled={stat.count === 0}
+                                    style={{ padding: '0 11px', fontSize: '12.5px' }}
+                                    onClick={() =>
+                                      handleStart(
+                                        stat.category,
+                                        '',
+                                        Math.min(stat.count, 20),
+                                        'practice',
+                                        false,
+                                        false,
+                                        '',
+                                        ''
+                                      )
+                                    }
+                                  >
+                                    ฝึก {Math.min(stat.count || 20, 20)}
+                                  </button>
+                                </div>
+                              </article>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    );
+                  })}
+                </div>
+              )
+            ) : (
+              /* ── CUSTOM EXAM BUILDER (TRACK-SCOPED, ALL CONTROLS PRESERVED) ── */
+              <div className="oa-card" style={{ padding: '22px', maxWidth: '820px' }}>
+                <div style={{ marginBottom: '18px' }}>
+                  <h2 className="oa-section-title" style={{ marginBottom: '4px' }}>
+                    <Settings2 size={17} style={{ color: 'var(--oa-track-ink)' }} />
+                    <span>จัดชุดข้อสอบแบบกำหนดเอง ({trackMeta.short})</span>
+                  </h2>
+                  <p className="oa-section-sub">
+                    เลือกสาขา สมรรถนะ/Section ปี พ.ศ. จำนวนข้อ (1–500) และรูปแบบจับเวลาหรือฝึกซ้อมได้อิสระ
+                  </p>
+                </div>
+
+                <div className="oa-two-col-grid" style={{ marginBottom: '18px' }}>
+                  {/* Category Select */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0 }}>
+                    <label htmlFor="oa-custom-cat" style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--oa-text-sub)' }}>
+                      {isLaw ? 'หมวดวิชา (สนามกฎหมาย)' : 'วิชา / สาขา'}
+                    </label>
+                    <select
+                      id="oa-custom-cat"
+                      className="oa-select"
+                      style={{ width: '100%', maxWidth: '100%', minWidth: 0 }}
+                      value={isLaw ? LAW_CATEGORY : selectedCategory}
+                      disabled={isLaw}
+                      onChange={(e) => handleCategorySelect(e.target.value)}
+                    >
+                      {!isLaw && (
+                        <option value="">
+                          ทุกสาขาใน {trackMeta.short} ({trackMeta.totalLabel} ข้อ)
+                        </option>
+                      )}
+                      {customCategories.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Task / Section Select */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0 }}>
+                    <label htmlFor="oa-custom-task" style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--oa-text-sub)' }}>
+                      {isNL1
+                        ? 'หมวด Section (ศ.ป.ท. NL1)'
+                        : isLaw
+                          ? 'หมวดกฎหมาย (4 หมวด)'
+                          : 'ทักษะวิชาชีพ (Clinical Task)'}
+                    </label>
+                    <select
+                      id="oa-custom-task"
+                      className="oa-select"
+                      style={{ width: '100%', maxWidth: '100%', minWidth: 0 }}
+                      value={selectedTask}
+                      onChange={(e) => setSelectedTask(e.target.value)}
+                    >
+                      <option value="">
+                        {isNL1
+                          ? 'ทุก Section (ทั้งหมด)'
+                          : isLaw
+                            ? 'ทุกหมวดกฎหมาย (ทั้งหมด)'
+                            : 'ทุก Task (ทั้งหมด)'}
+                      </option>
+                      {customTasksList.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Year Select */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0 }}>
+                    <label htmlFor="oa-custom-year" style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--oa-text-sub)' }}>
+                      ปีข้อสอบ (พ.ศ.)
+                    </label>
+                    <select
+                      id="oa-custom-year"
+                      className="oa-select"
+                      style={{ width: '100%', maxWidth: '100%', minWidth: 0 }}
+                      value={customYear}
+                      onChange={(e) => setCustomYear(e.target.value)}
+                    >
+                      <option value="">ทุกปีการศึกษา (ทั้งหมด)</option>
+                      {customYearsList.map((yData) => (
+                        <option key={yData.year} value={yData.year}>
+                          พ.ศ. {yData.year}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Question Count + Quick Presets */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0 }}>
+                    <label htmlFor="oa-custom-count" style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--oa-text-sub)' }}>
+                      จำนวนข้อ (1–500)
+                    </label>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                      <input
+                        id="oa-custom-count"
+                        type="number"
+                        className="oa-input oa-tabular"
+                        style={{ width: '96px', maxWidth: '100%', fontSize: '16px' }}
+                        value={questionCount}
+                        min="1"
+                        max="500"
+                        onChange={(e) => {
+                          const v = Math.max(1, Math.min(500, Number(e.target.value) || 1));
+                          setQuestionCount(v);
+                        }}
+                      />
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        {[10, 20, 30, 75, 150].map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            className={`oa-year-action-btn oa-tabular ${
+                              questionCount === n ? 'oa-btn-track-soft' : ''
+                            }`}
+                            style={{ minWidth: '44px', padding: '0 12px' }}
+                            onClick={() => setQuestionCount(n)}
+                          >
+                            {n}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    paddingTop: '16px',
+                    borderTop: '1px solid var(--oa-border)',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <span className="oa-section-sub oa-tabular">
+                    เวลาสอบโดยประมาณ: <strong>{Math.round((questionCount || 1) * 1.4)} นาที</strong>{' '}
+                    (1.4 นาที/ข้อ)
+                  </span>
+
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="oa-btn-primary"
+                      onClick={() =>
+                        handleStart(
+                          isLaw ? LAW_CATEGORY : selectedCategory,
+                          selectedTask,
+                          questionCount,
+                          'exam',
+                          false,
+                          isNL2 && !selectedCategory,
+                          isLaw ? 'law' : '',
+                          customYear
+                        )
+                      }
+                    >
+                      <PlayCircle size={16} /> เริ่มสอบ (Exam Mode)
+                    </button>
+                    <button
+                      type="button"
+                      className="oa-btn-secondary"
+                      onClick={() =>
+                        handleStart(
+                          isLaw ? LAW_CATEGORY : selectedCategory,
+                          selectedTask,
+                          questionCount,
+                          'practice',
+                          false,
+                          isNL2 && !selectedCategory,
+                          isLaw ? 'law' : '',
+                          customYear
+                        )
+                      }
+                    >
+                      <BookOpen size={16} /> ฝึกซ้อม (Practice Mode)
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════
+            VIEW: STUDY HUB (TRACK-ADAPTIVE: NL2 Lectures / Law Hub / NL1 Empty)
+        ══════════════════════════════════════════════════════════ */}
+        {activeTab === 'study_hub' && (
+          <div className="animate-fade-in">
+            {isNL2 ? (
+              <Suspense
+                fallback={
+                  <div className="oa-card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--oa-text-muted)' }}>
+                    กำลังโหลดคลังเลกเชอร์คลินิก...
+                  </div>
+                }
+              >
+                <ClinicalStudyHub
+                  embedded={true}
+                  sectionView="lectures"
+                  onStartExam={handleStart}
+                  onOpenAuthModal={onOpenAuthModal}
+                  initialTopicId={studyHubLaunch.topicId}
+                  initialClassroomTab={studyHubLaunch.classroomTab}
+                  initialHubMode={studyHubLaunch.hubMode}
+                  initialSpecialty={studyHubInitialSpecialty}
+                  onSwitchToLaw={() => handleTrackSwitch('law', 'study_hub')}
+                  onOpenLabMode={(labMode) => {
+                    setLabLaunch({ hubMode: labMode || 'visual_atlas' });
+                    setActiveTab('labs');
+                  }}
+                />
+              </Suspense>
+            ) : isLaw ? (
+              <Suspense
+                fallback={
+                  <div className="oa-card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--oa-text-muted)' }}>
+                    กำลังโหลดคลังสรุปกฎหมายและ Flashcards...
+                  </div>
+                }
+              >
+                <LawStudyHub
+                  embedded={true}
+                  realLawCount={totalLawReal || null}
+                  totalLawCount={totalLawAll || null}
+                  years={lawYears}
+                  onBack={() => setActiveTab('fullExam')}
+                  onStartExam={handleStart}
+                />
+              </Suspense>
+            ) : (
+              /* Honest NL 1 Empty State (Zero fake lectures!) */
+              <div
+                className="oa-card"
+                style={{
+                  padding: '32px 24px',
+                  maxWidth: '680px',
+                  margin: '8px auto',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '14px',
+                }}
+              >
+                <span className="oa-badge oa-badge-track" style={{ width: 'fit-content' }}>
+                  NL 1 · 10 สาขาวิทยาศาสตร์พื้นฐาน
+                </span>
+                <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: 'var(--oa-text)' }}>
+                  คลังสรุป NL 1 กำลังพัฒนา
+                </h2>
+                <p style={{ margin: 0, fontSize: '14px', color: 'var(--oa-text-sub)', lineHeight: 1.65 }}>
+                  ขณะนี้ระบบกำลังเรียบเรียงสรุปเนื้อหาจากข้อสอบจริง NL 1 ทั้ง 10 หมวดวิทยาศาสตร์การแพทย์และทันตกรรมพื้นฐาน
+                  ระหว่างนี้คุณสามารถฝึกทำข้อสอบจริงย้อนหลังครบ {safeYears.length || 9} ปี ({totalNL1Real.toLocaleString()} ข้อ)
+                  และดูสัดส่วนพิมพ์เขียว TOS ได้ทันที
+                </p>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', paddingTop: '6px' }}>
+                  <button
+                    type="button"
+                    className="oa-btn-primary"
+                    onClick={() => setActiveTab('fullExam')}
+                  >
+                    <Target size={16} /> ไปสนามสอบ {safeYears.length || 9} ปี
+                  </button>
+                  <button
+                    type="button"
+                    className="oa-btn-secondary"
+                    onClick={() => setActiveTab('practice')}
+                  >
+                    <BookOpen size={16} /> ฝึก 10 สาขาพื้นฐาน
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════
+            VIEW: INTERACTIVE LABS (NL 2: VisualAtlas / Calc / Cloze / MistakeClinic)
+        ══════════════════════════════════════════════════════════ */}
+        {activeTab === 'labs' && (
+          <div className="animate-fade-in">
+            {isNL2 ? (
+              <Suspense
+                fallback={
+                  <div className="oa-card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--oa-text-muted)' }}>
+                    กำลังโหลดห้องฝึก Labs...
+                  </div>
+                }
+              >
+                <ClinicalStudyHub
+                  embedded={true}
+                  sectionView="labs"
+                  initialHubMode={labLaunch.hubMode}
+                  onStartExam={handleStart}
+                  onOpenAuthModal={onOpenAuthModal}
+                  onSwitchToLaw={() => handleTrackSwitch('law', 'study_hub')}
+                  onOpenLectureTopic={(topicId, nextTab) =>
+                    handleOpenStudyTopic(topicId, nextTab || 'synthesized', 'exam_topics')
+                  }
+                />
+              </Suspense>
+            ) : (
+              <div className="oa-card" style={{ padding: '28px 24px', maxWidth: '620px', margin: '8px auto' }}>
+                <h2 className="oa-section-title" style={{ marginBottom: '6px' }}>
+                  ห้องฝึกทักษะคลินิก (Interactive Labs) อยู่ในสนาม NL 2
+                </h2>
+                <p className="oa-section-sub" style={{ marginBottom: '16px' }}>
+                  Visual Atlas (112 ภาพ), Calc Simulator, Cloze &amp; กับดัก 25 วิ และ Mistake Clinic ออกแบบสำหรับเตรียมสอบคลินิก NL 2
+                </p>
+                <button
+                  type="button"
+                  className="oa-btn-primary"
+                  onClick={() => handleTrackSwitch('nl2', 'labs')}
+                >
+                  <FlaskConical size={16} /> เปิดห้องฝึก Labs ในสนาม NL 2
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════
+            VIEW: TOS ANALYTICS (TRACK-SCOPED)
+        ══════════════════════════════════════════════════════════ */}
+        {activeTab === 'tos_analytics' && (
+          <div className="animate-fade-in">
+            <Suspense
+              fallback={
+                <div className="oa-card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--oa-text-muted)' }}>
+                  กำลังโหลด TOS Analytics...
+                </div>
+              }
+            >
+              <TOSAnalytics
+                activeTrack={track}
+                examLevel={apiExamLevel}
+                onStartPractice={handleStartPracticeQuestions}
+                onOpenTopic={
+                  isNL2
+                    ? (topicId) => handleOpenStudyTopic(topicId, 'synthesized', 'exam_topics')
+                    : undefined
+                }
+              />
+            </Suspense>
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════
+            SHARED UTILITY VIEWS (ZERO LOST FEATURES)
+        ══════════════════════════════════════════════════════════ */}
+        {activeTab === 'search' && (
+          <div className="animate-fade-in">
+            <Suspense
+              fallback={
+                <div className="oa-card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--oa-text-muted)' }}>
+                  กำลังโหลดระบบค้นหา...
+                </div>
+              }
+            >
+              <SearchPanel
+                activeTrack={track}
+                examLevel={apiExamLevel}
+                categories={categories?.categories}
+                onStartPractice={handleStartPracticeQuestions}
+              />
+            </Suspense>
+          </div>
+        )}
+
+        {activeTab === 'bookmarks' && (
+          <div className="animate-fade-in">
+            {user ? (
+              <Suspense
+                fallback={
+                  <div className="oa-card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--oa-text-muted)' }}>
+                    กำลังโหลดบุ๊กมาร์ก...
+                  </div>
+                }
+              >
+                <BookmarksPanel
+                  examLevel={apiExamLevel}
+                  onStartPractice={handleStartPracticeQuestions}
+                />
+              </Suspense>
+            ) : (
+              <div className="oa-card" style={{ padding: '28px', textAlign: 'center' }}>
+                <p style={{ margin: '0 0 14px', color: 'var(--oa-text-sub)' }}>
+                  เข้าสู่ระบบเพื่อดูข้อสอบที่บันทึกบุ๊กมาร์กและโน้ตส่วนตัวของคุณ
+                </p>
+                {onOpenAuthModal && (
+                  <button type="button" className="oa-btn-primary" onClick={onOpenAuthModal}>
+                    เข้าสู่ระบบ
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'leaderboard' && (
+          <div className="animate-fade-in">
+            <Suspense
+              fallback={
+                <div className="oa-card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--oa-text-muted)' }}>
+                  กำลังโหลด Leaderboard...
+                </div>
+              }
+            >
+              <Leaderboard
+                examLevel={apiExamLevel}
+                onStartMock={() =>
+                  onStart({
+                    exam_level: apiExamLevel,
+                    category: isLaw ? LAW_CATEGORY : '',
+                    task: '',
+                    count: isLaw ? 30 : 100,
+                    mode: 'exam',
+                    clinical_only: isNL2,
+                    examType: 'mock',
+                  })
+                }
+              />
+            </Suspense>
+          </div>
+        )}
+
+        {activeTab === 'myreports' && (
+          <div className="animate-fade-in">
+            {user ? (
+              <Suspense
+                fallback={
+                  <div className="oa-card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--oa-text-muted)' }}>
+                    กำลังโหลดประวัติแจ้งปัญหา...
+                  </div>
+                }
+              >
+                <MyReports />
+              </Suspense>
+            ) : (
+              <div className="oa-card" style={{ padding: '28px', textAlign: 'center' }}>
+                <p style={{ margin: '0 0 14px', color: 'var(--oa-text-sub)' }}>
+                  เข้าสู่ระบบเพื่อตรวจสอบสถานะรายการแจ้งปัญหาข้อสอบของคุณ
+                </p>
+                {onOpenAuthModal && (
+                  <button type="button" className="oa-btn-primary" onClick={onOpenAuthModal}>
+                    เข้าสู่ระบบ
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'admin' && user && user.role === 'admin' && (
+          <div className="animate-fade-in">
+            <Suspense
+              fallback={
+                <div className="oa-card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--oa-text-muted)' }}>
+                  กำลังโหลดหน้าผู้ดูแลระบบ...
+                </div>
+              }
+            >
+              <AdminPanel />
+            </Suspense>
+          </div>
+        )}
+
+        {activeTab === 'mystats' && (
+          <div className="animate-fade-in">
+            {!user ? (
+              <div className="oa-card" style={{ padding: '28px', textAlign: 'center' }}>
+                <p style={{ margin: '0 0 14px', color: 'var(--oa-text-sub)' }}>
+                  เข้าสู่ระบบเพื่อดูประวัติการทำข้อสอบและความแม่นยำรายสาขา
+                </p>
+                {onOpenAuthModal && (
+                  <button type="button" className="oa-btn-primary" onClick={onOpenAuthModal}>
+                    เข้าสู่ระบบ
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="oa-card" style={{ padding: '22px' }}>
+                <div className="oa-section-head" style={{ marginBottom: '18px' }}>
+                  <div>
+                    <h2 className="oa-section-title">
+                      สถิติส่วนตัวของคุณ {user?.username} ({trackMeta.short})
+                    </h2>
+                    <div className="oa-section-sub">
+                      สลับสนามสอบด้านบนเพื่อดูสถิติแยกตาม NL 1, NL 2 คลินิก และ NL กฎหมาย
+                    </div>
+                  </div>
+                  {onOpenAccountModal && (
+                    <button
+                      type="button"
+                      className="oa-btn-secondary"
+                      onClick={() => onOpenAccountModal('profile')}
+                    >
+                      ตั้งเป้าหมายสอบ
+                    </button>
+                  )}
+                </div>
+
+                {!userStats ? (
+                  <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--oa-text-muted)' }}>
+                    กำลังโหลดข้อมูลสถิติ...
+                  </div>
+                ) : (
+                  <>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
+                        gap: '12px',
+                        marginBottom: '22px',
+                      }}
+                    >
+                      <div className="oa-card" style={{ padding: '18px', textAlign: 'center', boxShadow: 'none', background: 'var(--oa-well)' }}>
+                        <div className="oa-tabular" style={{ fontSize: '1.85rem', fontWeight: 700, color: 'var(--oa-text)' }}>
+                          {userStats.total_sessions}
+                        </div>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--oa-text-muted)', marginTop: '2px' }}>
+                          จำนวนครั้งที่ทำข้อสอบ ({apiExamLevel.toUpperCase()})
+                        </div>
+                      </div>
+                      <div className="oa-card" style={{ padding: '18px', textAlign: 'center', boxShadow: 'none', background: 'var(--oa-well)' }}>
+                        <div className="oa-tabular" style={{ fontSize: '1.85rem', fontWeight: 700, color: 'var(--oa-track-ink)' }}>
+                          {userStats.total_questions_answered}
+                        </div>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--oa-text-muted)', marginTop: '2px' }}>
+                          จำนวนข้อที่ตอบทั้งหมด
+                        </div>
+                      </div>
+                      <div className="oa-card" style={{ padding: '18px', textAlign: 'center', boxShadow: 'none', background: 'var(--oa-well)' }}>
+                        <div
+                          className="oa-tabular"
+                          style={{
+                            fontSize: '1.85rem',
+                            fontWeight: 700,
+                            color:
+                              userStats.overall_accuracy >= 60
+                                ? 'var(--oa-status-pass)'
+                                : 'var(--oa-status-warn)',
+                          }}
+                        >
+                          {userStats.overall_accuracy}%
+                        </div>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--oa-text-muted)', marginTop: '2px' }}>
+                          ความแม่นยำรวม (เกณฑ์ผ่าน 60%)
+                        </div>
+                      </div>
+                    </div>
+
+                    <h3 className="oa-section-title" style={{ fontSize: '15px', marginBottom: '12px' }}>
+                      สถิติแยกตามรายวิชา ({trackMeta.short})
+                    </h3>
+                    <div className="oa-cat-grid">
+                      {scopedUserCategoryStats.map((cat, idx) => {
+                        const isPass = cat.accuracy >= 60;
+                        return (
+                          <div
+                            key={`${cat.category}-${idx}`}
+                            className="oa-card"
+                            style={{
+                              padding: '14px 16px',
+                              boxShadow: 'none',
+                              borderLeft: `3px solid ${
+                                isPass ? 'var(--oa-status-pass)' : 'var(--oa-status-danger)'
+                              }`,
+                            }}
+                          >
+                            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--oa-text)', marginBottom: '6px' }}>
+                              {cat.category}
+                            </div>
+                            <div
+                              className="oa-tabular"
+                              style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                fontSize: '12.5px',
+                                color: 'var(--oa-text-muted)',
+                                marginBottom: '8px',
+                              }}
+                            >
+                              <span>
+                                ตอบถูก {cat.correct}/{cat.total} ข้อ
+                              </span>
+                              <span
+                                style={{
+                                  fontWeight: 700,
+                                  color: isPass ? 'var(--oa-status-pass)' : 'var(--oa-status-danger)',
+                                }}
+                              >
+                                {cat.accuracy}%
+                              </span>
+                            </div>
+                            <div style={{ height: '6px', background: 'var(--oa-well)', borderRadius: '99px', overflow: 'hidden' }}>
+                              <div
+                                style={{
+                                  height: '100%',
+                                  width: `${cat.accuracy}%`,
+                                  background: isPass ? 'var(--oa-status-pass)' : 'var(--oa-status-danger)',
+                                  borderRadius: '99px',
+                                }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {scopedUserCategoryStats.length === 0 && (
+                        <div
+                          style={{
+                            color: 'var(--oa-text-muted)',
+                            fontSize: '13.5px',
+                            gridColumn: '1 / -1',
+                            textAlign: 'center',
+                            padding: '1.5rem 1rem',
+                          }}
+                        >
+                          คุณยังไม่มีประวัติการทำข้อสอบในสนาม {trackMeta.short} — เริ่มฝึกทำข้อสอบเพื่อดูสถิติแยกรายสาขาได้ที่นี่
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Category Detail Drill-down Modal */}
       {activeCategoryModal && (
@@ -3152,11 +3007,12 @@ export default function Dashboard({
           category={activeCategoryModal}
           tasks={activeCategoryModal.tasks}
           onClose={() => setActiveCategoryModal(null)}
-          onStart={(cat, task, count, mode) => handleStart(cat, task, count, mode, false, false, '', '')}
-          onOpenLawHub={onOpenLawHub}
+          onStart={(cat, task, count, mode) =>
+            handleStart(cat, task, count, mode, false, false, '', '')
+          }
+          onOpenLawHub={onOpenLawHub || (() => handleTrackSwitch('law', 'study_hub'))}
         />
       )}
-
     </div>
   );
 }

@@ -674,8 +674,26 @@ const NUMBERS_CHEAT_SHEET = [
   { num: '3 เดือน', label: 'ประกาศรายชื่อผู้ไม่ผ่านเกณฑ์ CDE', law: 'ข้อบังคับทันตแพทยสภา CDE 2560 ข้อ 9(2), 13 ข.', note: 'สภาจัดทำประกาศภายใน 3 เดือนหลังครบกำหนด 5 ปี' }
 ];
 
-export default function LawStudyHub({ onBack, onStartExam }) {
-  const [activeTab, setActiveTab] = useState('flashcards'); // flashcards, map, cheat_sheet, exams
+export default function LawStudyHub({
+  onBack,
+  onStartExam,
+  embedded = false,
+  realLawCount = null,
+  totalLawCount = null,
+  years = [],
+}) {
+  const liveRealLawCount =
+    typeof realLawCount === 'number' && realLawCount > 0 ? realLawCount : 151;
+  const liveTotalLawCount =
+    typeof totalLawCount === 'number' && totalLawCount > 0
+      ? totalLawCount
+      : liveRealLawCount + 150;
+  const lawYears = useMemo(
+    () => (Array.isArray(years) ? years.filter((y) => (y.law_count || 0) > 0) : []),
+    [years]
+  );
+
+  const [activeTab, setActiveTab] = useState(embedded ? 'cheat_sheet' : 'flashcards'); // cheat_sheet, map, flashcards, exams
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
@@ -793,130 +811,178 @@ export default function LawStudyHub({ onBack, onStartExam }) {
     ? Math.round((masteredCountInCurrentSet / filteredCards.length) * 100) 
     : 0;
 
+  const lawTabs = [
+    { id: 'cheat_sheet', label: 'สรุป 10 นาที & เก็ง 2026', Icon: Clock },
+    { id: 'map', label: 'ผัง 5 เสาหลัก', Icon: Compass },
+    { id: 'flashcards', label: `Flashcards (${FLASHCARDS.length})`, Icon: Layers },
+    { id: 'exams', label: `คลังข้อสอบ (${liveRealLawCount})`, Icon: Target },
+  ];
+
   return (
-    <div className="animate-fade-in" style={{ paddingBottom: '3rem' }}>
-      
-      {/* ── Top Bar ────────────────────────────────────────── */}
-      <div className="no-print" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
-        <button 
-          className="btn btn-secondary" 
-          onClick={onBack}
-          style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem' }}
+    <div className="animate-fade-in" style={{ paddingBottom: embedded ? '1.5rem' : '3rem' }}>
+      {embedded ? (
+        <div
+          className="no-print oa-mode-bar"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.75rem',
+            marginBottom: '1.25rem',
+          }}
         >
-          <ArrowLeft size={16} /> กลับหน้าหลัก
-        </button>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => window.print()}
-            title="บันทึกหน้าสรุปกฎหมายเป็น PDF (รองรับ GoodNotes บน iPad)"
-          >
-            <Printer size={15} /> บันทึก PDF
-          </button>
-          <button
-            className="btn btn-primary"
-            onClick={() => onStartExam({ category: 'กฎหมายและจรรยาบรรณ', mode: 'practice', count: 30 })}
-          >
-            <Play size={15} /> ลุยข้อสอบกฎหมาย (30 ข้อ)
-          </button>
-        </div>
-      </div>
-
-      {/* ── Hero Banner ────────────────────────────────────── */}
-      <div className="hero-section glass-panel" style={{ marginBottom: '1.5rem', borderLeft: '4px solid var(--primary)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.5rem' }}>
-          <div style={{ minWidth: 0, maxWidth: '100%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.4rem' }}>
-              <span className="badge" style={{ background: 'rgba(13,148,136,0.14)', color: 'var(--primary-light)', border: '1px solid rgba(13,148,136,0.35)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                <Scale size={12} /> HIGH-YIELD PASS CRITICAL
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <span
+                className="oa-badge oa-tabular"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                }}
+              >
+                <Scale size={13} />
+                คลังสรุปกฎหมาย &amp; Flashcards
               </span>
-              <span className="badge" style={{ background: 'rgba(16,185,129,0.14)', color: 'var(--ink-emerald)', border: '1px solid rgba(16,185,129,0.35)' }}>
-                153 ข้อครอบคลุม 100%
+              <span className="oa-tabular" style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                จริง {liveRealLawCount} · รวม Mock {liveTotalLawCount} ข้อ · จำการ์ดแล้ว {masteredCards.length}/{FLASHCARDS.length}
               </span>
             </div>
-            <h1 className="gradient-text" style={{ fontSize: '1.85rem', marginBottom: '0.4rem' }}>
-              Dental Law & Ethics Study Hub
-            </h1>
-            <p style={{ color: 'var(--text-sub)', fontSize: '0.95rem', maxWidth: '650px', lineHeight: 1.6 }}>
-              ศูนย์รวมสรุปย่อกฎหมายทันตกรรมและจรรยาบรรณวิชาชีพ: ผังมโนทัศน์เชื่อมโยง 5 เสาหลัก, 
-              Flashcards ช่วยจำแบบ 3D, สูตรโกงเลขเด็ด 10 นาทีสุดท้าย และเก็งข้อสอบใหม่ปี 2026
-            </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            <div style={{ 
-              background: 'var(--bg-panel)', 
-              padding: '0.75rem 1.25rem', 
-              borderRadius: 'var(--radius-sm)', 
-              border: '1px solid var(--border)',
-              textAlign: 'center',
-              minWidth: '110px'
-            }}>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--primary-light)' }}>153</div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>ข้อสอบจริง</div>
-            </div>
-            <div style={{ 
-              background: 'var(--bg-panel)', 
-              padding: '0.75rem 1.25rem', 
-              borderRadius: 'var(--radius-sm)', 
-              border: '1px solid var(--border)',
-              textAlign: 'center',
-              minWidth: '110px'
-            }}>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--ink-emerald)' }}>{masteredCards.length} / {FLASHCARDS.length}</div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>การ์ดที่จำได้</div>
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-secondary oa-btn-secondary"
+              style={{ minHeight: '44px' }}
+              onClick={() => window.print()}
+              title="บันทึกหน้าสรุปกฎหมายเป็น PDF (รองรับ GoodNotes บน iPad)"
+            >
+              <Printer size={15} /> พิมพ์สรุป PDF
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary oa-btn-primary"
+              style={{ minHeight: '44px' }}
+              onClick={() => onStartExam({ category: 'กฎหมายและจรรยาบรรณ', mode: 'practice', count: 30, part: 'law' })}
+            >
+              <Play size={15} /> ลุยข้อสอบกฎหมาย (30 ข้อ)
+            </button>
           </div>
         </div>
-      </div>
+      ) : (
+        <>
+          {/* ── Top Bar (Standalone) ─────────────────────────── */}
+          <div className="no-print" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
+            {onBack && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={onBack}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem', minHeight: '44px' }}
+              >
+                <ArrowLeft size={16} /> กลับหน้าหลัก
+              </button>
+            )}
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ minHeight: '44px' }}
+                onClick={() => window.print()}
+                title="บันทึกหน้าสรุปกฎหมายเป็น PDF (รองรับ GoodNotes บน iPad)"
+              >
+                <Printer size={15} /> บันทึก PDF
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ minHeight: '44px' }}
+                onClick={() => onStartExam({ category: 'กฎหมายและจรรยาบรรณ', mode: 'practice', count: 30, part: 'law' })}
+              >
+                <Play size={15} /> ลุยข้อสอบกฎหมาย (30 ข้อ)
+              </button>
+            </div>
+          </div>
+
+          {/* ── Hero Banner (Standalone) ─────────────────────── */}
+          <div className="hero-section glass-panel" style={{ marginBottom: '1.5rem', borderLeft: '4px solid var(--primary)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.5rem' }}>
+              <div style={{ minWidth: 0, maxWidth: '100%' }}>
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                  <span className="badge" style={{ background: 'rgba(13,148,136,0.14)', color: 'var(--primary-light)', border: '1px solid rgba(13,148,136,0.35)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <Scale size={12} /> HIGH-YIELD PASS CRITICAL
+                  </span>
+                  <span className="badge oa-tabular" style={{ background: 'rgba(16,185,129,0.14)', color: 'var(--ink-emerald)', border: '1px solid rgba(16,185,129,0.35)' }}>
+                    จริง {liveRealLawCount} ข้อ · รวม Mock {liveTotalLawCount} ข้อ
+                  </span>
+                </div>
+                <h1 className="gradient-text" style={{ fontSize: '1.85rem', marginBottom: '0.4rem' }}>
+                  Dental Law &amp; Ethics Study Hub
+                </h1>
+                <p style={{ color: 'var(--text-sub)', fontSize: '0.95rem', maxWidth: '650px', lineHeight: 1.6 }}>
+                  ศูนย์รวมสรุปย่อกฎหมายทันตกรรมและจรรยาบรรณวิชาชีพ: ผังมโนทัศน์เชื่อมโยง 5 เสาหลัก,
+                  Flashcards ช่วยจำแบบ 3D, สูตรโกงเลขเด็ด 10 นาทีสุดท้าย และเก็งข้อสอบใหม่ปี 2026
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                <div style={{
+                  background: 'var(--bg-panel)',
+                  padding: '0.75rem 1.25rem',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--border)',
+                  textAlign: 'center',
+                  minWidth: '110px'
+                }}>
+                  <div className="oa-tabular" style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--primary-light)' }}>{liveRealLawCount}</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>ข้อสอบจริง</div>
+                </div>
+                <div style={{
+                  background: 'var(--bg-panel)',
+                  padding: '0.75rem 1.25rem',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--border)',
+                  textAlign: 'center',
+                  minWidth: '110px'
+                }}>
+                  <div className="oa-tabular" style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--ink-emerald)' }}>{masteredCards.length} / {FLASHCARDS.length}</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>การ์ดที่จำได้</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* ── Sub-Tab Navigation Bar ─────────────────────────── */}
-      <div className="dashboard-tab-bar dashboard-tab-bar--4col" role="tablist" aria-label="หมวดสรุปกฎหมาย" style={{ marginBottom: '1.5rem' }}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'flashcards'}
-          className={`dashboard-tab-item ${activeTab === 'flashcards' ? 'active' : ''}`}
-          onClick={() => setActiveTab('flashcards')}
-        >
-          <Layers size={15} />
-          <span>Flashcards ({FLASHCARDS.length})</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'map'}
-          className={`dashboard-tab-item ${activeTab === 'map' ? 'active' : ''}`}
-          onClick={() => setActiveTab('map')}
-        >
-          <Compass size={15} />
-          <span>ผัง 5 เสาหลัก</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'cheat_sheet'}
-          className={`dashboard-tab-item ${activeTab === 'cheat_sheet' ? 'active' : ''}`}
-          onClick={() => setActiveTab('cheat_sheet')}
-        >
-          <Clock size={15} />
-          <span>สรุป &amp; เก็ง 2026</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'exams'}
-          className={`dashboard-tab-item ${activeTab === 'exams' ? 'active' : ''}`}
-          onClick={() => setActiveTab('exams')}
-        >
-          <Target size={15} />
-          <span>คลังข้อสอบ (153)</span>
-        </button>
+      <div
+        className="no-print oa-seg-control"
+        role="tablist"
+        aria-label="หมวดสรุปกฎหมาย"
+        style={{ marginBottom: '1.25rem' }}
+      >
+        {lawTabs.map(({ id, label, Icon }) => {
+          const isActive = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              className={`oa-seg-btn oa-tabular ${isActive ? 'active' : ''}`}
+              style={{ minHeight: '44px' }}
+              onClick={() => setActiveTab(id)}
+            >
+              <Icon size={15} />
+              <span>{label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* ══════════════════════════════════════════════════════
@@ -934,16 +1000,18 @@ export default function LawStudyHub({ onBack, onStartExam }) {
             marginBottom: '1rem' 
           }}>
             {/* Category Filter Pills */}
-            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
               {categoriesList.map(cat => (
                 <button
                   key={cat}
+                  type="button"
                   onClick={() => setSelectedCategory(cat)}
                   style={{
-                    padding: '0.35rem 0.85rem',
+                    minHeight: '44px',
+                    padding: '0 0.9rem',
                     borderRadius: '20px',
                     fontSize: '0.82rem',
-                    fontWeight: selectedCategory === cat ? 600 : 400,
+                    fontWeight: selectedCategory === cat ? 600 : 500,
                     border: '1px solid',
                     borderColor: selectedCategory === cat ? 'var(--primary)' : 'var(--border)',
                     background: selectedCategory === cat ? 'var(--primary)' : 'var(--bg-panel)',
@@ -960,36 +1028,39 @@ export default function LawStudyHub({ onBack, onStartExam }) {
             {/* Search and Reset */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flex: '1 1 220px', maxWidth: '360px', justifyContent: 'flex-end' }}>
               <div style={{ position: 'relative', flex: 1, minWidth: '180px', maxWidth: '320px' }}>
-                <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                <Search size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                 <input
                   type="text"
                   placeholder="ค้นหาคำในบัตร..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   style={{
-                    padding: '0.35rem 0.8rem 0.35rem 2rem',
+                    minHeight: '44px',
+                    padding: '0 0.85rem 0 2.2rem',
                     borderRadius: '20px',
                     border: '1px solid var(--border)',
                     background: 'var(--bg-panel)',
                     color: 'var(--text)',
-                    fontSize: '0.82rem',
+                    fontSize: '0.9rem',
                     width: '100%'
                   }}
                 />
               </div>
 
               {masteredCards.length > 0 && (
-                <button 
+                <button
                   type="button"
                   onClick={() => setShowResetConfirm(true)}
-                  style={{ 
-                    background: 'transparent', 
-                    border: '1px solid var(--border)', 
-                    color: 'var(--text-muted)', 
-                    borderRadius: '8px',
-                    padding: '0.35rem 0.6rem',
-                    fontSize: '0.78rem',
-                    cursor: 'pointer'
+                  style={{
+                    minHeight: '44px',
+                    background: 'transparent',
+                    border: '1px solid var(--border)',
+                    color: 'var(--text-muted)',
+                    borderRadius: '10px',
+                    padding: '0 0.75rem',
+                    fontSize: '0.8rem',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap'
                   }}
                   title="รีเซ็ตสถานะการจำ"
                 >
@@ -1348,85 +1419,88 @@ export default function LawStudyHub({ onBack, onStartExam }) {
       )}
 
       {/* ══════════════════════════════════════════════════════
-          TAB 4: DENTAL LAW EXAM VAULT (153 QUESTIONS)
+          TAB 4: DENTAL LAW EXAM VAULT (LIVE COUNT)
       ══════════════════════════════════════════════════════ */}
       {activeTab === 'exams' && (
         <div className="animate-fade-in">
           <div style={{ marginBottom: '1.25rem' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.4rem' }}>
-              คลังข้อสอบกฎหมายและจรรยาบรรณจริง ศ.ป.ท. (153 ข้อ · แยกออกจากชุด Mock)
+            <h3 className="oa-tabular" style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '0.4rem' }}>
+              คลังข้อสอบกฎหมายและจรรยาบรรณจริง ศ.ป.ท. ({liveRealLawCount} ข้อ · รวม Mock {liveTotalLawCount} ข้อ)
             </h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-              รวมเฉพาะข้อสอบจริง พ.ศ. 2563–2569 (ไม่รวม DSAT Mock 90 ข้อ และ Mock สร้างเสริม 60 ข้อ ซึ่งแยกไว้ในแท็บสนามสอบจำลอง)
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+              รวมเฉพาะข้อสอบจริง พ.ศ. 2563–2569 (ไม่รวม DSAT Mock 90 ข้อ และ Mock สร้างเสริม 60 ข้อ ซึ่งแยกไว้ในแท็บข้อสอบจริง &amp; Mock)
             </p>
           </div>
 
           {/* Quick Launch Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-            
-            <div className="glass-panel" style={{ borderRadius: 'var(--radius)', padding: '1.25rem', borderLeft: '4px solid var(--primary)' }}>
+
+            <div className="glass-panel oa-card" style={{ borderRadius: 'var(--radius)', padding: '1.25rem', borderLeft: '4px solid var(--primary)' }}>
               <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--primary-light)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
                 All-in-One Master Exam
               </div>
-              <h4 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.4rem' }}>
-                ทำข้อสอบกฎหมายทั้งหมด (153 ข้อ)
+              <h4 className="oa-tabular" style={{ fontSize: '1.08rem', fontWeight: 700, marginBottom: '0.4rem' }}>
+                ทำข้อสอบกฎหมายจริงทั้งหมด ({liveRealLawCount} ข้อ)
               </h4>
               <p style={{ fontSize: '0.82rem', color: 'var(--text-sub)', marginBottom: '1rem', lineHeight: 1.5 }}>
-                รวบรวมข้อสอบกฎหมายและจรรยาบรรณครบทุกปี เหมาะสำหรับทดสอบความแม่นยำขั้นสูงสุด
+                รวบรวมข้อสอบกฎหมายและจรรยาบรรณจริงครบทุกปี เหมาะสำหรับทดสอบความแม่นยำขั้นสูงสุด
               </p>
               <button
-                className="btn btn-primary"
-                onClick={() => onStartExam({ category: 'กฎหมายและจรรยาบรรณ', mode: 'practice', count: 153 })}
-                style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.4rem' }}
+                type="button"
+                className="btn btn-primary oa-btn-primary oa-tabular"
+                onClick={() => onStartExam({ category: 'กฎหมายและจรรยาบรรณ', mode: 'practice', count: liveRealLawCount, part: 'law', exam_origin: 'real_exam' })}
+                style={{ width: '100%', minHeight: '44px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.4rem' }}
               >
-                <Play size={15} /> เริ่มทำทั้งหมด (153 ข้อ)
+                <Play size={15} /> เริ่มทำทั้งหมด ({liveRealLawCount} ข้อ)
               </button>
             </div>
 
-            <div className="glass-panel" style={{ borderRadius: 'var(--radius)', padding: '1.25rem', borderLeft: '4px solid var(--ink-emerald)' }}>
+            <div className="glass-panel oa-card" style={{ borderRadius: 'var(--radius)', padding: '1.25rem', borderLeft: '4px solid var(--ink-emerald)' }}>
               <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-emerald)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
                 Fast Sprint Simulation
               </div>
-              <h4 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.4rem' }}>
+              <h4 style={{ fontSize: '1.08rem', fontWeight: 700, marginBottom: '0.4rem' }}>
                 สุ่มซ้อมชุดมาตรฐาน (30 ข้อ)
               </h4>
               <p style={{ fontSize: '0.82rem', color: 'var(--text-sub)', marginBottom: '1rem', lineHeight: 1.5 }}>
-                สุ่มข้อสอบ 30 ข้อตามสัดส่วนข้อสอบจริง กำหนดเวลา 42 นาที พร้อมเฉลยละเอียด
+                สุ่มข้อสอบ 30 ข้อตามสัดส่วนข้อสอบจริง กำหนดเวลา 60 นาที (สอบจริง 45 นาที) พร้อมเฉลยละเอียด
               </p>
               <button
-                className="btn btn-secondary"
-                onClick={() => onStartExam({ category: 'กฎหมายและจรรยาบรรณ', mode: 'exam', count: 30 })}
-                style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.4rem' }}
+                type="button"
+                className="btn btn-secondary oa-btn-secondary"
+                onClick={() => onStartExam({ category: 'กฎหมายและจรรยาบรรณ', mode: 'exam', count: 30, part: 'law' })}
+                style={{ width: '100%', minHeight: '44px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.4rem' }}
               >
                 <Clock size={15} /> เริ่มสอบจับเวลา (30 ข้อ)
               </button>
             </div>
 
-            <div className="glass-panel" style={{ borderRadius: 'var(--radius)', padding: '1.25rem', borderLeft: '4px solid var(--ink-sky)' }}>
+            <div className="glass-panel oa-card" style={{ borderRadius: 'var(--radius)', padding: '1.25rem', borderLeft: '4px solid var(--ink-sky)' }}>
               <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-sky)', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
                 Latest Year Focus
               </div>
-              <h4 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.4rem' }}>
-                ข้อสอบปีล่าสุด (NL กฎหมาย 2026 & NL2-2567)
+              <h4 style={{ fontSize: '1.08rem', fontWeight: 700, marginBottom: '0.4rem' }}>
+                ข้อสอบปีล่าสุด (พ.ศ. 2569 &amp; 2568)
               </h4>
               <p style={{ fontSize: '0.82rem', color: 'var(--text-sub)', marginBottom: '1rem', lineHeight: 1.5 }}>
-                ข้อสอบรุ่นใหม่ล่าสุด 43 ข้อ เน้นประเด็น informed consent, คดีละเมิด, และทันตาภิบาล
+                ข้อสอบรุ่นใหม่ล่าสุด เน้นประเด็น informed consent, คดีละเมิด, DVI และผู้ดำเนินการสถานพยาบาล
               </p>
               <button
-                className="btn btn-secondary"
-                onClick={() => onStartExam({ category: 'กฎหมายและจรรยาบรรณ', mode: 'practice', count: 43 })}
-                style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.4rem' }}
+                type="button"
+                className="btn btn-secondary oa-btn-secondary"
+                onClick={() => onStartExam({ category: 'กฎหมายและจรรยาบรรณ', mode: 'practice', count: 40, part: 'law', exam_origin: 'real_exam' })}
+                style={{ width: '100%', minHeight: '44px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.4rem' }}
               >
-                <Play size={15} /> เริ่มชุดข้อสอบล่าสุด (43 ข้อ)
+                <Play size={15} /> เริ่มชุดข้อสอบล่าสุด (40 ข้อ)
               </button>
             </div>
 
           </div>
 
           {/* Exam Source Breakdown Table */}
-          <div className="glass-panel" style={{ borderRadius: 'var(--radius)', padding: '1.25rem' }}>
-            <h4 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.85rem' }}>
-              📑 รายการชุดข้อสอบในคลัง (Verified Exam Sets)
+          <div className="glass-panel oa-card" style={{ borderRadius: 'var(--radius)', padding: '1.25rem' }}>
+            <h4 className="oa-tabular" style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.85rem' }}>
+              รายการชุดข้อสอบจริงในคลัง ({lawYears.length > 0 ? `${lawYears.length} ปี · ` : ''}{liveRealLawCount} ข้อ)
             </h4>
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
@@ -1435,40 +1509,117 @@ export default function LawStudyHub({ onBack, onStartExam }) {
                     <th style={{ padding: '0.6rem 0.8rem' }}>ชื่อชุดข้อสอบ</th>
                     <th style={{ padding: '0.6rem 0.8rem' }}>จำนวนข้อ</th>
                     <th style={{ padding: '0.6rem 0.8rem' }}>จุดเน้นสำคัญ</th>
-                    <th style={{ padding: '0.6rem 0.8rem' }}>สถานะการตรวจทาน</th>
+                    <th style={{ padding: '0.6rem 0.8rem' }}>{lawYears.length > 0 ? 'เริ่มทำทันที' : 'สถานะการตรวจทาน'}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL กฎหมาย 2026 (ครั้งที่ 1/2569)</td>
-                    <td style={{ padding: '0.75rem 0.8rem' }}>10 ข้อ (ไฟล์จริงมี 10 ข้อ)</td>
-                    <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>การทำร้ายร่างกาย, สิทธิผู้ป่วย, ผู้ดำเนินการสถานพยาบาล</td>
-                    <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ผ่านการตรวจทาน 100%</td>
-                  </tr>
-                  <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL กฎหมาย รอบ 3_2568</td>
-                    <td style={{ padding: '0.75rem 0.8rem' }}>30 ข้อ (10 STEM)</td>
-                    <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>นิติเวชทันตวิทยา DVI, ศพไฟไหม้, วันหมดอายุใบอนุญาตคลินิก</td>
-                    <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ผ่านการตรวจทาน 100%</td>
-                  </tr>
-                  <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL2-2567 Part กฎหมาย</td>
-                    <td style={{ padding: '0.75rem 0.8rem' }}>33 ข้อ</td>
-                    <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>Informed consent, คดีละเมิด, ขอบเขตทันตาภิบาล, เอกสารเท็จ</td>
-                    <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ตรวจทานและแก้ไขข้อ 2303 & 2305</td>
-                  </tr>
-                  <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL2 2566 กฎหมาย</td>
-                    <td style={{ padding: '0.75rem 0.8rem' }}>30 ข้อ</td>
-                    <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>การประเมินอายุกระดูก/ฟัน, นศ.ทันตแพทย์, การโฆษณาสถานพยาบาล</td>
-                    <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ผ่านการตรวจทาน 100%</td>
-                  </tr>
-                  <tr>
-                    <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL2 2565 กฎหมาย (NL Law 65)</td>
-                    <td style={{ padding: '0.75rem 0.8rem' }}>30 ข้อ</td>
-                    <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>Root transparency, Pink tooth, กระดูกไหปลาร้า (Clavicle)</td>
-                    <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ผ่านการตรวจทาน 100% (แยกชุดซ้ำ NL2 2025 ออกแล้ว)</td>
-                  </tr>
+                  {lawYears.length > 0 ? (
+                    lawYears.map((y) => {
+                      const focusMap = {
+                        '2569': 'การทำร้ายร่างกาย, สิทธิผู้ป่วย, ผู้ดำเนินการสถานพยาบาล (ไฟล์จริง 1/2569)',
+                        '2568': 'นิติเวชทันตวิทยา DVI, ศพไฟไหม้, วันหมดอายุใบอนุญาตคลินิก',
+                        '2567': 'Informed consent, คดีละเมิด, ขอบเขตทันตาภิบาล, เอกสารเท็จ',
+                        '2566': 'การประเมินอายุกระดูก/ฟัน, นศ.ทันตแพทย์, การโฆษณาสถานพยาบาล',
+                        '2565': 'Root transparency, Pink tooth, กระดูกไหปลาร้า (Clavicle)',
+                        '2564': 'พ.ร.บ. วิชาชีพทันตกรรม & พ.ร.บ. สถานพยาบาล',
+                        '2563': 'หลักจรรยาบรรณแห่งวิชาชีพ & กฎหมายพื้นฐาน',
+                      };
+                      return (
+                        <tr key={y.year} style={{ borderBottom: '1px solid var(--border)' }}>
+                          <td className="oa-tabular" style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>
+                            NL กฎหมาย ปี พ.ศ. {y.year}
+                          </td>
+                          <td className="oa-tabular" style={{ padding: '0.75rem 0.8rem', whiteSpace: 'nowrap' }}>
+                            {y.law_count} ข้อ
+                          </td>
+                          <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>
+                            {focusMap[String(y.year)] || 'ข้อสอบจริง ศ.ป.ท. กฎหมายและจรรยาบรรณ'}
+                          </td>
+                          <td style={{ padding: '0.55rem 0.8rem', whiteSpace: 'nowrap' }}>
+                            <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                style={{ minHeight: '44px' }}
+                                onClick={() => onStartExam({
+                                  category: 'กฎหมายและจรรยาบรรณ',
+                                  count: y.law_count,
+                                  mode: 'exam',
+                                  ordered: true,
+                                  part: 'law',
+                                  year: y.year,
+                                  exam_origin: 'real_exam',
+                                })}
+                              >
+                                จับเวลา
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                style={{ minHeight: '44px' }}
+                                onClick={() => onStartExam({
+                                  category: 'กฎหมายและจรรยาบรรณ',
+                                  count: y.law_count,
+                                  mode: 'practice',
+                                  ordered: true,
+                                  part: 'law',
+                                  year: y.year,
+                                  exam_origin: 'real_exam',
+                                })}
+                              >
+                                ฝึกซ้อม
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  ) : (
+                    <>
+                      <tr style={{ borderBottom: '1px solid var(--border)' }}>
+                        <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL กฎหมาย 2026 (ครั้งที่ 1/2569)</td>
+                        <td className="oa-tabular" style={{ padding: '0.75rem 0.8rem' }}>10 ข้อ (ไฟล์จริงมี 10 ข้อ)</td>
+                        <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>การทำร้ายร่างกาย, สิทธิผู้ป่วย, ผู้ดำเนินการสถานพยาบาล</td>
+                        <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ผ่านการตรวจทาน 100%</td>
+                      </tr>
+                      <tr style={{ borderBottom: '1px solid var(--border)' }}>
+                        <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL กฎหมาย รอบ 3_2568</td>
+                        <td className="oa-tabular" style={{ padding: '0.75rem 0.8rem' }}>30 ข้อ (10 STEM)</td>
+                        <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>นิติเวชทันตวิทยา DVI, ศพไฟไหม้, วันหมดอายุใบอนุญาตคลินิก</td>
+                        <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ผ่านการตรวจทาน 100%</td>
+                      </tr>
+                      <tr style={{ borderBottom: '1px solid var(--border)' }}>
+                        <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL2-2567 Part กฎหมาย</td>
+                        <td className="oa-tabular" style={{ padding: '0.75rem 0.8rem' }}>33 ข้อ</td>
+                        <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>Informed consent, คดีละเมิด, ขอบเขตทันตาภิบาล, เอกสารเท็จ</td>
+                        <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ตรวจทานและแก้ไขข้อ 2303 &amp; 2305</td>
+                      </tr>
+                      <tr style={{ borderBottom: '1px solid var(--border)' }}>
+                        <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL2 2566 กฎหมาย</td>
+                        <td className="oa-tabular" style={{ padding: '0.75rem 0.8rem' }}>30 ข้อ</td>
+                        <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>การประเมินอายุกระดูก/ฟัน, นศ.ทันตแพทย์, การโฆษณาสถานพยาบาล</td>
+                        <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ผ่านการตรวจทาน 100%</td>
+                      </tr>
+                      <tr style={{ borderBottom: '1px solid var(--border)' }}>
+                        <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL2 2565 กฎหมาย (NL Law 65)</td>
+                        <td className="oa-tabular" style={{ padding: '0.75rem 0.8rem' }}>30 ข้อ</td>
+                        <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>Root transparency, Pink tooth, กระดูกไหปลาร้า (Clavicle)</td>
+                        <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ผ่านการตรวจทาน 100%</td>
+                      </tr>
+                      <tr style={{ borderBottom: '1px solid var(--border)' }}>
+                        <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL2 2564 กฎหมาย</td>
+                        <td className="oa-tabular" style={{ padding: '0.75rem 0.8rem' }}>10 ข้อ</td>
+                        <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>พ.ร.บ. วิชาชีพทันตกรรม &amp; พ.ร.บ. สถานพยาบาล</td>
+                        <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ผ่านการตรวจทาน 100%</td>
+                      </tr>
+                      <tr>
+                        <td style={{ padding: '0.75rem 0.8rem', fontWeight: 600, color: 'var(--text)' }}>NL2 2563 กฎหมาย</td>
+                        <td className="oa-tabular" style={{ padding: '0.75rem 0.8rem' }}>8 ข้อ</td>
+                        <td style={{ padding: '0.75rem 0.8rem', color: 'var(--text-sub)' }}>หลักจรรยาบรรณแห่งวิชาชีพ &amp; กฎหมายพื้นฐาน</td>
+                        <td style={{ padding: '0.75rem 0.8rem', color: 'var(--ink-emerald)', fontWeight: 600 }}>✓ ผ่านการตรวจทาน 100%</td>
+                      </tr>
+                    </>
+                  )}
                 </tbody>
               </table>
             </div>
