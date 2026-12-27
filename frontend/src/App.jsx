@@ -1007,16 +1007,18 @@ function AppContent() {
           >
             <span className="oa-brand-emblem" aria-hidden="true">
               <svg
-                width="17"
-                height="17"
+                width="18"
+                height="18"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2.1"
+                strokeWidth="2.15"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               >
                 <path d="M7 3.5c-2.4 0-3.8 1.9-3.8 4.8 0 2.4.9 4.3 1.4 6.7.6 2.7 1.3 5.5 2.5 5.5 1.1 0 1.5-1.9 2.3-3.8.5-1.1 1.1-1.9 2.1-1.9s1.6.8 2.1 1.9c.8 1.9 1.2 3.8 2.3 3.8 1.2 0 1.9-2.8 2.5-5.5.5-2.4 1.4-4.3 1.4-6.7 0-2.9-1.4-4.8-3.8-4.8-1.5 0-2.6.7-4.5.7s-3-.7-4.5-.7z" />
+                <path className="brand-enamel-arc" d="M6.8 7.6c.2-1.2 1-2 2.1-2" strokeWidth="1.75" opacity="0.72" />
+                <path className="brand-sparkle-node" d="M19.5 1.8v3.4M17.8 3.5h3.4" strokeWidth="1.9" />
               </svg>
             </span>
             <span className="oa-brand-name">NL Dental</span>
