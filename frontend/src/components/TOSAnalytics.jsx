@@ -14,9 +14,11 @@ import {
   Zap,
   AlertTriangle,
   Scale,
+  Brain,
 } from 'lucide-react';
 import { API_BASE } from '../config';
 import { useAuth } from '../contexts/AuthContext';
+import MLIntelligencePanel from './MLIntelligencePanel';
 
 const LAW_CATEGORY = 'กฎหมายและจรรยาบรรณ';
 
@@ -578,6 +580,15 @@ export default function TOSAnalytics({
               className={`oa-seg-btn ${activeSubTab === 'topics' ? 'active' : ''}`}
             >
               <BookOpen size={15} /> Must-Know ({totalScopedTopics})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeSubTab === 'ml_coach'}
+              onClick={() => setActiveSubTab('ml_coach')}
+              className={`oa-seg-btn ${activeSubTab === 'ml_coach' ? 'active' : ''}`}
+            >
+              <Brain size={15} /> ML Coach &amp; เทรนด์
             </button>
           </div>
         </div>
@@ -1456,6 +1467,15 @@ export default function TOSAnalytics({
             </>
           ) : null}
         </div>
+      )}
+      {activeSubTab === 'ml_coach' && (
+        <MLIntelligencePanel
+          activeTrack={resolvedTrack}
+          apiLevel={apiLevel}
+          onLaunchIds={handleStartRemediation}
+          launchingIds={launchingIds}
+          onOpenTopic={onOpenTopic}
+        />
       )}
     </div>
   );

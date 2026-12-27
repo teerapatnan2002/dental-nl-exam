@@ -256,7 +256,14 @@ export default function ExplanationBox({
   isCached = false,
   question = null,
   onPracticeTopic = null,
+  displayLabelMap = null,
+  visualChoiceOrder = null,
 }) {
+  const toDisplayLabel = useCallback((orig) => {
+    if (!displayLabelMap || orig === null || orig === undefined) return orig;
+    const raw = String(orig).trim();
+    return displayLabelMap[raw] || displayLabelMap[raw.toUpperCase()] || displayLabelMap[raw.toLowerCase()] || raw;
+  }, [displayLabelMap]);
   const [studyModalGuideId, setStudyModalGuideId] = useState(null);
   const [studyModalTab, setStudyModalTab] = useState('synthesized');
   const [selfTestMask, setSelfTestMask] = useState(false);
@@ -433,11 +440,21 @@ export default function ExplanationBox({
     });
   }, [question, core_principle, key_takeaway, future_prediction, common_pitfall, legal_citation, qCategory, parsed]);
 
-  // Sort choices cleanly following question.choices order if available
+  // Sort choices cleanly following visualChoiceOrder (when shuffled) or question.choices order
   const orderedChoiceEntries = useMemo(() => {
     if (!choice_explanations || typeof choice_explanations !== 'object') return [];
     const entries = Object.entries(choice_explanations);
-    if (question?.choices && question.choices.length > 0) {
+    if (Array.isArray(visualChoiceOrder) && visualChoiceOrder.length > 0) {
+      const orderIdx = {};
+      visualChoiceOrder.forEach((lbl, idx) => {
+        orderIdx[String(lbl).trim().toUpperCase()] = idx;
+      });
+      entries.sort(([a], [b]) => {
+        const ia = orderIdx[String(a).trim().toUpperCase()] ?? 99;
+        const ib = orderIdx[String(b).trim().toUpperCase()] ?? 99;
+        return ia - ib;
+      });
+    } else if (question?.choices && question.choices.length > 0) {
       const orderIdx = {};
       question.choices.forEach((c, idx) => {
         orderIdx[String(c.label).trim().toUpperCase()] = idx;
@@ -449,7 +466,7 @@ export default function ExplanationBox({
       });
     }
     return entries;
-  }, [choice_explanations, question]);
+  }, [choice_explanations, question, visualChoiceOrder]);
 
   const handleToggleTopicPathway = async () => {
     const nextOpen = !showTopicPathway;
@@ -573,7 +590,7 @@ export default function ExplanationBox({
         <div style={{ minWidth: 0, flex: '1 1 280px' }}>
           <div className="expl-answer-headline">
             <span style={{ color: 'var(--text-muted)', fontSize: '0.84rem', fontWeight: 500 }}>เฉลยที่ถูกต้อง</span>
-            <span className="expl-answer-letter">{actualCorrect}</span>
+            <span className="expl-answer-letter">{toDisplayLabel(actualCorrect)}</span>
             {choiceTextMap[actualCorrect.toUpperCase()] && (
               <span style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--text)' }}>
                 {choiceTextMap[actualCorrect.toUpperCase()].slice(0, 72)}{choiceTextMap[actualCorrect.toUpperCase()].length > 72 ? '...' : ''}
@@ -584,8 +601,11 @@ export default function ExplanationBox({
             {userAnsClean && (
               <span className={`expl-status-chip ${isUserCorrect ? 'expl-status-chip--correct' : 'expl-status-chip--wrong'}`}>
                 {isUserCorrect ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
-                {isUserCorrect ? 'คุณตอบถูกข้อนี้' : `คุณเลือกข้อ ${userAnsClean} (พลาด)`}
+                {isUserCorrect ? 'คุณตอบถูกข้อนี้' : `คุณเลือกข้อ ${toDisplayLabel(userAnsClean)} (พลาด)`}
               </span>
+            )}
+            {displayLabelMap && (
+              <span className="badge" style={{ fontSize: '0.7rem' }}>สลับช้อยส์แล้ว</span>
             )}
             {cogBadge && (
               <span style={{
@@ -663,7 +683,7 @@ export default function ExplanationBox({
           <div className="expl-compare-card expl-compare-card--wrong">
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: 'var(--ink-rose)', marginBottom: '0.35rem' }}>
               <XCircle size={15} />
-              <span>ตัวเลือกที่คุณตอบ ({userAnsClean}){choiceTextMap[userAnsClean.toUpperCase()] ? `: ${choiceTextMap[userAnsClean.toUpperCase()]}` : ''}</span>
+              <span>ตัวเลือกที่คุณตอบ ({toDisplayLabel(userAnsClean)}){choiceTextMap[userAnsClean.toUpperCase()] ? `: ${choiceTextMap[userAnsClean.toUpperCase()]}` : ''}</span>
             </div>
             <div style={{ color: 'var(--text-sub)', lineHeight: 1.6 }}>
               {userWrongExplanation || 'ไม่ตรงกับเกณฑ์วินิจฉัยหรือแนวทางการรักษาหลักของเคสนี้'}
@@ -672,7 +692,7 @@ export default function ExplanationBox({
           <div className="expl-compare-card expl-compare-card--right">
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: 'var(--ink-emerald)', marginBottom: '0.35rem' }}>
               <CheckCircle2 size={15} />
-              <span>คำตอบที่ถูกต้อง ({actualCorrect}){choiceTextMap[actualCorrect.toUpperCase()] ? `: ${choiceTextMap[actualCorrect.toUpperCase()]}` : ''}</span>
+              <span>คำตอบที่ถูกต้อง ({toDisplayLabel(actualCorrect)}){choiceTextMap[actualCorrect.toUpperCase()] ? `: ${choiceTextMap[actualCorrect.toUpperCase()]}` : ''}</span>
             </div>
             <div style={{ color: 'var(--text)', lineHeight: 1.6 }}>
               {correctExplanation || key_takeaway}
@@ -984,7 +1004,7 @@ export default function ExplanationBox({
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
                       <strong style={{ color: isCorrect ? 'var(--ink-emerald)' : isUserPickedWrong ? 'var(--ink-rose)' : 'var(--text)' }}>
-                        ตัวเลือก {label}{cText ? `: ${cText}` : ''}
+                        ตัวเลือก {toDisplayLabel(label)}{cText ? `: ${cText}` : ''}
                       </strong>
                       {isCorrect && (
                         <span className="expl-status-chip expl-status-chip--correct" style={{ fontSize: '0.68rem', padding: '0.06rem 0.45rem' }}>

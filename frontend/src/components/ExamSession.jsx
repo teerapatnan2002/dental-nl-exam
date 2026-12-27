@@ -3,7 +3,7 @@ import {
   CircleCheck, ChevronRight, ChevronLeft, Clock,
   Loader2, XCircle, Lightbulb, AlertTriangle,
   Bookmark, BookmarkCheck, StickyNote, HelpCircle,
-  Flag, Strikethrough, FileText, ZoomIn, Keyboard, Check, EyeOff
+  Flag, Strikethrough, FileText, ZoomIn, Keyboard, Check, EyeOff, Shuffle
 } from 'lucide-react';
 import { API_BASE } from '../config';
 import ReportModal from './ReportModal';
@@ -11,6 +11,7 @@ import ExplanationBox from './ExplanationBox';
 import QuestionImageGallery from './QuestionImageGallery';
 import { useAuth } from '../contexts/AuthContext';
 import { parseImagePaths, collectGroupImagePaths } from '../utils/imagePaths';
+import { getShufflePreference, setShufflePreference, getOrderedChoices } from '../utils/choiceShuffle';
 
 function formatTime(ms) {
   const totalSec = Math.floor(ms / 1000);
@@ -116,6 +117,17 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
       : {}
   )); // question_id -> 'confident' | 'unsure' | 'hard'
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [shuffleChoices, setShuffleChoices] = useState(() => (
+    config?.shuffleChoices !== undefined ? Boolean(config.shuffleChoices) : getShufflePreference()
+  ));
+  const sessionSeed = startTime || (questions && questions[0]?.id) || 1;
+  const toggleShuffleChoices = () => {
+    setShuffleChoices(prev => {
+      const next = !prev;
+      setShufflePreference(next);
+      return next;
+    });
+  };
   const [lightboxState, setLightboxState] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -608,10 +620,11 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
       const choiceIdx = numMatch !== -1 ? numMatch : alphaMatch;
 
       if (choiceIdx !== -1 && curQ && curQ.choices) {
-        let targetChoice = curQ.choices[choiceIdx];
+        const orderInfo = getOrderedChoices(curQ, sessionSeed, shuffleChoices);
+        let targetChoice = orderInfo.choices[choiceIdx];
         if (!targetChoice) {
-          targetChoice = curQ.choices.find(c => 
-            String(c.label).trim().toLowerCase() === e.key.toLowerCase()
+          targetChoice = orderInfo.choices.find(c =>
+            String(c._displayLabel || c.label).trim().toLowerCase() === e.key.toLowerCase()
           );
         }
 
@@ -636,7 +649,7 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentPageIndex, focusedQuestionIndex, pages, lightboxState, reportingQuestionId, showSubmitModal, showShortcuts, mode, answers]);
+  }, [currentPageIndex, focusedQuestionIndex, pages, lightboxState, reportingQuestionId, showSubmitModal, showShortcuts, mode, answers, shuffleChoices, sessionSeed]);
 
   const progressPercentage = (Object.keys(answers).length / questions.length) * 100;
   const answeredCount = Object.keys(answers).length;
@@ -648,6 +661,7 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
     const expl = explanations[q.id];
     const isRevealed = revealed[q.id];
     const isFlagged = flaggedIds.has(q.id);
+    const orderInfo = getOrderedChoices(q, sessionSeed, shuffleChoices);
     const isFocused = focusedQuestionIndex === localIdx;
 
     return (
@@ -803,7 +817,7 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
 
         {/* Choices */}
         <div className="choice-list">
-          {q.choices.map((choice) => {
+          {orderInfo.choices.map((choice) => {
             const selected = answers[q.id] === choice.label;
             const isEliminated = (eliminatedChoices[q.id] && eliminatedChoices[q.id].has(choice.label));
             const isCorrect = isRevealed && expl && expl.correct_answer === choice.label;
@@ -823,7 +837,7 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
                   handleSelectChoice(q.id, choice.label);
                 }}
               >
-                <div className="choice-label">{choice.label}</div>
+                <div className="choice-label">{choice._displayLabel || choice.label}</div>
                 <div className="choice-text" style={{ flexGrow: 1, lineHeight: 1.55, fontSize: fs.choice }}>
                   {choice.text}
                 </div>
@@ -911,6 +925,8 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
                 isCached={expl.cached} 
                 question={q}
                 onPracticeTopic={onPracticeTopic}
+                displayLabelMap={orderInfo.isShuffled ? orderInfo.displayLabelByOrig : null}
+                visualChoiceOrder={orderInfo.isShuffled ? orderInfo.choices.map((c) => c.label) : null}
               />
             )}
           </div>
@@ -984,6 +1000,18 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
                 </div>
               )}
             </div>
+
+            {/* Choice Shuffle toggle (Default ON to eliminate Choice-1 recall bias) */}
+            <button
+              type="button"
+              className={`exam-tool-icon-btn oa-shuffle-toggle ${shuffleChoices ? 'is-active' : ''}`}
+              onClick={toggleShuffleChoices}
+              aria-pressed={shuffleChoices}
+              title={shuffleChoices ? 'สลับลำดับตัวเลือกเปิดอยู่ (ลดการจำตำแหน่งข้อ 1)' : 'เปิดการสลับลำดับตัวเลือก'}
+            >
+              <Shuffle size={13} />
+              <span>สลับช้อยส์</span>
+            </button>
 
             {/* Text size controls */}
             <div className="exam-font-stepper" role="group" aria-label="ปรับขนาดตัวอักษร">

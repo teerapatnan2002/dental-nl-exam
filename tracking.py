@@ -1,5 +1,7 @@
 import math
+import re
 import time
+from collections import Counter, defaultdict
 from datetime import datetime
 from typing import Dict, List, Optional
 
@@ -1030,3 +1032,619 @@ def get_leaderboard(exam_level: str = Query("nl2"), db: Session = Depends(get_db
         )
 
     return {"total_participants": total_participants, "leaderboard": result}
+
+
+# ═══════════════════════════════════════════════════════════════
+# Phase 2: Personal Learner ML Engine (Pure stdlib + SQLAlchemy)
+# ═══════════════════════════════════════════════════════════════
+
+_ML_LAW_CAT = "กฎหมายและจรรยาบรรณ"
+_ML_LABEL_MAP = {
+    "ก": "1", "ข": "2", "ค": "3", "ง": "4", "จ": "5",
+    "1": "1", "2": "2", "3": "3", "4": "4", "5": "5",
+    "a": "1", "b": "2", "c": "3", "d": "4", "e": "5",
+}
+_ML_CALIBRATION_TARGET = {"confident": 0.85, "unsure": 0.50, "hard": 0.25}
+_ML_CONCEPT_RULES = [
+    ("SRP/Scaling", re.compile(r"\bsrp\b|scaling|root\s*plan|ขูดหินปูน|เกลาราก", re.I)),
+    ("NSAIDs/Ibuprofen", re.compile(r"ibuprofen|nsaid|naproxen|mefenamic|diclofenac|celecoxib|etoricoxib", re.I)),
+    ("Amalgam", re.compile(r"amalgam|อมัลกัม", re.I)),
+    ("Pulpotomy/Pulp Cap", re.compile(r"pulpotomy|pulp\s*cap|pulpectomy|\bmta\b|biodentine|ca\(oh\)|formocresol", re.I)),
+    ("CHX/Mouthwash", re.compile(r"\bchx\b|chlorhexidine|น้ำยาบ้วนปาก|mouthwash", re.I)),
+    ("Biopsy", re.compile(r"biopsy|incisional|excisional|ตัดชิ้นเนื้อ", re.I)),
+    ("Refer/Consult", re.compile(r"\brefer\b|consult|ส่งต่อ|ปรึกษาแพทย์", re.I)),
+    ("Antibiotics", re.compile(r"amoxicillin|clindamycin|metronidazole|azithromycin|penicillin|doxycycline|antibiotic|ปฏิชีวนะ", re.I)),
+    ("Paracetamol", re.compile(r"paracetamol|acetaminophen", re.I)),
+    ("Warfarin/INR", re.compile(r"warfarin|\binr\b|anticoag|tranexamic|hemostasis", re.I)),
+    ("Steroid", re.compile(r"steroid|triamcinolone|dexamethasone|prednisolone|corticosteroid", re.I)),
+    ("Extraction/Surgery", re.compile(r"extract|ถอนฟัน|ผ่าฟัน|incision|drainage|alveoloplasty|resection", re.I)),
+    ("RCT/Endo", re.compile(r"\brct\b|root\s*canal|รักษาราก|obturation|gutta|naocl|edta", re.I)),
+    ("Resin/GIC", re.compile(r"composite|resin|\bgic\b|rmgic|glass\s*ionomer|bonding|etch|silane", re.I)),
+    ("Pros/RPD/Crown", re.compile(r"\brpd\b|crown|bridge|denture|implant|ferrule|\brpi\b|kennedy|clasp", re.I)),
+    ("Fluoride/Sealant", re.compile(r"fluoride|ฟลูออไรด์|sealant|varnish|\bsdf\b|ppm", re.I)),
+]
+
+
+def _ml_norm_label(val: Optional[str]) -> str:
+    if not val:
+        return ""
+    s = str(val).strip().lower().rstrip(".")
+    return _ML_LABEL_MAP.get(s, s.upper())
+
+
+def _ml_tag_concept(text: str) -> Optional[str]:
+    if not text:
+        return None
+    for name, rx in _ML_CONCEPT_RULES:
+        if rx.search(text):
+            return name
+    return None
+
+
+def _ml_truncate(text: str, max_len: int = 80) -> str:
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    return t if len(t) <= max_len else t[: max_len - 1].rstrip() + "…"
+
+
+def _ml_beta_ci95(alpha: float, beta: float):
+    """Normal-approximation 95% credible interval for Beta(alpha, beta), clamped to [0, 100]."""
+    total = alpha + beta
+    mean = alpha / total
+    var = (alpha * beta) / ((total * total) * (total + 1.0))
+    sd = math.sqrt(max(0.0, var))
+    lo = max(0.0, min(1.0, mean - 1.96 * sd))
+    hi = max(0.0, min(1.0, mean + 1.96 * sd))
+    return round(mean * 100.0, 1), round(lo * 100.0, 1), round(hi * 100.0, 1)
+
+
+def compute_user_ml_profile(current_user: models.User, db: Session, exam_level: str = "nl2") -> dict:
+    """Compute personal Learner ML diagnostics using pure Python stdlib + SQLAlchemy."""
+    level = _resolve_tracking_level(exam_level)
+    now_ts = int(time.time())
+    bp = get_tos_blueprint(level)
+    bp_cats = {c["category"]: float(c.get("weight_pct", 0.0)) for c in bp["categories"]}
+
+    # Fetch real + Law mock bank metadata (lightweight projection)
+    q_bank_rows = (
+        db.query(
+            models.Question.id,
+            models.Question.category,
+            models.Question.task,
+            models.Question.cognitive_level,
+            models.Question.must_know_topic,
+            models.Question.correct_answer,
+            models.Question.proposition,
+            models.Question.question_text,
+            models.Question.exam_origin,
+        )
+        .filter(
+            models.Question.exam_level == level,
+            models.Question.exam_origin != "duplicate_archive",
+        )
+        .all()
+    )
+    q_meta = {}
+    bank_ids_by_cat = defaultdict(list)
+    for r in q_bank_rows:
+        qid = int(r.id)
+        cat = str(r.category or "")
+        q_meta[qid] = {
+            "id": qid,
+            "category": cat,
+            "task": str(r.task or ""),
+            "cognitive_level": str(r.cognitive_level or "").strip().upper(),
+            "must_know_topic": str(r.must_know_topic or "").strip(),
+            "correct_answer": _ml_norm_label(r.correct_answer),
+            "snippet": _ml_truncate(r.proposition or r.question_text, 82),
+            "is_law": cat == _ML_LAW_CAT,
+            "is_real": r.exam_origin == "real_exam",
+        }
+        if r.exam_origin == "real_exam" or (level == "nl2" and cat == _ML_LAW_CAT):
+            bank_ids_by_cat[cat].append(qid)
+
+    # Fetch user answer history chronologically
+    ans_rows = (
+        db.query(
+            models.UserAnswer.id,
+            models.UserAnswer.question_id,
+            models.UserAnswer.selected_choice,
+            models.UserAnswer.is_correct,
+            models.UserAnswer.time_spent_seconds,
+            models.UserAnswer.confidence,
+            models.ExamSession.start_time,
+        )
+        .join(models.ExamSession, models.ExamSession.id == models.UserAnswer.session_id)
+        .join(models.Question, models.Question.id == models.UserAnswer.question_id)
+        .filter(
+            models.ExamSession.user_id == current_user.id,
+            models.Question.exam_level == level,
+            models.Question.exam_origin != "duplicate_archive",
+        )
+        .order_by(models.ExamSession.start_time.asc(), models.UserAnswer.id.asc())
+        .all()
+    )
+
+    # Fetch SM-2 question stats
+    stat_rows = (
+        db.query(models.UserQuestionStat)
+        .join(models.Question, models.Question.id == models.UserQuestionStat.question_id)
+        .filter(
+            models.UserQuestionStat.user_id == current_user.id,
+            models.Question.exam_level == level,
+            models.Question.exam_origin != "duplicate_archive",
+        )
+        .all()
+    )
+
+    # Memory retention curve R(t) = exp(-t / S)
+    ret_by_q = {}
+    decaying_list = []
+    for st in stat_rows:
+        qid = int(st.question_id)
+        ef = max(130, int(st.ease_factor or 250))
+        iv = max(1, int(st.interval or 1))
+        stability = max(1.0, iv * (ef / 250.0))
+        last_ts = int(st.last_reviewed_at or (st.next_review_date - iv * 86400 if st.next_review_date else now_ts))
+        days_elapsed = max(0.0, (now_ts - last_ts) / 86400.0)
+        retention = math.exp(-days_elapsed / stability)
+        ret_by_q[qid] = retention
+        if retention < 0.65 or (st.next_review_date and st.next_review_date <= now_ts):
+            decaying_list.append((retention, -(st.lapse_count or 0), qid))
+    decaying_list.sort()
+    overall_retention_pct = round(sum(ret_by_q.values()) / len(ret_by_q) * 100.0, 1) if ret_by_q else None
+    decaying_qids = [x[2] for x in decaying_list[:15]]
+
+    # Cold-start: user has not answered any questions in this track yet
+    if not ans_rows:
+        cold_cats = []
+        sorted_bp = sorted(bp["categories"], key=lambda c: -float(c.get("weight_pct", 0.0)))
+        rec_qids = []
+        law_rec_qids = []
+        for idx, cinfo in enumerate(sorted_bp, start=1):
+            cname = cinfo["category"]
+            w = float(cinfo.get("weight_pct", 0.0))
+            c_qids = bank_ids_by_cat.get(cname, [])[:10]
+            cold_cats.append({
+                "category": cname,
+                "is_law": cname == _ML_LAW_CAT,
+                "tos_weight_pct": w,
+                "attempts": 0,
+                "raw_accuracy_pct": None,
+                "bayesian_mastery_pct": 50.0,
+                "ci_95_low": 9.4,
+                "ci_95_high": 90.6,
+                "avg_retention_pct": None,
+                "at_risk_count": 0,
+                "expected_gain_pts": round(w * 0.5, 2),
+                "priority_rank": idx,
+                "question_ids": c_qids,
+            })
+            if cname == _ML_LAW_CAT:
+                law_rec_qids.extend(c_qids[:10])
+            elif len(rec_qids) < 12:
+                rec_qids.extend(c_qids[:2])
+        if level == "nl2" and _ML_LAW_CAT not in bp_cats:
+            law_rec_qids = bank_ids_by_cat.get(_ML_LAW_CAT, [])[:10]
+        return {
+            "exam_level": level,
+            "status": "cold_start",
+            "data_quality": {
+                "total_answers": 0,
+                "unique_answered": 0,
+                "rated_confidence_count": 0,
+                "unrated_confidence_count": 0,
+                "valid_timed_count": 0,
+                "null_or_zero_time_count": 0,
+            },
+            "summary": {
+                "bayesian_overall_pct": 50.0,
+                "overall_ci_low": 9.4,
+                "overall_ci_high": 90.6,
+                "overall_retention_pct": overall_retention_pct,
+                "due_or_decaying_count": len(decaying_list),
+                "ece_pct": None,
+                "blindspot_count": 0,
+                "lucky_guess_count": 0,
+            },
+            "category_mastery": cold_cats,
+            "weak_topics": [],
+            "calibration": {
+                "buckets": {k: {"count": 0, "correct": 0, "accuracy_pct": None} for k in ("confident", "unsure", "hard", "unrated")},
+                "ece_pct": None,
+                "blindspots": [],
+                "blindspot_question_ids": [],
+                "lucky_guesses": {"count": 0, "question_ids": []},
+            },
+            "confusion_cells": [],
+            "cognitive_profile": {k: {"attempts": 0, "correct": 0, "accuracy_pct": None} for k in ("R", "A", "P")},
+            "dwell_time": {
+                "avg_correct_sec": None,
+                "avg_wrong_sec": None,
+                "rushed_wrong_count": 0,
+                "overthought_wrong_count": 0,
+                "valid_timed_count": 0,
+            },
+            "trap_patterns": [],
+            "choice_position_stats": {
+                "choice_1_pick_pct": None,
+                "choice_1_accuracy_pct": None,
+                "other_accuracy_pct": None,
+                "total_labeled": 0,
+            },
+            "decaying_question_ids": decaying_qids,
+            "recommended_question_ids": rec_qids[:12],
+            "law_recommended_question_ids": law_rec_qids[:10],
+        }
+
+    # Fetch choice texts ONLY for answered question IDs
+    answered_qids = sorted({int(r.question_id) for r in ans_rows})
+    choice_text_map = {}
+    if answered_qids:
+        for i in range(0, len(answered_qids), 500):
+            chunk = answered_qids[i : i + 500]
+            for ch in db.query(models.Choice.question_id, models.Choice.label, models.Choice.text).filter(models.Choice.question_id.in_(chunk)).all():
+                nl = _ml_norm_label(ch.label)
+                if nl:
+                    choice_text_map[(int(ch.question_id), nl)] = str(ch.text or "").strip()
+
+    # Aggregators
+    prior_a, prior_b = 2.0, 2.0
+    cat_alpha = defaultdict(lambda: prior_a)
+    cat_beta = defaultdict(lambda: prior_b)
+    cat_attempts = Counter()
+    cat_correct = Counter()
+    cat_wrong_qids = defaultdict(list)
+
+    topic_alpha = defaultdict(lambda: prior_a)
+    topic_beta = defaultdict(lambda: prior_b)
+    topic_attempts = Counter()
+    topic_wrong_qids = defaultdict(list)
+    topic_cat_map = {}
+
+    conf_buckets = {k: {"count": 0, "correct": 0} for k in ("confident", "unsure", "hard", "unrated")}
+    cell_stats = defaultdict(lambda: {"attempts": 0, "wrong": 0, "qids": []})
+    cog_stats = {k: {"attempts": 0, "correct": 0} for k in ("R", "A", "P")}
+    trap_counts = Counter()
+    trap_qids = defaultdict(list)
+    trap_is_law = {}
+
+    correct_times = []
+    wrong_times = []
+    rushed_wrong = 0
+    overthought_wrong = 0
+    rated_conf_n = 0
+    unrated_conf_n = 0
+    valid_time_n = 0
+    null_time_n = 0
+
+    ch1_picks = 0
+    ch1_correct = 0
+    other_picks = 0
+    other_correct = 0
+
+    blindspot_map = {}  # qid -> entry (most recent wins)
+    lucky_qids = set()
+    overall_alpha, overall_beta = prior_a, prior_b
+
+    for row in ans_rows:
+        qid = int(row.question_id)
+        meta = q_meta.get(qid)
+        if not meta:
+            continue
+        cat = meta["category"]
+        task = meta["task"] or "ทั่วไป"
+        topic = meta["must_know_topic"]
+        is_ok = int(row.is_correct or 0) == 1
+        conf = str(row.confidence or "").strip().lower()
+        if conf not in _VALID_CONFIDENCE:
+            conf = "unrated"
+            unrated_conf_n += 1
+        else:
+            rated_conf_n += 1
+
+        ts = int(row.start_time or now_ts)
+        age_days = max(0.0, (now_ts - ts) / 86400.0)
+        w = max(0.25, math.pow(0.5, age_days / 30.0))
+
+        # Bayesian Beta-Binomial update
+        if is_ok:
+            overall_alpha += w
+            cat_alpha[cat] += w
+            cat_correct[cat] += 1
+        else:
+            overall_beta += w
+            cat_beta[cat] += w
+            if qid not in cat_wrong_qids[cat]:
+                cat_wrong_qids[cat].append(qid)
+        cat_attempts[cat] += 1
+
+        if topic:
+            topic_cat_map[topic] = cat
+            topic_attempts[topic] += 1
+            if is_ok:
+                topic_alpha[topic] += w
+            else:
+                topic_beta[topic] += w
+                if qid not in topic_wrong_qids[topic]:
+                    topic_wrong_qids[topic].append(qid)
+
+        # Calibration
+        conf_buckets[conf]["count"] += 1
+        if is_ok:
+            conf_buckets[conf]["correct"] += 1
+
+        sel_lbl = _ml_norm_label(row.selected_choice)
+        corr_lbl = meta["correct_answer"]
+        sel_txt = choice_text_map.get((qid, sel_lbl), "")
+        corr_txt = choice_text_map.get((qid, corr_lbl), "")
+
+        if conf == "confident" and not is_ok:
+            blindspot_map[qid] = {
+                "question_id": qid,
+                "category": cat,
+                "is_law": meta["is_law"],
+                "must_know_topic": topic,
+                "snippet": meta["snippet"],
+                "selected_text": _ml_truncate(sel_txt or sel_lbl, 52),
+                "correct_text": _ml_truncate(corr_txt or corr_lbl, 52),
+                "ts": ts,
+            }
+        if conf == "hard" and is_ok:
+            lucky_qids.add(qid)
+
+        # Confusion cell (category x task)
+        ck = (cat, task)
+        cell_stats[ck]["attempts"] += 1
+        if not is_ok:
+            cell_stats[ck]["wrong"] += 1
+            if qid not in cell_stats[ck]["qids"] and len(cell_stats[ck]["qids"]) < 10:
+                cell_stats[ck]["qids"].append(qid)
+
+        # Cognitive level
+        cg = meta["cognitive_level"]
+        if cg in cog_stats:
+            cog_stats[cg]["attempts"] += 1
+            if is_ok:
+                cog_stats[cg]["correct"] += 1
+
+        # Dwell time
+        tsec = row.time_spent_seconds
+        if tsec is not None and int(tsec) > 0:
+            tv = min(600, int(tsec))
+            valid_time_n += 1
+            if is_ok:
+                correct_times.append(tv)
+            else:
+                wrong_times.append(tv)
+                if tv <= 15:
+                    rushed_wrong += 1
+                elif tv >= 90:
+                    overthought_wrong += 1
+        else:
+            null_time_n += 1
+
+        # Choice-1 position bias audit
+        if sel_lbl:
+            if sel_lbl == "1":
+                ch1_picks += 1
+                if is_ok:
+                    ch1_correct += 1
+            else:
+                other_picks += 1
+                if is_ok:
+                    other_correct += 1
+
+        # Distractor Trap Fingerprint on wrong answers
+        if not is_ok and sel_txt and corr_txt:
+            picked_c = _ml_tag_concept(sel_txt)
+            right_c = _ml_tag_concept(corr_txt)
+            if picked_c and right_c and picked_c != right_c:
+                tk = (picked_c, right_c)
+                trap_counts[tk] += 1
+                trap_is_law[tk] = meta["is_law"]
+                if qid not in trap_qids[tk] and len(trap_qids[tk]) < 8:
+                    trap_qids[tk].append(qid)
+
+    # Finalize overall Bayesian mastery
+    ov_mean, ov_lo, ov_hi = _ml_beta_ci95(overall_alpha, overall_beta)
+
+    # Finalize category mastery + TOS Expected Score Gain (ROI)
+    answered_set = set(answered_qids)
+    all_cats = list(dict.fromkeys(list(bp_cats.keys()) + list(cat_attempts.keys())))
+    category_mastery = []
+    for cname in all_cats:
+        att = int(cat_attempts.get(cname, 0))
+        ok = int(cat_correct.get(cname, 0))
+        w_pct = float(bp_cats.get(cname, 0.0))
+        mean_pct, ci_lo, ci_hi = _ml_beta_ci95(cat_alpha[cname], cat_beta[cname])
+        cat_ret_vals = [ret_by_q[q] for q in bank_ids_by_cat.get(cname, []) if q in ret_by_q]
+        avg_ret = round(sum(cat_ret_vals) / len(cat_ret_vals) * 100.0, 1) if cat_ret_vals else None
+        at_risk = sum(1 for v in cat_ret_vals if v < 0.65)
+        expected_gain = round(w_pct * (1.0 - (mean_pct / 100.0)), 2) if w_pct > 0 else round((1.0 - (mean_pct / 100.0)) * 5.0, 2)
+        unseen = [q for q in bank_ids_by_cat.get(cname, []) if q not in answered_set]
+        drill_ids = (cat_wrong_qids[cname][:6] + unseen[:10])[:10]
+        category_mastery.append({
+            "category": cname,
+            "is_law": cname == _ML_LAW_CAT,
+            "tos_weight_pct": w_pct,
+            "attempts": att,
+            "raw_accuracy_pct": round(ok / att * 100.0, 1) if att > 0 else None,
+            "bayesian_mastery_pct": mean_pct,
+            "ci_95_low": ci_lo,
+            "ci_95_high": ci_hi,
+            "avg_retention_pct": avg_ret,
+            "at_risk_count": at_risk,
+            "expected_gain_pts": expected_gain,
+            "question_ids": drill_ids,
+        })
+    category_mastery.sort(key=lambda c: (-c["expected_gain_pts"], c["bayesian_mastery_pct"]))
+    for rank, item in enumerate(category_mastery, start=1):
+        item["priority_rank"] = rank
+
+    # Weakest must-know topics
+    weak_topics = []
+    for topic, att in topic_attempts.items():
+        mean_pct, ci_lo, ci_hi = _ml_beta_ci95(topic_alpha[topic], topic_beta[topic])
+        cat_name = topic_cat_map.get(topic, "")
+        weak_topics.append({
+            "topic": topic,
+            "category": cat_name,
+            "is_law": cat_name == _ML_LAW_CAT,
+            "attempts": int(att),
+            "bayesian_mastery_pct": mean_pct,
+            "ci_95_low": ci_lo,
+            "ci_95_high": ci_hi,
+            "question_ids": topic_wrong_qids[topic][:10],
+        })
+    weak_topics.sort(key=lambda t: (t["bayesian_mastery_pct"], -t["attempts"]))
+    weak_topics = weak_topics[:12]
+
+    # Calibration & ECE
+    cal_out = {}
+    ece_num = 0.0
+    ece_den = 0
+    for k, b in conf_buckets.items():
+        cnt = b["count"]
+        acc = round(b["correct"] / cnt * 100.0, 1) if cnt > 0 else None
+        cal_out[k] = {"count": cnt, "correct": b["correct"], "accuracy_pct": acc}
+        if k in _ML_CALIBRATION_TARGET and cnt > 0:
+            ece_num += cnt * abs((b["correct"] / cnt) - _ML_CALIBRATION_TARGET[k])
+            ece_den += cnt
+    ece_pct = round(ece_num / ece_den * 100.0, 1) if ece_den >= 5 else None
+
+    blindspots_sorted = sorted(blindspot_map.values(), key=lambda x: -x["ts"])[:15]
+    blindspot_qids = [x["question_id"] for x in sorted(blindspot_map.values(), key=lambda x: -x["ts"])[:20]]
+    for x in blindspots_sorted:
+        x.pop("ts", None)
+
+    # Confusion cells (category x task)
+    confusion_cells = []
+    for (cat_name, task_name), st in cell_stats.items():
+        if st["wrong"] < 1:
+            continue
+        acc = round((st["attempts"] - st["wrong"]) / st["attempts"] * 100.0, 1) if st["attempts"] > 0 else 0.0
+        confusion_cells.append({
+            "category": cat_name,
+            "task": task_name,
+            "is_law": cat_name == _ML_LAW_CAT,
+            "attempts": st["attempts"],
+            "wrong": st["wrong"],
+            "accuracy_pct": acc,
+            "question_ids": st["qids"],
+        })
+    confusion_cells.sort(key=lambda x: (-x["wrong"], x["accuracy_pct"]))
+    confusion_cells = confusion_cells[:12]
+
+    # Cognitive profile
+    cog_out = {}
+    for k, st in cog_stats.items():
+        cog_out[k] = {
+            "attempts": st["attempts"],
+            "correct": st["correct"],
+            "accuracy_pct": round(st["correct"] / st["attempts"] * 100.0, 1) if st["attempts"] > 0 else None,
+        }
+
+    # Distractor traps
+    trap_patterns = []
+    for (picked_c, right_c), cnt in trap_counts.most_common(8):
+        trap_patterns.append({
+            "picked_concept": picked_c,
+            "correct_concept": right_c,
+            "count": int(cnt),
+            "is_law": bool(trap_is_law.get((picked_c, right_c), False)),
+            "question_ids": trap_qids[(picked_c, right_c)],
+        })
+
+    # Choice position bias stats
+    total_labeled = ch1_picks + other_picks
+    choice_pos_stats = {
+        "choice_1_pick_pct": round(ch1_picks / total_labeled * 100.0, 1) if total_labeled > 0 else None,
+        "choice_1_accuracy_pct": round(ch1_correct / ch1_picks * 100.0, 1) if ch1_picks > 0 else None,
+        "other_accuracy_pct": round(other_correct / other_picks * 100.0, 1) if other_picks > 0 else None,
+        "total_labeled": total_labeled,
+    }
+
+    # Adaptive Next-10 queue: blindspots -> decaying -> unseen in highest ROI categories
+    def build_queue(law_only: bool, limit: int = 12):
+        queue = []
+        seen = set()
+        for qid in blindspot_qids:
+            m = q_meta.get(qid)
+            if m and m["is_law"] == law_only and qid not in seen:
+                queue.append(qid)
+                seen.add(qid)
+        for qid in decaying_qids:
+            m = q_meta.get(qid)
+            if m and m["is_law"] == law_only and qid not in seen:
+                queue.append(qid)
+                seen.add(qid)
+        for cm in category_mastery:
+            if cm["is_law"] != law_only:
+                continue
+            for qid in cm["question_ids"]:
+                if qid not in seen:
+                    queue.append(qid)
+                    seen.add(qid)
+                if len(queue) >= limit:
+                    return queue[:limit]
+        return queue[:limit]
+
+    rec_clinical = build_queue(False, 12)
+    rec_law = build_queue(True, 10) if level == "nl2" else []
+
+    return {
+        "exam_level": level,
+        "status": "active",
+        "data_quality": {
+            "total_answers": len(ans_rows),
+            "unique_answered": len(answered_qids),
+            "rated_confidence_count": rated_conf_n,
+            "unrated_confidence_count": unrated_conf_n,
+            "valid_timed_count": valid_time_n,
+            "null_or_zero_time_count": null_time_n,
+        },
+        "summary": {
+            "bayesian_overall_pct": ov_mean,
+            "overall_ci_low": ov_lo,
+            "overall_ci_high": ov_hi,
+            "overall_retention_pct": overall_retention_pct,
+            "due_or_decaying_count": len(decaying_list),
+            "ece_pct": ece_pct,
+            "blindspot_count": len(blindspot_map),
+            "lucky_guess_count": len(lucky_qids),
+        },
+        "category_mastery": category_mastery,
+        "weak_topics": weak_topics,
+        "calibration": {
+            "buckets": cal_out,
+            "ece_pct": ece_pct,
+            "blindspots": blindspots_sorted,
+            "blindspot_question_ids": blindspot_qids,
+            "lucky_guesses": {"count": len(lucky_qids), "question_ids": sorted(lucky_qids)[:15]},
+        },
+        "confusion_cells": confusion_cells,
+        "cognitive_profile": cog_out,
+        "dwell_time": {
+            "avg_correct_sec": round(sum(correct_times) / len(correct_times), 1) if correct_times else None,
+            "avg_wrong_sec": round(sum(wrong_times) / len(wrong_times), 1) if wrong_times else None,
+            "rushed_wrong_count": rushed_wrong,
+            "overthought_wrong_count": overthought_wrong,
+            "valid_timed_count": valid_time_n,
+        },
+        "trap_patterns": trap_patterns,
+        "choice_position_stats": choice_pos_stats,
+        "decaying_question_ids": decaying_qids,
+        "recommended_question_ids": rec_clinical,
+        "law_recommended_question_ids": rec_law,
+    }
+
+
+@router.get("/ml-profile")
+def get_ml_profile(
+    exam_level: str = Query("nl2"),
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return live Personal Learner ML diagnostics (Bayesian mastery, retention, blindspots, traps, adaptive queue)."""
+    level = _resolve_tracking_level(exam_level)
+    return compute_user_ml_profile(current_user, db, exam_level=level)
