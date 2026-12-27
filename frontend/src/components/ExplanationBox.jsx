@@ -3,10 +3,13 @@ import {
   Lightbulb, AlertTriangle, BookOpen, Sparkles,
   CheckCircle2, XCircle, Eye, EyeOff, Target, Layers, GitBranch,
   BookmarkCheck, Hash, ShieldCheck, FileText, ChevronDown, ChevronUp, Loader2,
-  Image as ImageIcon
+  Image as ImageIcon, Compass, Network
 } from 'lucide-react';
 import { API_BASE } from '../config';
 import { findGuideForQuestion, hasFiguresForQuestion } from '../data/studyGuideMeta';
+import { CLINICAL_CONCEPT_MAPS } from '../data/clinicalConceptMaps';
+import { getLectureCrossLinks } from '../data/lectureCrossLinks';
+import { loadKnowledgeGraph, getCachedKnowledgeGraph, resolveQuestionKG, KB_GROUP_META } from '../utils/knowledgeGraph';
 import { buildDynamicPathwayFromText } from '../utils/pathwayBuilder';
 import ClinicalPathwayDiagram from './ClinicalPathwayDiagram';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
@@ -265,12 +268,26 @@ export default function ExplanationBox({
   const [showTopicFigures, setShowTopicFigures] = useState(false);
   const [topicFigures, setTopicFigures] = useState(null);
   const [loadingTopicFigures, setLoadingTopicFigures] = useState(false);
+  const [kgData, setKgData] = useState(() => getCachedKnowledgeGraph());
+  const [showDeepContext, setShowDeepContext] = useState(false);
+  const [showConnectExtend, setShowConnectExtend] = useState(false);
 
   useEffect(() => {
     setShowTopicFigures(false);
     setTopicFigures(null);
     setLoadingTopicFigures(false);
+    setShowDeepContext(false);
+    setShowConnectExtend(false);
   }, [question?.id]);
+
+  useEffect(() => {
+    if (kgData) return undefined;
+    let active = true;
+    loadKnowledgeGraph().then((res) => {
+      if (active && res) setKgData(res);
+    });
+    return () => { active = false; };
+  }, [kgData]);
 
   const parsed = useMemo(() => {
     if (!explanation) return null;
@@ -299,6 +316,78 @@ export default function ExplanationBox({
   const common_pitfall = parsed?.common_pitfall;
   const future_prediction = parsed?.future_prediction || parsed?.clinical_pearl;
   const qCategory = question?.category || parsed?.category || matchingGuide?.category || '';
+
+  const qKG = useMemo(
+    () => resolveQuestionKG(kgData, question?.id, qCategory, targetTopicId, question?.exam_level || 'nl2'),
+    [kgData, question?.id, qCategory, targetTopicId, question?.exam_level]
+  );
+
+  const umbrellaMatch = useMemo(() => {
+    if (!qCategory && !targetTopicId) return null;
+    for (const map of CLINICAL_CONCEPT_MAPS) {
+      if (targetTopicId) {
+        const hit = map.branches.find((b) => b.relatedTopicId === targetTopicId);
+        if (hit) return { map, branch: hit };
+      }
+    }
+    if (qCategory) {
+      const map = CLINICAL_CONCEPT_MAPS.find((m) => m.specialty === qCategory);
+      if (map) {
+        const focusText = `${targetTopicId || ''} ${key_takeaway || ''} ${question?.question_text || ''} ${question?.proposition || ''}`.toLowerCase();
+        const stopWords = new Set([
+          'with', 'from', 'that', 'this', 'class', 'stage', 'grade', 'type',
+          'oral', 'dental', 'tooth', 'teeth', 'root', 'bone', 'pain', 'test',
+          'rule', 'system', 'rules', 'level', 'more', 'less', 'than', 'when',
+          'into', 'over', 'under', 'only', 'both', 'most', 'high', 'care',
+          'normal', 'acute', 'chronic', 'primary', 'secondary', 'diagnosis',
+          'diagnostic', 'criteria', 'analysis', 'technique', 'techniques',
+          'management', 'treatment', 'clinical', 'disease', 'lesions', 'lesion',
+          'disorder', 'disorders', 'therapy', 'error', 'errors', 'medical',
+          'patient', 'patients', 'space', 'design', 'schemes', 'indices',
+        ]);
+        const extractTerms = (raw) => {
+          const text = String(raw || '').toLowerCase();
+          const terms = new Set();
+          for (const m of text.matchAll(/[a-z]{4,}/g)) {
+            const w = m[0];
+            if (!stopWords.has(w)) terms.add(w);
+          }
+          for (const m of text.matchAll(/[\u0E00-\u0E7F]{3,}/g)) {
+            const th = m[0];
+            if (!['โรค', 'การ', 'และ', 'หรือ', 'ใน', 'ที่', 'ของ', 'เป็น', 'ได้', 'มี', 'ไม่'].includes(th)) {
+              terms.add(th);
+            }
+          }
+          return terms;
+        };
+        let bestBranch = null;
+        let bestScore = 0;
+        for (const b of map.branches) {
+          const branchTerms = extractTerms(`${b.topic} ${b.relatedTopicId || ''} ${(b.points || []).join(' ')}`);
+          let score = 0;
+          for (const term of branchTerms) {
+            if (focusText.includes(term)) score += 1;
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            bestBranch = b;
+          }
+        }
+        return { map, branch: bestScore >= 2 ? bestBranch : null };
+      }
+    }
+    return null;
+  }, [qCategory, targetTopicId, key_takeaway, question?.question_text, question?.proposition]);
+
+  const labCrossLinks = useMemo(
+    () => getLectureCrossLinks(targetTopicId || '', qCategory, umbrellaMatch?.branch?.topic || ''),
+    [targetTopicId, qCategory, umbrellaMatch]
+  );
+
+  const connectLinkCount =
+    (qKG?.stemSiblings?.length || 0) +
+    (qKG?.bridgeLinks?.length || 0) +
+    (qKG?.similarLinks?.length || 0);
 
   // Map choices label -> choice text for clear contextual breakdown
   const choiceTextMap = useMemo(() => {
@@ -535,6 +624,38 @@ export default function ExplanationBox({
           </button>
         )}
       </div>
+
+      {/* ── Layer 1 Enhancement: Slim Umbrella Breadcrumb ── */}
+      {(qCategory || targetTopicId || qKG?.profile) && (
+        <div className="expl-kg-umbrella-bar" aria-label="ตำแหน่งหัวข้อในแผนที่ความรู้">
+          <div className="expl-kg-crumbs">
+            <Compass size={13} style={{ flexShrink: 0, color: 'var(--oa-track-ink, var(--primary-light))' }} />
+            {qCategory && <span className="expl-kg-crumb-root">{qCategory}</span>}
+            {umbrellaMatch?.branch?.topic && (
+              <>
+                <span className="expl-kg-crumb-sep">›</span>
+                <span className="expl-kg-crumb-branch">{umbrellaMatch.branch.topic}</span>
+              </>
+            )}
+            {targetTopicId && targetTopicId !== qCategory && (
+              <>
+                <span className="expl-kg-crumb-sep">›</span>
+                <span className="expl-kg-crumb-topic">{targetTopicId}</span>
+              </>
+            )}
+          </div>
+          <div className="expl-kg-crumb-badges">
+            {qKG?.profile && (
+              <span className="expl-kg-meta-pill oa-tabular">
+                ออก {qKG.profile.yrs}/{qKG.profile.yrs_tot} ปี · {qKG.profile.n} ข้อ
+              </span>
+            )}
+            {qKG?.hasCrossSpecStem && (
+              <span className="expl-kg-meta-pill is-cross">เคสข้ามสาขา</span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ── 0. Head-to-Head Comparison when User Missed the Question ── */}
       {hasUserWrong && (userWrongExplanation || correctExplanation) && (
@@ -915,6 +1036,245 @@ export default function ExplanationBox({
           <div style={{ fontSize: '0.83rem', color: 'var(--text-sub)', lineHeight: 1.55 }}>
             {thaiRefInfo.protocol}
           </div>
+        </div>
+      )}
+
+      {/* ── Layer 2: Big Picture, Umbrella Map & Obsidian Differential / Algorithm ── */}
+      {(umbrellaMatch?.branch || (qKG?.kbCards && qKG.kbCards.length > 0) || qKG?.profile?.sibs?.length > 0) && (
+        <div className="expl-kg-section">
+          <button
+            type="button"
+            className="expl-kg-toggle"
+            aria-expanded={showDeepContext}
+            onClick={() => setShowDeepContext((v) => !v)}
+          >
+            <span className="expl-kg-toggle-left">
+              <Layers size={15} className="expl-kg-toggle-icon" />
+              <span>ภาพรวมร่มใหญ่ & ความรู้เชิงลึกจาก Obsidian</span>
+              {qKG?.hasDiffOrAlgo && (
+                <span className="expl-kg-mini-tag">มีตาราง/Algorithm</span>
+              )}
+            </span>
+            <span className="expl-kg-toggle-right">
+              <span>{showDeepContext ? 'ซ่อนลง' : `${(qKG?.kbCards?.length || 0) + (umbrellaMatch?.branch ? 1 : 0)} การ์ด`}</span>
+              {showDeepContext ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            </span>
+          </button>
+
+          {showDeepContext && (
+            <div className="expl-kg-body">
+              {umbrellaMatch?.branch && (
+                <div className="expl-kg-card is-umbrella">
+                  <div className="expl-kg-card-head">
+                    <span className="expl-kg-source-badge tone-blue">Umbrella Concept Map · {umbrellaMatch.map.shortName}</span>
+                    <span className="expl-kg-card-sub">{umbrellaMatch.map.badge}</span>
+                  </div>
+                  <div className="expl-kg-card-title">{umbrellaMatch.branch.topic}</div>
+                  <ul className="expl-kg-bullets">
+                    {umbrellaMatch.branch.points.map((pt, i) => (
+                      <li key={i}>{pt}</li>
+                    ))}
+                  </ul>
+                  {qKG?.profile?.sibs?.length > 0 && (
+                    <div className="expl-kg-sib-row">
+                      <span className="expl-kg-sib-label">หัวข้อพี่น้องในสาขานี้:</span>
+                      {qKG.profile.sibs.map((sib) => (
+                        <button
+                          key={sib}
+                          type="button"
+                          className="expl-kg-chip-btn"
+                          onClick={() => onPracticeTopic && onPracticeTopic({ mode: 'practice', must_know_topic: sib, count: 5 })}
+                          disabled={!onPracticeTopic}
+                        >
+                          {sib}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {!umbrellaMatch?.branch && qKG?.profile?.sibs?.length > 0 && (
+                <div className="expl-kg-card is-umbrella">
+                  <div className="expl-kg-sib-row" style={{ marginTop: 0, paddingTop: 0, borderTop: 'none' }}>
+                    <span className="expl-kg-sib-label">หัวข้อพี่น้องในสาขา {qCategory}:</span>
+                    {qKG.profile.sibs.map((sib) => (
+                      <button
+                        key={sib}
+                        type="button"
+                        className="expl-kg-chip-btn"
+                        onClick={() => onPracticeTopic && onPracticeTopic({ mode: 'practice', must_know_topic: sib, count: 5 })}
+                        disabled={!onPracticeTopic}
+                      >
+                        {sib}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {qKG?.kbCards?.map((card) => {
+                const meta = KB_GROUP_META[card.g] || KB_GROUP_META.ebd;
+                return (
+                  <div key={card.id} className="expl-kg-card">
+                    <div className="expl-kg-card-head">
+                      <span className={`expl-kg-source-badge tone-${meta.tone}`}>{meta.label}</span>
+                      <span className="expl-kg-card-sub">{card.src}</span>
+                    </div>
+                    <div className="expl-kg-card-title">{card.t}</div>
+
+                    {card.a?.length > 0 && (
+                      <div className="expl-kg-algo-box">
+                        {card.a.map((step, i) => (
+                          <div key={i} className="expl-kg-algo-line">{step}</div>
+                        ))}
+                      </div>
+                    )}
+
+                    {card.b?.length > 0 && (
+                      <ul className="expl-kg-bullets">
+                        {card.b.map((b, i) => (
+                          <li key={i}>{b}</li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {card.tb?.map((tbl, tIdx) => (
+                      <div key={tIdx} className="expl-kg-table-wrap">
+                        <table className="expl-kg-table">
+                          <thead>
+                            <tr>
+                              {tbl.headers.map((h, hIdx) => (
+                                <th key={hIdx}>{h}</th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {tbl.rows.map((row, rIdx) => (
+                              <tr key={rIdx}>
+                                {row.map((cell, cIdx) => (
+                                  <td key={cIdx}>{cell}</td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Layer 3: Connect & Extend (Same-Stem / NL1↔NL2 Bridge / Recycled / Labs) ── */}
+      {(connectLinkCount > 0 || labCrossLinks.length > 0) && (
+        <div className="expl-kg-section">
+          <button
+            type="button"
+            className="expl-kg-toggle"
+            aria-expanded={showConnectExtend}
+            onClick={() => setShowConnectExtend((v) => !v)}
+          >
+            <span className="expl-kg-toggle-left">
+              <Network size={15} className="expl-kg-toggle-icon" />
+              <span>เชื่อมโยง & ต่อยอด (เคสเดียวกัน · NL1↔NL2 · ข้อแนวเดียวกัน)</span>
+            </span>
+            <span className="expl-kg-toggle-right">
+              <span className="oa-tabular">{showConnectExtend ? 'ซ่อนลง' : `${connectLinkCount} จุดเชื่อม`}</span>
+              {showConnectExtend ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            </span>
+          </button>
+
+          {showConnectExtend && (
+            <div className="expl-kg-body">
+              {qKG?.stemSiblings?.length > 0 && (
+                <div className="expl-kg-link-group">
+                  <div className="expl-kg-link-title">โจทย์ต่อยอดในเคสคนไข้เดียวกัน (Same Stem)</div>
+                  <div className="expl-kg-link-list">
+                    {qKG.stemSiblings.map((s) => (
+                      <div key={s.id} className="expl-kg-link-item">
+                        <div className="expl-kg-link-main">
+                          <span className="expl-kg-link-meta">
+                            #{s.id} · {s.cat} {s.cross && <b className="expl-kg-cross-tag">ข้ามสาขา</b>}
+                          </span>
+                          <div className="expl-kg-link-q">{s.q}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {qKG?.bridgeLinks?.length > 0 && (
+                <div className="expl-kg-link-group">
+                  <div className="expl-kg-link-title">
+                    สะพานความรู้ข้ามสนาม ({question?.exam_level === 'nl1' ? 'ต่อยอดสู่คลินิก NL 2' : 'ทวนฐานพรีคลินิก NL 1'})
+                  </div>
+                  <div className="expl-kg-link-list">
+                    {qKG.bridgeLinks.map((b) => (
+                      <div key={b.id} className="expl-kg-link-item is-bridge">
+                        <div className="expl-kg-link-main">
+                          <span className="expl-kg-link-meta oa-tabular">
+                            {b.lvl.toUpperCase()} {b.yr ? `ปี ${b.yr}` : ''} · {b.cat} · คล้าย {b.sim}%
+                          </span>
+                          <div className="expl-kg-link-q">{b.q}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {qKG?.similarLinks?.length > 0 && (
+                <div className="expl-kg-link-group">
+                  <div className="expl-kg-link-title">ข้อสอบแนวเดียวกันจากปีอื่น (Recycled / Related)</div>
+                  <div className="expl-kg-link-list">
+                    {qKG.similarLinks.map((sm) => (
+                      <div key={sm.id} className="expl-kg-link-item">
+                        <div className="expl-kg-link-main">
+                          <span className="expl-kg-link-meta oa-tabular">
+                            #{sm.id} {sm.yr ? `ปี ${sm.yr}` : ''} · {sm.cat} · คล้าย {sm.sim}%
+                          </span>
+                          <div className="expl-kg-link-q">{sm.q}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {qKG?.profile?.cross?.length > 0 && (
+                <div className="expl-kg-sib-row">
+                  <span className="expl-kg-sib-label">สาขาที่มักออกคู่กันในเคสเดียวกัน:</span>
+                  {qKG.profile.cross.map((cr) => (
+                    <span key={cr} className="expl-kg-meta-pill">{cr}</span>
+                  ))}
+                </div>
+              )}
+
+              {labCrossLinks.length > 0 && targetTopicId && (
+                <div className="expl-kg-sib-row">
+                  <span className="expl-kg-sib-label">ฝึกเสริมใน Study Hub:</span>
+                  {labCrossLinks.map((lk) => (
+                    <button
+                      key={lk.id}
+                      type="button"
+                      className="expl-kg-chip-btn"
+                      onClick={() => {
+                        setStudyModalTab('synthesized');
+                        setStudyModalGuideId(targetTopicId);
+                      }}
+                    >
+                      {lk.label.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\s]+/u, '')}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
