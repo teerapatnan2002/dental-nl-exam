@@ -18,6 +18,7 @@ import {
   EXAM_DAY_GOLDEN_GROUPS,
   EXAM_DAY_RADAR_ITEMS,
   EXAM_DAY_DUELS,
+  EXAM_DAY_ANALGESIC_LADDER,
   EXAM_DAY_CUES,
   EXAM_DAY_IMAGE_DECODER,
   EXAM_DAY_TRAPS_10,
@@ -62,7 +63,7 @@ const SUB_TABS = [
   { id: 'checklist', label: 'แผน 60 นาที + 50 ตัวเลข', Icon: Clock },
   { id: 'radar', label: '24 โคลนนิ่ง & 13 ค้าง 2570', Icon: Flame },
   { id: 'traps', label: 'กฎสายฟ้า & กับดัก', Icon: ShieldAlert },
-  { id: 'quiz', label: 'วอร์มสมอง 15 ข้อ', Icon: Trophy },
+  { id: 'quiz', label: 'วอร์มสมอง 16 ข้อ', Icon: Trophy },
 ];
 
 export default function NL2ExamDayCram({ embedded = false, onOpenMindMap = null }) {
@@ -370,6 +371,52 @@ export default function NL2ExamDayCram({ embedded = false, onOpenMindMap = null 
               ))}
             </div>
 
+            <section className="mm-table-card" id="cramAnalgesicLadder">
+              <div className="mm-table-head">
+                <h3 className="mm-table-title">{EXAM_DAY_ANALGESIC_LADDER.title}</h3>
+                <span className="mm-row-count">AAPD 2026</span>
+              </div>
+              <div className="cram-decoder-list">
+                {EXAM_DAY_ANALGESIC_LADDER.mechanism.map((m, idx) => (
+                  <div key={idx} className="cram-decoder-item">
+                    <strong>{m.label}</strong>
+                    <span>{renderRecall(m.text, `an-mech-${idx}`)}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mm-table-scroll">
+                <table className="mm-table">
+                  <thead>
+                    <tr>
+                      <th>กลุ่มผู้ป่วย / ยา</th>
+                      <th>ขนาดยา & ขีดจำกัดสูงสุด</th>
+                      <th>ความเข้มข้นไทย & จุดระวัง</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {EXAM_DAY_ANALGESIC_LADDER.dosingRows.map(([who, dose, note], idx) => (
+                      <tr key={idx}>
+                        <td style={{ fontWeight: 600, color: 'var(--oa-text)' }}>{who}</td>
+                        <td>{renderRecall(dose, `an-dose-${idx}`)}</td>
+                        <td>{renderRecall(note, `an-note-${idx}`)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="mm-table-head" style={{ borderTop: '1px solid var(--oa-border)' }}>
+                <h4 className="mm-table-title">กฎ 4 ขั้น "รู้ชัวร์ว่าจะตอบอะไรในห้องสอบ NL 2"</h4>
+              </div>
+              <div className="cram-decoder-list">
+                {EXAM_DAY_ANALGESIC_LADDER.exam4Steps.map(([step, rule], idx) => (
+                  <div key={idx} className="cram-decoder-item">
+                    <strong>{step}</strong>
+                    <span>{renderRecall(rule, `an-step-${idx}`)}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
             <section className="mm-table-card">
               <div className="mm-table-head">
                 <h3 className="mm-table-title">กฎสายฟ้า Cue → Answer (เรียงตามค่า Lift จริงจากคลัง 2,083 ข้อ)</h3>
@@ -402,7 +449,7 @@ export default function NL2ExamDayCram({ embedded = false, onOpenMindMap = null 
               <section className="mm-traps-card">
                 <h3 className="mm-traps-title">
                   <AlertTriangle size={15} aria-hidden="true" />
-                  <span>Top 10 ตัวลวงที่ต้องขีดฆ่าทิ้งทันที</span>
+                  <span>Top 12 ตัวลวงที่ต้องขีดฆ่าทิ้งทันที</span>
                 </h3>
                 <ol className="cram-traps-ol">
                   {EXAM_DAY_TRAPS_10.map((t, i) => (
@@ -435,7 +482,7 @@ export default function NL2ExamDayCram({ embedded = false, onOpenMindMap = null 
               <div className="mm-banner-left">
                 <Trophy size={18} style={{ color: 'var(--oa-track-ink)', flexShrink: 0 }} aria-hidden="true" />
                 <span className="mm-banner-text oa-tabular" id="cramQuizScore">
-                  คะแนนวอร์มสมอง: {quizStats.correct} / {quizStats.total} (ตอบแล้ว {quizStats.answered}/{quizStats.total} · เป้าผ่าน ≥ 12/15)
+                  คะแนนวอร์มสมอง: {quizStats.correct} / {quizStats.total} (ตอบแล้ว {quizStats.answered}/{quizStats.total} · เป้าผ่าน ≥ 13/16)
                 </span>
               </div>
               <button type="button" className="mm-chip-btn" onClick={() => setQuizAnswers({})}>

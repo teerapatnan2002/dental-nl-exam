@@ -14,7 +14,7 @@ export const EXAM_DAY_CHECKLIST = [
   { id: 'c8', min: '35–40 น.', title: 'Kennedy หลังถอนฟัน (Applegate) · FGM–FOM ≥8 mm Bar vs <8 Plate · Zirconia Al₂O₃ + 10-MDP' },
   { id: 'c9', min: '40–45 น.', title: 'ICDAS 2/3/5/6 · Selective Removal (DEJ Hard) · RMGIC (#31,41 ห้ามทับ Pulp!) · C-Factor 5/1' },
   { id: 'c10', min: '45–50 น.', title: 'Ortho Growth (Cleft, Hand-Wrist/CVM, Thai ANB 3–4°, Leeway 0.9/1.7, Intrusion 10–20g)' },
-  { id: 'c11', min: '50–55 น.', title: 'TMD (Myalgia +≥5mm, DDwoR Lock, TN Carbamazepine + HLA-B*1502) · Paracetamol ตับ ≤2g' },
+  { id: 'c11', min: '50–55 น.', title: 'TMD (Myalgia +≥5mm, DDwoR Lock, TN Carbamazepine + HLA-B*1502) · ยาแก้ปวด AAPD 2026/ADA 2024 (เด็ก Ibu 10 / Para 10–15 mg/kg)' },
   { id: 'c12', min: '55–60 น.', title: 'Community (DMFT D=Dentinal, CPI 3.5–5.5, 95% CI 1.0, SSS 900฿) · Law (CDE 100/80/200, ม.50, Consent)' },
 ];
 
@@ -30,7 +30,10 @@ export const EXAM_DAY_GOLDEN_GROUPS = [
       ['OAC (ทะลุไซนัส)', '<2 หายเอง · 2–6 Gelfoam · {{>6 mm Flap}} + 2 wk'],
       ['Warfarin / Plt / BP / DM', '{{INR ≤ 3.5}} ห้ามหยุด · Plt ≥50k · BP ≥180/110 · HbA1c ≤8%'],
       ['AHA 2021 IE Prophylaxis', 'Amox 2g · แพ้ใช้ {{Azithromycin 500 mg}} (งด Clinda!)'],
-      ['Paracetamol / TN Gene', 'Max 4g (ตับ {{≤ 2g}}) · Carbamazepine ตรวจ {{HLA-B*1502}}'],
+      ['Carbamazepine / TN Gene', 'ตรวจยีน {{HLA-B*1502}} ก่อนจ่ายในคนไทย (กัน SJS/TEN) · ถ้าบวก→{{Gabapentin}}'],
+      ['ยาแก้ปวดเด็ก (<12y · AAPD 2026)', '1st-line {{Ibuprofen 10 mg/kg}} q6–8h (Max {{40 mg/kg/วัน}}) · ห้าม NSAID→{{Para 10–15 mg/kg}} q4–6h (Max {{75 mg/kg/วัน}})'],
+      ['ยาแก้ปวดผู้ใหญ่ (ADA 2024)', '1st-line {{Ibuprofen 400 mg}} q4–6h (± {{Para 500–1,000 mg}} เหนือกว่า Opioid) · Para Max 4g (ตับ {{≤ 2g}})'],
+      ['ห้ามเด็ก <12y & วัดปวด 8 ขวบ', 'ห้าม {{Codeine / Tramadol}} (CYP2D6) & {{Aspirin}} (Reye\'s) · เด็ก 8y วัดปวด {{NRS 0–10}} (4y+ FPS-R)'],
     ],
   },
   {
@@ -124,8 +127,8 @@ export const EXAM_DAY_RADAR_ITEMS = [
 export const EXAM_DAY_DUELS = [
   {
     title: 'คู่เดือด 1 · แก้ปวด',
-    winner: 'Paracetamol (30.3%) ชนะ NSAIDs (10.8%)',
-    note: 'เกือบ 3 เท่า! เช็กข้อห้ามซ่อน: ตั้งครรภ์ T3, CKD, แผลกระเพาะ, Warfarin',
+    winner: 'Paracetamol (30.3%) vs NSAIDs (10.8%) — เช็กข้อห้าม & ขนาดยา!',
+    note: 'AAPD 2026/ADA 2023–24: ปวดอักเสบ/ถอนฟันในคนปกติใช้ Ibuprofen ก่อน! แต่ข้อสอบ NL2 มักซ่อนข้อห้าม COX-1 (ตั้งครรภ์ T3, CKD, แผลกระเพาะ, Warfarin/Hemophilia, กิน Naproxen+MTX) หรือแกล้งให้ช้อยส์ Ibuprofen ผิดขนาด/เป็นยาเม็ด → สลับ Paracetamol ทันที',
   },
   {
     title: 'คู่เดือด 2 · พัลพ์ฟันน้ำนม',
@@ -159,6 +162,38 @@ export const EXAM_DAY_IMAGE_DECODER = [
   ['Primary Trauma Apex', 'เบน Labial (ไม่โยก 3) = Monitor · เบน Palatal / โยก 3 = Extract'],
 ];
 
+export const EXAM_DAY_ANALGESIC_LADDER = {
+  title: 'AAPD 2026 / ADA 2023–2024 Analgesic Ladder, ขนาดยาเด็ก–ผู้ใหญ่ & กฎ 4 ขั้นห้องสอบ NL 2',
+  mechanism: [
+    {
+      label: '1) ทำไม NSAIDs ชนะ Paracetamol ในคนปกติ',
+      text: 'ปวดหลังถอนฟันมีต้นตอจาก {{COX-2 → PGE₂}} ที่แผลโดยตรง — NSAIDs บล็อกที่ต้นเหตุจึงได้ทั้งลดปวดและลดอักเสบ (NNT ≈ 2.5) เหนือกว่า Paracetamol ที่ออกฤทธิ์เฉพาะใน CNS (NNT ≈ 3.5–3.8)',
+    },
+    {
+      label: '2) สมดุล COX-1 กัดกระเพาะ vs ประโยชน์ระยะสั้น',
+      text: 'กินระยะสั้น {{1–3 วันหลังอาหาร}} ในคนปกติเสี่ยงเลือดออกกระเพาะต่ำมาก แต่ทันทีที่มี 1 ใน {{6 ข้อห้าม}} (GI ulcer, Bleeding/Hemophilia/Warfarin/ไข้เลือดออก, CKD/ขาดน้ำ, ตั้งครรภ์ T3, NSAID-Asthma, กิน NSAID ซ้ำ/MTX/Steroid) → สลับ {{Paracetamol}} ทันที (AAPD 2026 น.484 เตือนห้ามจ่าย NSAIDs ร่วม Corticosteroid)',
+    },
+    {
+      label: '3) การประเมินความรุนแรงปวดในเด็ก 8 ขวบ (AAPD 2026 น.482)',
+      text: 'เด็กอายุ {{≥ 8 ปี}} ใช้ประเมินตนเอง {{NRS (0–10)}} (1–3 เบา / 4–6 ปานกลาง / 7–10 รุนแรง) · {{FPS-R}} ใช้ได้ตั้งแต่ 4 ปี+ · ส่วน {{FLACC}} ใช้สังเกตพฤติกรรมเด็กเล็ก 2 เดือน–7 ปี',
+    },
+  ],
+  dosingRows: [
+    ['เด็ก <12 ปี · Ibuprofen (First-line)', '{{10 mg/kg}} q6–8h · Max {{40 mg/kg/วัน}}', 'น้ำเชื่อมไทย 100 mg/5 mL (1 ชช. = 100 mg) · หนัก 20 kg = {{200 mg (2 ชช.)}} · ห้าม <6 เดือน'],
+    ['เด็ก <12 ปี · Paracetamol (สำรอง/สลับ)', '{{10–15 mg/kg}} q4–6h · Max {{75 mg/kg/วัน}}', 'น้ำเชื่อม 120/125/250 mg/5 mL · หนัก 20 kg = {{200–300 mg}} (≤5 ครั้ง/วัน, ≤4g)'],
+    ['เด็ก <12 ปี · ห้ามใช้เด็ดขาด', '{{Codeine / Tramadol}} · {{Aspirin}}', 'Opioid กดการหายใจ (CYP2D6 FDA Boxed Warning) · Aspirin เสี่ยง {{Reye\'s syndrome}}'],
+    ['ผู้ใหญ่ ≥12 ปี · Ibuprofen (First-line)', '{{400 mg}} q4–6h (ผ่าฟันคุดถึง 600 mg) · Max 2,400–3,200 mg/วัน', 'ปวดมาก/ผ่าฟันคุด: {{Ibuprofen 400 mg + Para 500–1,000 mg}} เหนือกว่า Opioid!'],
+    ['ผู้ใหญ่ ≥12 ปี · Paracetamol', '{{500–1,000 mg}} q4–6h (อย. ไทย 10–15 mg/kg)', 'Max {{4,000 mg/วัน}} · โรคตับ/สุรา {{≤ 2,000 mg/วัน}} (หนัก 50 kg = 500 mg 1 เม็ด)'],
+    ['GI Ulcer ไม่มีช้อยส์ Paracetamol', '{{Celecoxib}} (Selective COX-2)', 'ลดกัดกระเพาะจาก COX-1 · ห้าม/เลี่ยงในโรคหัวใจ/MI/Stroke/HTN คุมไม่ได้'],
+  ],
+  exam4Steps: [
+    ['ขั้น 1 · สแกน 6 ข้อห้าม NSAIDs ซ่อนในโจทย์', 'ตั้งครรภ์ T3, Hemophilia A, CKD, กิน Naproxen + MTX, แผลกัดปากไม่มีอักเสบถอนฟัน → {{Paracetamol}} · GI ulcer ไม่มีช้อยส์ Para → {{Celecoxib}}'],
+    ['ขั้น 2 · เช็กกับดักรูปแบบยา/ขนาด/มื้ออาหาร', 'เด็ก 6y Autism 20 kg (ช้อยส์ Ibu เป็นเม็ด / 400 mg overdose) → {{Para syrup 250 mg}} · หญิง 50 kg (Ibu 800 mg ก่อนอาหาร) → {{Para 500 mg}}'],
+    ['ขั้น 3 · ไม่มีข้อห้าม + ขนาดถูกทั้งคู่ + ปวดอักเสบ', 'ตอบ {{Ibuprofen / NSAIDs}} ทันที! (เช่น 20 kg ถอน 4 ซี่หน้า = Ibu 2 ชช., 30 kg ถอน 74–75 = Ibu 250 mg q6h, ขากรรไกรหัก NRS 5/10 = NSAIDs)'],
+    ['ขั้น 4 · ตัดช้อยส์ต้องห้าม & แยกเคสแก้ต้นเหตุ', 'เด็ก <12y ตัด {{Tramadol/Codeine/Aspirin}} · เคสหนองมีช้อยส์ Open access/I&D หรือ TN ปวดไฟฟ้าช็อต อย่าตอบยาแก้ปวดทั่วไป'],
+  ],
+};
+
 export const EXAM_DAY_TRAPS_10 = [
   'SRP / Scaling เดี่ยวๆ ในเคสที่ไม่ใช่ (win rate 3.7%!)',
   'คำสุดโต่ง "เสมอ / เท่านั้น / ทุกกรณี / ห้ามเด็ดขาด" (ถูกแค่ 11.9%)',
@@ -170,6 +205,8 @@ export const EXAM_DAY_TRAPS_10 = [
   'ให้ O₂ ในผู้ป่วย Hyperventilation',
   'ใช้ Gutta-percha อุดคลองรากฟันน้ำนม',
   'วาง RMGIC ทับ Exposed pulp โดยตรง',
+  'จ่าย Codeine / Tramadol / Aspirin ในเด็ก <12 ปี',
+  'จ่าย NSAIDs ซ้ำในผู้ป่วยที่กิน Naproxen + Methotrexate หรือจ่ายร่วมกับ Corticosteroid',
 ];
 
 export const EXAM_DAY_QUIZ = [
@@ -262,5 +299,16 @@ export const EXAM_DAY_QUIZ = [
     opts: ['80 หน่วย', '100 หน่วย', '150 หน่วย', '200 หน่วย'],
     a: 3,
     exp: 'สูตร CDE 2560: ปกติ 100 หน่วย/5 ปี · เตือนสิ้นปี 4 หาก < 80 หน่วย · ขาด/สิ้นผลเกิน 1 ปีต้องเก็บชดเชยรวม 200 หน่วย!',
+  },
+  {
+    q: '16. เด็กอายุ 5 ขวบ น้ำหนัก 20 kg สุขภาพดี ไม่มีประวัติแพ้ยาหรือโรคประจำตัว ต้องถอนตอรากฟันหน้าบน 4 ซี่ ตามแนวทาง AAPD 2026 / ADA 2023 ควรจ่ายยาแก้ปวดขนานแรกใด?',
+    opts: [
+      'Paracetamol 120 mg/5 mL 1 ช้อนชา q4–6h',
+      'Paracetamol 120 mg/5 mL 2 ช้อนชา q4–6h',
+      'Ibuprofen 100 mg/5 mL 2 ช้อนชา q6–8h',
+      'Ibuprofen 100 mg/5 mL 3 ช้อนชา q6–8h',
+    ],
+    a: 2,
+    exp: 'AAPD 2026 / ADA 2023 แนะนำ Ibuprofen เป็น First-line หลังถอนฟันในเด็กสุขภาพดี: 20 kg × 10 mg/kg = 200 mg = 10 mL (2 ช้อนชาของ 100 mg/5 mL, Max 40 mg/kg/วัน) · Para 1 ชช. = 120 mg (6 mg/kg ต่ำไป) · Para 2 ชช. = 240 mg (12 mg/kg ใช้เป็นทางเลือกเมื่อห้าม NSAIDs) · Ibu 3 ชช. = 300 mg (15 mg/kg เกินขนาดต่อครั้ง!)',
   },
 ];

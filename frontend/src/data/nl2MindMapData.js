@@ -246,7 +246,7 @@ export const MINDMAP_DOMAINS = {
           ['BT / PT-INR / aPTT', 'BT 2–9 น. · PT 11–15 s · aPTT 25–35 s', 'BT=เกล็ดเลือด · PT=Warfarin · aPTT={{Hemophilia/Heparin}}'],
           ['Warfarin / Antiplatelets', '{{INR ≤ 3.5}} · Plt ≥ 50,000/mm³', '{{ห้ามหยุดยาเอง}} + Local hemostasis (Gelfoam+TXA)'],
           ['AHA 2021 IE Prophylaxis', '4 กลุ่มเสี่ยงสูง + แตะเหงือก/ปลายราก', 'Amox 2 g · แพ้ PCN: {{Azithro 500 mg}} ({{งด Clindamycin!}})'],
-          ['Pregnancy (T1/T2/T3)', 'T2 ปลอดภัยสุด · T3 {{ตะแคงซ้าย}}', 'Cat B: Lido, Pen, Paracetamol · ห้าม Tetra/NSAIDs T3'],
+          ['Pregnancy (T1/T2/T3)', 'T2 ปลอดภัยสุด · T3 {{ตะแคงซ้าย}}', 'ปลอดภัยสุด (FDA PLLR เดิม Cat B): Lido, Pen, Paracetamol · ห้าม Tetra/NSAIDs T3'],
           ['DM / ฟอกไต', 'HbA1c {{≤ 8.0%}} ทำได้ · >8% งด Elective', 'ฟอกไตทำ {{วันรุ่งขึ้นหลังฟอก}}'],
         ],
       },
@@ -747,6 +747,9 @@ export const MINDMAP_DOMAINS = {
       'Avulsion น้ำนม ห้าม Replant!',
       'Pulpectomy = Vitapex / ZOE',
       'E ก่อน 6 ขึ้น = Distal Shoe',
+      'Ibuprofen เด็ก 10 mg/kg (Max 40)',
+      'Para เด็ก 10–15 mg/kg (Max 75)',
+      '8y วัดปวด NRS 0–10 · ห้าม Tramadol/Codeine <12y',
     ],
     ifThen:
       'IF เด็กกลืนฟลูออไรด์ ≥5 mg/kg → ส่ง รพ. ทันที (<5 mg/kg ดื่มนม/Ca²⁺) · IF ฟันน้ำนมปวดเอง/มีหนอง → Pulpectomy (ห้าม Pulpotomy/Hall!)',
@@ -791,6 +794,16 @@ export const MINDMAP_DOMAINS = {
           'ล่าง 2 ข้าง -> LLHA | บน 2 ข้าง -> Nance',
         ],
       },
+      {
+        title: 'AAPD 2026 Acute Pain & Dosing (<12y)',
+        overdue: false,
+        steps: [
+          '1st-line: Ibuprofen 10 mg/kg (Max 40/วัน)',
+          'ห้าม NSAID -> Para 10–15 mg/kg (Max 75/วัน)',
+          'ห้าม <12y: Codeine / Tramadol / Aspirin',
+          'วัดปวด: 8y+ NRS 0–10 | 4y+ FPS-R | <7y FLACC',
+        ],
+      },
     ],
     tables: [
       {
@@ -826,11 +839,23 @@ export const MINDMAP_DOMAINS = {
           ["Turner's Hypoplasia (#34)", 'สาเหตุ: {{ติดเชื้อปลายรากฟันน้ำนม #74}}', 'รอยด่างขาวขุ่น/เหลืองเฉพาะที่เพียงซี่เดียว'],
         ],
       },
+      {
+        title: 'Table 1.4 · AAPD 2026 / ADA 2023 Pediatric Acute Pain, Dosing & Pain Scales',
+        overdue: false,
+        headers: ['ยา / เครื่องมือ', 'ขนาดตามน้ำหนัก & Max/วัน', 'ความเข้มข้นไทย / ข้อควรระวัง'],
+        rows: [
+          ['Ibuprofen (First-line)', '{{10 mg/kg}} q6–8h · Max {{40 mg/kg/วัน}}', '100 mg/5 mL: เด็ก 20 kg = {{200 mg (2 ชช.)}} · ห้าม <6 เดือน'],
+          ['Paracetamol (ห้าม NSAID/เสริม)', '{{10–15 mg/kg}} q4–6h · Max {{75 mg/kg/วัน}}', '120/125/250 mg/5 mL: เด็ก 20 kg = {{200–300 mg}} (≤5 ครั้ง/วัน)'],
+          ['ยาต้องห้ามเด็ก <12 ปี', '{{Codeine / Tramadol / Aspirin}}', 'Opioid กดการหายใจ (CYP2D6) · Aspirin เสี่ยง {{Reye\'s syndrome}}'],
+          ['Age-Based Pain Scales', '8y+: {{NRS 0–10}} · 4y+: {{FPS-R}} · 2m–7y: {{FLACC}}', 'NRS: 1–3 เบา · 4–6 ปานกลาง · 7–10 รุนแรง (AAPD 2026 น.482)'],
+        ],
+      },
     ],
     traps: [
       'เลือกยาสีฟัน 500 ppm ในเด็กเล็ก (TSPD แนะนำ 1,000 ppm แต่คุมปริมาณตามวัย)',
       'ปลูกฟันน้ำนมที่หลุด (Primary Avulsion) กลับเข้าเบ้าฟัน',
       'ใช้ Gutta-percha อุดคลองรากฟันน้ำนม หรือใช้ Band & Loop เมื่อเสีย E ก่อนซี่ 6 ขึ้น',
+      'จ่าย Codeine/Tramadol/Aspirin ในเด็ก <12 ปี หรือให้ Ibuprofen เกิน 10 mg/kg/ครั้ง (เช่น 3 ชช. = 300 mg ในเด็ก 20 kg)',
     ],
   },
 
@@ -992,13 +1017,13 @@ export const MINDMAP_DOMAINS = {
         ],
       },
       {
-        title: 'Analgesics & Antibiotics',
+        title: 'Analgesics & Antibiotics — AAPD 2026 / ADA 2024',
         overdue: false,
         steps: [
-          'Paracetamol (ตับ <=2g) + Ibuprofen',
-          'COX-2 เลี่ยงใน CV / Recent MI',
-          'Amox +/- Metro (งดแอลกอฮอล์)',
-          'AHA 2021: ตัด Clindamycin ออกแล้ว!',
+          '1st-line ปวดอักเสบ: Ibuprofen (เด็ก 10 mg/kg | ผู้ใหญ่ 400 mg)',
+          '6 ข้อห้าม COX-1/MTX/Steroid -> Paracetamol',
+          'COX-2 เลี่ยงใน CV / Recent MI / HTN คุมไม่ได้',
+          'Amox +/- Metro · AHA 2021: ตัด Clindamycin!',
         ],
       },
     ],
@@ -1025,13 +1050,14 @@ export const MINDMAP_DOMAINS = {
         ],
       },
       {
-        title: 'Table 3.3 · Dental Analgesics & Antibiotics Matrix',
+        title: 'Table 3.3 · Dental Analgesics & Antibiotics Matrix (AAPD 2026 / ADA 2023–2024)',
         overdue: false,
-        headers: ['กลุ่ม / ยา', 'กลไก & ขนาด', 'ข้อห้าม / ข้อควรระวัง'],
+        headers: ['กลุ่ม / ยา', 'กลไก & ขนาด (เด็ก / ผู้ใหญ่)', 'ข้อห้าม / ข้อควรระวัง'],
         rows: [
-          ['Paracetamol', 'CNS COX · Max {{4 g/วัน}} (โรคตับ {{<= 2 g}})', 'ปลอดภัยสุดในตั้งครรภ์ / CKD / GI ulcer / ไข้เลือดออก'],
-          ['Ibuprofen', 'COX-1/2 · 400 mg q4–6h (+ Para เสริมฤทธิ์)', 'ห้าม GI ulcer, CKD, Asthma, {{ตั้งครรภ์ T3}}, Warfarin'],
-          ['Selective COX-2', 'Celecoxib / Etoricoxib (GI ปลอดภัยกว่า)', 'เลี่ยงใน {{CV disease / MI / Stroke / HTN}}'],
+          ['Ibuprofen (First-line)', 'COX-1/2 ที่แผล (1–3d หลังอาหารคุ้มกว่า) · เด็ก {{10 mg/kg}} (Max 40) · ผู้ใหญ่ {{400 mg}} (± Para)', '6 ข้อห้าม: GI ulcer, Bleeding/Warfarin/ไข้เลือดออก, CKD, {{ตั้งครรภ์ T3}}, Asthma, {{Naproxen+MTX/Steroid}}'],
+          ['Paracetamol', 'CNS COX (ต้านอักเสบต่ำ) · เด็ก {{10–15 mg/kg}} (Max 75) · ผู้ใหญ่ {{500–1,000 mg}} Max {{4 g/วัน}} (ตับ {{<= 2 g}})', 'ปลอดภัยสุดเมื่อมี 1 ใน 6 ข้อห้าม NSAIDs (ตั้งครรภ์, CKD, GI ulcer, Hemophilia, RA กิน MTX)'],
+          ['Selective COX-2', 'Celecoxib / Etoricoxib (ลด GI ulcer จาก COX-1)', 'ใช้เมื่อ GI ulcer ไม่มี Para · เลี่ยงใน {{CV disease / MI / Stroke / HTN}}'],
+          ['กฎ 4 ขั้นห้องสอบ NL 2', '1) สแกน 6 ข้อห้าม · 2) เช็กรูปแบบ/ขนาดยา · 3) ปกติ→{{Ibuprofen}} · 4) ตัด {{Codeine/Tramadol/Aspirin <12y}}', 'ระวัง AAPD 2026 น.484: NSAID + Corticosteroid เสี่ยง GI bleeding ไม่เพิ่มฤทธิ์แก้ปวด'],
           ['Amox / Metro / AHA', 'Amox 500 q8h · Metro 400 q8h (งดเหล้า!)', 'AHA 2021 IE: ใช้ {{Azith/Clarith 500 mg}} (ไม่ใช้ Clinda)'],
         ],
       },
@@ -1040,6 +1066,7 @@ export const MINDMAP_DOMAINS = {
       'ถอนฟันหรือทำ RCT ในผู้ป่วย Myofascial Referred Pain หรือ Trigeminal Neuralgia ที่ฟันปกติ',
       'จ่าย Carbamazepine โดยไม่ส่งตรวจยีน HLA-B*1502 ในคนไทย (เสี่ยง SJS/TEN)',
       'จ่าย Clindamycin เป็น AHA 2021 IE Prophylaxis หรือจ่ายยาฆ่าเชื้อใน Pulpitis ที่ไม่มีอาการระบบ',
+      'จ่าย NSAIDs ซ้ำในผู้ป่วยที่กิน Naproxen + Methotrexate อยู่แล้ว หรือจ่ายร่วมกับ Corticosteroid (AAPD 2026 เตือนเสี่ยง GI bleeding โดยไม่เพิ่มฤทธิ์แก้ปวด)',
     ],
   },
 
