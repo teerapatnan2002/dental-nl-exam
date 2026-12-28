@@ -5,7 +5,7 @@ import {
   Target, GraduationCap, Clock, AlertTriangle, Activity, Trophy,
   Search, ShieldCheck, ChevronRight, Calendar, Flame, Lock,
   Zap, RotateCcw, Scale, BarChart3, Bookmark, Layers, FileText,
-  CheckCircle2, ArrowRight, ArrowLeft, FlaskConical, X
+  CheckCircle2, ArrowRight, ArrowLeft, FlaskConical, X, GitBranch
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { API_BASE } from '../config';
@@ -21,6 +21,7 @@ const MyReports = lazyWithRetry(() => import('./MyReports'));
 const TOSAnalytics = lazyWithRetry(() => import('./TOSAnalytics'));
 const ClinicalStudyHub = lazyWithRetry(() => import('./ClinicalStudyHub'));
 const LawStudyHub = lazyWithRetry(() => import('./LawStudyHub'));
+const NL2MindMapHub = lazyWithRetry(() => import('./NL2MindMapHub'));
 
 const LAW_CATEGORY = 'กฎหมายและจรรยาบรรณ';
 
@@ -597,6 +598,7 @@ export default function Dashboard({
         { id: 'fullExam', label: 'ข้อสอบจริง & Mock', Icon: Scale },
         { id: 'practice', label: 'ฝึก 4 หมวด & จัดชุดเอง', Icon: BookOpen },
         { id: 'study_hub', label: 'คลังสรุป & Flashcards', Icon: Layers },
+        { id: 'mind_map', label: 'Mind Map กฎหมาย', Icon: GitBranch },
         { id: 'tos_analytics', label: 'TOS กฎหมาย', Icon: BarChart3 },
       ];
     }
@@ -604,6 +606,7 @@ export default function Dashboard({
       { id: 'fullExam', label: `สนามสอบ ${safeYears.length || 7} ปี`, Icon: Target },
       { id: 'practice', label: 'ฝึก 10 สาขา & จัดชุดเอง', Icon: BookOpen },
       { id: 'study_hub', label: 'คลังเลกเชอร์ & Cram', Icon: GraduationCap },
+      { id: 'mind_map', label: 'Mind Map 11 สาขา', Icon: GitBranch },
       { id: 'labs', label: 'ห้องฝึก Labs', Icon: FlaskConical },
       { id: 'tos_analytics', label: 'TOS Analytics', Icon: BarChart3 },
     ];
@@ -662,7 +665,7 @@ export default function Dashboard({
   ]);
 
   const isUtilityView = UTILITY_TABS.has(activeTab);
-  const isReaderOrLabView = activeTab === 'study_hub' || activeTab === 'labs';
+  const isReaderOrLabView = activeTab === 'study_hub' || activeTab === 'labs' || activeTab === 'mind_map';
   const showFocusStrip = !isUtilityView && !isReaderOrLabView;
   const showDailyStrip = Boolean(
     user &&
@@ -850,34 +853,54 @@ export default function Dashboard({
               <>
                 <button
                   type="button"
+                  className={activeTab === 'mind_map' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
+                  style={{ flex: 1, minWidth: 0, padding: '0 8px', fontSize: '12px' }}
+                  onClick={() => setActiveTab('mind_map')}
+                >
+                  <GitBranch size={14} />
+                  <span>Mind Map</span>
+                </button>
+                <button
+                  type="button"
                   className={activeTab === 'labs' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
-                  style={{ flex: 1, padding: '0 12px', fontSize: '12.5px' }}
+                  style={{ flex: 1, minWidth: 0, padding: '0 8px', fontSize: '12px' }}
                   onClick={() => setActiveTab('labs')}
                 >
-                  <FlaskConical size={15} />
-                  <span>ห้องฝึก Labs (4)</span>
+                  <FlaskConical size={14} />
+                  <span>Labs (4)</span>
                 </button>
                 <button
                   type="button"
                   className={activeTab === 'tos_analytics' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
-                  style={{ flex: 1, padding: '0 12px', fontSize: '12.5px' }}
+                  style={{ flex: 1, minWidth: 0, padding: '0 8px', fontSize: '12px' }}
                   onClick={() => setActiveTab('tos_analytics')}
                 >
-                  <BarChart3 size={15} />
-                  <span>TOS Analytics</span>
+                  <BarChart3 size={14} />
+                  <span>TOS</span>
                 </button>
               </>
             )}
             {isLaw && (
-              <button
-                type="button"
-                className={activeTab === 'tos_analytics' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
-                style={{ width: '100%', padding: '0 12px', fontSize: '12.5px' }}
-                onClick={() => setActiveTab('tos_analytics')}
-              >
-                <BarChart3 size={15} />
-                <span>ดูสัดส่วน TOS กฎหมาย (4 หมวด)</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  className={activeTab === 'mind_map' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
+                  style={{ flex: 1, minWidth: 0, padding: '0 10px', fontSize: '12px' }}
+                  onClick={() => setActiveTab('mind_map')}
+                >
+                  <GitBranch size={14} />
+                  <span>Mind Map กฎหมาย</span>
+                </button>
+                <button
+                  type="button"
+                  className={activeTab === 'tos_analytics' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
+                  style={{ flex: 1, minWidth: 0, padding: '0 10px', fontSize: '12px' }}
+                  onClick={() => setActiveTab('tos_analytics')}
+                >
+                  <BarChart3 size={14} />
+                  <span>TOS กฎหมาย</span>
+                </button>
+              </>
             )}
           </div>
         )}
@@ -2685,6 +2708,44 @@ export default function Dashboard({
                   onClick={() => handleTrackSwitch('nl2', 'labs')}
                 >
                   <FlaskConical size={16} /> เปิดห้องฝึก Labs ในสนาม NL 2
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════
+            VIEW: INTERACTIVE MIND MAP (NL 2 & LAW: All 11 Specialties + Active Recall)
+        ══════════════════════════════════════════════════════════ */}
+        {activeTab === 'mind_map' && (
+          <div className="animate-fade-in">
+            {isNL2 || isLaw ? (
+              <Suspense
+                fallback={
+                  <div className="oa-card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--oa-text-muted)' }}>
+                    กำลังโหลด Mind Map เจาะลึก 11 สาขา...
+                  </div>
+                }
+              >
+                <NL2MindMapHub
+                  initialTab={isLaw ? 'law' : 'endo'}
+                  onStartExam={handleStart}
+                />
+              </Suspense>
+            ) : (
+              <div className="oa-card" style={{ padding: '28px 24px', maxWidth: '620px', margin: '8px auto' }}>
+                <h2 className="oa-section-title" style={{ marginBottom: '6px' }}>
+                  Mind Map เจาะลึก 11 สาขา (Active Recall) อยู่ในสนาม NL 2
+                </h2>
+                <p className="oa-section-sub" style={{ marginBottom: '16px' }}>
+                  รวมผังเชื่อมโยงกลไก ตารางแยกโรค 13 หัวข้อค้างออก 2570 และกับดักข้อสอบจริงครบทั้ง 11 สาขาคลินิกและกฎหมาย
+                </p>
+                <button
+                  type="button"
+                  className="oa-btn-primary"
+                  onClick={() => handleTrackSwitch('nl2', 'mind_map')}
+                >
+                  <GitBranch size={16} /> เปิด Mind Map 11 สาขาใน NL 2
                 </button>
               </div>
             )}

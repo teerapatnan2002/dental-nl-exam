@@ -46,6 +46,7 @@ const VALID_TABS = [
   'practice',
   'custom',
   'study_hub',
+  'mind_map',
   'labs',
   'tos_analytics',
   'search',
@@ -58,6 +59,7 @@ const VALID_TABS = [
 const HASH_SECTION_ALIASES = {
   exams: 'fullExam',
   study: 'study_hub',
+  mindmap: 'mind_map',
   tos: 'tos_analytics',
 };
 const DEFAULT_TRACK_COUNTS = {
@@ -74,7 +76,7 @@ const TRACK_PILL_ITEMS = [
 
 function normalizeTabForTrack(track, tab) {
   if (!tab || !VALID_TABS.includes(tab)) return 'fullExam';
-  if (track === 'nl1' && (tab === 'study_hub' || tab === 'labs')) return 'fullExam';
+  if (track === 'nl1' && (tab === 'study_hub' || tab === 'labs' || tab === 'mind_map')) return 'fullExam';
   if (track === 'law' && tab === 'labs') return 'fullExam';
   return tab;
 }

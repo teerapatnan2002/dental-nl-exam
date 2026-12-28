@@ -24,6 +24,7 @@ const VisualAtlas = lazyWithRetry(() => import('./VisualAtlas'));
 const CalcSimulator = lazyWithRetry(() => import('./CalcSimulator'));
 const ClozePitfallArena = lazyWithRetry(() => import('./ClozePitfallArena'));
 const ClinicalCramHub = lazyWithRetry(() => import('./ClinicalCramHub'));
+const NL2MindMapHub = lazyWithRetry(() => import('./NL2MindMapHub'));
 import {
   buildDynamicPathwayFromText,
   buildPathwayFromThaiProtocol,
@@ -169,7 +170,7 @@ function highlightClinicalClues(text, enabled) {
 }
 
 const FONT_SCALES = [0.9, 1, 1.12, 1.24];
-const LECTURE_MODES = ['by_specialty', 'pre_exam_cram', 'exam_topics', 'masterclass', 'textbooks'];
+const LECTURE_MODES = ['by_specialty', 'pre_exam_cram', 'mind_map', 'exam_topics', 'masterclass', 'textbooks'];
 const LAB_MODES = ['visual_atlas', 'calc_lab', 'cloze_arena', 'mistake_clinic'];
 const LAW_SPECIALTY_ID = 'กฎหมายและจรรยาบรรณ';
 
@@ -2069,6 +2070,18 @@ export default function ClinicalStudyHub({
               <button
                 type="button"
                 role="tab"
+                aria-selected={hubMode === 'mind_map'}
+                className={`oa-seg-btn oa-tabular ${hubMode === 'mind_map' ? 'active' : ''}`}
+                onClick={() => setHubMode('mind_map')}
+                title="Mind Map เจาะลึก 11 สาขา พร้อม Active Recall และตัวกรอง 13 หัวข้อค้างออก 2570"
+                style={{ minHeight: '44px' }}
+              >
+                <GitBranch size={14} /> Mind Map 11 สาขา
+              </button>
+
+              <button
+                type="button"
+                role="tab"
                 aria-selected={hubMode === 'exam_topics'}
                 className={`oa-seg-btn oa-tabular ${hubMode === 'exam_topics' ? 'active' : ''}`}
                 onClick={() => setHubMode('exam_topics')}
@@ -2425,6 +2438,14 @@ export default function ClinicalStudyHub({
               />
             </Suspense>
           </div>
+        ) : hubMode === 'mind_map' ? (
+          <Suspense fallback={<div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลด Mind Map 11 สาขา...</div>}>
+            <NL2MindMapHub
+              embedded={true}
+              initialTab="endo"
+              onStartExam={onStartExam}
+            />
+          </Suspense>
         ) : hubMode === 'visual_atlas' ? (
           <div>
           <Suspense fallback={<div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดคลังภาพวินิจฉัย...</div>}>
