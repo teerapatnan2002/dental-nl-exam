@@ -22,6 +22,8 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 .mm-header-top {
@@ -245,7 +247,7 @@
 .mm-search-wrap {
   position: relative;
   width: 100%;
-  max-width: 380px;
+  max-width: 480px;
   flex-shrink: 0;
 }
 
@@ -792,17 +794,24 @@ table.mm-table td:first-child {
   .mm-nav-search-row {
     flex-direction: column;
     align-items: stretch;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
   .mm-tabs-strip {
     flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
     white-space: nowrap;
-    flex: 1 1 auto;
+    flex: none;
   }
   .mm-search-wrap {
     width: 100%;
+    max-width: 100%;
   }
   .mm-chains-grid,
   .mm-traps-list {
