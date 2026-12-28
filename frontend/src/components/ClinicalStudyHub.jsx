@@ -25,6 +25,7 @@ const CalcSimulator = lazyWithRetry(() => import('./CalcSimulator'));
 const ClozePitfallArena = lazyWithRetry(() => import('./ClozePitfallArena'));
 const ClinicalCramHub = lazyWithRetry(() => import('./ClinicalCramHub'));
 const NL2MindMapHub = lazyWithRetry(() => import('./NL2MindMapHub'));
+const NL2ExamDayCram = lazyWithRetry(() => import('./NL2ExamDayCram'));
 import {
   buildDynamicPathwayFromText,
   buildPathwayFromThaiProtocol,
@@ -170,7 +171,7 @@ function highlightClinicalClues(text, enabled) {
 }
 
 const FONT_SCALES = [0.9, 1, 1.12, 1.24];
-const LECTURE_MODES = ['by_specialty', 'pre_exam_cram', 'mind_map', 'exam_topics', 'masterclass', 'textbooks'];
+const LECTURE_MODES = ['by_specialty', 'pre_exam_cram', 'exam_day_cram', 'mind_map', 'exam_topics', 'masterclass', 'textbooks'];
 const LAB_MODES = ['visual_atlas', 'calc_lab', 'cloze_arena', 'mistake_clinic'];
 const LAW_SPECIALTY_ID = 'กฎหมายและจรรยาบรรณ';
 
@@ -2082,6 +2083,18 @@ export default function ClinicalStudyHub({
               <button
                 type="button"
                 role="tab"
+                aria-selected={hubMode === 'exam_day_cram'}
+                className={`oa-seg-btn oa-tabular ${hubMode === 'exam_day_cram' ? 'active' : ''}`}
+                onClick={() => setHubMode('exam_day_cram')}
+                title="คัมภีร์หน้าห้องสอบ 60 นาทีสุดท้าย: เช็กลิสต์ 50 ตัวเลข 24 โคลนนิ่ง 13 ค้าง 2570 และควิซวอร์มสมอง 15 ข้อ"
+                style={{ minHeight: '44px' }}
+              >
+                <Zap size={14} /> หน้าห้องสอบ 60 นาที
+              </button>
+
+              <button
+                type="button"
+                role="tab"
                 aria-selected={hubMode === 'exam_topics'}
                 className={`oa-seg-btn oa-tabular ${hubMode === 'exam_topics' ? 'active' : ''}`}
                 onClick={() => setHubMode('exam_topics')}
@@ -2435,6 +2448,15 @@ export default function ClinicalStudyHub({
                   setHubMode('exam_topics');
                   setClassroomTab('synthesized');
                 }}
+              />
+            </Suspense>
+          </div>
+        ) : hubMode === 'exam_day_cram' ? (
+          <div style={{ padding: '1rem' }}>
+            <Suspense fallback={<div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>กำลังโหลดคัมภีร์หน้าห้องสอบ 60 นาที...</div>}>
+              <NL2ExamDayCram
+                embedded={true}
+                onOpenMindMap={() => setHubMode('mind_map')}
               />
             </Suspense>
           </div>

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, Suspense } from 'react';
 import {
   GitBranch,
   Search,
@@ -12,7 +12,9 @@ import {
   Network,
   ArrowRight,
   Sparkles,
+  Zap,
 } from 'lucide-react';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 import {
   MINDMAP_TAB_ORDER,
   MINDMAP_DOMAINS,
@@ -20,6 +22,8 @@ import {
   TOTAL_OVERDUE_2570,
 } from '../data/nl2MindMapData';
 import '../styles/mindmap.css';
+
+const NL2ExamDayCram = lazyWithRetry(() => import('./NL2ExamDayCram'));
 
 function parseRecallTokens(text) {
   const parts = [];
@@ -65,11 +69,14 @@ function countDomainMatches(domain, queryLower, overdueOnly) {
 
 export default function NL2MindMapHub({
   initialTab = 'endo',
+  initialViewMode = 'deep',
   onStartExam = null,
   embedded = false,
 }) {
   const validInitial = MINDMAP_DOMAINS[initialTab] ? initialTab : 'endo';
-  const [viewMode, setViewMode] = useState('deep'); // 'deep' | 'overview'
+  const [viewMode, setViewMode] = useState(
+    ['deep', 'overview', 'cram'].includes(initialViewMode) ? initialViewMode : 'deep'
+  );
   const [activeTab, setActiveTab] = useState(validInitial);
   const [searchQuery, setSearchQuery] = useState('');
   const [overdueOnly, setOverdueOnly] = useState(false);
@@ -239,10 +246,21 @@ export default function NL2MindMapHub({
                 <Network size={14} aria-hidden="true" />
                 <span>ผังเชื่อมโยง 11 สาขา</span>
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'cram'}
+                className={`mm-mode-btn ${viewMode === 'cram' ? 'is-active' : ''}`}
+                onClick={() => setViewMode('cram')}
+              >
+                <Zap size={14} aria-hidden="true" />
+                <span>หน้าห้องสอบ 60 นาที</span>
+              </button>
             </div>
           </div>
         </div>
 
+        {viewMode !== 'cram' && (
         <div className="mm-controls-row">
           <button
             type="button"
@@ -287,7 +305,9 @@ export default function NL2MindMapHub({
             </>
           )}
         </div>
+        )}
 
+        {viewMode !== 'cram' && (
         <div className="mm-nav-search-row">
           {viewMode === 'deep' ? (
             <div className="mm-tabs-strip" role="tablist" aria-label="เลือกสาขาวิชา Mind Map">
@@ -331,10 +351,21 @@ export default function NL2MindMapHub({
             />
           </div>
         </div>
+        )}
       </header>
 
       {/* Deep-Dive & Active Recall View */}
-      {viewMode === 'deep' ? (
+      {viewMode === 'cram' ? (
+        <Suspense
+          fallback={
+            <div className="oa-card" style={{ padding: '2rem', textAlign: 'center', color: 'var(--oa-text-muted)' }}>
+              กำลังโหลดคัมภีร์หน้าห้องสอบ 60 นาที...
+            </div>
+          }
+        >
+          <NL2ExamDayCram embedded={true} />
+        </Suspense>
+      ) : viewMode === 'deep' ? (
         <div className={`mm-root ${maskActive ? 'mm-mask-active' : ''}`} id="mmMainContent">
           {/* Active Specialty Banner */}
           <div className="mm-banner">

@@ -842,3 +842,325 @@ table.mm-table td:first-child {
     justify-content: center;
   }
 }
+
+/* ==========================================================================
+   NL 2 EXAM-DAY 60-MIN SURVIVAL CRAM (.cram-*)
+   ========================================================================== */
+
+.cram-tabs-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.cram-tabs-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.cram-card {
+  background: var(--oa-surface);
+  border: 1px solid var(--oa-border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cram-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cram-progress-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--oa-track-ink);
+}
+
+.cram-progress-track {
+  width: 100%;
+  height: 9px;
+  border-radius: 9999px;
+  background: var(--oa-well);
+  border: 1px solid var(--oa-border);
+  overflow: hidden;
+}
+
+.cram-progress-fill {
+  height: 100%;
+  background: var(--oa-track-solid);
+  border-radius: 9999px;
+  transition: width 0.2s ease;
+}
+
+.cram-checklist-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cram-check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--oa-border);
+  background: var(--oa-well);
+  cursor: pointer;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--oa-text);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.cram-check-item input[type='checkbox'] {
+  margin-top: 3px;
+  accent-color: var(--oa-track-solid);
+  flex-shrink: 0;
+}
+
+.cram-check-item.is-checked {
+  border-color: var(--oa-status-pass);
+  background: var(--oa-status-pass-tint);
+  color: var(--oa-text-muted);
+  text-decoration: line-through;
+}
+
+.cram-check-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cram-check-min {
+  color: var(--oa-track-ink);
+  margin-right: 6px;
+}
+
+.cram-golden-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cram-table-compact {
+  min-width: 420px;
+}
+
+.cram-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cram-clone-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  border: 1px solid var(--oa-border);
+  background: var(--oa-well);
+  color: var(--oa-text-muted);
+  font-size: 0.71rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cram-duels-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cram-duel-card {
+  background: var(--oa-surface);
+  border: 1px solid var(--oa-status-pass);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cram-duel-kicker {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--oa-status-pass);
+}
+
+.cram-duel-winner {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--oa-text);
+}
+
+.cram-duel-note {
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--oa-text-muted);
+}
+
+.cram-traps-ol {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.79rem;
+  line-height: 1.55;
+  color: var(--oa-text-sub);
+}
+
+.cram-decoder-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cram-decoder-item {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--oa-border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.cram-decoder-item:last-child {
+  border-bottom: none;
+}
+
+.cram-decoder-item strong {
+  color: var(--oa-text);
+}
+
+.cram-decoder-item span {
+  color: var(--oa-text-muted);
+}
+
+.cram-quiz-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cram-quiz-card {
+  background: var(--oa-surface);
+  border: 1px solid var(--oa-border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cram-quiz-card.is-correct {
+  border-color: var(--oa-status-pass);
+}
+
+.cram-quiz-card.is-wrong {
+  border-color: var(--oa-status-danger);
+}
+
+.cram-quiz-q {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--oa-text);
+}
+
+.cram-quiz-opts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cram-quiz-opt {
+  text-align: left;
+  padding: 10px 12px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--oa-border);
+  background: var(--oa-well);
+  color: var(--oa-text);
+  font-family: inherit;
+  font-size: 0.79rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.cram-quiz-opt:hover {
+  border-color: var(--oa-border-hover);
+}
+
+.cram-quiz-opt.is-opt-correct {
+  border-color: var(--oa-status-pass);
+  background: var(--oa-status-pass-tint);
+  color: var(--oa-status-pass);
+  font-weight: 700;
+}
+
+.cram-quiz-opt.is-opt-wrong {
+  border-color: var(--oa-status-danger);
+  background: var(--oa-status-danger-tint);
+  color: var(--oa-status-danger);
+  font-weight: 700;
+}
+
+.cram-quiz-exp {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--oa-well);
+  border: 1px solid var(--oa-border);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--oa-text-sub);
+}
+
+.cram-txt-pass {
+  color: var(--oa-status-pass);
+}
+
+.cram-txt-danger {
+  color: var(--oa-status-danger);
+}
+
+@media (max-width: 900px) {
+  .cram-duels-grid,
+  .cram-golden-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .cram-checklist-grid,
+  .cram-quiz-opts {
+    grid-template-columns: 1fr;
+  }
+  .cram-tabs-strip {
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    white-space: nowrap;
+    flex: none;
+  }
+}

@@ -22,6 +22,7 @@ const TOSAnalytics = lazyWithRetry(() => import('./TOSAnalytics'));
 const ClinicalStudyHub = lazyWithRetry(() => import('./ClinicalStudyHub'));
 const LawStudyHub = lazyWithRetry(() => import('./LawStudyHub'));
 const NL2MindMapHub = lazyWithRetry(() => import('./NL2MindMapHub'));
+const NL2ExamDayCram = lazyWithRetry(() => import('./NL2ExamDayCram'));
 
 const LAW_CATEGORY = 'กฎหมายและจรรยาบรรณ';
 
@@ -665,7 +666,7 @@ export default function Dashboard({
   ]);
 
   const isUtilityView = UTILITY_TABS.has(activeTab);
-  const isReaderOrLabView = activeTab === 'study_hub' || activeTab === 'labs' || activeTab === 'mind_map';
+  const isReaderOrLabView = activeTab === 'study_hub' || activeTab === 'labs' || activeTab === 'mind_map' || activeTab === 'cram';
   const showFocusStrip = !isUtilityView && !isReaderOrLabView;
   const showDailyStrip = Boolean(
     user &&
@@ -2746,6 +2747,38 @@ export default function Dashboard({
                   onClick={() => handleTrackSwitch('nl2', 'mind_map')}
                 >
                   <GitBranch size={16} /> เปิด Mind Map 11 สาขาใน NL 2
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════
+            VIEW: EXAM-DAY 60-MIN SURVIVAL CRAM (#/nl2/cram)
+        ══════════════════════════════════════════════════════════ */}
+        {activeTab === 'cram' && (
+          <div className="animate-fade-in">
+            {isNL2 || isLaw ? (
+              <Suspense
+                fallback={
+                  <div className="oa-card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--oa-text-muted)' }}>
+                    กำลังโหลดคัมภีร์หน้าห้องสอบ 60 นาทีสุดท้าย...
+                  </div>
+                }
+              >
+                <NL2ExamDayCram onOpenMindMap={() => setActiveTab('mind_map')} />
+              </Suspense>
+            ) : (
+              <div className="oa-card" style={{ padding: '28px 24px', maxWidth: '620px', margin: '8px auto' }}>
+                <h2 className="oa-section-title" style={{ marginBottom: '6px' }}>
+                  คัมภีร์หน้าห้องสอบ 60 นาทีสุดท้าย อยู่ในสนาม NL 2
+                </h2>
+                <button
+                  type="button"
+                  className="oa-btn-primary"
+                  onClick={() => handleTrackSwitch('nl2', 'cram')}
+                >
+                  <Zap size={16} /> เปิดคัมภีร์หน้าห้องสอบ NL 2
                 </button>
               </div>
             )}
