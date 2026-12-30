@@ -2094,6 +2094,16 @@ export default function ClinicalStudyHub({
 
               <button
                 type="button"
+                className="oa-seg-btn oa-tabular"
+                onClick={() => { window.location.hash = '#/nl2/atlas'; }}
+                title="เปิด Visual Atlas & 3D Motion Lab ครบทั้ง 11 ชุด"
+                style={{ minHeight: '44px' }}
+              >
+                <Compass size={14} /> 3D Atlas (11 ชุด)
+              </button>
+
+              <button
+                type="button"
                 role="tab"
                 aria-selected={hubMode === 'exam_topics'}
                 className={`oa-seg-btn oa-tabular ${hubMode === 'exam_topics' ? 'active' : ''}`}

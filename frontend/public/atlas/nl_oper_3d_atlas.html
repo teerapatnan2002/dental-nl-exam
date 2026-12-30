@@ -1,0 +1,2931 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Operative &amp; Materials — 3D Motion &amp; Visual Decision Atlas (ค้างออก 2570 #10)</title>
+  <script src="./tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow-x: hidden; background: var(--background); color: var(--foreground); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Thonburi", "Sukhumvit Set", sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .stage3d { display: block; width: 100%; touch-action: none; cursor: grab; background: #0f172a; }
+    .stage3d:active { cursor: grabbing; }
+    .plate-box { position: relative; aspect-ratio: 640 / 440; overflow: hidden; border-radius: 12px; border: 1px solid var(--border); background: #0f172a; cursor: zoom-in; }
+    .hide-arrows .arrow-overlay { opacity: 0; pointer-events: none; }
+    .arrow-overlay { transition: opacity 150ms ease; }
+    .mask-active .recall-key { filter: blur(6px); background: var(--muted); color: transparent; border-radius: 5px; cursor: pointer; user-select: none; padding: 0 3px; transition: filter 150ms ease; }
+    .mask-active .recall-key.revealed { filter: none; background: transparent; color: inherit; }
+  </style>
+<style id="oa-web-theme">
+:root, :root[data-theme="light"], :root.light {
+  color-scheme: light;
+  --background: #f8fafc;
+  --content: #ffffff;
+  --card: #ffffff;
+  --sidebar: #f1f5f9;
+  --card-border: #e2e8f0;
+  --border: #cbd5e1;
+  --foreground: #0f172a;
+  --muted: #e2e8f0;
+  --muted-foreground: #475569;
+  --placeholder: #94a3b8;
+  --code-foreground: #0f172a;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --accent: #0ea5e9;
+  --link: #0284c7;
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+}
+:root[data-theme="dark"], :root.dark {
+  color-scheme: dark;
+  --background: #09090b;
+  --content: #111827;
+  --card: #111827;
+  --sidebar: #0f172a;
+  --card-border: #1e293b;
+  --border: #334155;
+  --foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --placeholder: #64748b;
+  --code-foreground: #e2e8f0;
+  --primary: #38bdf8;
+  --primary-foreground: #09090b;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --accent: #38bdf8;
+  --link: #38bdf8;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --error: #f87171;
+}
+html, body { background: var(--background); color: var(--foreground); margin: 0; padding: 0; overflow-x: hidden; }
+</style>
+</head>
+<body class="min-h-screen antialiased">
+  <div id="appRoot" class="max-w-7xl mx-auto p-2.5 sm:p-4 space-y-3 min-w-0">
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 min-w-0">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+        <div class="space-y-0.5 min-w-0">
+          <h1 class="text-base sm:text-xl font-extrabold leading-tight">Operative &amp; Materials — ห้องทดลอง 3D Motion &amp; Visual Decision Atlas (ค้างออก 2570 #10)</h1>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            ครบ <strong>445 ข้อสอบจริง</strong> (NL 2 = <strong>284</strong> รวมบูรณะ 189 + ทันตวัสดุ 13 · NL 1 = <strong>161</strong>) · <strong id="hdrTermCount">150/150 ตัวเลือกสำคัญ</strong> · <strong>4 ห้องทดลอง 3D</strong> · 30 คู่ภาพเทียบ (60 ภาพ) · 7 บอร์ด PNG · 8 เคสจริง · 30 ข้อ Spotter Quiz
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold border border-[var(--success)] text-[var(--success)]">Official Atlas · ครบทุกช้อยข้อสอบจริง</span>
+          <button id="toggleArrowBtn" type="button" aria-pressed="true" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">ลูกศรชี้จุด: เปิด</button>
+          <button id="toggleMaskBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">Active Recall: ปิด</button>
+        </div>
+      </div>
+      <nav role="tablist" aria-label="หมวดหมู่ Operative 3D Atlas" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+        <button role="tab" data-tab="lab3d" class="main-tab">1. ห้องทดลอง 3D Operative (4 Labs)</button>
+        <button role="tab" data-tab="matrix" class="main-tab">2. ตารางเทียบภาพชี้ลูกศร (30)</button>
+        <button role="tab" data-tab="boards" class="main-tab">3. บอร์ด PNG 7 หมวด</button>
+        <button role="tab" data-tab="triage" class="main-tab">4. จำลองเคส &amp; วัสดุ (8)</button>
+        <button role="tab" data-tab="quiz" class="main-tab">5. Quiz (30) &amp; Glossary/DOI</button>
+      </nav>
+      <div id="recallBar" class="hidden items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+        <span id="recallStats" class="font-semibold"></span>
+        <button id="recallResetBtn" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] font-bold">ซ่อนคำตอบทั้งหมดอีกครั้ง</button>
+      </div>
+    </header>
+
+    <main id="contentArea" class="space-y-3 min-w-0"></main>
+  </div>
+
+  <div id="lightbox" class="hidden fixed inset-0 z-50 bg-black/85 items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-5xl w-full max-h-[94vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between gap-2 p-3 border-b border-[var(--border)]">
+        <div class="min-w-0"><div id="lbTitle" class="text-sm font-bold truncate"></div><div id="lbSub" class="text-xs text-[var(--muted-foreground)] truncate"></div></div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="lbArrowBtn" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">ซ่อนลูกศร</button>
+          <button id="lbClose" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">ปิด</button>
+        </div>
+      </div>
+      <div class="p-3 overflow-auto flex-1 flex flex-col items-center gap-2 bg-[#0f172a]">
+        <div class="relative w-full max-w-4xl">
+          <img id="lbImg" alt="Zoomed plate" class="w-full h-auto block rounded-xl" />
+          <svg id="lbSvg" viewBox="0 0 640 440" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
+        </div>
+        <div id="lbLegend" class="flex flex-wrap justify-center gap-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ATLAS_DATA = {
+  "meta": {
+    "title": "Operative Dentistry & Materials — 3D Motion & Visual Decision Atlas (ค้างออก 2570 #10)",
+    "version": "v1-review",
+    "exam_questions_covered": 445,
+    "nl2_count": 284,
+    "nl2_oper_cat": 189,
+    "nl1_count": 161,
+    "overdue_2570_topics": 1,
+    "rows_count": 30,
+    "plates_count": 60,
+    "boards_count": 7,
+    "canonical_terms_total": 150,
+    "canonical_terms_missing": []
+  },
+  "clusters": [
+    {
+      "id": "c1",
+      "label": "1. Caries Zones, ICDAS 0-6, SCR & RDT <0.5 mm",
+      "board": "oper_board_1_caries_icdas_scr.webp",
+      "count": 4
+    },
+    {
+      "id": "c2",
+      "label": "2. [ค้าง 2570 #10] GIC, RMGIC (+HEMA) & ART",
+      "board": "oper_board_2_gic_rmgic_overdue10.webp",
+      "count": 5
+    },
+    {
+      "id": "c3",
+      "label": "3. Moist Bonding, 10-MDP (SEE), C-Factor & CQ",
+      "board": "oper_board_3_adhesion_cfactor.webp",
+      "count": 4
+    },
+    {
+      "id": "c4",
+      "label": "4. Bis-GMA, Class II, Matrix, Class IV & Repair",
+      "board": "oper_board_4_composite_cavity.webp",
+      "count": 5
+    },
+    {
+      "id": "c5",
+      "label": "5. High-Cu (No gamma-2), H2, Minamata & >=2/3",
+      "board": "oper_board_5_amalgam_inlay.webp",
+      "count": 4
+    },
+    {
+      "id": "c6",
+      "label": "6. 4 NCCLs, Hydrodynamic & Bleach (WAIT 1-2 wk)",
+      "board": "oper_board_6_nccl_bleaching.webp",
+      "count": 4
+    },
+    {
+      "id": "c7",
+      "label": "7. Rubber Dam (#212), Pain, SDF/SMART & Cutoffs",
+      "board": "oper_board_7_isolation_golden.webp",
+      "count": 4
+    }
+  ],
+  "arrows": {
+    "op_c1_zones": [],
+    "op_c1_dej": [
+      [
+        52,
+        62,
+        18,
+        82,
+        "#fbbf24",
+        "DEJ (MUST be HARD!)"
+      ],
+      [
+        36,
+        36,
+        82,
+        20,
+        "#38bdf8",
+        "Enamel tufts/spindles"
+      ]
+    ],
+    "op_c1_1289": [
+      [
+        28,
+        48,
+        18,
+        82,
+        "#fbbf24",
+        "Underlying dark shadow"
+      ],
+      [
+        74,
+        48,
+        82,
+        20,
+        "#f87171",
+        "Check D1-D3 on BW!"
+      ]
+    ],
+    "op_c1_icdas": [],
+    "op_c1_scr": [],
+    "op_c1_1727": [
+      [
+        58,
+        34,
+        18,
+        18,
+        "#f87171",
+        "Inner 1/3 radiolucency"
+      ],
+      [
+        58,
+        42,
+        82,
+        82,
+        "#4ade80",
+        "Leave SOFT + Hard DEJ!"
+      ]
+    ],
+    "op_c1_rdt": [],
+    "op_c1_1198": [
+      [
+        52,
+        68,
+        18,
+        82,
+        "#c084fc",
+        "Check RDT (<0.5 mm?)"
+      ],
+      [
+        62,
+        66,
+        82,
+        20,
+        "#4ade80",
+        "MTA/Biodentine -> IPC/DPC"
+      ]
+    ],
+    "op_c2_gic": [],
+    "op_c2_4593": [
+      [
+        54,
+        62,
+        18,
+        82,
+        "#38bdf8",
+        "Root/cervical caries -> GIC!"
+      ],
+      [
+        48,
+        42,
+        82,
+        20,
+        "#4ade80",
+        "F- release & recharge!"
+      ]
+    ],
+    "op_c2_rmgic": [],
+    "op_c2_4875": [
+      [
+        50,
+        26,
+        18,
+        82,
+        "#fbbf24",
+        "Cervical/root lesion!"
+      ],
+      [
+        50,
+        74,
+        82,
+        82,
+        "#4ade80",
+        "RMGIC: Dual-cure + F-!"
+      ]
+    ],
+    "op_c2_cond": [],
+    "op_c2_1043": [
+      [
+        42,
+        42,
+        18,
+        82,
+        "#fbbf24",
+        "Deep cervical/root caries"
+      ],
+      [
+        68,
+        52,
+        82,
+        20,
+        "#4ade80",
+        "Use GIC/RMGIC + F-!"
+      ]
+    ],
+    "op_c2_cont": [],
+    "op_c2_4048": [
+      [
+        52,
+        54,
+        18,
+        82,
+        "#c084fc",
+        "High wear -> Composite!"
+      ]
+    ],
+    "op_c2_art": [],
+    "op_c2_519": [
+      [
+        50,
+        48,
+        18,
+        82,
+        "#38bdf8",
+        "Hand excavate -> HVGIC!"
+      ],
+      [
+        58,
+        38,
+        82,
+        20,
+        "#4ade80",
+        "Press-finger fissure seal!"
+      ]
+    ],
+    "op_c3_etch": [],
+    "op_c3_821": [
+      [
+        52,
+        46,
+        18,
+        82,
+        "#fbbf24",
+        "Dentin tubules open!"
+      ],
+      [
+        52,
+        62,
+        82,
+        20,
+        "#4ade80",
+        "Keep MOIST <=15s!"
+      ]
+    ],
+    "op_c3_gen": [],
+    "op_c3_see": [],
+    "op_c3_cf": [],
+    "op_c3_223": [
+      [
+        56,
+        36,
+        18,
+        82,
+        "#f87171",
+        "Large composite stress!"
+      ],
+      [
+        60,
+        48,
+        82,
+        20,
+        "#4ade80",
+        "Oblique <=2 mm layers!"
+      ]
+    ],
+    "op_c3_lc": [],
+    "op_c3_dist": [],
+    "op_c4_comp": [],
+    "op_c4_1229": [
+      [
+        52,
+        42,
+        18,
+        82,
+        "#4ade80",
+        "Conservative anterior!"
+      ],
+      [
+        48,
+        32,
+        82,
+        20,
+        "#38bdf8",
+        "Nanohybrid / Microfill!"
+      ]
+    ],
+    "op_c4_prep": [],
+    "op_c4_2154": [
+      [
+        60,
+        44,
+        18,
+        82,
+        "#fbbf24",
+        "Check contact & overhang!"
+      ],
+      [
+        58,
+        58,
+        82,
+        20,
+        "#38bdf8",
+        "90 deg CSM (no bevel!)"
+      ]
+    ],
+    "op_c4_mat": [],
+    "op_c4_2154b": [
+      [
+        56,
+        46,
+        18,
+        82,
+        "#f87171",
+        "Tight anatomic contact!"
+      ],
+      [
+        62,
+        62,
+        82,
+        20,
+        "#4ade80",
+        "Wedge stops overhang!"
+      ]
+    ],
+    "op_c4_c4": [],
+    "op_c4_2535": [
+      [
+        50,
+        48,
+        18,
+        82,
+        "#c084fc",
+        "Emergence profile & symmetry"
+      ],
+      [
+        50,
+        32,
+        82,
+        20,
+        "#4ade80",
+        "Pick shade BEFORE dam!"
+      ]
+    ],
+    "op_c4_rep": [],
+    "op_c4_1764": [
+      [
+        52,
+        46,
+        18,
+        82,
+        "#38bdf8",
+        "Bleach / Microabrasion / ICON!"
+      ]
+    ],
+    "op_c5_hcu": [],
+    "op_c5_1468": [
+      [
+        52,
+        42,
+        18,
+        18,
+        "#f87171",
+        "Ditching / corrosion!"
+      ],
+      [
+        48,
+        66,
+        82,
+        82,
+        "#fbbf24",
+        "Undermined cusp -> cap!"
+      ]
+    ],
+    "op_c5_1066": [
+      [
+        52,
+        42,
+        18,
+        82,
+        "#fbbf24",
+        "Delayed expansion 3-5d!"
+      ],
+      [
+        62,
+        56,
+        82,
+        20,
+        "#f87171",
+        "Zn + H2O -> ZnO + H2 gas!"
+      ]
+    ],
+    "op_c5_shp": [],
+    "op_c5_min": [],
+    "op_c5_695": [
+      [
+        52,
+        34,
+        18,
+        82,
+        "#38bdf8",
+        "HVE + water + rubber dam!"
+      ],
+      [
+        48,
+        48,
+        82,
+        20,
+        "#f87171",
+        "Avoid <15y & pregnancy!"
+      ]
+    ],
+    "op_c5_cap": [],
+    "op_c5_1468b": [
+      [
+        56,
+        62,
+        18,
+        82,
+        "#f87171",
+        "Wide MOD -> Cusp fractured!"
+      ],
+      [
+        52,
+        34,
+        82,
+        20,
+        "#4ade80",
+        "Cap >=1.5-2 mm (Onlay)!"
+      ]
+    ],
+    "op_c6_nccl": [],
+    "op_c6_2930": [
+      [
+        50,
+        22,
+        18,
+        82,
+        "#f87171",
+        "Acid erosion (GERD/vomiting)"
+      ],
+      [
+        52,
+        62,
+        82,
+        20,
+        "#fbbf24",
+        "Direct CF / Onlay!"
+      ]
+    ],
+    "op_c6_3746": [
+      [
+        42,
+        36,
+        18,
+        82,
+        "#c084fc",
+        "Sharp wedge notch!"
+      ],
+      [
+        58,
+        38,
+        82,
+        20,
+        "#38bdf8",
+        "Check occlusion + brush!"
+      ]
+    ],
+    "op_c6_3764": [
+      [
+        50,
+        72,
+        18,
+        82,
+        "#38bdf8",
+        "Flat facets + exposed dentin"
+      ],
+      [
+        52,
+        48,
+        82,
+        20,
+        "#fbbf24",
+        "Check bruxism / VDO!"
+      ]
+    ],
+    "op_c6_hyd": [],
+    "op_c6_3527": [
+      [
+        52,
+        56,
+        18,
+        82,
+        "#4ade80",
+        "Open dentin tubules -> KNO3!"
+      ]
+    ],
+    "op_c6_blc": [],
+    "op_c6_wait": [],
+    "op_c7_rd": [],
+    "op_c7_3192": [
+      [
+        52,
+        34,
+        18,
+        82,
+        "#38bdf8",
+        "#212 Butterfly + compound!"
+      ]
+    ],
+    "op_c7_sens": [],
+    "op_c7_223b": [
+      [
+        56,
+        36,
+        18,
+        82,
+        "#f87171",
+        "Pain on RELEASE -> Crack/Gap!"
+      ]
+    ],
+    "op_c7_sdf": [],
+    "op_c7_4155": [
+      [
+        56,
+        52,
+        18,
+        82,
+        "#fbbf24",
+        "Blue-gray flat macule!"
+      ],
+      [
+        38,
+        42,
+        82,
+        20,
+        "#38bdf8",
+        "X-ray -> observe if metal!"
+      ]
+    ],
+    "op_c7_gold": [],
+    "op_c7_5132": [
+      [
+        52,
+        54,
+        18,
+        82,
+        "#38bdf8",
+        "Wear -> Check diet/bruxism!"
+      ]
+    ]
+  },
+  "rows": [
+    {
+      "id": 1,
+      "cluster": "c1",
+      "scope": "both",
+      "title": "1. Enamel Caries 4 Zones & Infected vs Affected Dentin (Q#3224)",
+      "nl_tag": "NL 1 Q#3224 / NL 2 Caries",
+      "left_key": "op_c1_zones",
+      "left_cap": "เทียบ 4 ชั้นฟันผุ Enamel (Translucent -> Surface) & 2 ชั้น Dentin",
+      "left_arrows": [],
+      "right_key": "op_c1_dej",
+      "right_cap": "ภาพจริง NL 1 2567 Q#3224: รอยต่อ DEJ, Enamel Spindles & Dentinal Tubules",
+      "right_arrows": [
+        [
+          52,
+          62,
+          18,
+          82,
+          "#fbbf24",
+          "DEJ (MUST be HARD!)"
+        ],
+        [
+          36,
+          36,
+          82,
+          20,
+          "#38bdf8",
+          "Enamel tufts/spindles"
+        ]
+      ],
+      "key_l": "Enamel 4 ชั้น (ใน->นอก): Translucent -> Dark -> Body (สูญเสียแร่ธาตุมากสุด!) -> Surface (คงรูป!)",
+      "key_r": "Infected dentin = ยุ่ย/เปียก/แบคทีเรียเยอะ (ต้องเอาออก!) · Affected dentin = แข็งกว่า/คอลลาเจนดี คืนแร่ธาตุได้ (Keep!)",
+      "trap": "การตรวจ DEJ ต้อง แข็งสะอาด (Hard DEJ) เสมอเพื่อให้ขอบวัสดุอุดผนึกแน่นกันการรั่ว!"
+    },
+    {
+      "id": 2,
+      "cluster": "c1",
+      "scope": "nl2",
+      "title": "2. ICDAS 0–6 & Radiographic Depth (E1/E2/D1–D3) (Q#519 / Q#1289 / Q#1727)",
+      "nl_tag": "NL 2 Q#1289 / Q#1727",
+      "left_key": "op_c1_1289",
+      "left_cap": "ภาพจริง NL 2 2566 Q#1289: ICDAS #47 (ภาพคลินิก + Bitewing)",
+      "left_arrows": [
+        [
+          28,
+          48,
+          18,
+          82,
+          "#fbbf24",
+          "Underlying dark shadow"
+        ],
+        [
+          74,
+          48,
+          82,
+          20,
+          "#f87171",
+          "Check D1-D3 on BW!"
+        ]
+      ],
+      "right_key": "op_c1_icdas",
+      "right_cap": "เกณฑ์แยก ICDAS 0–6 (เป่าแห้ง 5 วินาที!) -> เลือก Non-Operative vs Restore",
+      "right_arrows": [],
+      "key_l": "ICDAS 1 = เห็นเมื่อ เป่าแห้ง 5 วินาที · ICDAS 2 = เห็น แม้เปียก -> Non-operative (Fluoride varnish / Sealant / Resin infiltration)!",
+      "key_r": "ICDAS 4 = เงาดำใต้เคลือบ · 5/6 = โพรงลึกถึงเนื้อฟัน (<50% vs >=50%) -> กรออุด (Operative!)",
+      "trap": "ข้อสอบ Q#519 / Q#1289 / Q#1727: อย่ากรอฟัน ICDAS 1–2 หรือ E1/E2 บน Bitewing — รักษาแบบ Remineralize!"
+    },
+    {
+      "id": 3,
+      "cluster": "c1",
+      "scope": "nl2",
+      "title": "3. Selective Caries Removal (SCR) to Soft Dentin (Hard DEJ!) (Q#1198 / Q#1727)",
+      "nl_tag": "NL 2 · Minimal Invasive",
+      "left_key": "op_c1_scr",
+      "left_cap": "แนวทางกำจัดฟันผุยุคใหม่ (ICCC): Shallow/Mod = Firm vs Deep Vital = Soft!",
+      "left_arrows": [],
+      "right_key": "op_c1_1727",
+      "right_cap": "ภาพจริง NL 2 2568 Q#1727: #15 Bitewing ผุลึกใกล้โพรงประสาท (Selective!)",
+      "right_arrows": [
+        [
+          58,
+          34,
+          18,
+          18,
+          "#f87171",
+          "Inner 1/3 radiolucency"
+        ],
+        [
+          58,
+          42,
+          82,
+          82,
+          "#4ade80",
+          "Leave SOFT + Hard DEJ!"
+        ]
+      ],
+      "key_l": "ฟันผุลึก มีชีวิต ไม่ปวดเอง (Inner 1/3–1/4): ทำ Selective Removal to Soft Dentin (ต้องให้ DEJ แข็งสะอาด!) เพื่อหลีกเลี่ยง Pulp exposure!",
+      "key_r": "ฟันผุตื้น–ปานกลาง: ทำ Selective to Firm Dentin · การอุดขอบสนิทตัดอาหารแบคทีเรีย -> รอยโรคหยุดตัว!",
+      "trap": "ห้ามกรอจนถึงโพรงประสาทแบบ Non-selective ในฟันผุลึกที่ยังไม่เคยปวดเอง!"
+    },
+    {
+      "id": 4,
+      "cluster": "c1",
+      "scope": "nl2",
+      "title": "4. Remaining Dentin Thickness (RDT <0.5 mm) & IPC vs DPC (MTA / Biodentine)",
+      "nl_tag": "NL 2 · RDT < 0.5 mm!",
+      "left_key": "op_c1_rdt",
+      "left_cap": "เกณฑ์ RDT <0.5 / 0.5–1.5 / >2 mm -> เลือก Indirect vs Direct Pulp Cap!",
+      "left_arrows": [],
+      "right_key": "op_c1_1198",
+      "right_cap": "ภาพจริง NL 2 2566 Q#1198: #21M ผุลึกใกล้โพรงประสาท (ประเมิน RDT!)",
+      "right_arrows": [
+        [
+          52,
+          68,
+          18,
+          82,
+          "#c084fc",
+          "Check RDT (<0.5 mm?)"
+        ],
+        [
+          62,
+          66,
+          82,
+          20,
+          "#4ade80",
+          "MTA/Biodentine -> IPC/DPC"
+        ]
+      ],
+      "key_l": "RDT < 0.5 mm (ไม่ทะลุ): Indirect Pulp Cap (Ca(OH)2 / MTA / Biodentine กระตุ้น Tertiary dentin!) · ป้องกัน RMGIC ทับรูกระดาษทะลุ!",
+      "key_r": "Pinpoint Exposure (<=1 mm, หยุดเลือดใน <5 นาที): Direct Pulp Cap ด้วย MTA / Biodentine (สะพาน Dentin bridge หนากว่า Ca(OH)2!)",
+      "trap": "ห้ามใช้ RMGIC (HEMA) ทับ Exposed pulp โดยตรงเด็ดขาด! (ดูหมวด 2 ค้างออก 2570 #10!)"
+    },
+    {
+      "id": 5,
+      "cluster": "c2",
+      "scope": "both",
+      "title": "5. [ค้าง 2570 #10] Conventional GIC: Acid-Base (Ca2+ -> Al3+ · 24h!)",
+      "nl_tag": "ค้าง 2570 #10 · GIC!",
+      "left_key": "op_c2_gic",
+      "left_cap": "เคมีการแข็งตัว GIC: 2 ระยะ (Ca2+ เร็ว 5 นาที -> Al3+ แข็งแกร่ง 24 ชม.!)",
+      "left_arrows": [],
+      "right_key": "op_c2_4593",
+      "right_cap": "ภาพจริง NL 1 2563 Q#4593: ผุคอฟัน/รากฟัน (ข้อบ่งชี้หลัก GIC / RMGIC!)",
+      "right_arrows": [
+        [
+          54,
+          62,
+          18,
+          82,
+          "#38bdf8",
+          "Root/cervical caries -> GIC!"
+        ],
+        [
+          48,
+          42,
+          82,
+          20,
+          "#4ade80",
+          "F- release & recharge!"
+        ]
+      ],
+      "key_l": "GIC (Acid-Base): ระยะแรกจับด้วย Ca2+ (เปราะ ไวความชื้น/แห้ง!) -> ระยะหลัง 24 ชม. จับด้วย Al3+ แข็งเต็มที่!",
+      "key_r": "จุดเด่น: พันธะเคมีกับ Ca2+ ในฟัน, Coefficient of thermal expansion ใกล้เคียงเนื้อฟัน, และ ปล่อย/ชาร์จ Fluoride ได้ตลอด!",
+      "trap": "ถ้าให้ GIC โดนน้ำลายเร็วหลังอุด -> ชะ Ca2+/Al3+/F- ออกผิวขุ่นยุ่ย · ถ้าเป่าแห้งจัด -> แตกลายงา (Crazing)!"
+    },
+    {
+      "id": 6,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "6. [ค้าง 2570 #10] RMGIC Dual-Cure (+HEMA + Photoinitiator · #31/#41 Class V!)",
+      "nl_tag": "ค้าง 2570 #10 · RMGIC!",
+      "left_key": "op_c2_rmgic",
+      "left_cap": "เทียบ Conventional GIC vs RMGIC (เพิ่ม HEMA + Camphorquinone -> Dual-Cure!)",
+      "left_arrows": [],
+      "right_key": "op_c2_4875",
+      "right_cap": "ภาพจริง NL 1 2562 Q#4875: คอฟันสึก/ผุ Class V ก่อนและหลังบูรณะ",
+      "right_arrows": [
+        [
+          50,
+          26,
+          18,
+          82,
+          "#fbbf24",
+          "Cervical/root lesion!"
+        ],
+        [
+          50,
+          74,
+          82,
+          82,
+          "#4ade80",
+          "RMGIC: Dual-cure + F-!"
+        ]
+      ],
+      "key_l": "RMGIC (ค้างออก 2570 #10): เติม HEMA + Photoinitiator (CQ) -> Dual-cure (แข็งเร็วด้วยแสง + Acid-base!), ทนชื้นดีกว่า GIC, เหมาะกับ #31/#41 ผุคอฟัน/ราก!",
+      "key_r": "ยัง คงพันธะเคมี Ca2+, ปล่อย Fluoride, และใช้เป็น Base / Liner ใต้ Composite (Sandwich technique!) ได้ดีเยี่ยม!",
+      "trap": "ข้อสอบหลอกบ่อยที่สุดของ RMGIC: ห้ามวางทับ Exposed pulp โดยตรง เพราะ HEMA เป็นพิษต่อเซลล์ประสาทฟัน!"
+    },
+    {
+      "id": 7,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "7. [ค้าง 2570 #10] 10–20% Polyacrylic Acid Conditioning & Sandwich Technique",
+      "nl_tag": "ค้าง 2570 #10 · Prep",
+      "left_key": "op_c2_cond",
+      "left_cap": "ขั้นตอนติดยึด GIC/RMGIC (Polyacrylic Acid 10–20 วินาที — ห้ามใช้ 37% H3PO4!)",
+      "left_arrows": [],
+      "right_key": "op_c2_1043",
+      "right_cap": "ภาพจริง NL 2 2566 Q#1043: Rampant / Root Caries -> ART / GIC / SDF",
+      "right_arrows": [
+        [
+          42,
+          42,
+          18,
+          82,
+          "#fbbf24",
+          "Deep cervical/root caries"
+        ],
+        [
+          68,
+          52,
+          82,
+          20,
+          "#4ade80",
+          "Use GIC/RMGIC + F-!"
+        ]
+      ],
+      "key_l": "เตรียมผิวก่อนอุด GIC / RMGIC: เช็ดด้วย 10–20% Polyacrylic acid (10–20 วินาที) ล้างออกแล้วซับหมาด (คง Ca2+ ไว้จับเคมี!)",
+      "key_r": "Open Sandwich = ใช้ RMGIC ปิดขอบ Gingival margin ใต้ CEJ ที่ไม่มี Enamel (ปล่อย F- + ซีลแน่นกว่า Composite!) แล้วคลุมด้วย Composite!",
+      "trap": "ห้ามใช้กรดแรง 37% H3PO4 กัดผิวฟันก่อนอุด GIC เดี่ยวๆ เพราะชะ Ca2+ ออกหมด!"
+    },
+    {
+      "id": 8,
+      "cluster": "c2",
+      "scope": "both",
+      "title": "8. [ค้าง 2570 #10] Restorative Continuum: GIC -> RMGIC -> Compomer -> Giomer -> CF",
+      "nl_tag": "NL 1 & NL 2 Materials",
+      "left_key": "op_c2_cont",
+      "left_cap": "เทียบสเปกตรัมวัสดุ 5 ชนิด: พันธะเคมี & การปล่อย F- vs ความแข็งแรง/สวย",
+      "left_arrows": [],
+      "right_key": "op_c2_4048",
+      "right_cap": "ภาพจริง NL 1 2564 Q#4048: ความสวยงาม & ความทนแรงบดเคี้ยวด้าน Occlusal",
+      "right_arrows": [
+        [
+          52,
+          54,
+          18,
+          82,
+          "#c084fc",
+          "High wear -> Composite!"
+        ]
+      ],
+      "key_l": "เรียง F- มาก -> สวย/แข็งแรงมาก: GIC -> RMGIC -> Compomer -> Giomer (S-PRG) -> Resin Composite!",
+      "key_r": "มีเฉพาะ GIC / RMGIC ที่มีปฏิกิริยา Acid-base แท้จริงและ ติดฟันได้เอง — Compomer / Giomer / Composite ต้องใช้ Bonding agent!",
+      "trap": "ข้อสอบ Giomer: ฟิลเลอร์ S-PRG (Surface Pre-Reacted Glass Ionomer) ฝังในเรซิน -> ยังต้องใช้ Adhesive!"
+    },
+    {
+      "id": 9,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "9. ART (Atraumatic Restorative Treatment) & High-Viscosity GIC (HVGIC)",
+      "nl_tag": "NL 2 · ART / Field",
+      "left_key": "op_c2_art",
+      "left_cap": "ขั้นตอน ART (เครื่องมือมือล้วน ไม่ใช้หัวกรอ!) + Press-Finger Technique",
+      "left_arrows": [],
+      "right_key": "op_c2_519",
+      "right_cap": "ภาพจริง NL 2 Q#519: หลุมร่องฟันผุ Class I (เหมาะ Sealant / PRR / ART!)",
+      "right_arrows": [
+        [
+          50,
+          48,
+          18,
+          82,
+          "#38bdf8",
+          "Hand excavate -> HVGIC!"
+        ],
+        [
+          58,
+          38,
+          82,
+          20,
+          "#4ade80",
+          "Press-finger fissure seal!"
+        ]
+      ],
+      "key_l": "ART: ใช้ เครื่องมือมือ (Spoon excavator) ล้วน + High-Viscosity GIC กดแบบ Press-finger (เคลือบวาสลีน!) -> ไม่ต้องใช้ไฟฟ้า/หัวกรอ!",
+      "key_r": "ได้ผลดีเยี่ยมใน Single-surface Class I ในเด็ก/คนกลัว/ภาคสนาม (ใช้กับ ICDAS 3–5 ที่ไม่ปวดเอง!)",
+      "trap": "ข้อห้าม ART: ฟันมีหนอง/บวม/ปวดเองตอนกลางคืน (SIP/Necrosis) หรือทะลุโพรงประสาท!"
+    },
+    {
+      "id": 10,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "10. Enamel (37% H3PO4) vs Dentin Wet-Bonding (<=15s! กัน Collagen ยุบ!)",
+      "nl_tag": "NL 2 · Moist Bonding!",
+      "left_key": "op_c3_etch",
+      "left_cap": "เทียบ Enamel (แห้งเป็นฝ้าขาว!) vs Dentin (ชุ่มชื้นหมาด! ห้ามเป่าแห้ง!)",
+      "left_arrows": [],
+      "right_key": "op_c3_821",
+      "right_cap": "ภาพจริง NL 2 Q#821: อาการเสียวฟัน (กลไกท่อเนื้อฟันเปิด & Wet-Bonding)",
+      "right_arrows": [
+        [
+          52,
+          46,
+          18,
+          82,
+          "#fbbf24",
+          "Dentin tubules open!"
+        ],
+        [
+          52,
+          62,
+          82,
+          20,
+          "#4ade80",
+          "Keep MOIST <=15s!"
+        ]
+      ],
+      "key_l": "กรด 37% H3PO4: Enamel 15–30s (เป่าแห้งเป็นฝ้าขาว!) · Dentin <=15s (ซับหมาด Moist bonding!)",
+      "key_r": "ถ้าเป่า Dentin แห้งเกิน -> Collagen ยุบตัว -> Resin ซึมไม่เข้า Hybrid layer -> เสียวฟันหลังอุด + รั่วซึม!",
+      "trap": "ถ้าบังเอิญเป่า Dentin แห้งเกินไปแล้ว -> แต้มน้ำกลั่น / CHX 2% (ยับยั้ง MMP!) ให้ชุ่มคืนก่อนทา Primer!"
+    },
+    {
+      "id": 11,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "11. 4th / 5th / 6th / 8th Gen Universal Adhesives (10-MDP + Selective Enamel Etch!)",
+      "nl_tag": "NL 2 · 10-MDP Gold!",
+      "left_key": "op_c3_gen",
+      "left_cap": "เทียบระบบยึด 4 ยุค: Gold Std (4th) vs Universal (10-MDP + Selective Enamel Etch!)",
+      "left_arrows": [],
+      "right_key": "op_c3_see",
+      "right_cap": "ข้อดี Selective Enamel Etch (SEE): เคลือบฟันติดแน่น + เนื้อฟันไม่เสียว!",
+      "right_arrows": [],
+      "key_l": "4th Gen (3-step ER) = Classic Gold Std · 8th Gen Universal + Selective Enamel Etch (37% H3PO4 เฉพาะเคลือบฟัน!) = ติดแน่นสุด + เสียวฟันน้อยสุด!",
+      "key_r": "10-MDP: สร้างพันธะเคมี Ca-MDP บน Hydroxyapatite + ยึดติด Zirconia / Metal ได้ด้วย! · 2% CHX ยับยั้ง MMP ยืดอายุ Hybrid layer!",
+      "trap": "ห้ามใช้ Self-etch เปล่าๆ บน Enamel ที่ไม่ได้กรอ (Uncut enamel) — ต้องทำ Selective enamel etch เสมอ!"
+    },
+    {
+      "id": 12,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "12. C-Factor (Class I/V = 5/1!) & Oblique Incremental Layering (<=2 mm!)",
+      "nl_tag": "NL 2 · C-Factor 5/1!",
+      "left_key": "op_c3_cf",
+      "left_cap": "สูตร C-Factor = Bonded / Unbonded Surfaces (ยิ่งสูง -> แรงเค้นหดตัวยิ่งมาก!)",
+      "left_arrows": [],
+      "right_key": "op_c3_223",
+      "right_cap": "ภาพจริง NL 2 Q#223: Composite ใหญ่ซี่ #46 (แรงหดตัว/Cusp flexure -> เคี้ยวเจ็บ!)",
+      "right_arrows": [
+        [
+          56,
+          36,
+          18,
+          82,
+          "#f87171",
+          "Large composite stress!"
+        ],
+        [
+          60,
+          48,
+          82,
+          20,
+          "#4ade80",
+          "Oblique <=2 mm layers!"
+        ]
+      ],
+      "key_l": "C-Factor = Bonded / Unbonded: Class I & V = 5/1 (5) เครียดสุด! · Class II = 2 · Class III/IV = 0.5–1!",
+      "key_r": "ลดแรงหดตัว: 1. Oblique incremental layering <= 2 mm/ชั้น (ห้ามเชื่อมผนัง B กับ L พร้อมกัน!) · 2. Flowable liner · 3. Bulk-fill (เฉพาะตัวที่ระบุ 4–5 mm!)",
+      "trap": "ผลของการฉายก้อนเดียวหนาใน Class I: ขอบขาว (White line margin), รั่วซึม, Cusp deflection, ปวดตอนกัด/ปล่อยฟัน!"
+    },
+    {
+      "id": 13,
+      "cluster": "c3",
+      "scope": "both",
+      "title": "13. Light Curing (Camphorquinone 468 nm vs TPO) & Silane vs 10-MDP Primers",
+      "nl_tag": "NL 1 & NL 2 Materials",
+      "left_key": "op_c3_lc",
+      "left_cap": "Camphorquinone (468 nm ฟ้า!) vs TPO/Ivocerin (สีขาวจัด) & เกณฑ์แสง LED",
+      "left_arrows": [],
+      "right_key": "op_c3_dist",
+      "right_cap": "4 กฎเพิ่ม Degree of Conversion & ลดความร้อนโพรงประสาทฟัน!",
+      "right_arrows": [],
+      "key_l": "Camphorquinone (CQ) = 468 nm (แสงฟ้า LED) · ฟันสีขาวจัด (Bleach) ใช้ TPO / Ivocerin (380–410 nm -> ต้องใช้ Polywave LED!)",
+      "key_r": "Silica ceramic (E.max) = HF + Silane · Zirconia (ไร้ SiO2!) = Sandblast + 10-MDP (ห้ามกัด HF!)",
+      "trap": "ชั้นเหนียวผิวหน้า Oxygen-inhibited layer ช่วยให้ชั้นต่อไปติดกันแน่น — ขัดออกหลังอุดชั้นสุดท้ายเสร็จเท่านั้น!"
+    },
+    {
+      "id": 14,
+      "cluster": "c4",
+      "scope": "both",
+      "title": "14. Composite Chemistry (Bis-GMA / UDMA / TEGDMA) & Filler Types",
+      "nl_tag": "NL 1 & NL 2 Materials",
+      "left_key": "op_c4_comp",
+      "left_cap": "บทบาทโมโนเมอร์ & เทียบ Microfill (ขัดเงา!) vs Nanohybrid (แข็ง+สวย!)",
+      "left_arrows": [],
+      "right_key": "op_c4_1229",
+      "right_cap": "ภาพจริง NL 2 Q#1229: แนวทางบูรณะฟันหน้าอย่างอนุรักษ์ (Nanohybrid / Microfill)",
+      "right_arrows": [
+        [
+          52,
+          42,
+          18,
+          82,
+          "#4ade80",
+          "Conservative anterior!"
+        ],
+        [
+          48,
+          32,
+          82,
+          20,
+          "#38bdf8",
+          "Nanohybrid / Microfill!"
+        ]
+      ],
+      "key_l": "Bis-GMA = แข็ง หดน้อย แต่หนืดมาก -> เติม TEGDMA ลดความหนืด (แลกกับการหดตัวเพิ่ม!) · Silane เชื่อม Filler <-> Matrix!",
+      "key_r": "Microfill = ขัดเงาสวยสุด (Class V/III แรงน้อย) · Nanohybrid = แข็งแรง+สวยงาม (ใช้ได้ทั้งหน้า/หลัง!) · Bulk-fill = ฉายหนา 4–5 mm!",
+      "trap": "ถ้า Composite ไม่มี Silane coupling agent -> ผงฟิลเลอร์จะหลุดร่อน ผิววัสดุสึกกร่อนเร็วมาก!"
+    },
+    {
+      "id": 15,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "15. Class II Cavity Prep: Composite (Round/Conservative) vs Amalgam (90°CSM!)",
+      "nl_tag": "NL 2 Prep Rules",
+      "left_key": "op_c4_prep",
+      "left_cap": "เทียบหลักกรอ Class II Composite vs Amalgam (CSM · Isthmus · Undercut!)",
+      "left_arrows": [],
+      "right_key": "op_c4_2154",
+      "right_cap": "ภาพจริง NL 2 Q#2154: Class II Amalgam & Occlusal Restoration",
+      "right_arrows": [
+        [
+          60,
+          44,
+          18,
+          82,
+          "#fbbf24",
+          "Check contact & overhang!"
+        ],
+        [
+          58,
+          58,
+          82,
+          20,
+          "#38bdf8",
+          "90 deg CSM (no bevel!)"
+        ]
+      ],
+      "key_l": "Amalgam: ลึก >=1.5–2 mm, ผนังสอบเข้า (Convergent), CSM 90° (ห้ามทำ bevel!) · Composite: กรอเท่าที่ผุ, มุมโค้งมน, ไม่ต้องทำ undercut!",
+      "key_r": "ห้ามทำ Occlusal bevel ทั้งใน Amalgam และ Composite (ขอบบางแตกง่ายจากแรงบดเคี้ยว!)",
+      "trap": "ถ้าขอบ Gingival ของ Composite Class II อยู่ใต้ CEJ (ไม่มี Enamel) -> พิจารณา Open sandwich (RMGIC)!"
+    },
+    {
+      "id": 16,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "16. Class II Sectional Matrix + Ring + Wedge vs Tofflemire Matrix",
+      "nl_tag": "NL 2 · Tight Contact!",
+      "left_key": "op_c4_mat",
+      "left_cap": "เหตุใด Composite Class II ต้องใช้ Sectional Matrix + Ring + Wedge!",
+      "left_arrows": [],
+      "right_key": "op_c4_2154b",
+      "right_cap": "ภาพจริง NL 2 Q#2154: จุดสังเกต Contact area & Overhanging margin",
+      "right_arrows": [
+        [
+          56,
+          46,
+          18,
+          82,
+          "#f87171",
+          "Tight anatomic contact!"
+        ],
+        [
+          62,
+          62,
+          82,
+          20,
+          "#4ade80",
+          "Wedge stops overhang!"
+        ]
+      ],
+      "key_l": "Composite Class II: ต้องใช้ Sectional matrix + Separation ring + Wedge (ดันฟันแยกชดเชยความหนาแถบ + แรงหดตัว -> Contact แน่นโค้ง!)",
+      "key_r": "Wedge ไม้: สอดเข้าจาก Embrasure ที่กว้างที่สุด (ส่วนใหญ่ด้าน Lingual!) กันวัสดุล้น (Overhang)!",
+      "trap": "ใช้ Tofflemire กับ Composite (ไม่มีแรงดันแยกฟัน) = มักได้ Flat / Open contact เศษอาหารติด!"
+    },
+    {
+      "id": 17,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "17. Class III / IV 45° Facial Bevel, Shade Layering & Diastema Closure (Q#2535)",
+      "nl_tag": "NL 2 Esthetics",
+      "left_key": "op_c4_c4",
+      "left_cap": "เทคนิค Class IV ฟันหน้า: Long 45° Facial Bevel + Starburst/Layering!",
+      "left_arrows": [],
+      "right_key": "op_c4_2535",
+      "right_cap": "ภาพจริง NL 2 Q#2535: ช่องว่างฟันหน้า #11–#21 (Diastema Closure!)",
+      "right_arrows": [
+        [
+          50,
+          48,
+          18,
+          82,
+          "#c084fc",
+          "Emergence profile & symmetry"
+        ],
+        [
+          50,
+          32,
+          82,
+          20,
+          "#4ade80",
+          "Pick shade BEFORE dam!"
+        ]
+      ],
+      "key_l": "Class IV: ทำ 45° Bevel (1–2 mm) ด้านหน้า (Facial) เพื่อเพิ่มพื้นที่ยึด + เกลี่ยสีเนียน (ห้ามทำ Bevel ด้านหลังจุดสบฟัน!)",
+      "key_r": "เทียบสี (Shade selection) ก่อนใส่แผ่นยาง Rubber dam เสมอ (ฟันแห้งจากแผ่นยางจะ ขาวสว่างหลอกตา!)",
+      "trap": "ถ้าอุด Class IV แล้วเห็นแถบเทาด้านหลัง -> ลืมลงชั้น Opaque dentin กั้นแสงดำจากช่องปาก!"
+    },
+    {
+      "id": 18,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "18. Composite Repair vs Total Replacement (Conservative Preserve!)",
+      "nl_tag": "NL 2 · Repair First!",
+      "left_key": "op_c4_rep",
+      "left_cap": "แนวทางซ่อมวัสดุอุดเก่า (Repair!) vs รื้อหมด (Replacement!) — เมื่อไรเลือกอะไร?",
+      "left_arrows": [],
+      "right_key": "op_c4_1764",
+      "right_cap": "ภาพจริง NL 2 Q#1764: รอยขาว/น้ำตาลเคลือบฟัน (Minimal Invasive -> Infiltration!)",
+      "right_arrows": [
+        [
+          52,
+          46,
+          18,
+          82,
+          "#38bdf8",
+          "Bleach / Microabrasion / ICON!"
+        ]
+      ],
+      "key_l": "Repair ชนะ Replace ในกรณีบิ่น/ผุ/ติดสีเฉพาะจุด -> เก็บเนื้อฟันดี + ลดเสี่ยงกระตุ้นโพรงประสาท!",
+      "key_r": "ขั้นตอน Composite repair: กรอหยาบ/Air-abrasion -> ล้าง H3PO4 -> ทา Silane + Adhesive -> อุดเพิ่ม!",
+      "trap": "ใน Fluorosis เล็กน้อย (Q#1764) เริ่มจาก Bleaching / Microabrasion / Resin infiltration (ICON) ก่อนกรอทำ Veneer!"
+    },
+    {
+      "id": 19,
+      "cluster": "c5",
+      "scope": "both",
+      "title": "19. High-Copper Amalgam (12–30% Cu): กำจัดเฟส gamma-2 (Sn8Hg)!",
+      "nl_tag": "NL 1 & NL 2 HIGH-YIELD!",
+      "left_key": "op_c5_hcu",
+      "left_cap": "สมการ Low-Cu vs High-Cu Amalgam (eta' Cu6Sn5 ทดแทน gamma-2 Sn8Hg!)",
+      "left_arrows": [],
+      "right_key": "op_c5_1468",
+      "right_cap": "ภาพจริง NL 2 Q#1468: Amalgam ใหญ่ขอบสึก & Cusp แตก!",
+      "right_arrows": [
+        [
+          52,
+          42,
+          18,
+          18,
+          "#f87171",
+          "Ditching / corrosion!"
+        ],
+        [
+          48,
+          66,
+          82,
+          82,
+          "#fbbf24",
+          "Undermined cusp -> cap!"
+        ]
+      ],
+      "key_l": "High-Cu Amalgam (12–30% Cu): ทองแดงจับดีบุกเกิด eta' (Cu6Sn5) -> กำจัดเฟส gamma-2 (Sn8Hg) ที่อ่อนแอและผุกร่อนที่สุด!",
+      "key_r": "ลำดับแข็งแรงสุด -> อ่อนสุด: gamma (Ag3Sn) > gamma-1 (Ag2Hg3) > eta' (Cu6Sn5) > gamma-2 (Sn8Hg)!",
+      "trap": "ข้อสอบหลอก: เฟส gamma-2 คือ Sn8Hg (ไม่ใช่ Ag2Hg3!) และ ไม่มี ใน High-Cu Amalgam!"
+    },
+    {
+      "id": 20,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "20. Zinc Delayed Expansion (H2 Gas! Q#1066) & Spherical vs Admixed Alloy",
+      "nl_tag": "NL 2 Q#1066 (H2 Gas!)",
+      "left_key": "op_c5_1066",
+      "left_cap": "ภาพจริง NL 2 2566 Q#1066: Amalgam ปนเปื้อนน้ำลาย -> Delayed Expansion!",
+      "left_arrows": [
+        [
+          52,
+          42,
+          18,
+          82,
+          "#fbbf24",
+          "Delayed expansion 3-5d!"
+        ],
+        [
+          62,
+          56,
+          82,
+          20,
+          "#f87171",
+          "Zn + H2O -> ZnO + H2 gas!"
+        ]
+      ],
+      "right_key": "op_c5_shp",
+      "right_cap": "เทียบอนุภาค Amalgam: Spherical vs Lathe-Cut vs Admixed (แรงอัดแน่น!)",
+      "right_arrows": [],
+      "key_l": "Q#1066 Delayed Expansion (3–5 วัน): Zinc + ความชื้น/น้ำลาย -> ก๊าซ Hydrogen (H2) ขยายตัวดันวัสดุโป่ง/ปวดฟัน! -> เลือก Non-zinc amalgam หากกันน้ำลายยาก!",
+      "key_r": "Spherical = ใช้ปรอทน้อย แข็งไว แต่ดัน Contact ยาก · Admixed = ต้านแรงอัดได้ดี -> Class II Contact แน่นกว่า!",
+      "trap": "การผสมนานเกิน (Over-trituration) -> สั้นเวลาแข็งตัว + หดตัวมากขึ้น (Shrinkage) · น้อยเกิน (Under-trituration) -> เนื้อหยาบร่วน อ่อนแอ!"
+    },
+    {
+      "id": 21,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "21. Minamata Convention (<15 ปี & ตั้งครรภ์!) & Mercury Hygiene",
+      "nl_tag": "NL 2 · Minamata Rule",
+      "left_key": "op_c5_min",
+      "left_cap": "ข้อห้ามใช้ Amalgam ยุคใหม่ (Minamata) & การเก็บเศษปรอทอย่างปลอดภัย",
+      "left_arrows": [],
+      "right_key": "op_c5_695",
+      "right_cap": "ภาพจริง NL 2 Q#695: รื้อ Amalgam เก่าซี่ #45 (HVE + Water + Rubber dam!)",
+      "right_arrows": [
+        [
+          52,
+          34,
+          18,
+          82,
+          "#38bdf8",
+          "HVE + water + rubber dam!"
+        ],
+        [
+          48,
+          48,
+          82,
+          20,
+          "#f87171",
+          "Avoid <15y & pregnancy!"
+        ]
+      ],
+      "key_l": "Minamata Convention: เลี่ยงใช้ Amalgam ใน เด็ก <15 ปี, ฟันน้ำนม, หญิงตั้งครรภ์/ให้นมบุตร! (ใช้วัสดุอื่น เช่น GIC/RMGIC/Composite)",
+      "key_r": "เก็บเศษ Amalgam ใน ขวดปิดสนิทใต้ น้ำ / Fixer (Sodium thiosulfate) · ปรอทหก ห้ามใช้เครื่องดูดฝุ่นเด็ดขาด (ระเหยไอปรอท!)",
+      "trap": "การรื้อ Amalgam เก่าต้องเปิด น้ำหล่อเย็น + HVE + Rubber dam เสมอ!"
+    },
+    {
+      "id": 22,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "22. Isthmus Width & Cusp Capping (>=1/2 Consider · >=2/3 Mandatory!) + Inlay",
+      "nl_tag": "NL 2 · >=2/3 Cusp Cap!",
+      "left_key": "op_c5_cap",
+      "left_cap": "เกณฑ์ความกว้าง Isthmus (1/3 vs 1/2 vs >=2/3) & Indirect Inlay / Onlay",
+      "left_arrows": [],
+      "right_key": "op_c5_1468b",
+      "right_cap": "ภาพจริง NL 2 Q#1468: ฟันกราม Isthmus กว้างเกิน >=2/3 แล้วไม่ได้คลุม Cusp -> แตก!",
+      "right_arrows": [
+        [
+          56,
+          62,
+          18,
+          82,
+          "#f87171",
+          "Wide MOD -> Cusp fractured!"
+        ],
+        [
+          52,
+          34,
+          82,
+          20,
+          "#4ade80",
+          "Cap >=1.5-2 mm (Onlay)!"
+        ]
+      ],
+      "key_l": "เกณฑ์ Isthmus เทียบระยะ Intercuspal: >=1/2 พิจารณาคลุม · >=2/3 ต้องคลุม Cusp (1.5–2.0 mm!) ด้วย Onlay / Capped Amalgam!",
+      "key_r": "Indirect Inlay/Onlay: ผนัง Divergent (2–5° ชี้ออก Occlusal) ไม่มี undercut (ตรงข้ามกับ Amalgam ที่สอบเข้า Convergent!)",
+      "trap": "ข้อสอบ Q#1468: สาเหตุหลักที่ Cusp แตกข้างวัสดุอุดใหญ่ = Isthmus กว้างเกิน + ผนังบางไม่ได้ลดคลุม Cusp!"
+    },
+    {
+      "id": 23,
+      "cluster": "c6",
+      "scope": "both",
+      "title": "23. 4 NCCLs: Attrition vs Abrasion vs Erosion vs Abfraction (Q#2930 / Q#3746)",
+      "nl_tag": "NL 1 & NL 2 (6x Photos!)",
+      "left_key": "op_c6_nccl",
+      "left_cap": "ตารางแยก 4 รอยฟันสึก (Attrition · Abrasion · Erosion · Abfraction)",
+      "left_arrows": [],
+      "right_key": "op_c6_2930",
+      "right_cap": "ภาพจริง NL 1 2568 Q#2930: Erosion ด้านเพดานฟันบนจากกรด (GERD / อาเจียน!)",
+      "right_arrows": [
+        [
+          50,
+          22,
+          18,
+          82,
+          "#f87171",
+          "Acid erosion (GERD/vomiting)"
+        ],
+        [
+          52,
+          62,
+          82,
+          20,
+          "#fbbf24",
+          "Direct CF / Onlay!"
+        ]
+      ],
+      "key_l": "Attrition = หน้าตัดเรียบชนกัน (Bruxism) · Abrasion = ร่องคอฟันจากการแปรง · Erosion = หลุมเงาด้าน Palatal / Occlusal + Amalgam ลอยสูง (GERD/น้ำอัดลม)!",
+      "key_r": "Abfraction = ร่องลิ่มแหลมคม (Sharp wedge) ใต้เหงือกจากแรงเค้นบดเคี้ยว (มักเป็นซี่เดียว!)",
+      "trap": "ข้อสอบ Q#3142 (Erosion #16/#26): อย่าลืม กำจัดต้นเหตุกรด + ให้ดื่มน้ำ/บ้วนเบกกิ้งโซดา (ห้ามแปรงฟันทันทีหลังกินของเปรี้ยว/อาเจียน — รอ 30 นาที!)"
+    },
+    {
+      "id": 24,
+      "cluster": "c6",
+      "scope": "both",
+      "title": "24. ภาพเทียบ Abfraction (Q#3746) vs Abrasion (Q#4318) vs Attrition (Q#3764)",
+      "nl_tag": "NL 1 Real Photo Trio",
+      "left_key": "op_c6_3746",
+      "left_cap": "ภาพจริง NL 1 2565 Q#3746: Wedge-Shaped Cervical Defect (Abfraction/Abrasion)",
+      "left_arrows": [
+        [
+          42,
+          36,
+          18,
+          82,
+          "#c084fc",
+          "Sharp wedge notch!"
+        ],
+        [
+          58,
+          38,
+          82,
+          20,
+          "#38bdf8",
+          "Check occlusion + brush!"
+        ]
+      ],
+      "right_key": "op_c6_3764",
+      "right_cap": "ภาพจริง NL 1 2565 Q#3764: Severe Attrition (ฟันล่างสึกเรียบเห็น Dentin)",
+      "right_arrows": [
+        [
+          50,
+          72,
+          18,
+          82,
+          "#38bdf8",
+          "Flat facets + exposed dentin"
+        ],
+        [
+          52,
+          48,
+          82,
+          20,
+          "#fbbf24",
+          "Check bruxism / VDO!"
+        ]
+      ],
+      "key_l": "คอฟัน NCCL ลึก >1–2 mm / เสียวมาก / สบกระแทก: บูรณะด้วย RMGIC (หากขอบติดเหงือก/เสี่ยงผุ) หรือ Nanohybrid / Flowable CF (ปรับสบฟันร่วม!)",
+      "key_r": "Severe Attrition (Q#3764 / Q#5132): ต้องตรวจ Occlusal Vertical Dimension (VDO), Bruxism และพิจารณา Occlusal splint / Night guard!",
+      "trap": "ถ้าผู้ป่วยแปรงฟันแรงแบบ Horizontal scrub: เปลี่ยนเป็น ขนแปรงนุ่ม (Soft) + ยาสีฟัน RDA ต่ำ + Modified Bass!"
+    },
+    {
+      "id": 25,
+      "cluster": "c6",
+      "scope": "both",
+      "title": "25. Brannstrom Hydrodynamic Theory (A-delta) & Desensitizers (KNO3 vs Gluma!)",
+      "nl_tag": "NL 1 & NL 2 (Q#3527)",
+      "left_key": "op_c6_hyd",
+      "left_cap": "กลไกเสียวฟัน (ของเหลวเคลื่อนใน Dentinal Tubules -> กระตุ้น A-delta!) & 2 ยาหลัก",
+      "left_arrows": [],
+      "right_key": "op_c6_3527",
+      "right_cap": "ภาพจริง NL 1 2566 Q#3527: Occlusal wear + เสียวฟัน (ใช้ยาสีฟันลดเสียวฟัน!)",
+      "right_arrows": [
+        [
+          52,
+          56,
+          18,
+          82,
+          "#4ade80",
+          "Open dentin tubules -> KNO3!"
+        ]
+      ],
+      "key_l": "Brannstrom's Hydrodynamic Theory: ความเย็น/ลม/หวาน ดึงของเหลวใน Dentinal tubules เคลื่อน -> กระตุ้น A-delta (เสียวแหลมสั้น!)",
+      "key_r": "5% KNO3 = ลดเสียวโดย Depolarize ปลายประสาท (ไม่อุดท่อ!) · Gluma / Oxalate / SnF2 / Arginine / Bonding = อุดปิด Tubules!",
+      "trap": "ถ้าเสียวฟันเกิดจาก Abrasion + ฟันบาง: แนะนำ Soft brush + 5% KNO3 + RMGIC/Bonding เฉพาะซี่ลึก!"
+    },
+    {
+      "id": 26,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "26. Vital vs Walking Bleach (2 mm Barrier!) & รอ 1–2 สัปดาห์ก่อนอุด Composite!",
+      "nl_tag": "NL 2 · WAIT 1-2 WK!",
+      "left_key": "op_c6_blc",
+      "left_cap": "เทียบ Vital (10% CP ~ 3.5% H2O2) vs Non-Vital Walking Bleach & กฎรอ 1–2 wk!",
+      "left_arrows": [],
+      "right_key": "op_c6_wait",
+      "right_cap": "4 ข้อต้องเช็กก่อนฟอกสีฟัน & แนวทางแก้เสียวฟันหลังฟอก",
+      "right_arrows": [],
+      "key_l": "10% Carbamide Peroxide ≈ 3.5% H2O2 · Walking Bleach: RCT แน่น + Barrier 2 mm ที่ CEJ + Sodium perborate + น้ำกลั่น (ห้ามใช้ความร้อน+30% H2O2 -> Cervical resorption!)",
+      "key_r": "หลังฟอกสีฟัน ต้องรอ 1–2 สัปดาห์ ก่อนอุด Composite (ออกซิเจนตกค้างยับยั้งการแข็งตัวของเรซิน -> แรงยึดตก 30–50%!)",
+      "trap": "วัสดุอุดเดิม Composite / Crown ไม่ขาวขึ้นตามการฟอกสี — ต้องแจ้งคนไข้ล่วงหน้าก่อนฟอก!"
+    },
+    {
+      "id": 27,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "27. Rubber Dam Isolation & Clamps (#212 Cervical · #W8A / #14A Molar)",
+      "nl_tag": "NL 2 Isolation",
+      "left_key": "op_c7_rd",
+      "left_cap": "รหัส Rubber Dam Clamps สำคัญ & เทคนิคป้องกันขอบรั่ว (Floss Tie!)",
+      "left_arrows": [],
+      "right_key": "op_c7_3192",
+      "right_cap": "ภาพจริง NL 1 2567 Q#3192: คอฟันสึก #14 (เหมาะใช้ #212 Clamp!)",
+      "right_arrows": [
+        [
+          52,
+          34,
+          18,
+          82,
+          "#38bdf8",
+          "#212 Butterfly + compound!"
+        ]
+      ],
+      "key_l": "#212 = Class V คอฟัน (ยึดด้วย Compound) · #W8A / #14A = ฟันกราม/เพิ่งขึ้น (ก้านโค้งหัน Distal + สัมผัส 4 จุด!)",
+      "key_r": "ต้อง ผูกไหมขัดฟัน (Floss ligature) ที่ Clamp bow เสมอ (กันคนไข้กลืน/สำลัก!) · แพ้ยาง Latex -> ใช้ Nitrile dam!",
+      "trap": "การฉีด LA ก่อนใส่ Rubber dam เพื่อ Class V ต้องระวังไม่ให้หนีบเหงือกจนฉีกขาด!"
+    },
+    {
+      "id": 28,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "28. แยกสาเหตุปวด/เสียวฟันหลังอุด Composite (High Spot · Gap · Crack · Pulp)",
+      "nl_tag": "NL 2 Differential",
+      "left_key": "op_c7_sens",
+      "left_cap": "4 สาเหตุหลักเสียวฟันหลังอุด (สังเกตอาการ: กัดเจ็บ vs ปล่อยเจ็บ vs ปวดเอง!)",
+      "left_arrows": [],
+      "right_key": "op_c7_223b",
+      "right_cap": "ภาพจริง NL 2 Q#223: Composite ใหญ่ซี่ #46 เคี้ยวเจ็บ (ตรวจ Crack / High spot!)",
+      "right_arrows": [
+        [
+          56,
+          36,
+          18,
+          82,
+          "#f87171",
+          "Pain on RELEASE -> Crack/Gap!"
+        ]
+      ],
+      "key_l": "กัดเจ็บ -> High occlusion (กรอปรับสบ!) · เจ็บตอน ปล่อย กัด -> Debonded composite / Cracked tooth (Tooth Slooth!) · ปวดเองกลางคืน -> RCT!",
+      "key_r": "เสียวเย็น/ลมหลังอุด Total-etch: มักเกิดจาก เป่า Dentin แห้งเกิน หรือ กรดกัดนาน >15s -> รื้อใช้ Selective Enamel Etch + 10-MDP!",
+      "trap": "การฉายแสงต่อเนื่องบนฟันผุลึกเพิ่มอุณหภูมิ > +5.5°C ทำลาย Pulp ได้ (Zach & Cohen)!"
+    },
+    {
+      "id": 29,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "29. Root Caries, 38% SDF & SMART Technique + Amalgam Tattoo (Q#3524 / Q#4155)",
+      "nl_tag": "NL 1 & NL 2 Elders",
+      "left_key": "op_c7_sdf",
+      "left_cap": "แนวทางผู้สูงอายุฟันผุราก (38% SDF + GIC = SMART) & แยก Amalgam Tattoo!",
+      "left_arrows": [],
+      "right_key": "op_c7_4155",
+      "right_cap": "ภาพจริง NL 1 2564 Q#4155: Amalgam Tattoo ใกล้ครอบ/วัสดุอุดโลหะเก่า",
+      "right_arrows": [
+        [
+          56,
+          52,
+          18,
+          82,
+          "#fbbf24",
+          "Blue-gray flat macule!"
+        ],
+        [
+          38,
+          42,
+          82,
+          20,
+          "#38bdf8",
+          "X-ray -> observe if metal!"
+        ]
+      ],
+      "key_l": "38% SDF (44,800 ppm F- + Ag+) หยุดฟันผุรากผู้สูงอายุได้เยี่ยม (ข้อเสีย = ดำถาวร — ขอ Consent ก่อน!) · คลุมด้วย GIC = SMART!",
+      "key_r": "Amalgam Tattoo (Q#3524 / Q#4155): ปื้นเทาน้ำเงินข้างวัสดุเก่า -> ถ่าย Periapical X-ray เห็นเศษโลหะ -> Observe! (ถ้าไม่ชัวร์ค่อย Biopsy กัน Melanoma!)",
+      "trap": "ข้อห้าม SDF: แพ้โลหะเงิน (Silver allergy), แผลในปาก (Ulcerative gingivitis), หรือฟันที่มีอาการ Pulpitis/Necrosis!"
+    },
+    {
+      "id": 30,
+      "cluster": "c7",
+      "scope": "both",
+      "title": "30. สรุปตัวเลขทองคำ Operative & Materials หน้าห้องสอบ NL 1 & NL 2",
+      "nl_tag": "Golden Cutoffs Sheet",
+      "left_key": "op_c7_gold",
+      "left_cap": "รวมตัวเลขออกซ้ำ 100%: RDT · C-Factor · <=2 mm · High-Cu · 468 nm · 1–2 wk",
+      "left_arrows": [],
+      "right_key": "op_c7_5132",
+      "right_cap": "ภาพจริง NL 1 2561 Q#5132: สึกทั่วปาก (เชื่อม Materials -> Occlusion -> VDO!)",
+      "right_arrows": [
+        [
+          52,
+          54,
+          18,
+          82,
+          "#38bdf8",
+          "Wear -> Check diet/bruxism!"
+        ]
+      ],
+      "key_l": "ท่อง 6 ตัวเลขจบ: RDT <0.5 · C-Factor 5/1 · <=2 mm · CQ 468 nm · Cusp >=2/3 · รอ 1–2 wk หลังฟอก!",
+      "key_r": "ค้าง 2570 #10: GIC (Ca2+ -> Al3+ 24h), RMGIC (+HEMA dual-cure, #31/#41), ห้าม RMGIC ทับ Exposed pulp!",
+      "trap": "อย่าลืม Minamata: เลี่ยง Amalgam ใน เด็ก <15 ปี และหญิงตั้งครรภ์ · และ Delayed expansion = ก๊าซ H2!"
+    }
+  ],
+  "triage_cases": [
+    {
+      "id": 1,
+      "title": "Case 1: [ค้าง 2570 #10] Tooth #31 / #41 Deep Root/Cervical Caries (Hard to Isolate)",
+      "chief": "ผู้ป่วยสูงอายุ 68 ปี ปากแห้ง ผุคอฟัน/รากฟันซี่ #31 และ #41 ขอบติดเหงือก ควบคุมความชื้นยาก",
+      "maneuvers": [
+        {
+          "label": "ตรวจการควบคุมความชื้น & ขอบ Enamel",
+          "result": "ขอบล่างอยู่ใต้ CEJ ไม่มี Enamel ให้ยึดด้วย Composite และมีน้ำลายซึม"
+        },
+        {
+          "label": "เช็กระยะถึงโพรงประสาท (RDT)",
+          "result": "ไม่ทะลุโพรงประสาท (RDT ~1.0 mm) ไม่ปวดเอง"
+        }
+      ],
+      "options": [
+        "Resin Composite ธรรมดา + Total-etch",
+        "RMGIC (Dual-cure + HEMA + ปล่อย F- + เตรียมด้วย Polyacrylic acid 10–20s!)",
+        "High-Cu Amalgam",
+        "วาง RMGIC ทับ Exposed pulp ได้เลย"
+      ],
+      "ans": 1,
+      "explain": "ค้างออก 2570 #10! คอฟัน/รากฟัน #31/#41 คุมความชื้นยากและเสี่ยงผุซ้ำ -> RMGIC (Dual-cure, ทนชื้นกว่า GIC, พันธะเคมี Ca2+, ปล่อย/ชาร์จ F-) โดยเตรียมผิวด้วย 10–20% Polyacrylic acid 10–20 วินาที!"
+    },
+    {
+      "id": 2,
+      "title": "Case 2: [ค้าง 2570 #10] Deep Caries Excavation Causes 0.5 mm Pinpoint Pulp Exposure",
+      "chief": "ขณะกรอฟันผุลึกซี่ #36 พบเลือดซึมจุดเล็ก (0.5 mm) ฟันมีชีวิต ไม่เคยปวดเองตอนกลางคืน",
+      "maneuvers": [
+        {
+          "label": "ประเมินการหยุดเลือด (Hemostasis)",
+          "result": "กดสำลีชุ่มน้ำเกลือ/NaOCl -> เลือดหยุดภายใน 3 นาที (<5 นาที!)"
+        },
+        {
+          "label": "เลือกวัสดุปิดทับ Exposed Pulp",
+          "result": "ต้องไม่เป็นพิษต่อเซลล์ และกระตุ้น Dentin bridge หนา!"
+        }
+      ],
+      "options": [
+        "วาง RMGIC ทับ Exposed pulp โดยตรง",
+        "Direct Pulp Cap ด้วย MTA หรือ Biodentine -> แล้วค่อยคลุม RMGIC base!",
+        "อุด Amalgam ทับเลือดทันที",
+        "ทำ Total-etch 37% H3PO4 ทับโพรงประสาท"
+      ],
+      "ans": 1,
+      "explain": "ห้ามวาง RMGIC (มี HEMA เป็นพิษ!) หรือกรด 37% H3PO4 ทับ Exposed pulp โดยตรง! ต้องทำ DPC ด้วย MTA / Biodentine ก่อนเสมอ แล้วค่อยคลุมด้วย RMGIC base และ Composite!"
+    },
+    {
+      "id": 3,
+      "title": "Case 3: Deep Vital Caries on #15 (Q#1727) — Asymptomatic, Inner 1/3 on Bitewing",
+      "chief": "ซี่ #15 ผุลึกถึง Inner 1/3 ใกล้โพรงประสาท เสียวเย็นสั้นๆ ไม่ปวดเองกลางคืน",
+      "maneuvers": [
+        {
+          "label": "ตรวจอาการ Pulpitis",
+          "result": "Cold test = แหลมสั้นแล้วหาย (Reversible pulpitis) ไม่มีหนอง/เคาะไม่เจ็บ"
+        },
+        {
+          "label": "เลือกขอบเขตการกรอ (ICCC)",
+          "result": "ป้องกันไม่ให้ทะลุโพรงประสาท (Pulp exposure)!"
+        }
+      ],
+      "options": [
+        "Non-selective complete removal ถึงโพรงประสาท",
+        "Selective Caries Removal to Soft Dentin (โดย DEJ รอบนอกต้อง Hard แข็งสะอาด!) + Tight Seal",
+        "ถอนฟันทันที",
+        "RCT ทันที"
+      ],
+      "ans": 1,
+      "explain": "ฟันผุลึกมีชีวิตไม่ปวดเอง -> Selective Removal to Soft Dentin (คง Affected/Soft เหนือ Pulp + ขอบ DEJ แข็งสะอาด!) แล้วอุดปิดขอบสนิทเพื่อตัดอาหารแบคทีเรีย!"
+    },
+    {
+      "id": 4,
+      "title": "Case 4: Severe Post-Op Pain on RELEASE of Biting After Large Class I Composite (Q#223)",
+      "chief": "หญิง 50 ปี เพิ่งอุด Composite ใหญ่ซี่ #46 เมื่อ 2 สัปดาห์ก่อน บ่นเสียวจี๊ดเวลา 'ปล่อย' จากการกัดของเหนียว",
+      "maneuvers": [
+        {
+          "label": "ตรวจ Tooth Slooth (ทีละ Cusp)",
+          "result": "เจ็บแปล๊บชัดเจนตอน 'คลายแรงกัด' (Release of biting!)"
+        },
+        {
+          "label": "ทบทวนเทคนิคตอนอุด",
+          "result": "Class I C-Factor = 5/1 แต่ฉายก้อนเดียวหนา 4.5 mm ด้วยวัสดุธรรมดา!"
+        }
+      ],
+      "options": [
+        "ฉายก้อนเดียวหนาๆ ซ้ำ",
+        "แรงหดตัวสูง (C-Factor 5/1) -> Gap/Debond หรือ Cracked cusp! รื้ออุดใหม่แบบ Oblique <=2 mm (หรือคลุม Cusp!)",
+        "ให้ฟอกสีฟัน",
+        "บ้วนน้ำอุ่นอย่างเดียว"
+      ],
+      "ans": 1,
+      "explain": "Class I C-Factor = 5/1 (เครียดสุด!) เจ็บตอนปล่อยกัด = Gap/Debonding หรือ Cusp crack -> รื้ออุดแบบ Oblique incremental <=2 mm (หรือ Onlay/Cusp cap ถ้ากว้าง >=2/3)!"
+    },
+    {
+      "id": 5,
+      "title": "Case 5: Mandibular Molar #46 — Isthmus Width = 3/4 of Intercuspal Distance (Q#1468)",
+      "chief": "รื้อ Amalgam เก่า MOD ซี่ #46 พบช่องกรอกว้างถึง 75% (3/4) ของระยะห่างยอดปุ่มฟัน",
+      "maneuvers": [
+        {
+          "label": "วัด Isthmus / Intercuspal Ratio",
+          "result": "75% (> 66.7% หรือ >= 2/3!) ผนัง Buccal/Lingual บางมาก"
+        },
+        {
+          "label": "ตรวจแนวผนังที่เหมาะสมสำหรับ Inlay/Onlay",
+          "result": "หากทำ Ceramic Onlay ต้องไม่มี Undercut และผนัง Divergent 2–5°!"
+        }
+      ],
+      "options": [
+        "อุด Amalgam แบบเดิมไม่คลุม Cusp",
+        "Mandatory Cusp Capping! ลดปุ่มฟัน 1.5–2.0 mm ทำ Onlay / Capped restoration!",
+        "อุด GIC ธรรมดา",
+        "เคลือบ Fluoride อย่างเดียว"
+      ],
+      "ans": 1,
+      "explain": "เกณฑ์ Isthmus >= 2/3 ของ Intercuspal distance -> บังคับคลุม Cusp (ลด 1.5–2.0 mm) ป้องกัน Vertical cusp fracture (Q#1468)!"
+    },
+    {
+      "id": 6,
+      "title": "Case 6: Amalgam Bulges & Pain 4 Days After Packing With Saliva Contamination (Q#1066)",
+      "chief": "อุด Class II Amalgam แบบมี Zinc โดยไม่ใส่ Rubber dam มีน้ำลายซึม 4 วันต่อมาวัสดุโป่งนูนปวดฟัน",
+      "maneuvers": [
+        {
+          "label": "ระบุปฏิกิริยาเคมีที่เกิดขึ้น",
+          "result": "Zinc (>0.01%) + H2O (น้ำลาย) -> ZnO + ก๊าซ Hydrogen (H2)!"
+        },
+        {
+          "label": "เลือกวัสดุทดแทนรอบหน้า",
+          "result": "เลือก Non-zinc High-Cu Amalgam หรือ RMGIC/Composite ใต้ Rubber dam!"
+        }
+      ],
+      "options": [
+        "Normal setting expansion",
+        "Delayed Expansion จากก๊าซ H2 (Zinc + ความชื้น!) -> รื้อและคุมความชื้น/ใช้ Non-zinc!",
+        "Allergy ต่อ Silver",
+        "Fluorosis"
+      ],
+      "ans": 1,
+      "explain": "Q#1066: Delayed expansion ใน 3–5 วัน เกิดจากก๊าซ H2 เมื่อ Zinc-containing amalgam ปนเปื้อนน้ำลาย/ความชื้น!"
+    },
+    {
+      "id": 7,
+      "title": "Case 7: Shiny Cupped Palatal #11–#21 + 'Proud' Amalgam on #36 (Q#2930)",
+      "chief": "หญิง 28 ปี ฟันหน้าบนด้านเพดานมันวาวบางใส และขอบ Amalgam ซี่ #36 ลอยสูงเหนือผิวฟันโดยรอบ",
+      "maneuvers": [
+        {
+          "label": "ซักประวัติกรด & พฤติกรรม",
+          "result": "เป็นกรดไหลย้อน (GERD) และดื่มน้ำอัดลมวันละ 3 กระป๋อง"
+        },
+        {
+          "label": "คำแนะนำการแปรงฟันหลังอาเจียน/เปรี้ยว",
+          "result": "ห้ามแปรงฟันทันทีหลังโดนกรด! ต้องรออย่างน้อย 30 นาที (บ้วนน้ำ/เบกกิ้งโซดา)!"
+        }
+      ],
+      "options": [
+        "Attrition จากการนอนกัดฟัน",
+        "Erosion (กรด!) -> แก้ GERD/งดน้ำอัดลม + รอ 30 นาทีค่อยแปรง + บูรณะ Direct CF/Onlay",
+        "Abrasion จากแปรงแข็ง",
+        "Amelogenesis imperfecta"
+      ],
+      "ans": 1,
+      "explain": "Proud amalgam (อมัลกัมลอยสูงกว่าเคลือบฟันที่โดนกรดละลาย) + ผิวมันวาวด้าน Palatal = Pathognomonic ของ Erosion!"
+    },
+    {
+      "id": 8,
+      "title": "Case 8: Patient Finishes At-Home 10% CP Bleaching Today — Wants Class IV Composite NOW!",
+      "chief": "ผู้ป่วยฟอกสีฟันด้วย 10% Carbamide Peroxide ครบ 2 สัปดาห์ เพิ่งหยุดเมื่อเช้า ขอเปลี่ยนอุด #11 วันนี้เลย",
+      "maneuvers": [
+        {
+          "label": "ตรวจผลของการอุด Composite ทันที",
+          "result": "Oxygen free radicals ตกค้างยับยั้ง Polymerization -> แรงยึดตก 30–50%!"
+        },
+        {
+          "label": "เปรียบเทียบความเข้มข้น 10% CP",
+          "result": "10% Carbamide Peroxide ≈ 3.5% H2O2 (ปลอดภัยกว่า In-office 35–40%)"
+        }
+      ],
+      "options": [
+        "อุด Composite วันนี้เลยด้วย 37% H3PO4",
+        "รอ 1–2 สัปดาห์ (ให้ออกซิเจนตกค้างสลายตัว & สีนิ่ง!) ก่อนอุด Composite!",
+        "รอ 2 ปี",
+        "ทำ Walking bleach ซ้ำ"
+      ],
+      "ans": 1,
+      "explain": "กฎเหล็กหลังฟอกสีฟัน: ต้องรอ 1–2 สัปดาห์ก่อนอุด Composite เสมอ! (ถ้าจำเป็นเร่งด่วนจริงๆ ใช้ 10% Sodium ascorbate ต้านอนุมูลอิสระ)"
+    }
+  ],
+  "quiz": [
+    {
+      "id": 1,
+      "level": "NL1",
+      "q": "Enamel caries 4 ชั้น เรียงจากลึกสุดมาผิวหน้า และชั้นใดสูญเสียแร่ธาตุมากที่สุด?",
+      "opts": [
+        "Surface -> Body -> Dark -> Translucent",
+        "Translucent -> Dark -> Body (5–25%!) -> Surface",
+        "Dark -> Surface -> Body -> Translucent",
+        "Body -> Translucent -> Surface -> Dark"
+      ],
+      "ans": 1,
+      "why": "เรียงลึก->ผิว: Translucent -> Dark (remin) -> Body of lesion (พรุนสุด 5–25%!) -> Surface (ยังค่อนข้างสมบูรณ์)!"
+    },
+    {
+      "id": 2,
+      "level": "NL2",
+      "q": "ชั้น Dentin ใดที่คอลลาเจนยังไม่เสียสภาพ มีแบคทีเรียน้อย และควรเก็บรักษาไว้เหนือ Pulp?",
+      "opts": [
+        "Infected dentin",
+        "Affected dentin",
+        "Necrotic dentin",
+        "Smear plug"
+      ],
+      "ans": 1,
+      "why": "Infected dentin (ยุ่ย/แบคทีเรียสูง) ต้องเอาออกที่ DEJ · Affected dentin คืนแร่ธาตุได้ เก็บไว้เหนือ Pulp!"
+    },
+    {
+      "id": 3,
+      "level": "NL2",
+      "q": "ICDAS 1 กับ ICDAS 2 แตกต่างกันอย่างไร และควรรักษาแบบใด?",
+      "opts": [
+        "1 เห็นเมื่อเป่าแห้ง 5 วินาที · 2 เห็นแม้เปียก (ทั้งคู่ Non-operative!)",
+        "1 ต้องกรออุด · 2 ต้อง RCT",
+        "1 เป็นเงาดำใต้เคลือบ · 2 ทะลุถึงโพรงประสาท",
+        "ทั้งคู่ต้องใส่ครอบฟัน"
+      ],
+      "ans": 0,
+      "why": "ICDAS 1 (แห้ง 5 วิ) & ICDAS 2 (เปียก) = Non-cavitated -> Remineralize (F varnish/Sealant/ICON)!"
+    },
+    {
+      "id": 4,
+      "level": "NL2",
+      "q": "ฟันผุลึกใกล้ Pulp (Inner 1/3) แต่ไม่มีอาการปวดเองตอนกลางคืน ควรกำจัดฟันผุแบบใด (ICCC)?",
+      "opts": [
+        "Non-selective complete removal",
+        "Selective Removal to Soft Dentin (ขอบ DEJ ต้อง Hard!)",
+        "ถอนฟัน",
+        "RCT ทันที"
+      ],
+      "ans": 1,
+      "why": "Selective to Soft Dentin ลดเสี่ยง Pulp exposure ในฟันผุลึกที่ยังไม่มีอาการ!"
+    },
+    {
+      "id": 5,
+      "level": "NL2",
+      "q": "เกณฑ์ RDT (Remaining Dentin Thickness) ใดที่ต้องทำ Indirect Pulp Cap (IPC)?",
+      "opts": [
+        "RDT >= 3.0 mm",
+        "RDT 2.0 mm",
+        "RDT < 0.5 mm (ไม่ทะลุ!)",
+        "RDT = 0 mm (ทะลุเลือดออก)"
+      ],
+      "ans": 2,
+      "why": "RDT < 0.5 mm ทำ IPC ด้วย Ca(OH)2 / MTA / Biodentine กระตุ้น Tertiary dentin!"
+    },
+    {
+      "id": 6,
+      "level": "NL2",
+      "q": "การทำ Direct Pulp Cap (DPC) ใน Pinpoint exposure (<1 mm, เลือดหยุด <5 นาที) ใช้วัสดุใดดีสุด?",
+      "opts": [
+        "RMGIC",
+        "MTA หรือ Biodentine!",
+        "37% H3PO4",
+        "Composite resin"
+      ],
+      "ans": 1,
+      "why": "MTA / Biodentine ให้ Dentin bridge หนาแน่นสุด · ห้ามใช้ RMGIC (HEMA เป็นพิษ!)"
+    },
+    {
+      "id": 7,
+      "level": "NL2",
+      "q": "[ค้าง 2570 #10] ปฏิกิริยาการแข็งตัวของ Conventional GIC 2 ระยะ ใช้ไอออนใดตามลำดับ?",
+      "opts": [
+        "Na+ -> K+",
+        "Ca2+ (เร็ว 3–5 นาที) -> Al3+ (แข็งแรงเต็มที่ 24 ชม.!)",
+        "Hg2+ -> Sn2+",
+        "F- -> Cl-"
+      ],
+      "ans": 1,
+      "why": "GIC Acid-base: Ca2+ จับเร็ว (ไวต่อน้ำ/แห้ง!) -> Al3+ จับแน่น 24 ชม.!"
+    },
+    {
+      "id": 8,
+      "level": "NL2",
+      "q": "[ค้าง 2570 #10] สารใดถูกเพิ่มลงใน RMGIC ทำให้เป็น Dual-cure และเป็นเหตุผลที่ห้ามวางทับ Exposed pulp?",
+      "opts": [
+        "Fluoride",
+        "HEMA + Photoinitiator (CQ)",
+        "Silane",
+        "Zirconia"
+      ],
+      "ans": 1,
+      "why": "HEMA + CQ ทำให้ RMGIC แข็งด้วยแสงเร็วและทนชื้นขึ้น แต่ HEMA เป็นพิษต่อเซลล์ประสาทฟัน!"
+    },
+    {
+      "id": 9,
+      "level": "NL2",
+      "q": "[ค้าง 2570 #10] ก่อนอุด GIC / RMGIC ต้องปรับสภาพผิวฟันด้วยสารใด และห้ามใช้กรดใด?",
+      "opts": [
+        "37% H3PO4 นาน 60 วินาที",
+        "10–20% Polyacrylic acid (10–20 วิ) · ห้ามใช้ 37% H3PO4!",
+        "5% HF acid",
+        "EDTA 17% 5 นาที"
+      ],
+      "ans": 1,
+      "why": "Polyacrylic acid ล้างเฉพาะ smear layer แต่คง Ca2+ ไว้จับเคมี (37% H3PO4 ชะ Ca2+ ทิ้งหมด!)"
+    },
+    {
+      "id": 10,
+      "level": "NL2",
+      "q": "วัสดุใดต่อไปนี้ที่ 'ต้องใช้ Bonding Agent' (ไม่ใช่ Self-adhesive แบบ GIC/RMGIC)?",
+      "opts": [
+        "Conventional GIC",
+        "RMGIC",
+        "Compomer และ Giomer (S-PRG)",
+        "High-viscosity GIC (ART)"
+      ],
+      "ans": 2,
+      "why": "Compomer และ Giomer (S-PRG filler ในเรซิน) ไม่มี acid-base เริ่มต้น จึงต้องใช้ Bonding agent!"
+    },
+    {
+      "id": 11,
+      "level": "NL2",
+      "q": "เทคนิค ART (Atraumatic Restorative Treatment) ใช้เครื่องมือและวัสดุใด?",
+      "opts": [
+        "หัวกรอความเร็วสูง + Amalgam",
+        "เครื่องมือมือล้วน (Spoon excavator) + High-Viscosity GIC (Press-finger!)",
+        "เลเซอร์ + Zirconia",
+        "เครื่องขัด + Microfill"
+      ],
+      "ans": 1,
+      "why": "ART ไม่ใช้หัวกรอ/ไฟฟ้า เหมาะกับ Single-surface Class I ในเด็ก/ภาคสนาม!"
+    },
+    {
+      "id": 12,
+      "level": "NL2",
+      "q": "ใน Total-etch (37% H3PO4) หากเป่า 'Dentin' จนแห้งจัด จะเกิดอะไรขึ้น?",
+      "opts": [
+        "แรงยึดเพิ่มขึ้น 2 เท่า",
+        "Collagen ยุบตัว -> Resin ซึมไม่เข้า -> เสียวฟันหลังอุด + รั่วซึม!",
+        "Enamel เปลี่ยนเป็นสีแดง",
+        "ไม่มีผลใดๆ"
+      ],
+      "ans": 1,
+      "why": "Enamel เป่าแห้งเป็นฝ้าขาวได้ แต่ Dentin ต้อง Moist bonding (<=15s) กัน Collagen collapse!"
+    },
+    {
+      "id": 13,
+      "level": "NL2",
+      "q": "ระบบยึดติดยุคใดและเทคนิคใดที่ให้ความแข็งแรงสูงและเสียวฟันหลังอุดน้อยที่สุด?",
+      "opts": [
+        "5th Gen เป่าแห้งจัด",
+        "8th Gen Universal (10-MDP) + Selective Enamel Etch (SEE!)",
+        "Self-etch เปล่าๆ บน Enamel ที่ไม่ได้กรอ",
+        "ไม่ใช้ Bonding agent เลย"
+      ],
+      "ans": 1,
+      "why": "10-MDP ยึดเคมี Ca-MDP บนเนื้อฟัน (ไม่เสียว!) + กัดกรด 37% H3PO4 เฉพาะ Enamel!"
+    },
+    {
+      "id": 14,
+      "level": "NL2",
+      "q": "C-Factor ของ Class I และ Class V Composite มีค่าเท่าใด?",
+      "opts": [
+        "0.5",
+        "1.0",
+        "2.0",
+        "5/1 = 5 (เครียดหดตัวสูงสุด!)"
+      ],
+      "ans": 3,
+      "why": "C-Factor = Bonded / Unbonded -> Class I/V = 5/1 = 5! แก้ด้วย Oblique layering <= 2 mm!"
+    },
+    {
+      "id": 15,
+      "level": "NL1",
+      "q": "ความยาวคลื่นแสงฟ้าที่กระตุ้น Camphorquinone (CQ) และสารในสีฟันขาวจัด (TPO/Ivocerin) คือ?",
+      "opts": [
+        "CQ = 468 nm (Blue) · TPO = 380–410 nm (Violet -> Polywave LED!)",
+        "CQ = 250 nm (UV)",
+        "CQ = 700 nm (Red)",
+        "ทั้งคู่ใช้แสงสีเขียว"
+      ],
+      "ans": 0,
+      "why": "CQ 468 nm ใช้ Single-peak LED ได้ แต่ TPO/Ivocerin (สีฟอก/Bulk-fill) ต้อง Polywave LED!"
+    },
+    {
+      "id": 16,
+      "level": "NL2",
+      "q": "สารเตรียมผิวก่อนยึด Silica Ceramic (E.max) เทียบกับ Zirconia (Non-etchable) คือ?",
+      "opts": [
+        "E.max = HF + Silane · Zirconia = Sandblast (50 um) + 10-MDP!",
+        "ทั้งคู่กัด HF 5 นาที",
+        "Zirconia ใช้ HF อย่างเดียว",
+        "E.max ใช้แต่ Alcohol"
+      ],
+      "ans": 0,
+      "why": "Zirconia ไม่มีซิลิกา (SiO2) กัด HF ไม่ติด! ต้องพ่นทราย + 10-MDP primer!"
+    },
+    {
+      "id": 17,
+      "level": "NL1",
+      "q": "หน้าที่ของ Silane Coupling Agent ใน Composite Resin และผลของ TEGDMA คือ?",
+      "opts": [
+        "Silane ยึด Filler<->Matrix · TEGDMA ลดความหนืด (แต่เพิ่มหดตัว!)",
+        "Silane ลดฟันผุ · TEGDMA ทำให้ขาว",
+        "ทั้งคู่เป็นยาชา",
+        "ไม่มีผลต่อความแข็งแรง"
+      ],
+      "ans": 0,
+      "why": "Bis-GMA หนืดสูงหดน้อย -> เติม TEGDMA ให้เหลวขึ้น (หดตัวเพิ่ม) · Silane ยึด Filler เข้ากับ Matrix!"
+    },
+    {
+      "id": 18,
+      "level": "NL2",
+      "q": "ข้อใดคือความต่างระหว่าง Class II Amalgam Prep กับ Composite Prep?",
+      "opts": [
+        "Amalgam 90° CSM + ลึก 1.5–2 mm + Convergent · Composite มุมโค้ง ไม่มี undercut",
+        "Composite ต้องทำ 45° occlusal bevel",
+        "Amalgam ต้องทำ 45° occlusal bevel",
+        "เหมือนกันทุกประการ"
+      ],
+      "ans": 0,
+      "why": "ห้ามทำ Occlusal bevel ทั้งใน Amalgam และ Composite (ขอบบางแตกง่าย!)"
+    },
+    {
+      "id": 19,
+      "level": "NL2",
+      "q": "เหตุใด Class II Composite จึงแนะนำ Sectional Matrix + Separation Ring มากกว่า Tofflemire?",
+      "opts": [
+        "ราคาถูกกว่า",
+        "Ring ดันฟันแยกชดเชยความหนาแถบ+หดตัว -> Contact แน่นโค้ง!",
+        "ทำให้ Contact เปิดกว้าง",
+        "ใช้ได้เฉพาะฟันน้ำนม"
+      ],
+      "ans": 1,
+      "why": "Tofflemire มักทำให้ได้ Flat/Open contact กับ Composite · Wedge ไม้สอดจากด้านกว้างสุด (Lingual)!"
+    },
+    {
+      "id": 20,
+      "level": "NL2",
+      "q": "ควรเลือกสี (Shade selection) ฟันหน้า Class IV ตอนใด?",
+      "opts": [
+        "หลังใส่ Rubber dam 30 นาที",
+        "ก่อนใส่ Rubber dam ขณะฟันชุ่มชื้นปกติ!",
+        "หลังกรอเสร็จแล้วเท่านั้น",
+        "ไม่จำเป็นต้องเทียบสี"
+      ],
+      "ans": 1,
+      "why": "ฟันแห้งใต้ Rubber dam จะขาวสว่างหลอกตา (Dehydration)!"
+    },
+    {
+      "id": 21,
+      "level": "NL1",
+      "q": "High-Copper Amalgam (12–30% Cu) กำจัดเฟสอ่อนแอใด และสร้างเฟสใดแทน?",
+      "opts": [
+        "กำจัด gamma-2 (Sn8Hg) -> สร้าง eta' (Cu6Sn5) แทน!",
+        "กำจัด gamma (Ag3Sn)",
+        "กำจัด gamma-1 (Ag2Hg3)",
+        "เพิ่ม gamma-2 ให้มากที่สุด"
+      ],
+      "ans": 0,
+      "why": "Cu จับ Sn เกิด eta' (Cu6Sn5) ทำให้ไม่เกิด gamma-2 (Sn8Hg) ที่ผุกร่อนและ creep สูง!"
+    },
+    {
+      "id": 22,
+      "level": "NL2",
+      "q": "Delayed Expansion ของ Amalgam ใน 3–5 วัน (Q#1066) เกิดจากก๊าซใดและปฏิกิริยาใด?",
+      "opts": [
+        "O2 จากอากาศ",
+        "Hydrogen (H2) จาก Zinc + ความชื้น/น้ำลาย!",
+        "CO2 จากลมหายใจ",
+        "N2 จากเลือด"
+      ],
+      "ans": 1,
+      "why": "Zinc (>0.01%) ทำปฏิกิริยากับน้ำ -> ZnO + H2 gas bubbles (ขยายตัวสูงสุด ~4%)!"
+    },
+    {
+      "id": 23,
+      "level": "NL2",
+      "q": "ตามอนุสัญญา Minamata ควรเลี่ยง Amalgam ในกลุ่มใด และเก็บเศษ Amalgam อย่างไร?",
+      "opts": [
+        "เด็ก <15 ปี & หญิงตั้งครรภ์ · เก็บใต้ 'น้ำ/Fixer (Thiosulfate)' ปิดสนิท!",
+        "ผู้สูงอายุเท่านั้น · ทิ้งถังขยะทั่วไป",
+        "ดูดปรอทหกด้วยเครื่องดูดฝุ่นบ้าน",
+        "เก็บในขวดเปิดฝาตากแดด"
+      ],
+      "ans": 0,
+      "why": "Minamata เลี่ยงเด็ก <15 ปี & ตั้งครรภ์ · ห้ามใช้เครื่องดูดฝุ่นดูดปรอทหก (ระเหยไอปรอทพิษ!)"
+    },
+    {
+      "id": 24,
+      "level": "NL2",
+      "q": "เกณฑ์ความกว้าง Isthmus ที่ 'บังคับ' ต้องคลุม Cusp (ลด 1.5–2.0 mm, Q#1468) คือ?",
+      "opts": [
+        "< 1/4",
+        "1/3",
+        ">= 2/3 ของระยะ Intercuspal!",
+        "ไม่ต้องคลุมเลย"
+      ],
+      "ans": 2,
+      "why": ">=1/2 พิจารณาคลุม · >=2/3 บังคับคลุม Cusp 1.5–2.0 mm (Inlay/Onlay ผนัง Divergent 2–5°!)"
+    },
+    {
+      "id": 25,
+      "level": "NL1",
+      "q": "'Proud Amalgam' (วัสดุอุดลอยสูงเหนือเคลือบฟันที่เว้าเป็นหลุม) เป็นสัญญาณจำเพาะของรอยสึกใด?",
+      "opts": [
+        "Attrition",
+        "Abrasion",
+        "Erosion (กรด!)",
+        "Abfraction"
+      ],
+      "ans": 2,
+      "why": "กรด (GERD/น้ำอัดลม) ละลายเคลือบฟันรอบข้าง แต่ละลาย Amalgam ไม่ได้ -> Amalgam ลอยสูง!"
+    },
+    {
+      "id": 26,
+      "level": "NL1",
+      "q": "กลไกของ 5% Potassium Nitrate (KNO3) ในยาสีฟันลดเสียวฟัน (ต่างจาก Gluma/Oxalate) คือ?",
+      "opts": [
+        "อุดปิดท่อเนื้อฟัน",
+        "Depolarize ปลายประสาท A-delta ลดการนำกระแสประสาท!",
+        "กัดเคลือบฟันให้หนาขึ้น",
+        "ฆ่าเชื้อแบคทีเรียในโพรง"
+      ],
+      "ans": 1,
+      "why": "KNO3 เพิ่ม [K+] รอบปลายประสาท -> Depolarize (ไม่อุดท่อ!) · ส่วน Gluma/Oxalate/SnF2 อุดท่อ!"
+    },
+    {
+      "id": 27,
+      "level": "NL2",
+      "q": "เหตุใดการทำ Walking Bleach จึงต้องใส่ RMGIC/GIC Barrier 2 mm ที่ CEJ และเลี่ยงความร้อน+30% H2O2?",
+      "opts": [
+        "ทำให้ฟันขาวเร็วขึ้น",
+        "ป้องกัน External Cervical Root Resorption (ECRR)!",
+        "กันฟันโยก",
+        "กันกลิ่นปาก"
+      ],
+      "ans": 1,
+      "why": "ความร้อน + H2O2 เข้มข้นซึมผ่านท่อเนื้อฟันตรง CEJ ทำลาย PDL/กระดูก -> ECRR!"
+    },
+    {
+      "id": 28,
+      "level": "NL2",
+      "q": "หลังฟอกสีฟันเสร็จ ต้องรออย่างน้อยนานเท่าใดจึงค่อยอุด Composite (และทำไม)?",
+      "opts": [
+        "อุดได้ทันที",
+        "1–2 สัปดาห์ (ให้ออกซิเจนตกค้างสลายตัว ไม่ยับยั้งเรซิน!)",
+        "6 เดือน",
+        "1 ปี"
+      ],
+      "ans": 1,
+      "why": "Residual O2 radicals ลดแรงยึดได้ 30–50%! (หรือเร่งด่วนใช้ 10% Sodium ascorbate)"
+    },
+    {
+      "id": 29,
+      "level": "NL2",
+      "q": "Rubber dam clamp ใดเหมาะกับ Class V คอฟัน (ยึดด้วย Compound) และก้านโค้ง Bow ต้องหันด้านใด?",
+      "opts": [
+        "#212 (Butterfly) · ก้านโค้งหัน Distal!",
+        "#14A · หัน Mesial",
+        "#W8A · หัน Buccal",
+        "ไม่ต้องผูกไหมขัดฟัน"
+      ],
+      "ans": 0,
+      "why": "#212 Cervical clamp สำหรับ Class V · ก้าน Bow หัน Distal เสมอ + ผูก Floss ligature!"
+    },
+    {
+      "id": 30,
+      "level": "NL2",
+      "q": "ข้อดีของ 38% SDF (44,800 ppm F-) และเทคนิค SMART คืออะไร?",
+      "opts": [
+        "ทำให้ฟันขาวทันที",
+        "หยุดฟันผุราก/ECC (ดำถาวร — ขอ Consent!) · SMART = SDF + GIC คลุมปิดสี!",
+        "ใช้แทน RCT ในฟันมีหนอง",
+        "ไม่ควรใช้ในผู้สูงอายุ"
+      ],
+      "ans": 1,
+      "why": "SDF 25% Ag + 44,800 ppm F- หยุดผุเร็ว (แต่ติดสีดำถาวร!) · SMART คลุมทับด้วย GIC!"
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Caries Zones · ICDAS · SCR · RDT (<0.5 mm)",
+      "note": "Enamel 4 zones: Translucent -> Dark zone -> Body of lesion (5-25% pore) -> Surface zone. Infected dentin vs Affected dentin; Hard DEJ. ICDAS 1, ICDAS 2, ICDAS 3, ICDAS 4, ICDAS 5, ICDAS 6. Selective Removal to Soft Dentin vs Selective to Firm vs Non-selective. RDT <0.5 mm -> Indirect Pulp Cap / Direct Pulp Cap (MTA, Biodentine, Ca(OH)2, Tertiary dentin)."
+    },
+    {
+      "term": "Overdue 2570 #10: GIC · RMGIC · Continuum · ART",
+      "note": "Conventional GIC (Acid-base Ca2+ -> Al3+ 24h, Fluoride recharge, crazing if dry). RMGIC (Dual-cure + HEMA + Photoinitiator; NEVER on Exposed pulp!). 10-20% Polyacrylic acid; Open sandwich. Compomer & Giomer (S-PRG) need bonding. ART: Spoon excavator + High-Viscosity GIC + Press-finger."
+    },
+    {
+      "term": "Adhesion · C-Factor 5/1 · Light Curing · Composites",
+      "note": "37% H3PO4 (Enamel frosty white, Dentin <=15s Moist bonding — collagen collapse). 4th Gen, 5th Gen, 6th/7th, 8th Gen Universal (10-MDP + Selective Enamel Etch + CHX 2% anti-MMP). C-Factor Class I/V = 5/1 -> Oblique <=2 mm (avoid white line; Bulk-fill 4-5 mm). Camphorquinone 468 nm vs TPO/Ivocerin (Polywave LED). Silica (HF+Silane) vs Zirconia (Sandblast+10-MDP). Oxygen-inhibited layer; +5.5C Zach & Cohen. Bis-GMA/UDMA/TEGDMA; Nanohybrid/Microfill. Class II 90 deg CSM convergent (Amalgam) vs Sectional matrix+Separation ring+Wedge (Lingual, avoid overhang) vs Tofflemire. Class IV 45 deg bevel, Shade selection before dam, Opaque dentin, Diastema, Repair, Microabrasion, ICON."
+    },
+    {
+      "term": "Amalgam (High-Cu / Delayed H2 / Minamata) & Cusp Cap",
+      "note": "High-Cu (12-30% Cu) -> eta' (Cu6Sn5) eliminates gamma-2 (Sn8Hg)! Phases: gamma (Ag3Sn) > gamma-1 (Ag2Hg3) > eta' > gamma-2. Delayed Expansion (Zinc + H2O -> H2 gas; use Non-zinc). Spherical vs Admixed; Over-trituration vs Under-trituration. Minamata (<15 ปี, pregnancy); scrap under water/Thiosulfate; HVE. Isthmus >=2/3 -> cusp cap 1.5-2.0 mm Onlay (Inlay walls Divergent 2-5 deg)."
+    },
+    {
+      "term": "NCCLs · Hydrodynamic · Bleaching · Isolation · SDF/SMART",
+      "note": "Attrition, Abrasion, Erosion (Proud amalgam, GERD, wait 30 นาที), Abfraction, VDO. Brannstrom Hydrodynamic Theory (A-delta), 5% KNO3 (depolarize) vs Gluma/Oxalate. Vital (10% Carbamide Peroxide ~ 3.5% H2O2) vs Walking Bleach (Barrier 2 mm CEJ + Sodium perborate; avoid heat -> Cervical resorption). Post-bleach WAIT 1–2 สัปดาห์ (or 10% Sodium ascorbate). Clamps #212 / #W8A / #14A + Floss ligature + Nitrile. Tooth Slooth (Cracked tooth). 38% SDF (44,800 ppm F-) + SMART. Amalgam Tattoo."
+    }
+  ],
+  "references": [
+    {
+      "id": "Sturdevant7",
+      "cite": "Ritter AV, Boushell LW, Walter R. Sturdevant's Art and Science of Operative Dentistry. 7th ed. Elsevier; 2019."
+    },
+    {
+      "id": "Anusavice13",
+      "cite": "Shen C, Rawls HR, Esquivel-Upshaw JF. Phillips' Science of Dental Materials. 13th ed. Elsevier; 2022."
+    },
+    {
+      "id": "ICCC2016",
+      "cite": "Schwendicke F et al. Managing carious lesions: consensus recommendations on carious tissue removal (ICCC). Adv Dent Res. 2016;28(2):58-67."
+    },
+    {
+      "id": "PMC13053330",
+      "cite": "Bioactive restorative materials in dentistry: a comprehensive review of mechanisms, clinical applications, and future directions. (2026) PMC13053330 · DOI: 10.1007/s10266-025-01162-w"
+    },
+    {
+      "id": "PMC11431144",
+      "cite": "Multifactorial Contributors to the Longevity of Dental Restorations: An Integrated Review of Related Factors. (2024) PMC11431144 · DOI: 10.3390/dj12090291"
+    },
+    {
+      "id": "PMC10879169",
+      "cite": "Nanotechnology's frontier in combatting infectious and inflammatory diseases: prevention and treatment. (2024) PMC10879169 · DOI: 10.1038/s41392-024-01745-z"
+    },
+    {
+      "id": "PMC12147620",
+      "cite": "Regenerative endodontic therapy: From laboratory bench to clinical practice. (2025) PMC12147620 · DOI: 10.1016/j.jare.2024.07.001"
+    },
+    {
+      "id": "PMC11942969",
+      "cite": "Evolution of Dental Resin Adhesives-A Comprehensive Review. (2025) PMC11942969 · DOI: 10.3390/jfb16030104"
+    },
+    {
+      "id": "PMC11551578",
+      "cite": "Microtensile Bond Strength and Failure Mode of Different Universal Adhesives on Human Dentin. (2024) PMC11551578 · DOI: 10.1016/j.identj.2024.04.009"
+    },
+    {
+      "id": "PMC11610133",
+      "cite": "Multifunctional injectable hydrogel system as a mild photothermal-assisted therapeutic platform for programmed regulation of inflammation and osteo-microenvironment for enhanced healing of diabetic bone defects &lt;i&gt;in situ&lt;/i&gt;. (2024) PMC11610133 · DOI: 10.7150/thno.102779"
+    },
+    {
+      "id": "PMC11277709",
+      "cite": "A Historical Perspective on Dental Composite Restorative Materials. (2024) PMC11277709 · DOI: 10.3390/jfb15070173"
+    },
+    {
+      "id": "PMC12318325",
+      "cite": "A Critical Review of the Role of Geristore® in Contemporary Endodontics. (2025) PMC12318325 · DOI: 10.22037/iej.v20i1.48268"
+    },
+    {
+      "id": "PMC11377872",
+      "cite": "A 48-month clinical performance of hybrid ceramic fragment restorations manufactured in CAD/CAM in non-carious cervical lesions: case report. (2024) PMC11377872 · DOI: 10.5395/rde.2024.49.e32"
+    }
+  ]
+};
+    const IMG_DIR = 'oper_assets/';
+
+    function makeCam(yaw, pitch, zoom, dist) { return { yaw, pitch, zoom, dist }; }
+    function rot3(p, yaw, pitch) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const x1 = p[0] * cy - p[2] * sy;
+      const z1 = p[0] * sy + p[2] * cy;
+      const y2 = p[1] * cp - z1 * sp;
+      const z2 = p[1] * sp + z1 * cp;
+      return [x1, y2, z2];
+    }
+    function proj3(p, cam, cx, cy, sc) {
+      const [x, y, z] = rot3(p, cam.yaw, cam.pitch);
+      const f = (cam.dist * cam.zoom) / (cam.dist + z * sc);
+      return [cx + x * sc * f, cy - y * sc * f, z, f];
+    }
+    function getThemeColors() {
+      return {
+        bg: '#0f172a', text: '#f8fafc', muted: '#cbd5e1',
+        primary: '#38bdf8', success: '#4ade80', warn: '#fbbf24', danger: '#f87171', purple: '#c084fc',
+      };
+    }
+    function attachOrbit(canvas, cam, redraw) {
+      let dragging = false, lx = 0, ly = 0;
+      canvas.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        cam.yaw += (e.clientX - lx) * 0.011;
+        cam.pitch = Math.max(-1.15, Math.min(1.15, cam.pitch + (e.clientY - ly) * 0.011));
+        lx = e.clientX; ly = e.clientY; redraw();
+      });
+      const stop = () => { dragging = false; };
+      canvas.addEventListener('pointerup', stop); canvas.addEventListener('pointercancel', stop);
+      canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = Math.max(0.65, Math.min(1.65, cam.zoom * (e.deltaY > 0 ? 0.93 : 1.07))); redraw(); }, { passive: false });
+    }
+    function fitCanvas(canvas, cssHeight) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(260, canvas.clientWidth || canvas.parentElement.clientWidth || 520);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(cssHeight * dpr);
+      canvas.style.height = cssHeight + 'px';
+      const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssHeight };
+    }
+    function drawPoly3(ctx, pts, cam, cx, cy, scale, fill, stroke, lw = 1.5) {
+      const pp = pts.map(p => proj3(p, cam, cx, cy, scale));
+      ctx.beginPath(); ctx.moveTo(pp[0][0], pp[0][1]);
+      for (let i = 1; i < pp.length; i++) ctx.lineTo(pp[i][0], pp[i][1]);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+    function drawSphere3(ctx, p, r, cam, cx, cy, scale, colMain, colHi) {
+      const [sx, sy, , f] = proj3(p, cam, cx, cy, scale);
+      const sr = Math.max(2.5, r * f);
+      const g = ctx.createRadialGradient(sx - sr*0.3, sy - sr*0.3, sr*0.1, sx, sy, sr);
+      g.addColorStop(0, colHi || '#fff'); g.addColorStop(1, colMain);
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    }
+    function drawLine3(ctx, a, b, cam, cx, cy, sc, col, lw = 3, dash = []) {
+      const pa = proj3(a, cam, cx, cy, sc), pb = proj3(b, cam, cx, cy, sc);
+      ctx.save(); ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke(); ctx.restore();
+    }
+    function drawLabelPill(ctx, text, x, y, color, align = 'center') {
+      ctx.save(); ctx.font = '700 12px sans-serif';
+      const tw = ctx.measureText(text).width;
+      const padX = 6, boxW = tw + padX * 2, boxH = 20;
+      let bx = x - boxW / 2;
+      if (align === 'left') bx = x - padX;
+      else if (align === 'right') bx = x - boxW + padX;
+      const cw = (ctx.canvas && ctx.canvas.clientWidth) ? ctx.canvas.clientWidth : 320;
+      bx = Math.max(6, Math.min(cw - boxW - 6, bx));
+      const by = Math.max(4, y - 14);
+      ctx.fillStyle = 'rgba(15,23,42,0.92)'; ctx.strokeStyle = color; ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 5); else ctx.rect(bx, by, boxW, boxH);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.fillText(text, bx + padX, by + 14); ctx.restore();
+    }
+    function drawBox3(ctx, x0, x1, y0, y1, z0, z1, cam, cx, cy, sc, fills, stroke, lw = 1.2) {
+      const faces = [
+        { pts: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], f: fills.front || fills.all },
+        { pts: [[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]], f: fills.back || fills.all },
+        { pts: [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]], f: fills.left || fills.all },
+        { pts: [[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]], f: fills.right || fills.all },
+        { pts: [[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]], f: fills.top || fills.all },
+        { pts: [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], f: fills.bot || fills.all },
+      ];
+      faces.forEach(fc => { fc.z = fc.pts.reduce((acc, p) => acc + rot3(p, cam.yaw, cam.pitch)[2], 0) / 4; });
+      faces.sort((a, b) => b.z - a.z);
+      faces.forEach(fc => drawPoly3(ctx, fc.pts, cam, cx, cy, sc, fc.f, stroke, lw));
+    }
+
+    const state = {
+      tab: 'lab3d',
+      activeLab: 1,
+      scope: 'all', cluster: 'all', search: '',
+      arrowsOn: true, maskOn: false,
+      // Lab 1: C-Factor & Oblique <=2 mm + 468 nm LED
+      l1Cls: 'I', // I | II | IV
+      l1Oblique: true,
+      l1Thick: 2.0, // 1.5..4.5 mm
+      l1Cam: makeCam(-0.34, 0.24, 1.0, 440),
+      // Lab 2: [OVERDUE #10] RDT / Pulp Cap / NO RMGIC!
+      l2Rdt: 0.4, // 0.0..2.0 mm
+      l2Exp: false,
+      l2Mat: 'mta', // mta | rmgic | gic
+      l2Cam: makeCam(-0.24, 0.16, 1.0, 440),
+      // Lab 3: Class II Sectional Matrix vs Tofflemire + Isthmus Width
+      l3Matrix: 'sectional', // sectional | tofflemire
+      l3Isth: 2, // 1 (1/3) | 2 (1/2) | 3 (>=2/3)
+      l3Cam: makeCam(-0.28, 0.22, 1.0, 440),
+      // Lab 4: High-Cu gamma-2, 4 NCCLs & Bleaching 1-2 wk Wait
+      l4Mode: 'hcu', // hcu | nccl | bleach
+      l4Cu: 20, // 4..30 %
+      l4Wait: 10, // 0..14 days post-bleach
+      // Triage & Quiz
+      triageIdx: 0, triageRevealed: {}, triageAnswers: {},
+      quizAnswers: {}, quizFilter: 'all',
+    };
+
+    const badgeStyle = 'style="background:rgba(15,23,42,0.90);color:#f8fafc;border-color:rgba(148,163,184,0.45);"';
+    function arrowSvgMarkup(arrList) {
+      if (!arrList || !arrList.length) return '';
+      const defs = arrList.map((a, i) => `<marker id="ah-${i}-${a[4].slice(1)}" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="${a[4]}" /></marker>`).join('');
+      const body = arrList.map((a, i) => {
+        const [tx, ty, bx, by, col, lbl] = a;
+        const x1 = bx*6.4, y1 = by*4.4, x2 = tx*6.4, y2 = ty*4.4;
+        const cl = String(lbl).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+        const tw = Math.min(220, cl.length * 7.4 + 18);
+        const rx = Math.max(4, Math.min(636 - tw, x1 - tw/2));
+        const ry = Math.max(4, Math.min(412, y1 - 12));
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="5" stroke-opacity="0.7" />
+                <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2.6" marker-end="url(#ah-${i}-${col.slice(1)})" />
+                <rect x="${rx}" y="${ry}" width="${tw}" height="22" rx="6" fill="rgba(10,14,24,0.9)" stroke="${col}" stroke-width="1.6" />
+                <text x="${rx+tw/2}" y="${ry+15}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">${cl}</text>`;
+      }).join('');
+      return `<defs>${defs}</defs>${body}`;
+    }
+    function rk(t) { return `<span class="recall-key" tabindex="0">${t}</span>`; }
+    function updateRecallBar() {
+      const bar = document.getElementById('recallBar');
+      if (!state.maskOn) { bar.classList.add('hidden'); bar.classList.remove('flex'); return; }
+      bar.classList.remove('hidden'); bar.classList.add('flex');
+      document.getElementById('recallStats').textContent = `โหมดฝึกจำเปิดอยู่ · เฉลยแล้ว ${document.querySelectorAll('.recall-key.revealed').length} / ${document.querySelectorAll('.recall-key').length} จุด`;
+    }
+    function wIsMobile() { return window.innerWidth < 640; }
+
+    function renderLab3D() {
+      const pills = [
+        [1, 'Lab 1: C-Factor 5/1 & Oblique <=2 mm'],
+        [2, 'Lab 2: [ค้าง #10] RDT / RMGIC / Pulp Cap'],
+        [3, 'Lab 3: Sectional Matrix & Cusp Cap >=2/3'],
+        [4, 'Lab 4: High-Cu (No γ2) · NCCL · Bleach Wait'],
+      ].map(([id, l]) => `<button data-lab="${id}" type="button" class="lab-pill px-3 py-1.5 rounded-xl text-xs font-bold border shrink-0 ${state.activeLab===id?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('');
+
+      let inner = '';
+      if (state.activeLab === 1) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvOp1" class="stage3d"></canvas>
+              <div id="op1Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] text-xs min-w-0">
+              <span class="font-bold shrink-0">ความหนาชั้นฉายแสง:</span>
+              <input id="op1Thk" type="range" min="1.5" max="4.5" step="0.5" value="${state.l1Thick}" class="flex-1 min-w-0" />
+              <span id="op1ThkVal" class="font-bold shrink-0">${state.l1Thick.toFixed(1)}mm</span>
+            </label>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">เลือก Cavity Class &amp; เทคนิคอุด</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[['I','Class I (5/1!)'],['II','Class II (2.0)'],['IV','Class IV (0.5)']].map(([k,l])=>`<button data-op1c="${k}" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l1Cls===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`).join('')}
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="op1OblBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l1Oblique?'border-[var(--success)] bg-[var(--success)] text-[#0f172a]':'border-[var(--border)] bg-[var(--card)]'}">Oblique Layering: ${state.l1Oblique?'เปิด':'Bulk ก้อนเดียว'}</button>
+                <button id="op1Reset" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">รีเซ็ตมุม 3D</button>
+              </div>
+            </div>
+            <div id="op1Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>`;
+      else if (state.activeLab === 2) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvOp2" class="stage3d"></canvas>
+              <div id="op2Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] text-xs min-w-0">
+              <span class="font-bold shrink-0">RDT เหนือโพรงประสาท:</span>
+              <input id="op2Rdt" type="range" min="0.2" max="2.0" step="0.2" value="${state.l2Rdt}" class="flex-1 min-w-0" />
+              <span id="op2RdtVal" class="font-bold shrink-0">${state.l2Rdt.toFixed(1)}mm</span>
+            </label>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">[ค้าง 2570 #10] วัสดุปิด &amp; การทะลุ Pulp</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[['mta','MTA / Biodentine'],['rmgic','RMGIC (+HEMA)'],['gic','Conventional GIC']].map(([k,l])=>`<button data-op2m="${k}" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l2Mat===k?'border-[var(--warning)] bg-[var(--warning)] text-[#0f172a]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`).join('')}
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="op2ExpBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l2Exp?'border-[var(--error)] bg-[var(--error)] text-white':'border-[var(--border)] bg-[var(--card)]'}">Pinpoint Exposure: ${state.l2Exp?'ทะลุ!':'ไม่ทะลุ'}</button>
+                <button id="op2Reset" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">รีเซ็ตมุม 3D</button>
+              </div>
+            </div>
+            <div id="op2Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>`;
+      else if (state.activeLab === 3) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvOp3" class="stage3d"></canvas>
+              <div id="op3Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">Class II Matrix &amp; Isthmus Width</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[['sectional','Sectional + Ring + Wedge'],['tofflemire','Tofflemire (Amalgam)']].map(([k,l])=>`<button data-op3m="${k}" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l3Matrix===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`).join('')}
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[[1,'Isthmus <1/3'],[2,'Isthmus 1/2'],[3,'Isthmus >=2/3!']].map(([k,l])=>`<button data-op3i="${k}" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l3Isth===k?'border-[var(--warning)] bg-[var(--warning)] text-[#0f172a]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`).join('')}
+                <button id="op3Reset" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">รีเซ็ตมุม 3D</button>
+              </div>
+            </div>
+            <div id="op3Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>`;
+      else inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvOp4" class="stage3d"></canvas>
+              <div id="op4Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">Cu% Amalgam:</span>
+                <input id="op4Cu" type="range" min="4" max="30" step="2" value="${state.l4Cu}" class="flex-1 min-w-0" />
+                <span id="op4CuVal" class="font-bold shrink-0">${state.l4Cu}%</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">รอหลังฟอกสี:</span>
+                <input id="op4Wt" type="range" min="0" max="14" step="2" value="${state.l4Wait}" class="flex-1 min-w-0" />
+                <span id="op4WtVal" class="font-bold shrink-0">${state.l4Wait} วัน</span>
+              </label>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div id="op4Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-2"></div>
+          </div>
+        </div>`;
+
+      return `<section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-3 min-w-0">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">${pills}</div>
+        ${inner}
+      </section>`;
+    }
+
+    function drawOp1() {
+      const cv = document.getElementById('cvOp1'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 270 : 340);
+      const th = getThemeColors(), cam = state.l1Cam, cx = w/2, cy = h*0.56, sc = Math.min(w, h) * 0.27;
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const cf = state.l1Cls === 'I' ? 5 : (state.l1Cls === 'II' ? 2 : 0.5);
+      const highStress = cf >= 5 && (!state.l1Oblique || state.l1Thick > 2.0);
+      // Cavity box
+      drawBox3(ctx, -1.0, 1.0, -0.75, 0.55, -0.65, 0.65, cam, cx, cy, sc, { all: 'rgba(226,232,240,0.16)' }, '#94a3b8', 1.2);
+      // Bonded walls highlight
+      if (state.l1Cls === 'I' || state.l1Cls === 'II') {
+        drawBox3(ctx, -0.95, 0.95, -0.72, -0.25, -0.60, 0.60, cam, cx, cy, sc,
+          { all: highStress ? 'rgba(248,113,113,0.48)' : 'rgba(56,189,248,0.46)' }, highStress ? th.danger : th.primary, 1.5);
+      }
+      if (state.l1Oblique) {
+        // 2 oblique triangles inside cavity
+        drawPoly3(ctx, [[-0.9,-0.25,-0.5], [0.1,-0.25,-0.5], [-0.9,0.42,-0.5]], cam, cx, cy, sc, 'rgba(74,222,128,0.52)', th.success, 1.6);
+        drawPoly3(ctx, [[0.9,-0.25,0.5], [-0.1,-0.25,0.5], [0.9,0.42,0.5]], cam, cx, cy, sc, 'rgba(251,191,36,0.48)', th.warn, 1.6);
+      } else {
+        drawBox3(ctx, -0.94, 0.94, -0.25, 0.45, -0.58, 0.58, cam, cx, cy, sc,
+          { all: state.l1Thick > 2.0 ? 'rgba(248,113,113,0.58)' : 'rgba(251,191,36,0.45)' }, th.danger, 1.8);
+      }
+      // 468 nm Blue LED beam from top
+      drawLine3(ctx, [0, 1.25, 0], [0, 0.45, 0], cam, cx, cy, sc, '#38bdf8', 6, [6, 4]);
+      const [lx1, ly1] = proj3([0, 1.28, 0], cam, cx, cy, sc);
+      drawLabelPill(ctx, 'CQ 468 nm LED', lx1, ly1, '#38bdf8', 'center');
+      const [lx2, ly2] = proj3([0, -0.95, 0.5], cam, cx, cy, sc);
+      drawLabelPill(ctx, `Class ${state.l1Cls} · C-Factor = ${cf}`, lx2, ly2, highStress ? th.danger : th.success, 'center');
+
+      ctx.textAlign = 'left'; ctx.fillStyle = th.muted; ctx.font = '600 12px sans-serif';
+      ctx.fillText(`ลากหมุน 3D · หนา ${state.l1Thick.toFixed(1)} mm`, 12, h - 12);
+
+      document.getElementById('op1Badge').textContent = `Class ${state.l1Cls} · C-Factor ${cf} · ${highStress?'HIGH STRESS!':'Controlled'}`;
+      document.getElementById('op1Readout').innerHTML = `<div class="font-bold text-sm">แรงเค้นหดตัว &amp; การฉายแสง</div>
+        <div><strong>C-Factor:</strong> <strong>${cf}</strong> (${state.l1Cls==='I'?'Bonded 5 / Free 1 = เครียดสุด!':state.l1Cls==='II'?'4 / 2 = ปานกลาง':'Unbonded เยอะ = เครียดต่ำ'})</div>
+        <div><strong>ความหนา ${state.l1Thick.toFixed(1)} mm:</strong> ${state.l1Thick>2.0?'<span class="text-[var(--error)] font-bold">เกิน 2.0 mm!</span> (ต้องใช้ Bulk-fill 4–5 mm หรือแบ่งชั้น!)':'<span class="text-[var(--success)] font-bold">ปลอดภัย (&lt;=2.0 mm)</span>'}</div>
+        <div><strong>เทคนิค:</strong> ${state.l1Oblique?'Oblique layering -> ลด cusp deflection &amp; white line!':'<span class="text-[var(--warning)] font-bold">Bulk-cure ธรรมดาเสี่ยงรั่ว/ปวดตอนปล่อยกัด!</span>'}</div>`;
+    }
+
+    function drawOp2() {
+      const cv = document.getElementById('cvOp2'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 270 : 340);
+      const th = getThemeColors(), cam = state.l2Cam, cx = w/2, cy = h*0.56, sc = Math.min(w, h) * 0.27;
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      // Pulp chamber (red)
+      drawBox3(ctx, -0.75, 0.75, -0.95, -0.35, -0.45, 0.45, cam, cx, cy, sc, { all: 'rgba(248,113,113,0.58)' }, th.danger, 1.4);
+      // Remaining dentin thickness layer
+      const dentH = state.l2Exp ? 0.04 : Math.max(0.08, state.l2Rdt * 0.36);
+      if (!state.l2Exp) {
+        drawBox3(ctx, -0.95, 0.95, -0.35, -0.35 + dentH, -0.52, 0.52, cam, cx, cy, sc, { all: 'rgba(253,224,71,0.48)' }, th.warn, 1.3);
+      } else {
+        drawSphere3(ctx, [0, -0.33, 0.12], 0.18, cam, cx, cy, sc, '#ef4444', '#fecaca');
+      }
+      // Liner/Base material placed on top
+      const badCombo = state.l2Exp && state.l2Mat === 'rmgic';
+      const matCol = state.l2Mat === 'mta' ? 'rgba(74,222,128,0.65)' : (state.l2Mat === 'rmgic' ? (badCombo ? 'rgba(239,68,68,0.68)' : 'rgba(56,189,248,0.58)') : 'rgba(196,181,253,0.58)');
+      drawBox3(ctx, -0.78, 0.78, -0.35 + dentH, 0.28 + dentH, -0.42, 0.42, cam, cx, cy, sc, { all: matCol }, badCombo ? th.danger : th.success, 1.6);
+
+      const [lx1, ly1] = proj3([0, 0.55 + dentH, 0], cam, cx, cy, sc);
+      drawLabelPill(ctx, badCombo ? 'DANGER! HEMA TOXIC!' : `${state.l2Mat.toUpperCase()} Layer`, lx1, ly1, badCombo ? th.danger : th.success, 'center');
+      const [lx2, ly2] = proj3([0, -0.68, 0.45], cam, cx, cy, sc);
+      drawLabelPill(ctx, state.l2Exp ? 'Pinpoint Exposure!' : `RDT ${state.l2Rdt.toFixed(1)} mm`, lx2, ly2, state.l2Exp ? th.danger : th.warn, 'center');
+
+      document.getElementById('op2Badge').textContent = badCombo ? 'CONTRAINDICATED! (HEMA)' : (state.l2Exp ? 'DPC: MTA / Biodentine' : `RDT ${state.l2Rdt.toFixed(1)} mm`);
+      document.getElementById('op2Readout').innerHTML = `<div class="font-bold text-sm">[ค้าง #10] ตัดสินใจวัสดุเหนือ Pulp</div>
+        ${badCombo?'<div class="p-2 rounded-lg border border-[var(--error)] bg-[var(--error)]/15 text-[var(--error)] font-bold">ห้ามเด็ดขาด! RMGIC มี HEMA เป็นพิษต่อ Exposed pulp -> อักเสบ/ตาย! ใช้ MTA / Biodentine ก่อน!</div>':''}
+        <div><strong>สถานะ RDT:</strong> ${state.l2Exp?'Pinpoint Exposure (<1 mm, เลือดหยุด <5m) -> <strong>DPC ด้วย MTA/Biodentine</strong>':(state.l2Rdt<0.5?'<strong>RDT &lt; 0.5 mm -> IPC</strong> (MTA/Biodentine/Ca(OH)2 -> RMGIC base)':'RDT &gt;= 0.5 mm -> <strong>RMGIC / GIC base</strong> (Prep: 10–20% Polyacrylic!)')}</div>
+        <div class="pt-1 border-t border-[var(--border)]"><strong>GIC 2 ระยะ:</strong> Ca2+ (3–5m ไวชื้น) -> <strong>Al3+ (24h!)</strong></div>`;
+    }
+
+    function drawOp3() {
+      const cv = document.getElementById('cvOp3'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 270 : 340);
+      const th = getThemeColors(), cam = state.l3Cam, cx = w/2, cy = h*0.56, sc = Math.min(w, h) * 0.27;
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      // Adjacent tooth + Restored molar
+      drawBox3(ctx, -1.25, -0.45, -0.65, 0.55, -0.45, 0.45, cam, cx, cy, sc, { all: 'rgba(248,250,252,0.72)' }, '#cbd5e1', 1.2);
+      drawBox3(ctx, -0.15, 1.15, -0.65, 0.55, -0.45, 0.45, cam, cx, cy, sc, { all: 'rgba(248,250,252,0.68)' }, '#cbd5e1', 1.2);
+      // Isthmus slot on molar
+      const iw = state.l3Isth === 1 ? 0.16 : (state.l3Isth === 2 ? 0.28 : 0.40);
+      drawBox3(ctx, 0.05, 0.95, 0.25, 0.60, -iw, iw, cam, cx, cy, sc,
+        { all: state.l3Isth === 3 ? 'rgba(248,113,113,0.58)' : 'rgba(56,189,248,0.52)' }, state.l3Isth === 3 ? th.danger : th.primary, 1.5);
+      // Matrix band + Ring/Wedge
+      const isSec = state.l3Matrix === 'sectional';
+      drawBox3(ctx, -0.34, -0.24, -0.62, 0.58, -0.48, 0.48, cam, cx, cy, sc, { all: isSec ? 'rgba(74,222,128,0.65)' : 'rgba(251,191,36,0.55)' }, isSec ? th.success : th.warn, 1.6);
+      drawSphere3(ctx, [-0.29, -0.58, 0.48], 0.14, cam, cx, cy, sc, th.warn, '#fef08a'); // wooden wedge
+
+      const [lx1, ly1] = proj3([-0.29, 0.85, 0], cam, cx, cy, sc);
+      drawLabelPill(ctx, isSec ? 'Sectional + Ring (Tight!)' : 'Tofflemire (Flat w/ CF)', lx1, ly1, isSec ? th.success : th.warn, 'center');
+      const [lx2, ly2] = proj3([0.55, 0.88, -0.2], cam, cx, cy, sc);
+      drawLabelPill(ctx, state.l3Isth===3?'CAP CUSP (>=2/3)!':state.l3Isth===2?'Consider Cap (1/2)':'Direct OK (<1/3)', lx2, ly2, state.l3Isth===3?th.danger:th.primary, 'center');
+
+      document.getElementById('op3Badge').textContent = `${isSec?'Sectional + Ring':'Tofflemire'} · Isthmus ${state.l3Isth===1?'<1/3':state.l3Isth===2?'1/2':'>=2/3!'}`;
+      document.getElementById('op3Readout').innerHTML = `<div class="font-bold text-sm">Matrix &amp; Cusp Capping Rule</div>
+        <div><strong>Matrix:</strong> ${isSec?'<span class="text-[var(--success)] font-bold">Sectional + Ring + Wedge</span> (ดันแยกฟัน -> Contact แน่นโค้ง!)':'<strong>Tofflemire</strong> เหมาะกับ Amalgam (กับ Composite มักได้ <strong>Flat/Open contact!</strong>)'}</div>
+        <div><strong>Wedge ไม้:</strong> สอดจากด้านกว้างสุด (<strong>Lingual</strong>!) กัน Overhang!</div>
+        <div class="pt-1 border-t border-[var(--border)]"><strong>Isthmus:</strong> ${state.l3Isth===3?'<span class="text-[var(--error)] font-bold">&gt;=2/3 บังคับคลุม Cusp 1.5–2.0 mm!</span> (Onlay Divergent 2–5°!)':(state.l3Isth===2?'<strong>1/2:</strong> พิจารณาคลุมหากมี crack / bruxism / RCT':'<strong>&lt;1/3:</strong> อุด Direct ได้เลย')}</div>`;
+    }
+
+    function drawOp4() {
+      const cv = document.getElementById('cvOp4'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 250 : 310);
+      const th = getThemeColors();
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const isHighCu = state.l4Cu >= 12;
+      const isWaitOk = state.l4Wait >= 7;
+      const bars = [
+        [`Amalgam Cu = ${state.l4Cu}% (>=12% High-Cu!)`, Math.min(1, state.l4Cu / 30), isHighCu ? th.success : th.danger, isHighCu ? "eta' Cu6Sn5 (NO γ2!)" : 'γ2 (Sn8Hg) WEAK!'],
+        [`Post-Bleach Wait = ${state.l4Wait} วัน (>=7–14d!)`, Math.min(1, state.l4Wait / 14), isWaitOk ? th.success : th.danger, isWaitOk ? 'Bond OK (~100%)' : 'Bond drops -30–50%!'],
+        ['Walking Bleach Barrier (CEJ = 2 mm)', 0.85, th.primary, 'NO Heat+30% H2O2 (ECRR!)'],
+      ];
+      bars.forEach((b, i) => {
+        const y = 66 + i * 68;
+        ctx.fillStyle = th.text; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(b[0], 24, y - 8);
+        ctx.textAlign = 'right'; ctx.fillStyle = b[2]; ctx.fillText(b[3], w - 24, y - 8);
+        ctx.fillStyle = 'rgba(148,163,184,0.22)'; ctx.fillRect(24, y, w - 48, 22);
+        ctx.fillStyle = b[2]; ctx.fillRect(24, y, (w - 48) * b[1], 22);
+      });
+      document.getElementById('op4Badge').textContent = `${isHighCu?'High-Cu (No γ2)':'Low-Cu (γ2!)'} · Wait ${state.l4Wait}d`;
+      document.getElementById('op4Readout').innerHTML = `<div class="font-bold text-sm">Amalgam &amp; Bleaching Check</div>
+        <div><strong>Amalgam ${state.l4Cu}% Cu:</strong> ${isHighCu?'<span class="text-[var(--success)] font-bold">High-Cu!</span> กำจัด γ2 (Sn8Hg) ได้หมด':'<span class="text-[var(--error)] font-bold">Low-Cu!</span> มี γ2 ผุกร่อนง่าย!'}</div>
+        <div><strong>Delayed Exp (Q#1066):</strong> Zinc + H2O -> <strong>ก๊าซ H2</strong> · Minamata: เลี่ยง &lt;15y &amp; ตั้งครรภ์!</div>
+        <div class="pt-1 border-t border-[var(--border)]"><strong>รอหลังฟอกสี ${state.l4Wait} วัน:</strong> ${isWaitOk?'<span class="text-[var(--success)] font-bold">อุด Composite ได้!</span> (รอ 1–2 สัปดาห์)':'<span class="text-[var(--error)] font-bold">ยังเร็วเกินไป!</span> แรงยึดตก 30–50% จาก O2 ตกค้าง'}</div>
+        <div class="text-[var(--muted-foreground)]">4 NCCLs: <strong>Erosion</strong> = Proud amalgam · <strong>KNO3</strong> = Depolarize</div>`;
+    }
+
+    function drawCurrentLab() {
+      if (state.tab !== 'lab3d') return;
+      if (state.activeLab === 1) drawOp1();
+      else if (state.activeLab === 2) drawOp2();
+      else if (state.activeLab === 3) drawOp3();
+      else drawOp4();
+    }
+
+    function wireLabEvents() {
+      document.querySelectorAll('[data-lab]').forEach(b => b.addEventListener('click', () => { state.activeLab = Number(b.dataset.lab); render(); }));
+      if (state.activeLab === 1) {
+        attachOrbit(document.getElementById('cvOp1'), state.l1Cam, drawOp1);
+        document.querySelectorAll('[data-op1c]').forEach(b => b.addEventListener('click', () => { state.l1Cls = b.dataset.op1c; render(); }));
+        document.getElementById('op1OblBtn').addEventListener('click', () => { state.l1Oblique = !state.l1Oblique; render(); });
+        document.getElementById('op1Thk').addEventListener('input', (e) => { state.l1Thick = Number(e.target.value); document.getElementById('op1ThkVal').textContent = state.l1Thick.toFixed(1)+'mm'; drawOp1(); });
+        document.getElementById('op1Reset').addEventListener('click', () => { state.l1Cam = makeCam(-0.34, 0.24, 1.0, 440); drawOp1(); });
+        drawOp1();
+      } else if (state.activeLab === 2) {
+        attachOrbit(document.getElementById('cvOp2'), state.l2Cam, drawOp2);
+        document.querySelectorAll('[data-op2m]').forEach(b => b.addEventListener('click', () => { state.l2Mat = b.dataset.op2m; render(); }));
+        document.getElementById('op2ExpBtn').addEventListener('click', () => { state.l2Exp = !state.l2Exp; render(); });
+        document.getElementById('op2Rdt').addEventListener('input', (e) => { state.l2Rdt = Number(e.target.value); document.getElementById('op2RdtVal').textContent = state.l2Rdt.toFixed(1)+'mm'; drawOp2(); });
+        document.getElementById('op2Reset').addEventListener('click', () => { state.l2Cam = makeCam(-0.24, 0.16, 1.0, 440); drawOp2(); });
+        drawOp2();
+      } else if (state.activeLab === 3) {
+        attachOrbit(document.getElementById('cvOp3'), state.l3Cam, drawOp3);
+        document.querySelectorAll('[data-op3m]').forEach(b => b.addEventListener('click', () => { state.l3Matrix = b.dataset.op3m; render(); }));
+        document.querySelectorAll('[data-op3i]').forEach(b => b.addEventListener('click', () => { state.l3Isth = Number(b.dataset.op3i); render(); }));
+        document.getElementById('op3Reset').addEventListener('click', () => { state.l3Cam = makeCam(-0.28, 0.22, 1.0, 440); drawOp3(); });
+        drawOp3();
+      } else {
+        document.getElementById('op4Cu').addEventListener('input', (e) => { state.l4Cu = Number(e.target.value); document.getElementById('op4CuVal').textContent = state.l4Cu+'%'; drawOp4(); });
+        document.getElementById('op4Wt').addEventListener('input', (e) => { state.l4Wait = Number(e.target.value); document.getElementById('op4WtVal').textContent = state.l4Wait+' วัน'; drawOp4(); });
+        drawOp4();
+      }
+    }
+
+    function renderMatrix() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = ATLAS_DATA.rows.filter(r => {
+        if (state.scope !== 'all' && r.scope !== 'both' && r.scope !== state.scope) return false;
+        if (state.cluster !== 'all' && r.cluster !== state.cluster) return false;
+        if (!q) return true;
+        return [r.title, r.nl_tag, r.left_cap, r.right_cap, r.key_l, r.key_r, r.trap].join(' ').toLowerCase().includes(q);
+      });
+      const pills = [['all', 'ทั้งหมด (30)'], ...ATLAS_DATA.clusters.map(c => [c.id, c.label])].map(([id, l]) =>
+        `<button data-cl="${id}" type="button" class="px-2.5 py-1 rounded-full text-xs font-bold border shrink-0 ${state.cluster===id?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('');
+      const rowsHtml = filtered.map(r => `
+        <article class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold leading-snug">${r.title}</h3>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border border-[var(--primary)] text-[var(--primary)] shrink-0">${r.nl_tag}</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 min-w-0">
+            <div class="space-y-1.5 min-w-0">
+              <div class="plate-box" data-zoom="${r.left_key}" data-ztitle="${r.title} — ${r.left_cap}">
+                <img src="${IMG_DIR}norm_${r.left_key}.jpg" alt="${r.left_cap}" loading="lazy" class="w-full h-full object-contain bg-[var(--background)]" />
+                <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${arrowSvgMarkup(r.left_arrows)}</svg>
+              </div>
+              <div class="text-xs font-semibold text-[var(--muted-foreground)] leading-snug">${r.left_cap}</div>
+              <div class="text-xs leading-relaxed p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">${rk(r.key_l)}</div>
+            </div>
+            <div class="space-y-1.5 min-w-0">
+              <div class="plate-box" data-zoom="${r.right_key}" data-ztitle="${r.title} — ${r.right_cap}">
+                <img src="${IMG_DIR}norm_${r.right_key}.jpg" alt="${r.right_cap}" loading="lazy" class="w-full h-full object-contain bg-[var(--background)]" />
+                <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${arrowSvgMarkup(r.right_arrows)}</svg>
+              </div>
+              <div class="text-xs font-semibold text-[var(--muted-foreground)] leading-snug">${r.right_cap}</div>
+              <div class="text-xs leading-relaxed p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">${rk(r.key_r)}</div>
+            </div>
+          </div>
+          <div class="text-xs leading-relaxed px-3 py-2 rounded-xl border border-[var(--warning)] bg-[var(--warning)]/10"><strong>กับดักข้อสอบ:</strong> ${rk(r.trap)}</div>
+        </article>`).join('');
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="matrixSearch" type="search" value="${state.search.replace(/"/g,'&quot;')}" placeholder="ค้นหา GIC / RMGIC / HEMA / C-Factor / 10-MDP / gamma-2 / Erosion / Bleaching / SDF..."
+              class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+            <div class="flex flex-wrap gap-1">${[['all','ทั้งหมด (30)'],['nl2','เน้น NL 2'],['nl1','พื้นฐาน NL 1']].map(([k,l])=>`<button data-scope="${k}" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border ${state.scope===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}</div>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">${pills}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">แสดง <strong>${filtered.length}</strong> / 30 แถว · คลิกที่ภาพเพื่อขยายเต็มจอ Lightbox</div>
+        </section>
+        <div class="space-y-3">${rowsHtml || '<div class="p-6 text-center text-xs text-[var(--muted-foreground)] bg-[var(--card)] rounded-2xl border border-[var(--border)]">ไม่พบรายการที่ตรงกับคำค้นหา</div>'}</div>`;
+    }
+
+    function renderBoards() {
+      return `<section class="grid grid-cols-1 lg:grid-cols-2 gap-3 min-w-0">${ATLAS_DATA.clusters.map(c => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2 min-w-0">
+          <div class="flex items-center justify-between gap-2"><h2 class="text-sm font-bold">${c.label}</h2><span class="text-xs font-bold text-[var(--muted-foreground)] shrink-0">${c.count} คู่ · 1600px</span></div>
+          <div class="rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] cursor-zoom-in" data-zboard="${c.board}" data-ztitle="${c.label}">
+            <img src="${IMG_DIR}${c.board}" alt="${c.label}" loading="lazy" class="w-full h-auto block" />
+          </div>
+        </div>`).join('')}</section>`;
+    }
+
+    function renderTriage() {
+      const tc = ATLAS_DATA.triage_cases[state.triageIdx];
+      const rev = state.triageRevealed[tc.id] || {};
+      const chosen = state.triageAnswers[tc.id];
+      return `<section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+          ${ATLAS_DATA.triage_cases.map((c, i) => `<button data-tidx="${i}" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${i===state.triageIdx?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':state.triageAnswers[c.id]===c.ans?'border-[var(--success)] text-[var(--success)] bg-[var(--background)]':'border-[var(--border)] bg-[var(--background)]'}">เคส ${i+1}</button>`).join('')}
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5"><h2 class="text-sm font-bold">${tc.title}</h2><p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${tc.chief}</p></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${tc.maneuvers.map((m, mi) => `<button data-tman="${mi}" type="button" class="text-left p-3 rounded-xl border ${rev[mi]?'border-[var(--primary)] bg-[var(--background)]':'border-[var(--border)] bg-[var(--card)]'}"><div class="text-xs font-bold text-[var(--primary)]">${m.label}</div><div class="text-xs mt-1 leading-relaxed ${rev[mi]?'text-[var(--foreground)]':'text-[var(--muted-foreground)]'}">${rev[mi]?m.result:'คลิกเพื่อทำการตรวจข้อนี้'}</div></button>`).join('')}</div>
+        <div class="space-y-1.5">
+          ${tc.options.map((opt, oi) => {
+            let cls = 'border-[var(--border)] bg-[var(--background)]';
+            if (chosen !== undefined) { if (oi === tc.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15'; else if (oi === chosen) cls = 'border-[var(--error)] bg-[var(--error)]/15'; }
+            return `<button data-tans="${oi}" type="button" class="w-full text-left p-3 rounded-xl border text-xs font-semibold ${cls}">${opt}</button>`;
+          }).join('')}
+          ${chosen !== undefined ? `<div class="p-3 rounded-xl border text-xs leading-relaxed ${chosen===tc.ans?'border-[var(--success)] bg-[var(--success)]/10':'border-[var(--error)] bg-[var(--error)]/10'}"><strong>${chosen===tc.ans?'ถูกต้อง!':'ยังไม่ตรง — คำอธิบาย:'}</strong> ${tc.explain}</div>` : ''}
+        </div>
+      </section>`;
+    }
+
+    function renderQuiz() {
+      const qs = ATLAS_DATA.quiz.filter(q => state.quizFilter === 'all' || q.level.toLowerCase() === state.quizFilter);
+      const answered = Object.keys(state.quizAnswers).length;
+      const correct = ATLAS_DATA.quiz.filter(q => state.quizAnswers[q.id] === q.ans).length;
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-bold">Spotter &amp; Trap Quiz (30 ข้อ · NL 1 &amp; NL 2)</div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] font-bold">คะแนน: ${correct} / ${answered}</span>
+              ${[['all','ทั้งหมด'],['nl2','NL 2'],['nl1','NL 1']].map(([k,l])=>`<button data-qf="${k}" type="button" class="px-2.5 py-1 rounded-full border font-bold ${state.quizFilter===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}
+            </div>
+          </div>
+          <div class="space-y-2.5">${qs.map(q => {
+            const c = state.quizAnswers[q.id];
+            return `<div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="flex items-start justify-between gap-2 text-xs font-bold leading-snug"><span>${q.id}. ${q.q}</span><span class="px-2 py-0.5 rounded-full border border-[var(--border)] shrink-0">${q.level}</span></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${q.opts.map((o, oi) => {
+                let cls = 'border-[var(--border)] bg-[var(--card)]';
+                if (c !== undefined) { if (oi === q.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15 font-bold'; else if (oi === c) cls = 'border-[var(--error)] bg-[var(--error)]/15'; }
+                return `<button data-qid="${q.id}" data-qoi="${oi}" type="button" class="text-left px-3 py-2 rounded-lg border text-xs ${cls}">${o}</button>`;
+              }).join('')}</div>
+              ${c !== undefined ? `<div class="text-xs leading-relaxed text-[var(--muted-foreground)] border-t border-[var(--border)] pt-1.5"><strong class="text-[var(--foreground)]">เฉลย:</strong> ${q.why}</div>` : ''}
+            </div>`;
+          }).join('')}</div>
+        </section>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 min-w-0">
+          <h2 class="text-sm font-bold">Cross-Reference Glossary (ครบ ${ATLAS_DATA.meta.canonical_terms_total}/${ATLAS_DATA.meta.canonical_terms_total} คำสำคัญในตัวเลือกข้อสอบจริง)</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${ATLAS_DATA.glossary.map(g => `<div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed"><div class="font-bold text-[var(--primary)]">${g.term}</div><div class="text-[var(--muted-foreground)] mt-0.5">${g.note}</div></div>`).join('')}</div>
+        </section>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2 min-w-0">
+          <h2 class="text-sm font-bold">เอกสารอ้างอิงวิชาการ &amp; Open-Access Citations (DOI / PMCID)</h2>
+          <ul class="space-y-1 text-xs text-[var(--muted-foreground)] leading-relaxed list-disc pl-5">${ATLAS_DATA.references.map(r => `<li><strong class="text-[var(--foreground)]">[${r.id}]</strong> ${r.cite}</li>`).join('')}</ul>
+        </section>`;
+    }
+
+    function openLightbox(src, title, sub, arrowsKey) {
+      const lb = document.getElementById('lightbox');
+      document.getElementById('lbTitle').textContent = title;
+      document.getElementById('lbSub').textContent = sub || '';
+      document.getElementById('lbImg').src = src;
+      const svg = document.getElementById('lbSvg');
+      const arr = arrowsKey ? ATLAS_DATA.arrows[arrowsKey] : null;
+      svg.innerHTML = arr ? arrowSvgMarkup(arr) : '';
+      svg.style.display = (arr && state.arrowsOn) ? 'block' : 'none';
+      const btn = document.getElementById('lbArrowBtn');
+      btn.style.display = arr ? 'inline-flex' : 'none';
+      btn.textContent = state.arrowsOn ? 'ซ่อนลูกศร' : 'เปิดลูกศร';
+      document.getElementById('lbLegend').innerHTML = arr ? arr.map(a => `<span class="px-2 py-0.5 rounded-full border text-xs font-semibold" style="border-color:${a[4]};color:#f8fafc;">${a[5]}</span>`).join('') : '';
+      lb.classList.remove('hidden'); lb.classList.add('flex');
+    }
+
+    function render() {
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.setAttribute('aria-selected', String(active));
+        btn.className = `main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${active?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'}`;
+      });
+      const area = document.getElementById('contentArea');
+      if (state.tab === 'lab3d') { area.innerHTML = renderLab3D(); wireLabEvents(); }
+      else if (state.tab === 'matrix') {
+        area.innerHTML = renderMatrix();
+        const s = document.getElementById('matrixSearch');
+        if (s) s.addEventListener('input', () => { state.search = s.value; const pos = s.selectionStart; render(); const ns = document.getElementById('matrixSearch'); if (ns) { ns.focus(); ns.setSelectionRange(pos, pos); } });
+        document.querySelectorAll('[data-scope]').forEach(b => b.addEventListener('click', () => { state.scope = b.dataset.scope; render(); }));
+        document.querySelectorAll('[data-cl]').forEach(b => b.addEventListener('click', () => { state.cluster = b.dataset.cl; render(); }));
+        document.querySelectorAll('[data-zoom]').forEach(el => el.addEventListener('click', () => openLightbox(`${IMG_DIR}norm_${el.dataset.zoom}.jpg`, el.dataset.ztitle, 'คลิก "ซ่อนลูกศร" เพื่อฝึกจำภาพเปล่า', el.dataset.zoom)));
+      } else if (state.tab === 'boards') {
+        area.innerHTML = renderBoards();
+        document.querySelectorAll('[data-zboard]').forEach(el => el.addEventListener('click', () => openLightbox(`${IMG_DIR}${el.dataset.zboard}`, el.dataset.ztitle, 'บอร์ดสรุปความละเอียดสูง 1600px PNG', null)));
+      } else if (state.tab === 'triage') {
+        area.innerHTML = renderTriage();
+        document.querySelectorAll('[data-tidx]').forEach(b => b.addEventListener('click', () => { state.triageIdx = Number(b.dataset.tidx); render(); }));
+        const tc = ATLAS_DATA.triage_cases[state.triageIdx];
+        document.querySelectorAll('[data-tman]').forEach(b => b.addEventListener('click', () => { state.triageRevealed[tc.id] = state.triageRevealed[tc.id] || {}; state.triageRevealed[tc.id][b.dataset.tman] = true; render(); }));
+        document.querySelectorAll('[data-tans]').forEach(b => b.addEventListener('click', () => { state.triageAnswers[tc.id] = Number(b.dataset.tans); render(); }));
+      } else {
+        area.innerHTML = renderQuiz();
+        document.querySelectorAll('[data-qf]').forEach(b => b.addEventListener('click', () => { state.quizFilter = b.dataset.qf; render(); }));
+        document.querySelectorAll('[data-qid]').forEach(b => b.addEventListener('click', () => { state.quizAnswers[Number(b.dataset.qid)] = Number(b.dataset.qoi); render(); }));
+      }
+      updateRecallBar();
+    }
+
+    document.getElementById('hdrTermCount').textContent = `${ATLAS_DATA.meta.canonical_terms_total}/${ATLAS_DATA.meta.canonical_terms_total} ตัวเลือกสำคัญ`;
+    document.querySelectorAll('.main-tab').forEach(btn => btn.addEventListener('click', () => { state.tab = btn.dataset.tab; render(); }));
+    document.getElementById('toggleArrowBtn').addEventListener('click', () => {
+      state.arrowsOn = !state.arrowsOn;
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrowsOn);
+      document.getElementById('toggleArrowBtn').textContent = state.arrowsOn ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+      document.getElementById('toggleArrowBtn').setAttribute('aria-pressed', String(state.arrowsOn));
+    });
+    document.getElementById('toggleMaskBtn').addEventListener('click', () => {
+      state.maskOn = !state.maskOn;
+      document.getElementById('appRoot').classList.toggle('mask-active', state.maskOn);
+      document.getElementById('toggleMaskBtn').textContent = state.maskOn ? 'Active Recall: เปิด' : 'Active Recall: ปิด';
+      document.getElementById('toggleMaskBtn').setAttribute('aria-pressed', String(state.maskOn));
+      updateRecallBar();
+    });
+    document.getElementById('recallResetBtn').addEventListener('click', () => { document.querySelectorAll('.recall-key.revealed').forEach(el => el.classList.remove('revealed')); updateRecallBar(); });
+    document.addEventListener('click', (e) => { if (state.maskOn && e.target.classList && e.target.classList.contains('recall-key')) { e.target.classList.toggle('revealed'); updateRecallBar(); } });
+    document.getElementById('lbClose').addEventListener('click', () => { const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex'); });
+    document.getElementById('lbArrowBtn').addEventListener('click', () => {
+      state.arrowsOn = !state.arrowsOn;
+      document.getElementById('lbSvg').style.display = state.arrowsOn ? 'block' : 'none';
+      document.getElementById('lbArrowBtn').textContent = state.arrowsOn ? 'ซ่อนลูกศร' : 'เปิดลูกศร';
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrowsOn);
+      document.getElementById('toggleArrowBtn').textContent = state.arrowsOn ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex'); } });
+    window.addEventListener('resize', drawCurrentLab);
+    window.addEventListener('themechange', drawCurrentLab);
+
+    render();
+  </script>
+<script id="oa-bridge">
+(function () {
+  const SLUG = "oper";
+  function applyTheme(t) {
+    const next = (t === 'dark') ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.classList.toggle('dark', next === 'dark');
+    document.documentElement.classList.toggle('light', next === 'light');
+    try { window.dispatchEvent(new Event('themechange')); } catch (_) {}
+  }
+  let initTheme = 'light';
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    initTheme = sp.get('theme') || window.localStorage.getItem('nl_theme_pref') || 'light';
+  } catch (_) {}
+  applyTheme(initTheme);
+
+  let lastH = 0;
+  function postHeight() {
+    try {
+      if (window.parent === window) return;
+      const root = document.getElementById('appRoot') || document.body;
+      const rectH = Math.ceil(root.getBoundingClientRect().height);
+      const scrollH = Math.ceil(Math.max(root.scrollHeight, rectH));
+      const h = Math.max(760, scrollH + 24);
+      if (Math.abs(h - lastH) > 4) {
+        lastH = h;
+        window.parent.postMessage({ type: 'oa-atlas-height', slug: SLUG, height: h }, '*');
+      }
+    } catch (_) {}
+  }
+  window.addEventListener('message', function (e) {
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'oa-set-theme') {
+      applyTheme(d.theme);
+    } else if (d.type === 'oa-atlas-search') {
+      const mBtn = document.querySelector('[data-tab="matrix"]');
+      if (mBtn && mBtn.getAttribute('aria-selected') !== 'true') mBtn.click();
+      setTimeout(function () {
+        const inp = document.getElementById('matrixSearch');
+        if (inp) {
+          inp.value = String(d.query || '');
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          postHeight();
+        }
+      }, 80);
+    } else if (d.type === 'oa-ping-height') {
+      lastH = 0;
+      postHeight();
+    }
+  });
+  window.addEventListener('load', function () {
+    postHeight();
+    setTimeout(postHeight, 250);
+    setTimeout(postHeight, 900);
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(function () { postHeight(); });
+    ro.observe(document.documentElement);
+    const root = document.getElementById('appRoot');
+    if (root) ro.observe(root);
+  }
+  document.addEventListener('click', function () { setTimeout(postHeight, 160); });
+})();
+</script>
+</body>
+</html>

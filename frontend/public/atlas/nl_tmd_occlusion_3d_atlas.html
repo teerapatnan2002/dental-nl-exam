@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TMD, Occlusion &amp; Orofacial Pain — 3D Motion &amp; Visual Decision Atlas (NL 1 &amp; NL 2)</title>
+  <script src="./tailwindcss.min.js"></script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .recall-key {
+      display: inline;
+      padding: 0 3px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: filter 0.16s ease, background-color 0.16s ease;
+    }
+    .mask-active .recall-key:not(.revealed) {
+      filter: blur(5.5px);
+      background-color: color-mix(in srgb, var(--primary) 18%, transparent);
+      user-select: none;
+    }
+    .mask-active .recall-key:not(.revealed):hover { filter: blur(3px); }
+    .mask-active .recall-key.revealed {
+      background-color: color-mix(in srgb, var(--success) 16%, transparent);
+      outline: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
+    }
+
+    .hide-arrows .arrow-overlay { display: none !important; }
+    .plate-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 11;
+      overflow: hidden;
+      border-radius: 0.7rem;
+      border: 1px solid var(--border);
+      background-color: var(--background);
+      cursor: zoom-in;
+    }
+    canvas.stage3d {
+      touch-action: none;
+      cursor: grab;
+      display: block;
+      width: 100%;
+    }
+    canvas.stage3d:active { cursor: grabbing; }
+  </style>
+<style id="oa-web-theme">
+:root, :root[data-theme="light"], :root.light {
+  color-scheme: light;
+  --background: #f8fafc;
+  --content: #ffffff;
+  --card: #ffffff;
+  --sidebar: #f1f5f9;
+  --card-border: #e2e8f0;
+  --border: #cbd5e1;
+  --foreground: #0f172a;
+  --muted: #e2e8f0;
+  --muted-foreground: #475569;
+  --placeholder: #94a3b8;
+  --code-foreground: #0f172a;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --accent: #0ea5e9;
+  --link: #0284c7;
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+}
+:root[data-theme="dark"], :root.dark {
+  color-scheme: dark;
+  --background: #09090b;
+  --content: #111827;
+  --card: #111827;
+  --sidebar: #0f172a;
+  --card-border: #1e293b;
+  --border: #334155;
+  --foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --placeholder: #64748b;
+  --code-foreground: #e2e8f0;
+  --primary: #38bdf8;
+  --primary-foreground: #09090b;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --accent: #38bdf8;
+  --link: #38bdf8;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --error: #f87171;
+}
+html, body { background: var(--background); color: var(--foreground); margin: 0; padding: 0; overflow-x: hidden; }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
+  <div id="appRoot" class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4 min-w-0">
+
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 space-y-3 min-w-0">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold leading-snug">
+            TMD, Occlusion &amp; Orofacial Pain — ห้องทดลอง 3D Motion &amp; Visual Decision Atlas
+          </h1>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-relaxed">
+            ครบ <strong>260 ข้อสอบจริง</strong> (NL 2 คลินิก <strong>123</strong> + NL 1 กลไกและสบฟัน <strong>137</strong>) · <strong>103/103 ตัวเลือกสำคัญ</strong> · <strong>4 ห้องทดลอง 3 มิติ</strong> · 30 คู่ภาพเทียบ (60 ภาพชี้ลูกศร) · 7 บอร์ด PNG · 8 เคสจำลอง DC/TMD · 30 ข้อ Spotter Quiz
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <span class="px-2.5 py-1 rounded-full border border-[var(--success)] text-[var(--success)] text-xs font-bold">
+            Official Atlas · ครบทุกช้อยข้อสอบจริง
+          </span>
+          <button id="toggleArrowBtn" type="button" aria-pressed="true"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]">
+            ลูกศรชี้จุด: เปิด
+          </button>
+          <button id="toggleMaskBtn" type="button" aria-pressed="false"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+            Active Recall: ปิด
+          </button>
+        </div>
+      </div>
+
+      <div id="recallBar" class="hidden flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+        <span id="recallStats" class="font-semibold text-[var(--muted-foreground)]">โหมดฝึกจำเปิดอยู่ — คลิกคำเบลอเพื่อเฉลยทีละจุด</span>
+        <button id="recallResetBtn" type="button" class="text-xs font-bold text-[var(--primary)] underline">รีเซ็ตที่เฉลย</button>
+      </div>
+
+      <div role="tablist" aria-label="หมวดหลัก" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+        <button data-tab="lab3d" role="tab" aria-selected="true" type="button"
+          class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] shrink-0">
+          1. ห้องทดลอง 3D Motion (4 Labs)
+        </button>
+        <button data-tab="matrix" role="tab" aria-selected="false" type="button"
+          class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] shrink-0">
+          2. ตารางเทียบภาพชี้ลูกศร (30)
+        </button>
+        <button data-tab="boards" role="tab" aria-selected="false" type="button"
+          class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] shrink-0">
+          3. บอร์ด PNG 7 หมวด
+        </button>
+        <button data-tab="triage" role="tab" aria-selected="false" type="button"
+          class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] shrink-0">
+          4. จำลองตรวจเคส DC/TMD (8)
+        </button>
+        <button data-tab="quiz" role="tab" aria-selected="false" type="button"
+          class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] shrink-0">
+          5. Quiz (30) &amp; Glossary/DOI
+        </button>
+      </div>
+    </header>
+
+    <main id="contentArea" class="space-y-4 min-w-0"></main>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-[var(--background)]/95 backdrop-blur-sm">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-5xl w-full max-h-[92vh] overflow-y-auto p-3 sm:p-4 space-y-2.5">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div id="lbTitle" class="text-sm font-bold leading-snug"></div>
+          <div id="lbSub" class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-relaxed"></div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="lbArrowBtn" type="button"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]">
+            ซ่อนลูกศร
+          </button>
+          <button id="lbClose" type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+            ปิด (Esc)
+          </button>
+        </div>
+      </div>
+      <div class="relative w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--background)]">
+        <img id="lbImg" src="" alt="" class="w-full max-h-[68vh] object-contain block mx-auto" />
+        <svg id="lbSvg" viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none"></svg>
+      </div>
+      <div id="lbLegend" class="flex flex-wrap gap-1.5 text-xs"></div>
+    </div>
+  </div>
+
+  <script>
+    const ATLAS_DATA = {"meta": {"title": "TMD, Occlusion & Orofacial Pain — 3D Motion & Visual Decision Atlas", "version": "v1-review", "exam_questions_covered": 260, "nl2_count": 123, "nl1_count": 137, "rows_count": 30, "plates_count": 60, "boards_count": 7, "canonical_terms_total": 103, "canonical_terms_missing": []}, "clusters": [{"id": "c1", "label": "1. กายวิภาค & จุลกายวิภาค TMJ", "board": "tmd_board_1_anatomy.webp", "count": 4}, {"id": "c2", "label": "2. กล้ามเนื้อ & DC/TMD Myalgia", "board": "tmd_board_2_muscles_myalgia.webp", "count": 5}, {"id": "c3", "label": "3. หมอนรองเคลื่อน & Open Lock", "board": "tmd_board_3_disc_luxation.webp", "count": 4}, {"id": "c4", "label": "4. ภาพรังสี MRI/CBCT/SPECT & DJD", "board": "tmd_board_4_imaging_bone.webp", "count": 4}, {"id": "c5", "label": "5. Posselt's Envelope & Bennett", "board": "tmd_board_5_posselt_bennett.webp", "count": 3}, {"id": "c6", "label": "6. ปวดประสาท & Trigeminal Neuralgia", "board": "tmd_board_6_neuropathic_ofp.webp", "count": 4}, {"id": "c7", "label": "7. สบฟัน, BULL/MUDL, Splint & Articulator", "board": "tmd_board_7_occlusion_splints.webp", "count": 6}], "arrows": {"tmd_c1_fibro": [], "tmd_c1_hist_real": [[50, 42, 18, 22, "#38bdf8", "Articular Disc"], [48, 28, 78, 14, "#fbbf24", "Upper Space"], [52, 68, 82, 82, "#4ade80", "Condyle"]], "tmd_c1_disc": [], "tmd_c1_xray_emin": [[43, 35, 16, 18, "#f87171", "Articular Eminence"], [59, 42, 82, 22, "#38bdf8", "Condyle Head"], [59, 25, 82, 12, "#4ade80", "Glenoid Fossa"]], "tmd_c1_lig": [], "tmd_c1_v3_real": [[36, 44, 14, 42, "#38bdf8", "V1"], [44, 57, 14, 58, "#fbbf24", "V2"], [44, 72, 14, 78, "#f87171", "V3"]], "tmd_c1_oss": [], "tmd_c1_bifid_real": [[17, 36, 36, 16, "#f87171", "Bifid/Fx Condyle R"], [84, 34, 66, 16, "#4ade80", "Normal Condyle L"]], "tmd_c2_lp": [], "tmd_c2_lux_x": [[43, 46, 16, 22, "#f87171", "Condyle หน้า Eminence"], [58, 42, 82, 34, "#fbbf24", "ดึงโดย Inf. LP!"]], "tmd_c2_vec": [], "tmd_c2_brux_real": [[25, 48, 12, 22, "#fbbf24", "Exposed Dentin"], [76, 54, 86, 28, "#f87171", "Heavy Elevator Load"]], "tmd_c2_myal": [], "tmd_c2_wear_r": [[54, 48, 22, 24, "#fbbf24", "Wear facet/load"], [56, 72, 24, 82, "#38bdf8", "Familiar pain"]], "tmd_c2_rest": [], "tmd_c2_linea": [[25, 48, 60, 28, "#38bdf8", "Linea Alba"], [46, 78, 76, 84, "#fbbf24", "Clenching sign"]], "tmd_c2_trig": [], "tmd_c2_rk": [[52, 46, 18, 22, "#fbbf24", "White ridge"], [62, 62, 84, 80, "#38bdf8", "Retromolar trauma"]], "tmd_c3_ddwr": [], "tmd_c3_ddwr_cl": [[50, 46, 20, 22, "#38bdf8", "Midline shift"], [68, 62, 82, 82, "#fbbf24", "Normal open range"]], "tmd_c3_ddwor": [], "tmd_c3_pos_r": [[62, 32, 84, 18, "#f87171", "B: Contralat. จำกัด!"], [38, 32, 16, 18, "#4ade80", "A: Ipsilat. ปกติ"]], "tmd_c3_ef": [], "tmd_c3_open_r": [[45, 48, 18, 26, "#38bdf8", "วัด Incisal edge"], [64, 58, 84, 80, "#fbbf24", "บวก Overbite!"]], "tmd_c3_lux": [], "tmd_c3_sub_r": [[50, 32, 18, 16, "#38bdf8", "ประเมินแนวกึ่งกลาง"], [50, 82, 82, 84, "#4ade80", "เช็ก Arch symmetry"]], "tmd_c4_img": [], "tmd_c4_opg": [[15, 36, 36, 18, "#fbbf24", "OPG ซ้อนทับ!"], [84, 36, 62, 18, "#f87171", "ใช้คัดกรองเท่านั้น"]], "tmd_c4_djd1": [[73, 42, 56, 20, "#f87171", "Osteophyte / Erosion"], [89, 44, 82, 82, "#fbbf24", "Flattening / Cyst"]], "tmd_c4_djd2": [[74, 35, 58, 16, "#fbbf24", "Condyle Remodel"], [28, 42, 12, 20, "#38bdf8", "Tooth Wear / Midline"]], "tmd_c4_hh": [], "tmd_c4_opg2": [[14, 34, 34, 16, "#fbbf24", "Condyle R"], [86, 36, 66, 16, "#38bdf8", "Condyle L"]], "tmd_c4_art": [], "tmd_c4_p4": [[14, 38, 32, 16, "#fbbf24", "Condyle R"], [86, 38, 68, 16, "#38bdf8", "Condyle L"]], "tmd_c5_sag1": [[33, 22, 12, 14, "#fbbf24", "A=CR / B=MICP"], [56, 17, 78, 12, "#4ade80", "C=Max Protrusion"], [29, 86, 66, 86, "#f87171", "D=Max Open 50mm"]], "tmd_c5_sag2": [[42, 27, 16, 20, "#38bdf8", "A->B: Hinge 20-25mm"], [31, 68, 16, 82, "#f87171", "C: Max Open"], [65, 16, 80, 36, "#4ade80", "E=ICP / D=Protr."]], "tmd_c5_frdd": [], "tmd_c5_goth": [[43, 28, 16, 18, "#38bdf8", "Protrusion / Tip"], [51, 22, 78, 16, "#fbbf24", "CR Apex!"]], "tmd_c5_ben": [], "tmd_c5_chew": [[50, 26, 22, 16, "#38bdf8", "ICP Center"], [50, 40, 80, 32, "#fbbf24", "Postural (PP)"]], "tmd_c6_nb": [], "tmd_c6_cold": [[49, 44, 18, 22, "#f87171", "HSV / Shingles crust"], [62, 56, 84, 78, "#fbbf24", "PHN risk -> Allodynia"]], "tmd_c6_la": [], "tmd_c6_pa": [[48, 52, 18, 22, "#4ade80", "เช็ก Radiolucency"], [52, 74, 82, 82, "#fbbf24", "PDL ปกติ -> คิดถึง TMD!"]], "tmd_c6_mvd": [[52, 42, 16, 16, "#f87171", "CN V Root Entry"], [58, 52, 82, 24, "#fbbf24", "SCA Vessel Loop!"]], "tmd_c6_tn_lip": [[48, 55, 18, 24, "#f87171", "V2/V3 Lip (แยกแผลจริง)"], [58, 68, 82, 84, "#38bdf8", "TN: เช็ก HLA-B*1502!"]], "tmd_c6_ofp": [], "tmd_c6_gca": [[74, 48, 82, 24, "#f43f5e", "Temporal Artery!"], [58, 42, 22, 22, "#fbbf24", "Trigeminal Ganglion"]], "tmd_c7_dyn": [], "tmd_c7_ex_real": [[36, 48, 16, 22, "#4ade80", "Working Side"], [68, 52, 84, 24, "#fbbf24", "Balancing = ZERO!"]], "tmd_c7_sc": [], "tmd_c7_wb_real": [[32, 34, 18, 22, "#4ade80", "Working Contact"], [68, 72, 82, 88, "#f87171", "Balancing Interference!"]], "tmd_c7_gr": [], "tmd_c7_hi_real": [[49, 44, 18, 22, "#f87171", "High spot / Fracture"], [52, 66, 82, 80, "#fbbf24", "Adjust occlusion!"]], "tmd_c7_med": [], "tmd_c7_frem": [[52, 46, 18, 24, "#f87171", "Fremitus / Bruxism"], [54, 62, 82, 82, "#4ade80", "Check + Splint!"]], "tmd_c7_spl": [], "tmd_c7_abp": [[50, 62, 18, 80, "#f87171", "Anterior Bite Plane"], [52, 42, 82, 22, "#fbbf24", "ฟันหลังยื่นถ้าใส่นาน!"]], "tmd_c7_arc": [], "tmd_c7_art_real": [[31, 27, 16, 16, "#4ade80", "Condylar housing"], [58, 40, 82, 24, "#38bdf8", "Upper member"], [76, 60, 82, 84, "#fbbf24", "Incisal pin"]]}, "rows": [{"id": 1, "cluster": "c1", "scope": "nl1", "title": "1. ผิวข้อต่อขากรรไกร: Fibrocartilage 4 ชั้น vs เนื้อเยื่อจริง TMJ (H&E)", "nl_tag": "NL 1 (2565) -> NL 2", "left_key": "tmd_c1_fibro", "left_cap": "Schematic 4 ชั้น Fibrocartilage (Type I+II)", "left_arrows": [], "right_key": "tmd_c1_hist_real", "right_cap": "ภาพจริง NL 1 2565: TMJ Sagittal H&E", "right_arrows": [[50, 42, 18, 22, "#38bdf8", "Articular Disc"], [48, 28, 78, 14, "#fbbf24", "Upper Space"], [52, 68, 82, 82, "#4ade80", "Condyle"]], "key_l": "ชั้น Fibrous (Type I collagen) + Proliferative (remodeled) + Fibrocartilage + Calcified", "key_r": "ไม่มีเส้นเลือดกลางหมอนรองกระดูก; มีใน Retrodiscal tissue (หล่อเลี้ยงด้วย Synovial fluid)", "trap": "ออกสอบซ้ำ! ผิวข้อต่อ TMJ เป็น Fibrocartilage ไม่ใช่ Hyaline cartilage (จึงซ่อมแซม/ปรับรูปได้ตลอดชีวิต)"}, {"id": 2, "cluster": "c1", "scope": "nl1", "title": "2. หมอนรองกระดูกข้อต่อ (3-1-2 mm) & Retrodiscal Tissue + CN V3", "nl_tag": "NL 1 -> NL 2 Q#347", "left_key": "tmd_c1_disc", "left_cap": "Bilaminar Zone & ช่องข้อบน-ล่าง", "left_arrows": [], "right_key": "tmd_c1_xray_emin", "right_cap": "ภาพจริง NL 2 2563 Q#131: TMJ X-ray", "right_arrows": [[43, 35, 16, 18, "#f87171", "Articular Eminence"], [59, 42, 82, 22, "#38bdf8", "Condyle Head"], [59, 25, 82, 12, "#4ade80", "Glenoid Fossa"]], "key_l": "Posterior band 3 mm · Intermediate 1 mm (รับแรง, avascular) · Anterior 2 mm", "key_r": "Auriculotemporal nerve (V3) รับปวดหลักหน้าหู; ช่องบน=Translation / ช่องล่าง=Hinge", "trap": "กับดัก Q#131: ลูกศรชี้ด้านหน้าคอนดายล์ = Articular eminence (ไม่ใช่ Internal auditory canal / Mastoid)"}, {"id": 3, "cluster": "c1", "scope": "nl1", "title": "3. เอ็นยึดข้อต่อขากรรไกร (TMJ Ligaments) & เส้นประสาท CN V3", "nl_tag": "NL 1 -> NL 2", "left_key": "tmd_c1_lig", "left_cap": "Lateral TM / Sphenomandibular / Stylomandibular", "left_arrows": [], "right_key": "tmd_c1_v3_real", "right_cap": "แขนง Trigeminal V1/V2/V3 & Temporal Artery", "right_arrows": [[36, 44, 14, 42, "#38bdf8", "V1"], [44, 57, 14, 58, "#fbbf24", "V2"], [44, 72, 14, 78, "#f87171", "V3"]], "key_l": "Lateral TM ligament (outer oblique จำกัดอ้าแบบ Hinge; inner horizontal กันคอนดายล์ถอยหลัง)", "key_r": "Sphenomandibular เกาะ Lingula (จาก Meckel's cartilage); Stylomandibular จำกัดยื่นคาง", "trap": "Auriculotemporal n. (V3) วิ่งด้านหลัง-ด้านในข้อต่อ + เลี้ยงต่อมพาโรติด (Frey syndrome)"}, {"id": 4, "cluster": "c1", "scope": "nl1", "title": "4. การสร้างกระดูกขากรรไกรล่าง (Intramembranous vs Endochondral-like)", "nl_tag": "NL 1 (3x Choice)", "left_key": "tmd_c1_oss", "left_cap": "Body/Ramus vs Secondary Condylar Cartilage", "left_arrows": [], "right_key": "tmd_c1_bifid_real", "right_cap": "ภาพจริง NL 1 2569: Bifid / Fractured Condyle", "right_arrows": [[17, 36, 36, 16, "#f87171", "Bifid/Fx Condyle R"], [84, 34, 66, 16, "#4ade80", "Normal Condyle L"]], "key_l": "Body/Ramus สร้างแบบ Intramembranous ข้าง Meckel's cartilage (ไม่ใช่จากตัว Meckel โดยตรง)", "key_r": "หัวคอนดายล์ = Secondary cartilage โตแบบ Endochondral-like ปรับตามแรงเคี้ยว", "trap": "กับดักคลาสสิก: คอคอนดายล์หัก ชิ้นกระดูกถูกดึงเข้าหา Anteromedial โดย Inferior Lateral Pterygoid!"}, {"id": 5, "cluster": "c2", "scope": "both", "title": "5. Superior vs Inferior Lateral Pterygoid (คู่สลับหน้าที่ที่ออกบ่อยสุด!)", "nl_tag": "NL 1 & NL 2 Q#75/#922", "left_key": "tmd_c2_lp", "left_cap": "2 หัว Lateral Pterygoid — ทิศแรงต่างกันตรงข้าม", "left_arrows": [], "right_key": "tmd_c2_lux_x", "right_cap": "ภาพจริง NL 2 2566 Q#922: Condyle ถูกดึงหน้า", "right_arrows": [[43, 46, 16, 22, "#f87171", "Condyle หน้า Eminence"], [58, 42, 82, 34, "#fbbf24", "ดึงโดย Inf. LP!"]], "key_l": "Inferior LP = อ้าปาก, ยื่นคาง, เยื้องไปฝั่งตรงข้าม (Unilateral) + ดึงคอคอนดายล์หัก Anteromedial", "key_r": "Superior LP = ทำงานตอนหุบ/กัดเน้น (Power stroke) ช่วยประคอง Disc กับ Eminence", "trap": "ห้ามสับสน! ทั้งสองหัวอยู่กล้ามเนื้อเดียวกันแต่ทำงาน 'สลับเฟส' กัน (Reciprocal activity)"}, {"id": 6, "cluster": "c2", "scope": "nl1", "title": "6. เวกเตอร์กล้ามเนื้อบดเคี้ยว (Elevators vs Depressors & Buccinator Trap)", "nl_tag": "NL 1 & NL 2", "left_key": "tmd_c2_vec", "left_cap": "Masseter · Temporalis · Med. Pterygoid · Digastric", "left_arrows": [], "right_key": "tmd_c2_brux_real", "right_cap": "ภาพจริง NL 1 2565: ฟันสึกจาก Sleep Bruxism", "right_arrows": [[25, 48, 12, 22, "#fbbf24", "Exposed Dentin"], [76, 54, 86, 28, "#f87171", "Heavy Elevator Load"]], "key_l": "Posterior Temporalis = ดึงขากรรไกรถอยหลัง (Retrusion); Masseter/Med.Pterygoid = ยก/หุบ", "key_r": "Muscle of Mastication ทั้ง 4 มัดเลี้ยงด้วย CN V3 (Mandibular branch)", "trap": "กับดัก: Buccinator (CN VII) & Mentalis (CN VII) เป็น Facial expression ไม่ใช่กล้ามเนื้อบดเคี้ยว!"}, {"id": 7, "cluster": "c2", "scope": "nl2", "title": "7. แยกโรคกลุ่มปวดกล้ามเนื้อ DC/TMD (Local vs Spreading vs Referral)", "nl_tag": "NL 2 ออกซ้ำ Q#48/#95/#396", "left_key": "tmd_c2_myal", "left_cap": "DC/TMD Palpation 2 วินาที vs กดค้าง >= 5 วินาที", "left_arrows": [], "right_key": "tmd_c2_wear_r", "right_cap": "ภาพจริง NL 2 2565 Q#1729: สบฟันสึก / Local Myalgia", "right_arrows": [[54, 48, 22, 24, "#fbbf24", "Wear facet/load"], [56, 72, 24, 82, "#38bdf8", "Familiar pain"]], "key_l": "Local myalgia = Familiar pain ตรงตำแหน่งนิ้วกด (2s) · Spreading = ลามในมัดเดียวกัน (5s)", "key_r": "Myofascial pain with referral = กดค้าง >= 5 วินาที ปวดร้าวออกนอกขอบมัด (เช่น ร้าวเข้า #36/#46)", "trap": "เงื่อนไขทองคำ: ต้องเป็น Familiar pain (เหมือนปวดเดิมที่คนไข้มาหา) ไม่ใช่แค่เจ็บเพราะกดแรง!"}, {"id": 8, "cluster": "c2", "scope": "nl2", "title": "8. Muscle Restriction: Co-contraction · Myospasm · Myositis · Contracture", "nl_tag": "NL 2 (4x Myositis / 3x Myospasm)", "left_key": "tmd_c2_rest", "left_cap": "เทียบ Acute vs Chronic Muscle Restriction", "left_arrows": [], "right_key": "tmd_c2_linea", "right_cap": "ภาพจริง NL 1 2564: Linea Alba (Clenching)", "right_arrows": [[25, 48, 60, 28, "#38bdf8", "Linea Alba"], [46, 78, 76, 84, "#fbbf24", "Clenching sign"]], "key_l": "Myospasm = ตะคริวเฉียบพลัน + EMG สูงตลอด + Acute malocclusion (กัดไม่ลงตำแหน่งเดิม)", "key_r": "Myositis = บวมแดงร้อนจากการอักเสบ/ติดเชื้อ (ห้ามฝืนยืดขากรรไกร!) · Contracture = Hard end-feel", "trap": "Q#506 หลังทำฟันอ้าปากนาน 3 ชม. ปวดเมื่อย = Protective co-contraction -> ประคบอุ่น + พัก + NSAID"}, {"id": 9, "cluster": "c2", "scope": "nl2", "title": "9. แผนที่ Trigger Point ปวดร้าวหลอกเป็นปวดฟัน (Non-odontogenic Toothache)", "nl_tag": "NL 2 (7x Referred pain)", "left_key": "tmd_c2_trig", "left_cap": "Masseter · Temporalis · Digastric -> ซี่ฟัน", "left_arrows": [], "right_key": "tmd_c2_rk", "right_cap": "ภาพจริง NL 1 2564: Frictional Keratosis จากกัดฟัน", "right_arrows": [[52, 46, 18, 22, "#fbbf24", "White ridge"], [62, 62, 84, 80, "#38bdf8", "Retromolar trauma"]], "key_l": "Masseter -> ฟันกรามบน-ล่าง/หู/คิ้ว · Temporalis -> ฟันบนซี่หน้า-หลัง/ขมับ · Digastric -> ฟันหน้าล่าง", "key_r": "Trigger point injection / Spray & Stretch / Stabilization splint + อธิบายลดความเครียด", "trap": "ต้องกดตรวจ EPT + Percussion + PA + ฉีด LA ที่ Source ก่อนลงมือ RCT/ถอนฟันดีทุกครั้ง!"}, {"id": 10, "cluster": "c3", "scope": "nl2", "title": "10. DDwR (Reciprocal Click + S-Curve) vs DDwR with Intermittent Locking", "nl_tag": "NL 2 (5x Choice) + NL 1", "left_key": "tmd_c3_ddwr", "left_cap": "MRI Schematic: Closed (Anterior) -> Open (Reduced)", "left_arrows": [], "right_key": "tmd_c3_ddwr_cl", "right_cap": "ภาพจริง NL 1 2566: Click / Deviation", "right_arrows": [[50, 46, 20, 22, "#38bdf8", "Midline shift"], [68, 62, 82, 82, "#fbbf24", "Normal open range"]], "key_l": "อ้าปากมีเสียง Opening click (ดังกว่า) + หุบปากมี Closing click = Reciprocal click", "key_r": "แนวอ้าปาก = S-Curve (Deviation): เบี้ยวออกแล้วกลับเข้ากึ่งกลางตอนอ้าสุด!", "trap": "DDwR ที่ 'ไม่มีปวด ไม่ติดขัด' = ไม่ต้องใส่ Splint / ไม่ต้องผ่าตัด ให้คำแนะนำดูแลตัวเองเท่านั้น!"}, {"id": 11, "cluster": "c3", "scope": "both", "title": "11. DDwoR with Limited Opening (<40 mm Closed Lock) vs w/o Limitation", "nl_tag": "NL 2 Q#348 + NL 1 2569", "left_key": "tmd_c3_ddwor", "left_cap": "MRI Schematic: หมอนรองติดขวางไม่ยอมกลับ", "left_arrows": [], "right_key": "tmd_c3_pos_r", "right_cap": "ภาพจริง NL 1 2569: Right DDwoR Frontal Border", "right_arrows": [[62, 32, 84, 18, "#f87171", "B: Contralat. จำกัด!"], [38, 32, 16, 18, "#4ade80", "A: Ipsilat. ปกติ"]], "key_l": "เคยคลิกมาก่อนแล้วเสียง 'หายไปเงียบ' + อ้าปากช่วยดึง (Assisted) < 40 mm = w/ limited opening", "key_r": "C-Curve (Deflection): คางเบี้ยวค้างไป 'ข้างที่มีโรค' (Ipsilateral) + เยื้องฝั่งตรงข้าม < 7 mm!", "trap": "ถ้าอ้าปากช่วยดึง >= 40 mm = DDwoR WITHOUT limited opening (ปรับตัวเป็น pseudodisc แล้ว)"}, {"id": 12, "cluster": "c3", "scope": "nl2", "title": "12. Passive Stretch End-Feel Test (แยก 'กล้ามเนื้อ' ออกจาก 'ข้อต่อติด')", "nl_tag": "NL 2 (2x End feel test)", "left_key": "tmd_c3_ef", "left_cap": "Soft Bouncy (>2 mm) vs Hard Rigid (<1 mm)", "left_arrows": [], "right_key": "tmd_c3_open_r", "right_cap": "ภาพจริง NL 2 2567 Q#1250: ระยะอ้าปาก", "right_arrows": [[45, 48, 18, 26, "#38bdf8", "วัด Incisal edge"], [64, 58, 84, 80, "#fbbf24", "บวก Overbite!"]], "key_l": "Total vertical opening = Interincisal gap + Overbite (หรือลบถ้าเป็น Open bite)", "key_r": "Soft/bouncy (ดึงเพิ่มได้ >=2 mm) = Myogenous; Hard/rigid (<1 mm) = Arthrogenous (DDwoR/Ankylosis)", "trap": "อย่าลืมบวก Overbite เสมอ! เช่น ช่องว่าง 37 mm + Overbite 4 mm = 41 mm (ไม่ถือว่าจำกัด!)"}, {"id": 13, "cluster": "c3", "scope": "nl2", "title": "13. Subluxation (หดกลับเอง) vs Acute TMJ Luxation (Open Lock ดันกลับ)", "nl_tag": "NL 2 (3x Luxation / 3x Subluxation)", "left_key": "tmd_c3_lux", "left_cap": "Hippocratic Reduction: กดลง -> ดันหลัง-ขึ้น", "left_arrows": [], "right_key": "tmd_c3_sub_r", "right_cap": "ภาพจริง NL 2 2566 Q#1312/920: อ้ากว้างค้าง", "right_arrows": [[50, 32, 18, 16, "#38bdf8", "ประเมินแนวกึ่งกลาง"], [50, 82, 82, 84, "#4ade80", "เช็ก Arch symmetry"]], "key_l": "Subluxation = อ้ากว้างหลุดหน้ายอด eminence แต่คนไข้ 'หุบกลับเองได้' (No ER needed)", "key_r": "Luxation = หุบเองไม่ได้ (Open lock); กดสันฟันกรามล่าง ลงล่างก่อน (Clear eminence) -> หลัง -> ขึ้น", "trap": "Unilateral luxation: คางเบี้ยวหนีไป 'ฝั่งตรงข้าม' · ห้ามดันตรงไปข้างหลังทันที (จะชน Eminence เจ็บหนัก!)"}, {"id": 14, "cluster": "c4", "scope": "nl2", "title": "14. ตารางตัดสินใจสั่งภาพรังสี TMJ: MRI vs CBCT vs Tc-99m SPECT", "nl_tag": "NL 2 (7x CBCT / 6x MRI / 2x Bone scan)", "left_key": "tmd_c4_img", "left_cap": "Gold Standard Selector ตามเนื้อเยื่อเป้าหมาย", "left_arrows": [], "right_key": "tmd_c4_opg", "right_cap": "ภาพจริง NL 1 2565: OPG Screening ข้อต่อ", "right_arrows": [[15, 36, 36, 18, "#fbbf24", "OPG ซ้อนทับ!"], [84, 36, 62, 18, "#f87171", "ใช้คัดกรองเท่านั้น"]], "key_l": "ดู Disc / Effusion / T2 edema = MRI · ดูกระดูก Osteophyte / Erosion / Ankylosis = CBCT", "key_r": "ดูว่า Condylar hyperplasia ยังโตอยู่ไหม = Tc-99m SPECT Bone scan (ต่างกัน >10% = Active!)", "trap": "OPG / Transcranial บอกตำแหน่งหมอนรองกระดูกไม่ได้ และภาพซ้อนทับบิดเบี้ยวได้ง่าย"}, {"id": 15, "cluster": "c4", "scope": "both", "title": "15. Degenerative Joint Disease (DJD: Osteoarthritis vs Osteoarthrosis)", "nl_tag": "NL 2 Q#74/#278 + NL 1 2569", "left_key": "tmd_c4_djd1", "left_cap": "ภาพจริง NL 1 2569: Clinical + CBCT Crepitus/DJD", "left_arrows": [[73, 42, 56, 20, "#f87171", "Osteophyte / Erosion"], [89, 44, 82, 82, "#fbbf24", "Flattening / Cyst"]], "right_key": "tmd_c4_djd2", "right_cap": "ภาพจริง NL 1 2562: DJD Crepitus Comparison", "right_arrows": [[74, 35, 58, 16, "#fbbf24", "Condyle Remodel"], [28, 42, 12, 20, "#38bdf8", "Tooth Wear / Midline"]], "key_l": "เสียงครืดคราด (Crepitus) + CBCT: Flattening, Osteophyte (bird-beak), Erosion, Subchondral Ely's cyst", "key_r": "มีปวดอักเสบร่วม = Osteoarthritis (NSAID/Etoricoxib + Splint -> Arthrocentesis); ไม่ปวด = Osteoarthrosis", "trap": "DJD ทั้ง 2 ข้างรุนแรง -> คอนดายล์เตี้ยลง ทำให้ฟันกรามสบก่อนเกิด 'Progressive Anterior Open Bite'!"}, {"id": 16, "cluster": "c4", "scope": "nl2", "title": "16. Condylar Hyperplasia vs Hypoplasia (ทิศคางเบี้ยว & Antegonial Notch)", "nl_tag": "NL 2 Q#174-#176", "left_key": "tmd_c4_hh", "left_cap": "Hyperplasia (หนีฝั่งโรค) vs Hypoplasia (เข้าหาฝั่งโรค)", "left_arrows": [], "right_key": "tmd_c4_opg2", "right_cap": "ภาพจริง NL 1 2565: ตรวจสมมาตรขากรรไกรล่าง", "right_arrows": [[14, 34, 34, 16, "#fbbf24", "Condyle R"], [86, 36, 66, 16, "#38bdf8", "Condyle L"]], "key_l": "Hyperplasia = คอยาว โตต่อเนื่องหลังอายุ 18 -> คางเบี้ยวหนีไปฝั่งปกติ (ส่ง Bone scan ดู Active)", "key_r": "Hypoplasia = ขาสั้น มี Antegonial notch ชัด -> คางเบี้ยวเข้าหาฝั่งสั้น (เช่น Hemifacial microsomia)", "trap": "Active Hyperplasia (>10% uptake) -> High condylectomy; Arrested (<10%) -> Orthognathic surgery"}, {"id": 17, "cluster": "c4", "scope": "nl2", "title": "17. TMJ Ankylosis vs OPG Rotation Artifact (NL 2 2569 Part 4 Trap!)", "nl_tag": "NL 2 (3x Ankylosis + 2569 P4)", "left_key": "tmd_c4_art", "left_cap": "OPG Focal Trough: หันหน้าผิด -> ยืดบานแนวนอน M-D", "left_arrows": [], "right_key": "tmd_c4_p4", "right_cap": "ภาพจริง NL 2 2569: OPG Screening (เทียบสมมาตรซ้าย-ขวา)", "right_arrows": [[14, 38, 32, 16, "#fbbf24", "Condyle R"], [86, 38, 68, 16, "#38bdf8", "Condyle L"]], "key_l": "OPG Rotation Artifact: ฟัน + Ramus + Condyle ข้างเดียวกัน 'ยืดบาน M-D ทั้งแถบ' (ไม่ใช่โรคจริง!)", "key_r": "Bony Ankylosis (หลัง Trauma/Infection เด็ก): Hard end-feel อ้าปาก <10 mm + CBCT เห็นสะพานกระดูก", "trap": "Fibrous ankylosis มักมีแรงยืดได้เล็กน้อยแต่ CBCT ไม่เห็นสะพานกระดูกเชื่อมสนิท -> MRI/CBCT แยก"}, {"id": 18, "cluster": "c5", "scope": "nl1", "title": "18. Posselt's Sagittal Envelope & ตัวเลขขอบเขตการเคลื่อนที่ทุกจุด", "nl_tag": "NL 1 2562/2563 (AB/BC/CD/DE)", "left_key": "tmd_c5_sag1", "left_cap": "ภาพจริง NL 1 2563: จุด A–B–C–D–E", "left_arrows": [[33, 22, 12, 14, "#fbbf24", "A=CR / B=MICP"], [56, 17, 78, 12, "#4ade80", "C=Max Protrusion"], [29, 86, 66, 86, "#f87171", "D=Max Open 50mm"]], "right_key": "tmd_c5_sag2", "right_cap": "ภาพจริง NL 1 2562: Terminal Hinge Axis (A->B)", "right_arrows": [[42, 27, 16, 20, "#38bdf8", "A->B: Hinge 20-25mm"], [31, 68, 16, 82, "#f87171", "C: Max Open"], [65, 16, 80, 36, "#4ade80", "E=ICP / D=Protr."]], "key_l": "Terminal Hinge Axis (pure rotation lower space) = 20–25 mm; Max Opening = 40–55 mm; Protrusion = 8–12 mm", "key_r": "CR -> MICP slide ~0.5–1.5 mm; Freeway space (VDR - VDO) = 2–4 mm (อยู่ภายในซอง Posselt)", "trap": "การเคี้ยว/พูดปกติเกิดขึ้น 'ด้านใน' Envelope ทั้งหมด ไม่วิ่งชนขอบ Border!"}, {"id": 19, "cluster": "c5", "scope": "both", "title": "19. Posselt Frontal (Shield) & Horizontal (Gothic Arch) + DDwoR Distortion", "nl_tag": "NL 1 2561/2564/2569", "left_key": "tmd_c5_frdd", "left_cap": "Frontal Shield: Normal vs Right DDwoR", "left_arrows": [], "right_key": "tmd_c5_goth", "right_cap": "ภาพจริง NL 1 2564: Gothic Arch / Horizontal", "right_arrows": [[43, 28, 16, 18, "#38bdf8", "Protrusion / Tip"], [51, 22, 78, 16, "#fbbf24", "CR Apex!"]], "key_l": "Frontal shield: เยื้องข้างปกติ 8–12 mm · ถ้าข้อขวาติด (DDwoR) -> เยื้องไปซ้ายลดลง <7 mm!", "key_r": "Horizontal Gothic Arch: ยอดสามเหลี่ยมชี้หลัง = Centric Relation (CR)!", "trap": "เชื่อมกับ NL 1 2561 Chewing cycle: ด้านเคี้ยว (Working) วิ่งลงและออกก่อนหุบกลับเข้าหาจุด MI"}, {"id": 20, "cluster": "c5", "scope": "nl1", "title": "20. Working vs Orbiting Condyle · Immediate Side Shift (ISS) & Bennett", "nl_tag": "NL 1 & Prosth/Occlusion", "left_key": "tmd_c5_ben", "left_cap": "Horizontal Plane: ISS + Bennett Angle", "left_arrows": [], "right_key": "tmd_c5_chew", "right_cap": "ภาพจริง NL 1 2561: Frontal Chewing Envelope", "right_arrows": [[50, 26, 22, 16, "#38bdf8", "ICP Center"], [50, 40, 80, 32, "#fbbf24", "Postural (PP)"]], "key_l": "Working (Rotating) condyle หมุน + ขยับออกด้านข้างเล็กน้อย (Laterotrusion); Orbiting เคลื่อนลง-หน้า-เข้าใน", "key_r": "ISS / Bennett angle กว้างมาก -> ต้องทำปุ่มฟันเตี้ย + ร่องหนีกว้าง (กัน Non-working collision)", "trap": "ยิ่งมุม Condylar guidance ชัน -> ยิ่งทำปุ่มฟันหลังสูงขึ้นได้โดยไม่ชนเวลาเยื้อง!"}, {"id": 21, "cluster": "c6", "scope": "nl2", "title": "21. นิยามความปวดประสาท: Allodynia vs Hyperalgesia vs Dysesthesia vs Paresthesia", "nl_tag": "NL 2 (4x Allodynia / 3x Hyperalgesia)", "left_key": "tmd_c6_nb", "left_cap": "กราฟ Stimulus-Response แยกชัด 4 นิยาม", "left_arrows": [], "right_key": "tmd_c6_cold", "right_cap": "ภาพจริง NL 2 2566 Q#1136: ทดสอบเย็นกระตุ้นปวด", "right_arrows": [[49, 44, 18, 22, "#f87171", "HSV / Shingles crust"], [62, 56, 84, 78, "#fbbf24", "PHN risk -> Allodynia"]], "key_l": "Allodynia = สิ่งเร้าปกติไม่ปวด (ลูบหน้า/ล้างหน้า) -> ปวด! (Central sensitization)", "key_r": "Hyperalgesia = สิ่งเร้าปวดอยู่แล้ว -> ปวดรุนแรงเกินจริง (Peripheral + Central sensitization)", "trap": "Paresthesia = ชา/ซ่าไม่ปวด · Dysesthesia = ชา/แสบร้อนไม่พึงประสงค์และเจ็บทรมาน"}, {"id": 22, "cluster": "c6", "scope": "nl2", "title": "22. กฎ Diagnostic LA Block แยกปวดฟันจริง vs ปวดร้าว (Site vs Source)", "nl_tag": "NL 2 Q#262 (Local anesthesia)", "left_key": "tmd_c6_la", "left_cap": "เปรียบเทียบผลฉีดยาชาที่ Site (#36) vs Source (TP)", "left_arrows": [], "right_key": "tmd_c6_pa", "right_cap": "ภาพจริง NL 2 2568 Q#1729: PA ปกติ (แยก Odontogenic)", "right_arrows": [[48, 52, 18, 22, "#4ade80", "เช็ก Radiolucency"], [52, 74, 82, 82, "#fbbf24", "PDL ปกติ -> คิดถึง TMD!"]], "key_l": "ฉีดที่ Site (ฟันที่คนไข้ชี้): หายปวด = ปวดฟันจริง (Primary) · ไม่หาย = ปวดร้าว (Heterotopic!)", "key_r": "ฉีดที่ Source (Trigger point / เส้นประสาทต้นตอ): หายปวดทันที -> ยืนยันต้นตอที่แท้จริง", "trap": "Q#262-263: ใช้ Local anesthesia + Allodynia/Percussion test แยก Non-odontogenic pain"}, {"id": 23, "cluster": "c6", "scope": "nl2", "title": "23. Classic Trigeminal Neuralgia (CN V): MVD, Carbamazepine & HLA-B*1502", "nl_tag": "NL 2 (10x Choice — สูงสุดในหมวด!)", "left_key": "tmd_c6_mvd", "left_cap": "ภาพจริง NL 1 2562: Microvascular Decompression", "left_arrows": [[52, 42, 16, 16, "#f87171", "CN V Root Entry"], [58, 52, 82, 24, "#fbbf24", "SCA Vessel Loop!"]], "right_key": "tmd_c6_tn_lip", "right_cap": "บริบทโจทย์ NL 2 2569 Q#2085: แยกรอยโรคจริง vs Trigger Zone", "right_arrows": [[48, 55, 18, 24, "#f87171", "V2/V3 Lip (แยกแผลจริง)"], [58, 68, 82, 84, "#38bdf8", "TN: เช็ก HLA-B*1502!"]], "key_l": "สาเหตุหลัก = หลอดเลือด Superior Cerebellar Artery กดทับราก CN V -> ไฟช็อตเป็นวินาที มี Refractory period", "key_r": "ยาหลัก = Carbamazepine (หรือ Oxcarbazepine) · **บังคับตรวจยีน HLA-B*1502** ก่อนจ่ายในคนเอเชีย (กัน SJS/TEN!)", "trap": "Red Flag: อายุน้อย <40 ปี, เป็น 2 ข้าง, หรือมีอาการชาค้าง -> ส่ง Brain MRI หา MS หรือ Meningioma!"}, {"id": 24, "cluster": "c6", "scope": "nl2", "title": "24. ตารางแยกโรคปวดนอกฟันอื่น: PHN · PIFP · GPN · Temporal Arteritis (GCA)", "nl_tag": "NL 2 (Cluster / MS / PHN / GCA)", "left_key": "tmd_c6_ofp", "left_cap": "Differential Matrix 5 กลุ่มโรคปวดใบหน้า", "left_arrows": [], "right_key": "tmd_c6_gca", "right_cap": "V1/V2/V3 & Temporal Artery (Jaw Claudication)", "right_arrows": [[74, 48, 82, 24, "#f43f5e", "Temporal Artery!"], [58, 42, 22, 22, "#fbbf24", "Trigeminal Ganglion"]], "key_l": "Atypical Odontalgia / PIFP = ปวดตื้อต่อเนื่อง >3 เดือน X-ray ปกติ -> TCA (ห้าม RCT/ถอนซ้ำ!)", "key_r": "Temporal (Giant Cell) Arteritis = อายุ >50 ปี + Jaw claudication (ปวดเมื่อเคี้ยว) + ESR สูง -> Steroid ด่วน!", "trap": "Cluster headache = ปวดรอบตาข้างเดียวน้ำตาไหล/คัดจมูก 15–180 นาที (100% O2 + Sumatriptan)"}, {"id": 25, "cluster": "c7", "scope": "both", "title": "25. ระบบสบฟันขณะเคลื่อนที่ (Canine Guidance · Group Function · Balanced CD)", "nl_tag": "NL 1 2568 + NL 2 (6x MPO / 5x GF)", "left_key": "tmd_c7_dyn", "left_cap": "เทียบ 3 ระบบสบฟัน + Physiologic/Pathologic", "left_arrows": [], "right_key": "tmd_c7_ex_real", "right_cap": "ภาพจริง NL 1 2568: เยื้องซ้าย-ขวา Canine/Group", "right_arrows": [[36, 48, 16, 22, "#4ade80", "Working Side"], [68, 52, 84, 24, "#fbbf24", "Balancing = ZERO!"]], "key_l": "Mutually Protected / Canine Guidance = ฟันเขี้ยวประคองและยกฟันหลังลอยขณะเยื้องทุกทิศ", "key_r": "Bilateral Balanced Occlusion ใช้เฉพาะฟันเทียมทั้งปาก (CD) — ห้ามทำในฟันธรรมชาติ (เกิด Balancing torque!)", "trap": "Group function ใช้เมื่อเขี้ยวสึก/เป็นโรคปริทันต์ เพื่อแบ่งแรงให้ Premolars + MB cusp ฟันกราม 1"}, {"id": 26, "cluster": "c7", "scope": "both", "title": "26. Stamp (Functional) vs Shearing Cusps & Working/Balancing Interference", "nl_tag": "NL 1 2567/2569 + NL 2", "left_key": "tmd_c7_sc", "left_cap": "Upper Palatal + Lower Buccal = STAMP Cusps", "left_arrows": [], "right_key": "tmd_c7_wb_real", "right_cap": "ภาพจริง NL 1 2567: Working vs Balancing Cast", "right_arrows": [[32, 34, 18, 22, "#4ade80", "Working Contact"], [68, 72, 82, 88, "#f87171", "Balancing Interference!"]], "key_l": "Stamp (Supporting) Cusps = Palatal บน / Buccal ล่าง (BULL — เก็บไว้รับ VDO!)", "key_r": "Crossbite (ฟันล่างคร่อมบนทั้งปาก NL1 2569) -> Stamp cusps กลับข้างเป็น Buccal บน / Lingual ล่าง!", "trap": "Non-working (Balancing) interference อันตรายสุดเพราะเกิดแรงบิดเฉือนที่ฟันกรามด้านตรงข้าม!"}, {"id": 27, "cluster": "c7", "scope": "both", "title": "27. กฎกรอปรับสบฟัน: BULL (Working) · MUDL (CR–MI) · DUML (Protrusive)", "nl_tag": "NL 2 (5x Occlusal adj) + NL 1", "left_key": "tmd_c7_gr", "left_cap": "สรุปด้านเอียงปุ่มฟันที่ต้องกรอใน 3 การเคลื่อนที่", "left_arrows": [], "right_key": "tmd_c7_hi_real", "right_cap": "ภาพจริง NL 2 2569 Q#2154: Amalgam สูง/ชนสบ", "right_arrows": [[49, 44, 18, 22, "#f87171", "High spot / Fracture"], [52, 66, 82, 80, "#fbbf24", "Adjust occlusion!"]], "key_l": "Working = BULL (Buccal Upper / Lingual Lower) · CR->MI = MUDL (Mesial Upper / Distal Lower)", "key_r": "Protrusive = DUML (Distal Upper / Mesial Lower); Balancing = กรอที่ Stamp cusp incline เดียว", "trap": "ห้ามกรอฟันเพื่อ 'ป้องกัน' TMD ในคนไม่มีอาการ (Prophylactic adjustment = ข้อห้ามตามหลักฐาน!)"}, {"id": 28, "cluster": "c7", "scope": "both", "title": "28. Occlusal Trauma / Fremitus & การเลือกแผ่นบันทึกจุดสบ (Shimstock vs Pink Wax)", "nl_tag": "NL 2 Q#2105 (7x Ind. Wax / 5x Pink Wax)", "left_key": "tmd_c7_med", "left_cap": "Shimstock · Paper · Indicator Wax · Aluwax vs Pink Wax", "left_arrows": [], "right_key": "tmd_c7_frem", "right_cap": "ภาพจริง NL 2 2569 Q#2105: สะพานฟัน/Fremitus #36", "right_arrows": [[52, 46, 18, 24, "#f87171", "Fremitus / Bruxism"], [54, 62, 82, 82, "#4ade80", "Check + Splint!"]], "key_l": "Primary trauma = แรงเกินบนอวัยวะปริทันต์ปกติ · Secondary trauma = แรงปกติบนกระดูกที่ละลายแล้ว", "key_r": "Fremitus = วางนิ้วแตะด้าน labial ฟันบนแล้วให้กัดแรงๆ เพื่อตรวจแรงกระแทก; CR ใช้ Aluwax / PVS แข็ง", "trap": "Pink baseplate wax นิ่มและบิดตัวง่าย -> ห้ามใช้บันทึก CR แม่นยำ! (5x distractor ในข้อสอบ)"}, {"id": 29, "cluster": "c7", "scope": "nl2", "title": "29. ตารางเลือก Occlusal Splint: Stabilization vs ARS vs Anterior Bite Plane vs Soft", "nl_tag": "NL 2 Q#212 (3x ABP / 2x Stab.)", "left_key": "tmd_c7_spl", "left_cap": "เปรียบเทียบ 5 ชนิดเฝือกสบฟันและผลข้างเคียงสำคัญ", "left_arrows": [], "right_key": "tmd_c7_abp", "right_cap": "ภาพจริง NL 1 2561: ฟันหน้าสึก & Anterior Bite Plane", "right_arrows": [[50, 62, 18, 80, "#f87171", "Anterior Bite Plane"], [52, 42, 82, 22, "#fbbf24", "ฟันหลังยื่นถ้าใส่นาน!"]], "key_l": "Stabilization (Michigan) Splint = คลุมเต็มโค้ง เรียบแข็ง สบพร้อมกันทุกซี่ + Canine rise (ปลอดภัยสุด)", "key_r": "ARS ใส่ชั่วคราวเฉพาะ painful DDwR (ใส่นาน -> Posterior open bite) · ABP >2 wk -> ฟันหลังยื่น!", "trap": "Soft/Resilient splint อาจ 'กระตุ้น' การขบกัดฟันหนักขึ้น (ไม่ใช้รักษา Bruxism หลัก!)"}, {"id": 30, "cluster": "c7", "scope": "both", "title": "30. Facebow Transfer & Articulator: Arcon vs Non-Arcon (ผลเมื่อเปลี่ยน VDO)", "nl_tag": "NL 1 & NL 2 (3x Arbitrary facebow)", "left_key": "tmd_c7_arc", "left_cap": "Arcon (บอลอยู่ล่าง) vs Non-Arcon (บอลอยู่บน)", "left_arrows": [], "right_key": "tmd_c7_art_real", "right_cap": "Semi-Adjustable Articulator (Wikimedia CC/GPL)", "right_arrows": [[31, 27, 16, 16, "#4ade80", "Condylar housing"], [58, 40, 82, 24, "#38bdf8", "Upper member"], [76, 60, 82, 84, "#fbbf24", "Incisal pin"]], "key_l": "Arcon = Condylar ball อยู่ชิ้นล่าง เหมือนกะโหลกมนุษย์ (ปรับ VDO มุม Condylar guidance ไม่เปลี่ยน!)", "key_r": "Arbitrary facebow (~13 mm จาก tragus-outer canthus) พอสำหรับงานทั่วไป; Kinematic = หา True hinge axis", "trap": "Non-Arcon (เช่น Hanau H2) ลูกคอนดายล์อยู่ชิ้นบน -> ถ้าเปิด/ปิด VDO เกิน 2 mm มุมชันจะเปลี่ยน!"}], "triage_cases": [{"id": "tc1", "title": "เคส 1 · เสียงคลิกหน้าหูขวา ไม่ปวด (นักศึกษา 21 ปี)", "chief": "ได้ยินเสียงคลิกหน้าหูขวาตอนอ้าปากและหุบปากมา 8 เดือน ไม่มีอาการปวด ไม่มีขากรรไกรค้าง", "maneuvers": [{"label": "วัดระยะอ้าปาก", "result": "Unassisted 46 mm / Assisted 48 mm · แนวคางเบี้ยว S-Curve (Deviation) แล้วกลับตรงกลางตอนอ้าสุด"}, {"label": "ฟังเสียงข้อต่อ", "result": "Reciprocal Click (Opening click 24 mm, Closing click 12 mm)"}, {"label": "คลำกล้ามเนื้อ 5 วินาที", "result": "ไม่พบ Familiar pain ทั้ง Masseter และ Temporalis"}, {"label": "เลือกสั่งภาพรังสี", "result": "ไม่จำเป็นต้องส่งถ่ายถ้าไม่มีปวด/ข้อจำกัด (หากจะยืนยันหมอนรอง = MRI)"}], "options": ["Disc displacement with reduction (DDwR) — ให้คำแนะนำดูแลตัวเอง ไม่ต้องใส่ Splint", "DDwoR with limited opening — ส่ง Arthrocentesis ด่วน", "DJD (Osteoarthritis) — จ่าย Etoricoxib + Stabilization splint", "TMJ Subluxation — ผ่าตัด Eminectomy"], "ans": 0, "explain": "Reciprocal click + S-curve + อ้าปากปกติ >=40 mm และไม่มีปวด = DDwR แบบไม่เจ็บปวด ตามแนวทาง DC/TMD ให้เพียง Reassurance & Self-care เท่านั้น (ไม่ทำ Splint / ไม่กรอฟัน / ไม่ผ่าตัด)!"}, {"id": "tc2", "title": "เคส 2 · เคยคลิกแล้วจู่ๆ 'เสียงหาย' อ้าปากไม่ออก (หญิง 28 ปี)", "chief": "เคยมีเสียงคลิกข้อต่อซ้าย 2 ปี สัปดาห์ก่อนหาวแล้วจู่ๆ อ้าปากกว้างไม่ได้ ไม่มีเสียงคลิกแล้ว", "maneuvers": [{"label": "วัดอ้าปากช่วยดึง (Assisted)", "result": "Unassisted 29 mm / Assisted 31 mm (Overbite +3 mm = 34 mm total < 40 mm!)"}, {"label": "แนวคาง & การเยื้องข้าง", "result": "C-Curve (Deflection) ค้างไปด้าน 'ซ้าย' (Ipsilateral!) · เยื้องไปขวาได้ 4 mm (< 7 mm)"}, {"label": "Passive Stretch End-Feel", "result": "HARD rigid end-feel (< 1 mm extra)"}, {"label": "เลือกสั่งภาพรังสี", "result": "MRI TMJ (PD/T2) ยืนยัน Disc anterior non-reducing + Effusion"}], "options": ["Local myalgia — ประคบอุ่นอย่างเดียว", "Left DDwoR with limited opening — MRI + Unlocking/Stabilization splint + NSAID (ไม่ดีขึ้น -> Arthrocentesis)", "Right TMJ Luxation — กดฟันกรามล่างลงล่าง-หลัง", "Bony Ankylosis — Gap arthroplasty ทันที"], "ans": 1, "explain": "เคยคลิกแล้วเสียงเงียบ + Assisted opening < 40 mm + Hard end-feel + C-curve Deflection เข้าหาข้างที่มีโรค (ซ้าย) + เยื้องฝั่งตรงข้าม <7 mm = Left DDwoR with limited opening (Closed Lock)! หาก Conservative ไม่ดีขึ้น พิจารณา Arthrocentesis lavage"}, {"id": "tc3", "title": "เคส 3 · หาวกว้างแล้ว 'หุบปากไม่ได้' คางเบี้ยวขวา (ชาย 32 ปี)", "chief": "หาวกว้างในคลินิกแล้วค้างหุบไม่ได้ น้ำลายไหล ตกใจมาก คางยื่นและเบี้ยวไปทาง 'ขวา'", "maneuvers": [{"label": "ตรวจใบหน้าและแนวฟัน", "result": "Anterior open bite + คางเบี้ยวไปทางขวา (แปลว่าข้าง 'ซ้าย' หลุด!)"}, {"label": "คลำหน้าหู", "result": "พบร่องบุ๋มว่าง (Empty glenoid fossa) หน้าหูซ้าย"}, {"label": "เลือกทิศทางการดันกลับ", "result": "วางนิ้วหัวแม่มือบนฟันกรามล่าง พันผ้าก๊อต: กดลงล่างก่อน (Clear eminence) -> แล้วดันไปด้านหลังและขึ้นบน"}], "options": ["ดันขากรรไกรตรงไปด้านหลังทันทีเพื่อลดเวลาเจ็บ", "Left Unilateral Acute Luxation — กดฟันกรามล่าง Downward -> Backward -> Upward", "Right DDwoR — ส่ง CT scan แล้วให้ใส่ ARS", "Myospasm — ให้คนไข้กัดไม้ไอติมแน่นๆ"], "ans": 1, "explain": "Unilateral Luxation คางจะเบี้ยวหนีไป 'ฝั่งตรงข้าม' (ซ้ายหลุด -> คางเบี้ยวขวา) ห้ามดันตรงไปข้างหลังทันทีเพราะจะชน Articular eminence ต้องกดลงล่างก่อนเสมอ (Hippocratic maneuver)!"}, {"id": "tc4", "title": "เคส 4 · ปวดกรามล่างซ้าย #36 แต่ฟิล์มปกติ! (หญิง 35 ปี)", "chief": "ปวดตื้อๆ ฟันกรามล่างซ้าย #36 มา 2 สัปดาห์ ขอรักษารากฟัน #36 ด่วน เคี้ยวของแข็ง/นอนกัดฟันช่วงสอบ", "maneuvers": [{"label": "ตรวจซี่ #36 + PA", "result": "ไม่มีผุ EPT(+) ตอบสนองปกติ เคาะไม่เจ็บ PA ไม่พบเงาดำปลายราก"}, {"label": "คลำ Masseter ซ้ายค้าง 5 วินาที", "result": "หลังวินาทีที่ 4 -> Familiar pain ร้าวพุ่งเข้าซี่ #36 ตรงกับที่ปวดเลย!"}, {"label": "ฉีดยาชาทดสอบ Site (#36)", "result": "ไม่หายปวด! ยังคงปวดตื้อๆ เท่าเดิม"}, {"label": "ฉีดยาชาทดสอบ Source (Masseter TP)", "result": "หายปวด 100% ทันที!"}], "options": ["Symptomatic irreversible pulpitis #36 — เปิดโพรงประสาททันที", "Myofascial pain with referral (Masseter -> #36) — ห้าม RCT! ให้ TPI / Warm compress / Stabilization splint", "Trigeminal neuralgia — จ่าย Carbamazepine", "Atypical odontalgia — ถอนซี่ #36"], "ans": 1, "explain": "กดค้าง >=5 วินาทีแล้วปวดร้าวข้ามขอบมัดกล้ามเนื้อไปซี่ #36 + ฉีด LA ที่ Site ไม่หาย แต่ฉีดที่ Source หายสนิท = Myofascial pain with referral! กฎเหล็ก: ห้ามรักษารากฟันดีเด็ดขาด!"}, {"id": "tc5", "title": "เคส 5 · แปล๊บเหมือนไฟช็อตเวลาล้างหน้า (ชายไทย 64 ปี)", "chief": "ปวดแปล๊บเหมือนไฟฟ้ารุนแรงข้างแก้มขวา (V2/V3) นานครั้งละ 5–10 วินาที แตะ/ล้างหน้า/แปรงฟันแล้วพุ่ง", "maneuvers": [{"label": "ตรวจฟันและช่องปาก", "result": "ฟันบน-ล่างขวาปกติ ไม่มีแผล/ตุ่มใส (ไม่ใช่ HSV/PHN)"}, {"label": "ตรวจระบบประสาท (CN V)", "result": "ไม่มีอาการชาค้าง (No numbness/deficit) · พบ Refractory period หลังปวด"}, {"label": "ตรวจความปลอดภัยก่อนสั่งยา", "result": "คนไทย/เอเชีย: **ต้องตรวจยีน HLA-B*1502 ก่อนจ่าย Carbamazepine!**"}], "options": ["จ่าย Carbamazepine ทันทีโดยไม่ต้องตรวจยีนใดๆ", "Classic Trigeminal Neuralgia — First-line Carbamazepine (บังคับตรวจ HLA-B*1502 กัน SJS/TEN!)", "ถอนฟันบนขวาที่คนไข้ชี้เพื่อเอา trigger zone ออก", "Postherpetic neuralgia — ฉีด Acyclovir"], "ans": 1, "explain": "ไฟช็อตสั้นเป็นวินาที มี Trigger zone & Refractory period = Classic Trigeminal Neuralgia (มักเกิดจาก SCA กดราก CN V) ยาหลักคือ Carbamazepine และในผู้ป่วยไทย/เอเชียต้องคัดกรอง HLA-B*1502 เพื่อป้องกันผื่นแพ้ยารุนแรง SJS/TEN!"}, {"id": "tc6", "title": "เคส 6 · เสียงครืดคราดหน้าหูซ้าย + กัดฟันหน้าไม่ถึง (หญิง 56 ปี)", "chief": "ปวดหน้าหูซ้ายเวลาเคี้ยวมา 1 ปี มีเสียงครืดคราดเหมือนกระดาษทราย สังเกตว่าฟันหน้าเริ่มห่างสบไม่ถึง", "maneuvers": [{"label": "ฟังเสียงข้อต่อ", "result": "Coarse Crepitus ชัดเจนที่ข้อซ้าย"}, {"label": "เลือกสั่งภาพรังสี", "result": "CBCT TMJ: พบ Flattening, Osteophyte (bird-beak), Cortical erosion และ Ely's subchondral cyst"}, {"label": "เช็กการสบฟัน", "result": "Anterior open bite เริ่มกางออกเพราะคอนดายล์ยุบเตี้ย"}], "options": ["Osteoarthrosis — ไม่ต้องรักษาใดๆ", "TMJ Osteoarthritis (DJD with pain) — ยืนยันด้วย CBCT + NSAID/Etoricoxib + Stabilization splint", "Active Condylar Hyperplasia — ส่งทำ Condylectomy", "DDwR — ใส่ ARS ตลอด 24 ชม."], "ans": 1, "explain": "Crepitus + ปวด + กระดูกเปลี่ยน (Osteophyte/Erosion/Subchondral cyst) = Osteoarthritis (DJD ที่มีอาการปวด)! ส่ง CBCT เพื่อดูกระดูก 1:1 ให้การรักษาแบบ Conservative ก่อน (NSAID/COX-2 Etoricoxib + Stabilization splint -> หากไม่หายพิจารณา Arthrocentesis)"}, {"id": "tc7", "title": "เคส 7 · หน้าเบี้ยวเพิ่มขึ้นเรื่อยๆ หลังอายุ 18 ปี (หญิง 23 ปี)", "chief": "สังเกตว่าคางค่อยๆ เบี้ยวไปทาง 'ขวา' มากขึ้นเรื่อยๆ ตั้งแต่เรียนปี 1 และฟันกรามซ้ายเริ่มสบ open bite", "maneuvers": [{"label": "เปรียบเทียบความยาว Ramus", "result": "ด้าน 'ซ้าย' ยาวและโตกว่าด้านขวาชัดเจน คางเบี้ยวหนีไปทางขวา"}, {"label": "คำถามสำคัญ: ยังโตต่ออยู่ไหม?", "result": "ส่ง Tc-99m SPECT Bone Scan -> Uptake ซ้ายสูงกว่าขวา 18% (>10% = ACTIVE!)"}], "options": ["Left Condylar Hypoplasia — ดู Antegonial notch", "Active Left Condylar Hyperplasia — SPECT (>10% diff) -> พิจารณา High Condylectomy", "OPG Rotation Artifact — ไม่ต้องส่งตรวจเพิ่ม", "Arrested Hyperplasia — ส่งทำ Coagulation time แล้วผ่า Orthognathic เลย"], "ans": 1, "explain": "คางเบี้ยวหนีไปฝั่งปกติ + โตต่อเนื่องหลังอายุ 18 = Unilateral Condylar Hyperplasia! ต้องส่ง Bone Scan (Tc-99m SPECT) เพื่อวัด Active growth (ไม่ใช่ Coagulation time ที่เป็นกับดักใน NL2 Q#175!) ถ้าต่าง >10% (Active) -> High condylectomy หยุดการโตก่อน"}, {"id": "tc8", "title": "เคส 8 · ปวดกรามเวลาเคี้ยว + ปวดขมับ + ตามัววูบ! (ชาย 72 ปี)", "chief": "เคี้ยวอาหารแข็งแล้วปวดเมื่อยกรามอย่างหนักต้องหยุดพัก (Jaw claudication) ปวดขมับขวา ตาบอดมัวชั่วคราว 1 ครั้ง", "maneuvers": [{"label": "คลำเส้นเลือดขมับ", "result": "Superficial Temporal Artery แข็งเป็นลำ กดเจ็บ ไม่มีชีพจร"}, {"label": "ส่งตรวจ Lab ด่วน", "result": "ESR 86 mm/hr, CRP สูงมาก!"}, {"label": "ตรวจฟันและข้อต่อ", "result": "ฟันและ TMJ ปกติ ไม่มีคลิก ไม่จำกัดอ้าปาก"}], "options": ["Myofascial pain — ใส่ Michigan splint แล้วนัดอีก 1 เดือน", "Temporal (Giant Cell) Arteritis — Emergency! ส่งต่อให้ High-dose Corticosteroid ทันทีกันตาบอดถาวร", "Trigeminal neuralgia — เริ่ม Carbamazepine", "Cluster headache — ดมออกซิเจน"], "ans": 1, "explain": "อายุ >50 ปี + Jaw claudication + ปวดขมับ + ESR/CRP สูง + อาการทางตา = Temporal (Giant Cell) Arteritis! เป็นภาวะฉุกเฉินทางการแพทย์ (Emergency) ต้องส่งต่อให้ High-dose Steroid ทันทีเพื่อป้องกันตาบอดถาวร!"}], "quiz": [{"id": 1, "level": "NL1", "q": "ผิวข้อต่อขากรรไกร (TMJ articular surface) ปกคลุมด้วยกระดูกอ่อนชนิดใด?", "opts": ["Hyaline cartilage (Type II only)", "Elastic cartilage", "Fibrocartilage (Type I + II)", "Perichondrium only"], "ans": 2, "why": "TMJ ใช้ Fibrocartilage จึงทนแรงเฉือนและปรับรูป (Remodel) ได้ดีกว่า Hyaline cartilage (กับดัก NL1 ออกซ้ำ)"}, {"id": 2, "level": "NL1", "q": "ส่วนใดของ Articular Disc ที่หนาที่สุด และส่วนใดรับแรงบดเคี้ยวหลัก (Avascular)?", "opts": ["Anterior 3 mm / Posterior 1 mm", "Posterior 3 mm / Intermediate 1 mm", "Intermediate 3 mm / Anterior 1 mm", "Anterior 2 mm / Retrodiscal 1 mm"], "ans": 1, "why": "Posterior band หนา 3 mm · Intermediate zone บาง 1 mm รับแรงกดโดยไม่มีเส้นเลือด · Anterior band 2 mm"}, {"id": 3, "level": "NL2", "q": "เส้นประสาทหลักที่รับความรู้สึกปวดจากข้อต่อขากรรไกรและหน้าหูคือข้อใด? (NL2 Q#347)", "opts": ["Facial nerve (CN VII)", "Auriculotemporal nerve (V3)", "Buccal nerve (V3)", "Greater auricular nerve"], "ans": 1, "why": "Auriculotemporal n. (แขนง V3) เลี้ยงด้านหลังและด้านในแคปซูล TMJ + ต่อมพาโรติด"}, {"id": 4, "level": "NL2", "q": "ในภาพรังสี TMJ (NL2 Q#131) โครงสร้างกระดูกด้านหน้าที่หัวคอนดายล์เคลื่อนผ่านขณะอ้าปากกว้างคือ?", "opts": ["Internal auditory canal", "Mastoid process", "Articular eminence", "Styloid process"], "ans": 2, "why": "Articular eminence เป็นเนินลาดหน้า Glenoid fossa ที่คอนดายล์และหมอนรองกระดูกไถลลงมา (Translation)"}, {"id": 5, "level": "NL1", "q": "เอ็นใดต่อไปนี้พัฒนาจาก Meckel's cartilage และเกาะที่ Lingula ของขากรรไกรล่าง?", "opts": ["Lateral TM ligament", "Sphenomandibular ligament", "Stylomandibular ligament", "Pterygomandibular raphe"], "ans": 1, "why": "Sphenomandibular ligament เป็น Accessory ligament ด้านใน พัฒนาจาก Meckel's cartilage"}, {"id": 6, "level": "NL1", "q": "Body และ Ramus ของขากรรไกรล่างสร้างกระดูกด้วยกระบวนการใดเป็นหลัก?", "opts": ["Endochondral ossification", "Intramembranous ossification ข้าง Meckel's cartilage", "Metaplastic ossification", "Direct replacement of Meckel's cartilage"], "ans": 1, "why": "Body/Ramus สร้างแบบ Intramembranous ด้านข้าง Meckel's cartilage ส่วน Condyle ใช้ Secondary cartilage แบบ Endochondral-like"}, {"id": 7, "level": "NL2", "q": "กล้ามเนื้อส่วนใดทำงานตอน 'หุบปาก/กัดเน้น' (Power stroke) เพื่อประคอง Disc กับ Eminence? (NL2 Q#75)", "opts": ["Inferior lateral pterygoid", "Superior lateral pterygoid", "Anterior digastric", "Buccinator"], "ans": 1, "why": "Superior LP ทำงานสลับเฟสกับ Inferior LP โดยเกร็งตอนหุบ/กัดเน้นเพื่อดึง Disc ประคองไว้"}, {"id": 8, "level": "NL2", "q": "เมื่อคอคอนดายล์หัก กล้ามเนื้อใดดึงหัวคอนดายล์เคลื่อนไปด้าน Anteromedial? (NL2 Q#922)", "opts": ["Temporalis", "Masseter", "Inferior lateral pterygoid", "Stylohyoid"], "ans": 2, "why": "Inferior LP เกาะที่ Pterygoid fovea จึงดึงชิ้นบนไปด้านหน้าและเข้าด้านใน (Anteromedial)"}, {"id": 9, "level": "NL1", "q": "มัดกล้ามเนื้อใดต่อไปนี้ 'ไม่ใช่' Muscle of Mastication ที่เลี้ยงด้วย CN V3?", "opts": ["Medial pterygoid", "Temporalis", "Masseter", "Buccinator"], "ans": 3, "why": "Buccinator และ Mentalis เป็นกล้ามเนื้อแสดงสีหน้า เลี้ยงด้วย Facial nerve (CN VII)"}, {"id": 10, "level": "NL2", "q": "ส่วนใดของ Temporalis ที่ช่วยดึงขากรรไกรล่างถอยหลัง (Retrusion)?", "opts": ["Anterior fibers", "Middle fibers", "Posterior fibers", "Deep belly"], "ans": 2, "why": "Posterior fibers ของ Temporalis วางตัวแนวนอนจึงช่วยดึงขากรรไกรล่างถอยหลังเข้าสู่ CR"}, {"id": 11, "level": "NL2", "q": "DC/TMD กำหนดให้กดคลำกล้ามเนื้อนานกี่วินาทีเพื่อยืนยัน Myofascial pain with referral?", "opts": ["1 วินาที", "2 วินาที", "อย่างน้อย 5 วินาที", "30 วินาที"], "ans": 2, "why": "2 วินาที = Local myalgia; >= 5 วินาทีแล้วปวดร้าวออกนอกขอบมัดกล้ามเนื้อ = Myofascial pain with referral"}, {"id": 12, "level": "NL2", "q": "ภาวะกล้ามเนื้อข้อใดที่มี 'Acute malocclusion' + เกร็งตัวเฉียบพลัน EMG สูงต่อเนื่อง?", "opts": ["Myofibrotic contracture", "Myospasm", "Local myalgia", "Arthralgia"], "ans": 1, "why": "Myospasm คือตะคริวกล้ามเนื้อเฉียบพลัน ทำให้ฟันกัดไม่ลงตำแหน่งเดิม (Acute malocclusion) แต่ End-feel ยัง Soft"}, {"id": 13, "level": "NL2", "q": "ข้อใดคือข้อห้ามเด็ดขาดในผู้ป่วย 'Myositis' (กล้ามเนื้อบวมแดงร้อนจากการติดเชื้อ)?", "opts": ["ให้ยาปฏิชีวนะตามข้อบ่งชี้", "ให้พักใช้งานขากรรไกร", "บังคับยืดอ้าปากแรงๆ (Forceful stretching)", "ลดการอักเสบ"], "ans": 2, "why": "การฝืนยืดกล้ามเนื้อที่กำลังอักเสบติดเชื้อจะทำให้เนื้อเยื่อฉีกขาดและติดเชื้อลุกลามหนักขึ้น"}, {"id": 14, "level": "NL2", "q": "ผู้ป่วยหลังทำฟันอ้าปากนาน 3 ชม. ปวดเมื่อยขากรรไกรเล็กน้อย การจัดการเบื้องต้นที่เหมาะสุดคือ? (NL2 Q#506)", "opts": ["ทำ Occlusal adjustment", "ประคบอุ่น + พัก + อาหารอ่อน/NSAID", "ฉีด Trigger point steroid", "ใส่ ARS"], "ans": 1, "why": "เป็น Protective co-contraction จากการอ้าปากนาน รักษาแบบอนุรักษนิยม (ประคบอุ่น/พัก/อาหารอ่อน)"}, {"id": 15, "level": "NL2", "q": "ผู้ป่วย DDwR ที่มีเสียง Reciprocal click แต่ 'ไม่มีปวด ไม่ติดขัด' ควรจัดการอย่างไร?", "opts": ["ใส่ ARS ทันที 24 ชม.", "ให้คำแนะนำดูแลตัวเอง (Reassurance & Self-care)", "กรอปรับสบฟันทั้งปาก", "ผ่าตัด Arthroscopy"], "ans": 1, "why": "DDwR ที่ไม่ปวดและไม่ขัดขวางการใช้งานไม่ต้องใช้เฝือกสบฟันหรือการผ่าตัดใดๆ"}, {"id": 16, "level": "NL2", "q": "เกณฑ์ Assisted Vertical Opening (รวม Overbite) เพื่อแยก DDwoR WITH vs WITHOUT limited opening คือ?", "opts": ["< 25 mm", "< 30 mm", "< 40 mm", "< 50 mm"], "ans": 2, "why": "Assisted opening < 40 mm = DDwoR with limited opening; >= 40 mm = without limited opening"}, {"id": 17, "level": "NL1", "q": "ถ้าผู้ป่วยมี Right TMJ DDwoR ข้อจำกัดการเคลื่อนที่ตามกรอบ Posselt Frontal (NL1 2569) คือข้อใด?", "opts": ["เยื้องขวาไม่ได้ คางเบี้ยวซ้าย", "เยื้องซ้าย (<7 mm) ลดลง และอ้าปากคางเบี้ยวค้างไปขวา (Ipsilateral)", "อ้าปากได้ 60 mm ตรงกลาง", "ไม่มีความต่างจากปกติ"], "ans": 1, "why": "ข้อขวาไม่แปลที่ (No translation) จึงเยื้องไปฝั่งตรงข้าม (ซ้าย) ได้น้อย และอ้าปากคางเบี้ยวเข้าหาฝั่งโรค (ขวา)!"}, {"id": 18, "level": "NL2", "q": "การทำ Passive Stretch End-Feel Test ได้ผล 'Soft/Bouncy (+3 mm)' บ่งชี้ต้นตอใด?", "opts": ["Myogenous (กล้ามเนื้อ)", "Bony ankylosis", "DDwoR closed lock", "Coronoid hyperplasia"], "ans": 0, "why": "Soft bouncy (>2 mm) = กล้ามเนื้อ; Hard rigid (<1 mm) = ข้อต่อติด (DDwoR/Ankylosis)"}, {"id": 19, "level": "NL2", "q": "ขั้นตอนแรกสุดในการดันขากรรไกรล่างที่หลุดค้าง (Acute Luxation / Open Lock) กลับเข้าเบ้าคือ?", "opts": ["ดันตรงไปด้านหลังทันที", "กดฟันกรามล่างลงล่าง (Downward) เพื่อพ้น Eminence ก่อน", "ให้ผู้ป่วยเคี้ยวผ้าก๊อต", "งัดฟันหน้าขึ้นบน"], "ans": 1, "why": "ต้องกด Downward ก่อนเพื่อ clear articular eminence แล้วจึงดัน Backward และ Upward"}, {"id": 20, "level": "NL2", "q": "การส่งตรวจเพื่อดูตำแหน่งหมอนรองกระดูก (Disc) และน้ำในข้อ (Joint effusion) ใช้ภาพใดเป็น Gold Standard?", "opts": ["Panoramic radiograph", "CBCT", "MRI (T1/PD/T2)", "Transcranial view"], "ans": 2, "why": "MRI เป็น Gold Standard ของ Soft tissue/Disc และ T2 แสดง Joint effusion ได้ชัดเจน"}, {"id": 21, "level": "NL2", "q": "ผู้ป่วยหน้าเบี้ยวโตต่อเนื่องหลังอายุ 18 ปี สงสัย Condylar Hyperplasia ควรส่งตรวจใดเพื่อเช็ก Active growth? (NL2 Q#174)", "opts": ["Coagulation time", "Tc-99m SPECT Bone scan", "Transcranial X-ray", "EMG"], "ans": 1, "why": "Bone scan (SPECT) วัดความแตกต่างของ activity >10% ว่าเป็น Active (High condylectomy) หรือ Arrested"}, {"id": 22, "level": "NL2", "q": "ในภาพ OPG พบ Condyle + Ramus + ฟันกรามซ้าย 'ยืดขยายแนวนอน M–D ทั้งแถบ' (NL2 2569 P4) ควรคิดถึงอะไรเป็นอันดับแรก?", "opts": ["Condylar hyperplasia แท้", "Osteosarcoma", "Patient positioning / Rotation artifact", "Bifid condyle"], "ans": 2, "why": "หากโครงสร้างฝั่งหนึ่งยืดบาน M-D ไปพร้อมกับฟัน = หันศีรษะผิดจุดศูนย์กลาง Focal trough!"}, {"id": 23, "level": "NL1", "q": "Terminal hinge axis (การหมุนบริสุทธิ์ในช่องข้อล่างของ Posselt's Envelope) มีระยะอ้าปากเท่าใด?", "opts": ["5–10 mm", "20–25 mm", "40–45 mm", "55–65 mm"], "ans": 1, "why": "ช่องข้อล่างหมุนบริสุทธิ์ (Pure rotation) ได้ประมาณ 20–25 mm จากนั้นจึงเกิด Translation ในช่องข้อบน"}, {"id": 24, "level": "NL2", "q": "อาการปวดรุนแรงเมื่อ 'ลูบเบาๆ หรือโดนลม' บนใบหน้า เรียกว่าอะไร?", "opts": ["Hyperalgesia", "Paresthesia", "Allodynia", "Analgesia"], "ans": 2, "why": "Allodynia = สิ่งเร้าปกติที่ไม่ปวดกลับกระตุ้นให้ปวด! (Hyperalgesia = สิ่งเร้าที่ปวดอยู่แล้วปวดเกินจริง)"}, {"id": 25, "level": "NL2", "q": "ก่อนสั่งยา Carbamazepine รักษา Trigeminal Neuralgia ในคนไทย/เอเชีย กฎเหล็กคือต้องตรวจสิ่งใด?", "opts": ["INR", "HbA1c", "HLA-B*1502", "Vitamin D"], "ans": 2, "why": "คัดกรอง HLA-B*1502 เพื่อป้องกันผื่นแพ้ยารุนแรงถึงชีวิต Stevens-Johnson Syndrome (SJS/TEN)!"}, {"id": 26, "level": "NL2", "q": "ผู้ป่วยปวดซี่ #36 ฉีดยาชาเฉพาะที่ซี่ #36 (Site) ไม่หายปวด แต่ฉีดที่ Masseter TP (Source) หายสนิท สรุปได้ว่า?", "opts": ["Primary pulpitis #36", "Heterotopic / Referred pain จากกล้ามเนื้อ", "Failed IANB", "Cracked tooth"], "ans": 1, "why": "Primary pain หายเมื่อฉีดที่ Site · Referred pain หายเฉพาะเมื่อฉีดที่ Source เท่านั้น!"}, {"id": 27, "level": "NL2", "q": "ผู้ป่วยอายุ 70 ปี ปวดกรามเมื่อเคี้ยว (Jaw claudication) + ปวดขมับ + ESR สูง โรคฉุกเฉินที่ต้องนึกถึงคือ?", "opts": ["Trigeminal neuralgia", "Temporal (Giant Cell) Arteritis", "Myofascial pain", "Atypical odontalgia"], "ans": 1, "why": "เสี่ยงตาบอดถาวรเฉียบพลัน ต้องส่งต่อให้ High-dose Corticosteroid ทันที!"}, {"id": 28, "level": "NL1", "q": "การกรอปรับสบฟันจุดชนด้าน Working Side ใช้กฎใด และ Non-working (Balancing) อันตรายอย่างไร?", "opts": ["MUDL / ป้องกันฟันสึก", "BULL (Buccal Upper / Lingual Lower) / Non-working เกิดแรงบิดเฉือนอันตรายสุด", "DUML / ทำให้ VDO สูงขึ้น", "กรอทั้ง Stamp cusp บน-ล่างพร้อมกัน"], "ans": 1, "why": "Working = BULL (เก็บ Stamp cusps ไว้รับ VDO); Non-working/Balancing เป็นจุดชนที่อันตรายที่สุด!"}, {"id": 29, "level": "NL2", "q": "หากให้คนไข้ใส่ Anterior Bite Plane (ABP) นานเกิน 2–4 สัปดาห์ตลอดวัน จะเกิดผลข้างเคียงใด?", "opts": ["ฟันหน้าละลาย", "ฟันหลังยื่นยาว (Supraeruption) เกิด Anterior open bite!", "ขากรรไกรล่างยื่น", "Posterior open bite"], "ans": 1, "why": "ABP คลุมเฉพาะฟันหน้า ทำให้ฟันหลังไม่มีคู่สบยื่นยาว · ส่วน ARS ถ้าใส่นานจะเสี่ยง Posterior open bite!"}, {"id": 30, "level": "NL1", "q": "วัสดุใด 'ไม่เหมาะ' ที่สุดสำหรับใช้บันทึก Centric Relation (CR) เนื่องจากบิดตัวง่ายเมื่อเย็นตัว?", "opts": ["Aluwax", "PVS Bite Registration", "Pink baseplate wax", "Rigid resin jig"], "ans": 2, "why": "Pink baseplate wax นิ่มและบิดตัวง่าย (ออกเป็นตัวลวง 5 ครั้งในคลังข้อสอบ!) · ส่วน Articulator แบบ Arcon มีลูกคอนดายล์อยู่ชิ้นล่าง"}], "glossary": [{"term": "Traumatic occlusion / Anterior & Posterior crossbite / Deep bite / Class I, II div 2, III", "note": "Malocclusion & Unilateral chewing can amplify occlusal trauma (Fremitus). Note: Prophylactic grinding for Class I/II/III without symptoms is NOT indicated."}, {"term": "Multiple sclerosis & Secondary Trigeminal Neuralgia", "note": "Young (<40 yr), bilateral TN, or persistent numbness = Red flag -> order Brain MRI to exclude MS plaque or CPA meningioma (PMC13875906)."}, {"term": "Cluster headache", "note": "Unilateral periorbital severe pain 15–180 min + tearing/nasal congestion -> 100% O2 + Sumatriptan (differential of odontogenic/TN pain)."}, {"term": "Post-traumatic trigeminal neuropathy / Arthralgia / Etoricoxib", "note": "Persistent pain after extraction/RCT with dysesthesia/allodynia = PTTN. Localized joint pain without noise/bone change = Arthralgia (NSAID / COX-2 Etoricoxib)."}, {"term": "Freeway space (VDR - VDO = 2–4 mm) & Arbitrary/Kinematic Facebow", "note": "Loss of posterior support collapses VDO or shifts condyle posteriorly; rigid Aluwax/PVS CR records outperform Pink wax."}, {"term": "Occlusal indicator wax / Articulating paper / Shimstock / Fremitus test", "note": "Use articulating paper (40–100 µm) to mark location, thin green occlusal indicator wax to pinpoint perforations, Shimstock (8–12 µm) to verify true hold, and Fremitus test on upper labial surfaces to detect occlusal shock."}, {"term": "Border movement / Anterior guidance / Mutually protected occlusion", "note": "Posselt's envelope encloses functional chewing; anterior guidance discludes posterior teeth in mutually protected occlusion (physiologic occlusion vs pathologic occlusion vs therapeutic occlusion)."}, {"term": "Anterior crossbite / Posterior crossbite / Working interference / Protrusive interference", "note": "Working interference follows BULL rule; protrusive interference follows DUML rule; anterior crossbite and posterior crossbite invert functional/non-functional cusp relationships."}, {"term": "Temporomandibular ligament / Neuropathic pain / Glossopharyngeal neuralgia", "note": "Lateral temporomandibular ligament prevents posterior condylar displacement; neuropathic pain includes TN, PHN, PTTN, and glossopharyngeal neuralgia (CN IX, sharp shock on swallowing)."}, {"term": "Soft splint / Pivot splint", "note": "Soft splint (resilient rubber sheet) may inadvertently increase nocturnal bruxism; pivot splint provides single posterior contact for rare short-term joint decompression tests."}], "references": [{"id": "Schiffman2014", "cite": "Schiffman E, et al. Diagnostic Criteria for Temporomandibular Disorders (DC/TMD) for Clinical and Research Applications. J Oral Facial Pain Headache. 2014;28(1):6–27."}, {"id": "Okeson8", "cite": "Okeson JP. Management of Temporomandibular Disorders and Occlusion. 8th ed. Elsevier; 2020."}, {"id": "ICOP2020", "cite": "International Classification of Orofacial Pain, 1st edition (ICOP). Cephalalgia. 2020;40(2):129–221."}, {"id": "PMC13703236", "cite": "TMJ Effusion and Anterior Disk Displacement: A Systematic Review and Meta-Analysis. (2026) PMC13703236 · DOI: 10.3390/dj14100663"}, {"id": "PMC13801358", "cite": "Modjaw-Derived Mandibular Kinematics in Unilateral and Bilateral MRI-Defined Disc Displace (2026) PMC13801358 · DOI: 10.3390/dj14110728"}, {"id": "PMC13801358", "cite": "Modjaw-Derived Mandibular Kinematics in Unilateral and Bilateral MRI-Defined Disc Displace (2026) PMC13801358 · DOI: 10.3390/dj14110728"}, {"id": "PMC13658117", "cite": "Analysis of morphologic and morphometric features of the temporomandibular joint in patien (2026) PMC13658117 · DOI: 10.3389/fdmed.2026.1950507"}, {"id": "PMC13575816", "cite": "Quantification in bone SPECT/CT. (2026) PMC13575816 · DOI: 10.3389/fnume.2026.1941906"}, {"id": "PMC13230450", "cite": "AI-based synthetic CT attenuation correction enables reliable quantitative SPECT in unilat (2026) PMC13230450 · DOI: 10.1186/s40658-026-00879-z"}, {"id": "PMC13881687", "cite": "Use of CAD/CAM technology for Michigan splints fabrication among dental laboratories in Ge (2026) PMC13881687 · DOI: 10.1038/s41405-026-00520-2"}, {"id": "PMC13605753", "cite": "Automated 3D Tooth Segmentation and Dental Splint Synthesis from Intraoral Scans: A Deep L (2026) PMC13605753 · DOI: 10.3390/diagnostics16183039"}, {"id": "PMC13665104", "cite": "Bone Morphogenetic Protein-2 and Cabozantinib for Temporomandibular Joint Cartilage Repair (2026) PMC13665104 · DOI: 10.3390/ijms27198937"}, {"id": "PMC13514935", "cite": "Functional Biomaterials and 3D Bioprinting Approaches for Temporomandibular Joint Reconstr (2026) PMC13514935 · DOI: 10.3390/jfb17080390"}, {"id": "PMC13680000", "cite": "Restoring Anterior Guidance With a Customized Incisal Guide Table Using the Admix Techniqu (2026) PMC13680000 · DOI: 10.7759/cureus.116534"}, {"id": "PMC13355331", "cite": "Accuracy of virtual facebow compared to conventional facebow: a systematic review. (2026) PMC13355331 · DOI: 10.1186/s12903-026-08869-4"}]};
+    const IMG_DIR = './tmd_occlusion_assets/';
+
+    // ---------------- THEME HELPER (live sync light/dark) ----------------
+    function getThemeColors() {
+      const cs = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (name, fb) => (cs.getPropertyValue(name) || '').trim() || fb;
+      return {
+        isLight,
+        bg: isLight ? '#f4f7fb' : '#0f172a',
+        panel: isLight ? '#ffffff' : '#162033',
+        border: v('--border', isLight ? '#cbd5e1' : 'rgba(148,163,184,0.45)'),
+        grid: isLight ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.12)',
+        fg: v('--foreground', isLight ? '#0f172a' : '#f1f5f9'),
+        muted: v('--muted-foreground', isLight ? '#475569' : '#94a3b8'),
+        cvFg: isLight ? '#0f172a' : '#f1f5f9',
+        cvMuted: isLight ? '#475569' : '#cbd5e1',
+        primary: v('--primary', '#38bdf8'),
+        success: v('--success', '#22c55e'),
+        warning: v('--warning', '#f59e0b'),
+        error: v('--error', '#ef4444'),
+        bone: isLight ? '#cbd5e1' : '#94a3b8',
+        boneLight: isLight ? '#e2e8f0' : '#cbd5e1',
+        boneDark: isLight ? '#64748b' : '#475569',
+      };
+    }
+
+    // ---------------- SHARED 3D MATH & CAMERA ----------------
+    function makeCam(yaw = -0.35, pitch = 0.2, zoom = 1.0, dist = 420) {
+      return { yaw, pitch, zoom, dist, dragging: false, lx: 0, ly: 0 };
+    }
+    function proj3(p, cam, cx, cy, scale = 1.0) {
+      const cyw = Math.cos(cam.yaw), syw = Math.sin(cam.yaw);
+      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      const x1 = p[0] * cyw + p[2] * syw;
+      const z1 = -p[0] * syw + p[2] * cyw;
+      const y2 = p[1] * cp - z1 * sp;
+      const z2 = p[1] * sp + z1 * cp;
+      const f = (cam.dist * cam.zoom * scale) / Math.max(120, cam.dist + z2);
+      return [cx + x1 * f, cy - y2 * f, z2, f];
+    }
+    function bindOrbit(canvas, cam, onChange) {
+      canvas.addEventListener('pointerdown', (e) => {
+        cam.dragging = true; cam.lx = e.clientX; cam.ly = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!cam.dragging) return;
+        const dx = e.clientX - cam.lx, dy = e.clientY - cam.ly;
+        cam.lx = e.clientX; cam.ly = e.clientY;
+        cam.yaw += dx * 0.011;
+        cam.pitch = Math.max(-1.15, Math.min(1.15, cam.pitch + dy * 0.011));
+        onChange();
+      });
+      const stop = () => { cam.dragging = false; };
+      canvas.addEventListener('pointerup', stop);
+      canvas.addEventListener('pointercancel', stop);
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        cam.zoom = Math.max(0.65, Math.min(1.9, cam.zoom - e.deltaY * 0.001));
+        onChange();
+      }, { passive: false });
+    }
+    function fitCanvas(canvas, cssHeight) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(280, canvas.clientWidth || canvas.parentElement.clientWidth || 560);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(cssHeight * dpr);
+      canvas.style.height = cssHeight + 'px';
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssHeight };
+    }
+    function drawArrow2D(ctx, x1, y1, x2, y2, color, lw = 3) {
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.save();
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 10 * Math.cos(ang - 0.45), y2 - 10 * Math.sin(ang - 0.45));
+      ctx.lineTo(x2 - 10 * Math.cos(ang + 0.45), y2 - 10 * Math.sin(ang + 0.45));
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    function drawPoly3(ctx, pts, cam, cx, cy, scale, fill, stroke, lw = 1.4) {
+      const pp = pts.map(p => proj3(p, cam, cx, cy, scale));
+      ctx.beginPath();
+      ctx.moveTo(pp[0][0], pp[0][1]);
+      for (let i = 1; i < pp.length; i++) ctx.lineTo(pp[i][0], pp[i][1]);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+      return pp.reduce((a, b) => a + b[2], 0) / pp.length;
+    }
+    function drawSphere3(ctx, p, r, cam, cx, cy, scale, colMain, colHi) {
+      const [sx, sy, z, f] = proj3(p, cam, cx, cy, scale);
+      const sr = Math.max(2, r * f);
+      const g = ctx.createRadialGradient(sx - sr * 0.3, sy - sr * 0.3, sr * 0.1, sx, sy, sr);
+      g.addColorStop(0, colHi || '#ffffff');
+      g.addColorStop(1, colMain);
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fillStyle = g; ctx.fill();
+      return { sx, sy, sr, z };
+    }
+
+    // ---------------- GLOBAL STATE ----------------
+    const state = {
+      tab: 'lab3d',
+      activeLab: 1,
+      scope: 'all',
+      cluster: 'all',
+      search: '',
+      arrowsOn: true,
+      maskOn: false,
+      revealedCount: 0,
+      totalMasks: 0,
+      // Lab 1 (TMJ)
+      lab1Mode: 'normal',
+      lab1Open: 18,
+      lab1Closing: false,
+      lab1Playing: false,
+      lab1ShowMuscles: true,
+      lab1LuxStep: 0, // 0=locked, 1=downward, 2=reduced
+      lab1EndFeel: null,
+      lab1Cam: makeCam(-0.22, 0.12, 1.0, 420),
+      // Lab 2 (Posselt 3D)
+      lab2Path: 'normal',
+      lab2Idx: 0,
+      lab2T: 0,
+      lab2Playing: false,
+      lab2Cam: makeCam(-0.55, 0.28, 1.0, 410),
+      // Lab 3 (Bennett & Cusp)
+      lab3Ex: 0, // -10 (Left) .. +10 (Right)
+      lab3ISS: 1.0,
+      lab3BenDeg: 15,
+      lab3Mode: 'bull', // bull | mudl | duml | bal | canine | group
+      lab3Cam: makeCam(0.0, 0.52, 1.0, 420),
+      // Lab 4 (Trigger Point 5s Hold & LA)
+      lab4Muscle: 'masseter_sup',
+      lab4HoldSec: 5.0,
+      lab4Holding: false,
+      lab4LA: 'none', // none | site | source
+      lab4Cam: makeCam(-0.28, 0.12, 1.0, 420),
+      // Triage & Quiz
+      triageIdx: 0,
+      triageRevealed: {},
+      triageAnswers: {},
+      quizAnswers: {},
+      quizFilter: 'all',
+    };
+
+    let rafId = null;
+    function stopAnim() { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
+
+    // ---------------- RENDER SVG OVERLAY ARROWS ----------------
+    function arrowSvgMarkup(arrList) {
+      if (!arrList || !arrList.length) return '';
+      const defs = arrList.map((a, i) =>
+        `<marker id="ah-${i}-${a[4].slice(1)}" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+          <polygon points="0 0, 9 3.5, 0 7" fill="${a[4]}" />
+        </marker>`).join('');
+      const body = arrList.map((a, i) => {
+        const [tx, ty, bx, by, col, lbl] = a;
+        const x1 = bx * 6.4, y1 = by * 4.4, x2 = tx * 6.4, y2 = ty * 4.4;
+        const cleanLbl = String(lbl).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+        const tw = Math.min(200, cleanLbl.length * 7.5 + 18);
+        const rx = Math.max(4, Math.min(636 - tw, x1 - tw / 2));
+        const ry = Math.max(4, Math.min(412, y1 - 12));
+        return `
+          <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="5" stroke-opacity="0.7" />
+          <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2.6" marker-end="url(#ah-${i}-${col.slice(1)})" />
+          <rect x="${rx}" y="${ry}" width="${tw}" height="22" rx="6" fill="rgba(10,14,24,0.9)" stroke="${col}" stroke-width="1.6" />
+          <text x="${rx + tw/2}" y="${ry + 15}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">${cleanLbl}</text>
+        `;
+      }).join('');
+      return `<defs>${defs}</defs>${body}`;
+    }
+
+    // ---------------- ACTIVE RECALL HELPER ----------------
+    function rk(text) {
+      return `<span class="recall-key" tabindex="0">${text}</span>`;
+    }
+    function updateRecallBar() {
+      const bar = document.getElementById('recallBar');
+      if (!state.maskOn) { bar.classList.add('hidden'); bar.classList.remove('flex'); return; }
+      bar.classList.remove('hidden'); bar.classList.add('flex');
+      const all = document.querySelectorAll('.recall-key');
+      const rev = document.querySelectorAll('.recall-key.revealed');
+      document.getElementById('recallStats').textContent =
+        `โหมดฝึกจำเปิดอยู่ · เฉลยแล้ว ${rev.length} / ${all.length} จุด (คลิกคำเบลอเพื่อเปิด)`;
+    }
+
+    // ---------------- TAB 1: 4-IN-1 3D MOTION LAB ----------------
+    function renderLab3D() {
+      const labPills = [
+        [1, 'Lab 1: ข้อต่อ TMJ & Open-Lock'],
+        [2, 'Lab 2: Posselt 3 มิติ (3 ระนาบ)'],
+        [3, 'Lab 3: Bennett & BULL/MUDL'],
+        [4, 'Lab 4: จุด Trigger 5 วิ & LA Test'],
+      ].map(([id, label]) => `
+        <button data-lab="${id}" type="button"
+          class="lab-pill px-3 py-1.5 rounded-xl text-xs font-bold border shrink-0 transition ${
+            state.activeLab === id
+              ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+              : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'
+          }">${label}</button>
+      `).join('');
+
+      let body = '';
+      if (state.activeLab === 1) body = lab1Markup();
+      else if (state.activeLab === 2) body = lab2Markup();
+      else if (state.activeLab === 3) body = lab3Markup();
+      else body = lab4Markup();
+
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">${labPills}</div>
+            <span class="text-xs text-[var(--muted-foreground)]">ลากเพื่อหมุน 3D · เลื่อนสโครล/กดปุ่มเพื่อซูม</span>
+          </div>
+          ${body}
+        </section>
+      `;
+    }
+
+    function lab1Markup() {
+      const modes = [
+        ['normal', 'Normal'],
+        ['ddwr', 'DDwR (Click + S-curve)'],
+        ['ddwor', 'DDwoR (<40 mm Lock)'],
+        ['lux', 'Open Lock (Luxation)'],
+        ['djd', 'DJD (Crepitus)'],
+      ];
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[var(--background)] relative">
+              <canvas id="cvLab1" class="stage3d"></canvas>
+              <div id="lab1Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" style="background:rgba(15,23,42,0.88);color:#f8fafc;border-color:rgba(148,163,184,0.45);"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <label class="flex items-center gap-2 flex-1 min-w-[200px] bg-[var(--background)] border border-[var(--border)] rounded-xl px-3 py-1.5">
+                <span class="font-bold whitespace-nowrap">อ้าปาก:</span>
+                <input id="lab1Slider" type="range" min="0" max="55" step="1" value="${state.lab1Open}" class="flex-1 accent-[var(--primary)]" />
+                <span id="lab1Mm" class="font-mono font-bold tabular-nums whitespace-nowrap text-right">${state.lab1Open} mm</span>
+              </label>
+              <button id="lab1Play" type="button" class="px-3 py-1.5 rounded-xl font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]">
+                ${state.lab1Playing ? 'หยุด' : 'เล่นอัตโนมัติ'}
+              </button>
+              <button id="lab1Phase" type="button" class="px-2.5 py-1.5 rounded-xl font-bold border border-[var(--border)] bg-[var(--background)]">
+                เฟส: ${state.lab1Closing ? 'หุบ (Closing)' : 'อ้า (Opening)'}
+              </button>
+              <button id="lab1Mus" type="button" class="px-2.5 py-1.5 rounded-xl font-bold border border-[var(--border)] bg-[var(--background)]">
+                เวกเตอร์กล้ามเนื้อ: ${state.lab1ShowMuscles ? 'เปิด' : 'ปิด'}
+              </button>
+              <button id="lab1ResetCam" type="button" class="px-2.5 py-1.5 rounded-xl font-bold border border-[var(--border)] bg-[var(--background)]">รีเซ็ตมุม 3D</button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">เลือกพยาธิสภาพข้อต่อ TMJ (5 ภาวะ)</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${modes.map(([k, l]) => `<button data-l1mode="${k}" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.lab1Mode===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`).join('')}
+              </div>
+              <div id="lab1Info" class="text-xs text-[var(--muted-foreground)] leading-relaxed pt-1"></div>
+            </div>
+
+            ${state.lab1Mode === 'lux' ? `
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--warning)] space-y-2">
+              <div class="text-xs font-bold text-[var(--warning)]">ซ้อมดันขากรรไกรค้าง (Hippocratic Reduction)</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button data-lux="0" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">เริ่มค้างใหม่</button>
+                <button data-lux="1" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-[var(--warning)] text-[var(--warning)] bg-[var(--card)]">ขั้นที่ 1: กดลงล่าง (Downward)</button>
+                <button data-lux="2" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-[var(--success)] text-[var(--success)] bg-[var(--card)]">ขั้นที่ 2: ดันหลัง &amp; ขึ้น</button>
+              </div>
+              <div id="luxStatus" class="text-xs leading-relaxed"></div>
+            </div>` : ''}
+
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">ทดสอบ Passive Stretch End-Feel &amp; แนวคาง</div>
+              <div class="flex gap-1.5">
+                <button id="efTestBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]">ลองดึงช่วย (Assisted)</button>
+                <button id="efResetBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">ล้าง</button>
+              </div>
+              <div id="efOut" class="text-xs text-[var(--muted-foreground)] leading-relaxed">กดปุ่มเพื่อทดสอบแยก Soft (กล้ามเนื้อ) vs Hard (DDwoR / Ankylosis)</div>
+              <canvas id="cvLab1Mini" class="w-full rounded-lg border border-[var(--border)] bg-[var(--card)]"></canvas>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function lab2Markup() {
+      const lms = [
+        [0, '1. CR (A)'], [1, '2. MICP (B)'], [2, '3. Edge-to-Edge'], [3, '4. Max Protrusion (C)'],
+        [4, '5. Hinge 22mm'], [5, '6. Max Open (D)'], [6, '7. Chewing Cycle'],
+      ];
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-7 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[var(--background)] relative">
+              <canvas id="cvLab2" class="stage3d"></canvas>
+              <div class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" style="background:rgba(15,23,42,0.88);color:#f8fafc;border-color:rgba(148,163,184,0.45);">
+                3D Posselt's Envelope · ลากหมุนดูทั้ง 3 ระนาบ
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${lms.map(([i, l]) => `<button data-l2idx="${i}" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.lab2Idx===i?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}
+              <button id="lab2ResetCam" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--background)]">รีเซ็ตมุม</button>
+            </div>
+          </div>
+          <div class="lg:col-span-5 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">จำลองพยาธิสภาพกรอบเบี้ยว (NL 1 2569)</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[['normal','Normal สมมาตร'],['r_ddwor','Right DDwoR (<40mm)'],['l_hyper','Left Condylar Hyperplasia']].map(([k,l])=>
+                  `<button data-l2path="${k}" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.lab2Path===k?'border-[var(--error)] bg-[var(--error)] text-white':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`
+                ).join('')}
+              </div>
+              <div id="lab2Info" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-1.5 text-center">
+                <div class="text-xs font-bold mb-1">Sagittal</div>
+                <canvas id="cvL2Sag" class="w-full rounded bg-[var(--card)]"></canvas>
+              </div>
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-1.5 text-center">
+                <div class="text-xs font-bold mb-1">Frontal</div>
+                <canvas id="cvL2Fro" class="w-full rounded bg-[var(--card)]"></canvas>
+              </div>
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-1.5 text-center">
+                <div class="text-xs font-bold mb-1">Horizontal</div>
+                <canvas id="cvL2Hor" class="w-full rounded bg-[var(--card)]"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function lab3Markup() {
+      const schemes = [
+        ['bull','BULL (Working)'],
+        ['mudl','MUDL (CR->MI)'],
+        ['duml','DUML (Protrusive)'],
+        ['bal','Balancing Interf.!'],
+        ['canine','Canine Guidance'],
+        ['group','Group Function'],
+      ];
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-7 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[var(--background)] relative">
+              <canvas id="cvLab3" class="stage3d"></canvas>
+              <div class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" style="background:rgba(15,23,42,0.88);color:#f8fafc;border-color:rgba(148,163,184,0.45);">
+                3D Working/Orbiting Condyles + Molar Stamp Cusps
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <label class="flex items-center gap-2 flex-1 min-w-[180px] bg-[var(--background)] border border-[var(--border)] rounded-xl px-3 py-1.5">
+                <span class="font-bold whitespace-nowrap">เยื้องซ้าย↔ขวา:</span>
+                <input id="l3Ex" type="range" min="-10" max="10" step="0.5" value="${state.lab3Ex}" class="flex-1 accent-[var(--primary)]" />
+                <span id="l3ExVal" class="font-mono font-bold tabular-nums w-14 text-right">${state.lab3Ex}</span>
+              </label>
+              <label class="flex items-center gap-2 min-w-[150px] bg-[var(--background)] border border-[var(--border)] rounded-xl px-3 py-1.5">
+                <span class="font-bold whitespace-nowrap">ISS:</span>
+                <input id="l3Iss" type="range" min="0" max="2" step="0.1" value="${state.lab3ISS}" class="w-20 accent-[var(--warning)]" />
+                <span id="l3IssVal" class="font-mono font-bold tabular-nums">${state.lab3ISS.toFixed(1)}mm</span>
+              </label>
+              <label class="flex items-center gap-2 min-w-[150px] bg-[var(--background)] border border-[var(--border)] rounded-xl px-3 py-1.5">
+                <span class="font-bold whitespace-nowrap">Bennett:</span>
+                <input id="l3Ben" type="range" min="5" max="25" step="1" value="${state.lab3BenDeg}" class="w-20 accent-[var(--success)]" />
+                <span id="l3BenVal" class="font-mono font-bold tabular-nums">${state.lab3BenDeg}°</span>
+              </label>
+            </div>
+          </div>
+          <div class="lg:col-span-5 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">เลือกกฎการกรอ / ระบบสบฟันที่ต้องการไฮไลต์</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${schemes.map(([k,l])=>
+                  `<button data-l3mode="${k}" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.lab3Mode===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`
+                ).join('')}
+              </div>
+              <div id="lab3Info" class="text-xs text-[var(--muted-foreground)] leading-relaxed pt-1"></div>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5 text-xs">
+              <div class="font-bold">กฎจำง่ายใน 3 วินาที:</div>
+              <div>• <strong>Stamp (Functional) Cusps</strong> = <strong>Upper Palatal</strong> + <strong>Lower Buccal</strong> (ห้ามกรอเตี้ยโดยไม่จำเป็น!)</div>
+              <div>• <strong>ISS / Bennett กว้างขึ้น</strong> → ต้องทำปุ่มฟัน<strong>เตี้ยลง</strong> + ร่องหนีกว้างขึ้น</div>
+              <div>• <strong>Crossbite ทั้งปาก (NL 1 2569)</strong> → Stamp cusps กลับข้างเป็น Upper Buccal / Lower Lingual</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const MUSCLE_MAP = {
+      masseter_sup: { name: 'Superficial Masseter', col: '#ef4444', tp: [-28, -28, 36], targets: [[-48, -18, 52], [-44, -36, 52], [-22, 34, 48]], ref: 'ปวดร้าวไปที่ฟันกรามล่าง-บน (#36/#46/#16/#26), คิ้ว และหน้าหู (หลอกเป็น Pulpitis!)' },
+      masseter_deep: { name: 'Deep Masseter', col: '#f97316', tp: [-16, -6, 30], targets: [[-6, 4, 24], [-40, -18, 50]], ref: 'ปวดร้าวลึกในช่องหู + หน้าหู (Earache / TMJ pain mimic!)' },
+      temporalis: { name: 'Temporalis (Ant/Mid/Post)', col: '#38bdf8', tp: [-12, 54, 28], targets: [[-54, -10, 52], [-40, 48, 40], [-62, -6, 48]], ref: 'ปวดร้าวเข้าฟันบนซี่หน้า-หลัง (#11-#16) และปวดศีรษะขมับ' },
+      lat_pt: { name: 'Lateral Pterygoid', col: '#f472b6', tp: [-12, -2, 16], targets: [[-4, -2, 14], [-38, -2, 46]], ref: 'ปวดลึกบริเวณข้อต่อ TMJ และโพรงไซนัสแก้ม' },
+      med_pt: { name: 'Medial Pterygoid', col: '#a78bfa', tp: [-22, -32, 14], targets: [[-42, -30, 32], [-6, -24, 18]], ref: 'ปวดลึกในลำคอ กลืนเจ็บ และเพดานอ่อน' },
+      digastric: { name: 'Anterior Digastric', col: '#22c55e', tp: [-52, -56, 20], targets: [[-68, -28, 44]], ref: 'ปวดร้าวเข้าฟันหน้าล่าง (#31–#42) — ระวังคิดว่าเป็นปลายรากตาย!' },
+      tn_v2v3: { name: 'Trigeminal Neuralgia (V2/V3)', col: '#eab308', tp: [-66, -12, 42], targets: [[-48, -14, 52], [-64, -26, 48], [-12, 18, 22]], ref: 'ไฟช็อตเป็นวินาที มี Trigger zone + Refractory period -> Carbamazepine + HLA-B*1502!' },
+    };
+
+    function lab4Markup() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-7 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[var(--background)] relative">
+              <canvas id="cvLab4" class="stage3d"></canvas>
+              <div id="lab4Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" style="background:rgba(15,23,42,0.88);color:#f8fafc;border-color:rgba(148,163,184,0.45);"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <label class="flex items-center gap-2 flex-1 min-w-[210px] bg-[var(--background)] border border-[var(--border)] rounded-xl px-3 py-1.5">
+                <span class="font-bold whitespace-nowrap">เวลากดคลำ (Palpation):</span>
+                <input id="l4Hold" type="range" min="0" max="6" step="0.2" value="${state.lab4HoldSec}" class="flex-1 accent-[var(--error)]" />
+                <span id="l4HoldVal" class="font-mono font-bold tabular-nums w-12 text-right">${state.lab4HoldSec.toFixed(1)} s</span>
+              </label>
+              <button id="l4AutoHold" type="button" class="px-3 py-1.5 rounded-xl font-bold border border-[var(--error)] bg-[var(--error)] text-white">จำลองกดค้าง 0→5s</button>
+              <button id="l4ResetCam" type="button" class="px-2.5 py-1.5 rounded-xl font-bold border border-[var(--border)] bg-[var(--background)]">รีเซ็ตมุม</button>
+            </div>
+          </div>
+          <div class="lg:col-span-5 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">เลือกกล้ามเนื้อ / เส้นประสาทต้นตอ</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${Object.entries(MUSCLE_MAP).map(([k, m]) =>
+                  `<button data-l4m="${k}" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.lab4Muscle===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${m.name}</button>`
+                ).join('')}
+              </div>
+              <div id="lab4Info" class="text-xs text-[var(--muted-foreground)] leading-relaxed pt-1"></div>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">จำลอง Diagnostic LA Block (Site vs Source)</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button data-l4la="none" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.lab4LA==='none'?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">ยังไม่ฉีด</button>
+                <button data-l4la="site" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.lab4LA==='site'?'border-[var(--error)] bg-[var(--error)] text-white':'border-[var(--border)] bg-[var(--card)]'}">ฉีดที่ซี่ฟัน (Site)</button>
+                <button data-l4la="source" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.lab4LA==='source'?'border-[var(--success)] bg-[var(--success)] text-white':'border-[var(--border)] bg-[var(--card)]'}">ฉีดที่ต้นตอ (Source)</button>
+              </div>
+              <div id="lab4LaOut" class="text-xs leading-relaxed"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ---------------- 3D DRAWING FUNCTIONS ----------------
+    function drawLab1() {
+      const cv = document.getElementById('cvLab1');
+      if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, window.innerWidth < 640 ? 290 : 380);
+      const tc = getThemeColors();
+      ctx.fillStyle = tc.bg; ctx.fillRect(0, 0, w, h);
+      const cx = w * 0.5, cy = h * 0.48, sc = Math.min(w, h) / 290;
+      const cam = state.lab1Cam;
+
+      // Subtle reference axes grid
+      ctx.strokeStyle = tc.grid; ctx.lineWidth = 1;
+      for (let gx = -120; gx <= 120; gx += 40) {
+        const a = proj3([gx, -90, -40], cam, cx, cy, sc);
+        const b = proj3([gx, 90, -40], cam, cx, cy, sc);
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      }
+
+      // Glenoid Fossa + Articular Eminence (3D extruded slab)
+      const fossaProf = [[-75, 58], [-35, 62], [-8, 36], [28, 12], [58, 34], [85, 36], [85, 80], [-75, 80]];
+      const backSlab = fossaProf.map(([x, y]) => [x, y, -26]);
+      const frontSlab = fossaProf.map(([x, y]) => [x, y, 26]);
+      drawPoly3(ctx, backSlab, cam, cx, cy, sc, tc.boneDark, tc.bone, 1.5);
+      drawPoly3(ctx, frontSlab, cam, cx, cy, sc, tc.bone, tc.boneLight, 2);
+
+      // Compute condyle & disc kinematics
+      let mm = state.lab1Open;
+      if (state.lab1Mode === 'ddwor' && mm > 31) mm = 31;
+      if (state.lab1Mode === 'lux') {
+        mm = state.lab1LuxStep === 0 ? 52 : state.lab1LuxStep === 1 ? 52 : 12;
+      }
+      const rotRad = (mm / 55) * 0.62;
+      let tx = -22, ty = 12; // fossa center
+      let dx = -22, dy = 38, dTilt = 0; // disc center
+      let clickNow = '';
+
+      if (state.lab1Mode === 'normal') {
+        const tr = Math.max(0, (mm - 18) / 37);
+        tx = -22 + tr * 52;
+        ty = 12 - Math.sin(tr * Math.PI * 0.72) * 18;
+        dx = tx + tr * 4; dy = ty + 25; dTilt = -tr * 0.35;
+      } else if (state.lab1Mode === 'ddwr') {
+        const tr = Math.max(0, (mm - 18) / 37);
+        tx = -22 + tr * 52;
+        ty = 12 - Math.sin(tr * Math.PI * 0.72) * 18;
+        const reduced = (!state.lab1Closing && mm >= 24) || (state.lab1Closing && mm > 12);
+        if (reduced) { dx = tx + 2; dy = ty + 25; dTilt = -tr * 0.35; }
+        else { dx = tx + 26; dy = ty + 15; dTilt = 0.45; }
+        if (!state.lab1Closing && mm >= 22 && mm <= 26) clickNow = 'OPENING CLICK!';
+        if (state.lab1Closing && mm >= 10 && mm <= 14) clickNow = 'CLOSING CLICK!';
+      } else if (state.lab1Mode === 'ddwor') {
+        const tr = Math.max(0, (mm - 18) / 22);
+        tx = -22 + tr * 20; ty = 12 - tr * 10;
+        dx = tx + 28; dy = ty + 10; dTilt = 0.65;
+        clickNow = 'NO CLICK (LOCKED < 40mm)';
+      } else if (state.lab1Mode === 'lux') {
+        if (state.lab1LuxStep === 0) { tx = 52; ty = 8; dx = 46; dy = 29; clickNow = 'OPEN LOCK! (หน้า Eminence)'; }
+        else if (state.lab1LuxStep === 1) { tx = 52; ty = -18; dx = 48; dy = 4; clickNow = 'พ้นยอด Eminence แล้ว!'; }
+        else { tx = -18; ty = 12; dx = -18; dy = 38; clickNow = 'เข้าเบ้าสำเร็จ!'; }
+      } else if (state.lab1Mode === 'djd') {
+        const tr = Math.max(0, (mm - 18) / 37);
+        tx = -22 + tr * 42; ty = 12 - tr * 14;
+        dx = tx + 18; dy = ty + 22; dTilt = 0.4;
+        if (mm > 15) clickNow = 'COARSE CREPITUS!';
+      }
+
+      // Draw retrodiscal bilaminar tissue (elastic top + collagen bottom)
+      drawPoly3(ctx, [[-68, 44, 0], [dx - 16, dy + 6, 0], [dx - 14, dy - 6, 0], [-66, 30, 0]], cam, cx, cy, sc,
+        'rgba(239,68,68,0.65)', tc.error, 1.5);
+
+      // Draw biconcave Disc
+      const dcPts = [[-22, 6], [-8, 3], [6, 3], [22, 8], [20, -4], [6, -1], [-8, -1], [-20, -5]].map(([x, y]) => {
+        const rx = x * Math.cos(dTilt) - y * Math.sin(dTilt);
+        const ry = x * Math.sin(dTilt) + y * Math.cos(dTilt);
+        return [dx + rx, dy + ry, 0];
+      });
+      const discCol = state.lab1Mode === 'ddwor' ? tc.error : state.lab1Mode === 'ddwr' ? tc.warning : tc.primary;
+      drawPoly3(ctx, dcPts, cam, cx, cy, sc, discCol, '#ffffff', 1.8);
+
+      // Draw Ramus + Mandible body rotating around condyle
+      const jawLocal = [[-14, -4], [14, -4], [20, -76], [86, -86], [90, -64], [30, -54], [22, -26], [34, 8], [16, -24]];
+      const jawW = jawLocal.map(([lx, ly]) => {
+        const rx = lx * Math.cos(-rotRad) - ly * Math.sin(-rotRad);
+        const ry = lx * Math.sin(-rotRad) + ly * Math.cos(-rotRad);
+        return [tx + rx, ty + ry, 0];
+      });
+      drawPoly3(ctx, jawW, cam, cx, cy, sc, tc.boneLight, tc.fg, 2);
+
+      // Condyle sphere (+ osteophyte if DJD)
+      const cSp = drawSphere3(ctx, [tx, ty, 0], 19, cam, cx, cy, sc,
+        state.lab1Mode === 'djd' ? '#fb923c' : tc.boneLight, '#ffffff');
+      if (state.lab1Mode === 'djd') {
+        drawPoly3(ctx, [[tx + 12, ty + 8, 0], [tx + 28, ty + 16, 0], [tx + 16, ty - 2, 0]], cam, cx, cy, sc, tc.error, '#fff', 1.2);
+      }
+
+      // Optional 3D muscle vectors
+      if (state.lab1ShowMuscles) {
+        const supA = proj3([92, 24, 6], cam, cx, cy, sc), supB = proj3([dx + 16, dy, 0], cam, cx, cy, sc);
+        drawArrow2D(ctx, supA[0], supA[1], supB[0], supB[1], '#f472b6', 3.5);
+        const infA = proj3([92, -6, 6], cam, cx, cy, sc), infB = proj3([tx + 14, ty - 14, 0], cam, cx, cy, sc);
+        drawArrow2D(ctx, infA[0], infA[1], infB[0], infB[1], '#fbbf24', 4);
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.fillStyle = '#f472b6'; ctx.fillText('Sup. LP (Close)', supA[0] + 6, supA[1] - 4);
+        ctx.fillStyle = '#fbbf24'; ctx.fillText('Inf. LP (Open)', infA[0] + 6, infA[1] + 10);
+      }
+
+      // Clear anatomical labels (high-contrast over canvas bg)
+      const pEm = proj3([18, 52, 26], cam, cx, cy, sc);
+      ctx.font = 'bold 12px system-ui, sans-serif';
+      ctx.fillStyle = tc.cvFg;
+      ctx.fillText('Articular Eminence', pEm[0] - 58, pEm[1] - 12);
+      if (clickNow) {
+        ctx.fillStyle = state.lab1Mode === 'lux' && state.lab1LuxStep === 2 ? '#4ade80' : '#fbbf24';
+        ctx.fillText(clickNow, 14, w < 460 ? h - 32 : h - 14);
+      }
+      ctx.fillStyle = tc.cvMuted;
+      ctx.textAlign = w < 460 ? 'left' : 'right';
+      ctx.fillText(w < 460 ? 'Lower: Hinge 0-25mm | Upper: Translation' : 'Lower: Hinge 0-25mm | Upper: Translation', w < 460 ? 14 : w - 14, h - 14);
+      ctx.textAlign = 'left';
+
+      const badge = document.getElementById('lab1Badge');
+      if (badge) badge.textContent = `${state.lab1Mode.toUpperCase()} · ${mm} mm · ${state.lab1Closing ? 'Closing' : 'Opening'}`;
+
+      const info = document.getElementById('lab1Info');
+      if (info) {
+        const msgs = {
+          normal: '0–25 mm = หมุนบริสุทธิ์ช่องล่าง (Hinge) · >25 mm = ไถลช่องบน (Translation) หมอนรองอยู่ตำแหน่ง 12 นาฬิกาเสมอ',
+          ddwr: 'Closed = Disc อยู่หน้า (10 น.) · เปิด ~24 mm เกิด Opening click กระโดดกลับ 12 น. · หุบ ~12 mm เกิด Closing click = Reciprocal click!',
+          ddwor: 'หมอนรองติดขวางด้านหน้าไม่ยอมลด! อ้าปากช่วยดึง < 40 mm + คางเบี้ยว C-curve เข้าหาข้างโรค + Hard end-feel',
+          lux: 'หัวคอนดายล์หลุดไปหน้า Articular Eminence! ลองกดขั้นที่ 1 (กดลงล่าง) แล้วตามด้วยขั้นที่ 2 (ดันหลัง & ขึ้น)',
+          djd: 'DJD / Osteoarthritis: กระดูกคอนดายล์สึกแบน + Osteophyte (จงอยส้ม) + เสียงครืดคราด Crepitus -> ส่ง CBCT!',
+        };
+        info.textContent = msgs[state.lab1Mode];
+      }
+      const luxSt = document.getElementById('luxStatus');
+      if (luxSt) {
+        luxSt.textContent = state.lab1LuxStep === 0
+          ? 'สถานะ: ติดค้างหน้า Eminence (ห้ามดันตรงไปด้านหลัง!)'
+          : state.lab1LuxStep === 1
+            ? 'เยี่ยม! กดฟันกรามล่างลงล่างจนพ้นยอด Eminence แล้ว — กดขั้นที่ 2 ต่อได้เลย'
+            : 'สำเร็จ! คอนดายล์กลับเข้า Glenoid Fossa เรียบร้อย';
+      }
+
+      // Draw mini frontal deviation curve (S-curve vs C-curve)
+      const mc = document.getElementById('cvLab1Mini');
+      if (mc) {
+        const { ctx: mctx, w: mw, h: mh } = fitCanvas(mc, 118);
+        mctx.fillStyle = tc.panel; mctx.fillRect(0, 0, mw, mh);
+        mctx.strokeStyle = tc.grid; mctx.lineWidth = 1;
+        mctx.beginPath(); mctx.moveTo(mw / 2, 12); mctx.lineTo(mw / 2, mh - 12); mctx.stroke();
+        mctx.font = 'bold 12px system-ui, sans-serif';
+        mctx.fillStyle = tc.cvMuted; mctx.fillText('R', 10, 20); mctx.fillText('L', mw - 18, 20);
+        mctx.fillText(state.lab1Mode === 'ddwr' ? 'S-Curve (Deviation)' : state.lab1Mode === 'ddwor' ? 'C-Curve (Deflection R)' : 'Straight Midline', 12, mh - 10);
+        mctx.strokeStyle = state.lab1Mode === 'ddwor' ? tc.error : state.lab1Mode === 'ddwr' ? tc.warning : tc.success;
+        mctx.lineWidth = 3; mctx.beginPath();
+        for (let i = 0; i <= 20; i++) {
+          const t = i / 20;
+          let dxm = 0;
+          if (state.lab1Mode === 'ddwr') dxm = -Math.sin(t * Math.PI) * 28;
+          else if (state.lab1Mode === 'ddwor') dxm = -t * t * 34;
+          const x = mw / 2 + dxm, y = 18 + t * (mh - 42);
+          if (i === 0) mctx.moveTo(x, y); else mctx.lineTo(x, y);
+        }
+        mctx.stroke();
+        // Live dot
+        const curT = mm / 55;
+        let cdx = state.lab1Mode === 'ddwr' ? -Math.sin(curT * Math.PI) * 28 : state.lab1Mode === 'ddwor' ? -curT * curT * 34 : 0;
+        mctx.beginPath(); mctx.arc(mw / 2 + cdx, 18 + curT * (mh - 42), 5.5, 0, Math.PI * 2);
+        mctx.fillStyle = tc.primary; mctx.fill();
+      }
+    }
+
+    // Lab 2: 3D Posselt Envelope
+    function getPosseltPts(pathMode) {
+      const rx = pathMode === 'r_ddwor' ? -14 : pathMode === 'l_hyper' ? 14 : 0;
+      const maxY = pathMode === 'r_ddwor' ? -52 : -84;
+      const maxLatR = 28;
+      const maxLatL = pathMode === 'r_ddwor' ? 10 : 28; // R DDwoR limits left excursion!
+      return {
+        cr: [0, 26, -12],
+        micp: [0, 28, -4],
+        e2e: [0, 22, 10],
+        pro: [0, 24, 34],
+        hinge: [0, -14, -20],
+        maxO: [rx, maxY, -2],
+        latR: [-maxLatR, 14, -4],
+        latL: [maxLatL, 14, -4],
+        chew: [8, -22, 4],
+      };
+    }
+    function drawLab2() {
+      const cv = document.getElementById('cvLab2');
+      if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, window.innerWidth < 640 ? 290 : 380);
+      const tc = getThemeColors();
+      ctx.fillStyle = tc.bg; ctx.fillRect(0, 0, w, h);
+      const cx = w * 0.5, cy = h * 0.43, sc = Math.min(w, h) / 210;
+      const cam = state.lab2Cam;
+      const p = getPosseltPts(state.lab2Path);
+
+      // Axes
+      const ax = [[[-50,0,0],[50,0,0],'X (L/R)'], [[0,-90,0],[0,45,0],'Y (Open)'], [[0,0,-45],[0,0,50],'Z (Ant/Post)']];
+      ax.forEach(([a, b, lbl]) => {
+        const pa = proj3(a, cam, cx, cy, sc), pb = proj3(b, cam, cx, cy, sc);
+        ctx.strokeStyle = tc.grid; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
+        ctx.font = 'bold 12px system-ui, sans-serif'; ctx.fillStyle = tc.cvMuted;
+        ctx.fillText(lbl, pb[0] + 4, pb[1] + 4);
+      });
+
+      // Sagittal outline
+      const sagLoop = [p.cr, p.micp, p.e2e, p.pro, p.maxO, p.hinge, p.cr];
+      drawPoly3(ctx, sagLoop, cam, cx, cy, sc, 'rgba(56,189,248,0.14)', tc.primary, 2.5);
+      // Frontal shield outline
+      const froLoop = [p.micp, p.latR, p.maxO, p.latL, p.micp];
+      drawPoly3(ctx, froLoop, cam, cx, cy, sc, 'rgba(34,197,94,0.12)', tc.success, 2.2);
+      // Horizontal Gothic arch outline
+      const horLoop = [p.cr, p.latR, p.pro, p.latL, p.cr];
+      drawPoly3(ctx, horLoop, cam, cx, cy, sc, 'rgba(245,158,11,0.14)', tc.warning, 2.2);
+
+      // Active landmark dot
+      const lmOrder = [
+        [p.cr, '1. CR (A): Posterior superior, unstrained'],
+        [p.micp, '2. MICP (B): Maximum intercuspation (slide 0.5-1.5 mm)'],
+        [p.e2e, '3. Edge-to-Edge: Incisal contact'],
+        [p.pro, '4. Max Protrusion (C): ~8-12 mm'],
+        [p.hinge, '5. Terminal Hinge Axis: Pure rotation 20-25 mm'],
+        [p.maxO, state.lab2Path === 'r_ddwor' ? '6. Max Open: <40 mm & Deflects RIGHT!' : '6. Max Open (D): 40-55 mm'],
+        [p.chew, '7. Chewing Cycle: Occurs INSIDE the envelope!'],
+      ];
+      lmOrder.forEach(([pt], idx) => {
+        drawSphere3(ctx, pt, idx === state.lab2Idx ? 6.5 : 3.5, cam, cx, cy, sc,
+          idx === state.lab2Idx ? tc.error : tc.primary, '#ffffff');
+      });
+
+      const info = document.getElementById('lab2Info');
+      if (info) {
+        const extra = state.lab2Path === 'r_ddwor'
+          ? ' · Right DDwoR: ข้อขวาไม่แปลที่ -> เยื้องซ้ายได้ <7 mm และคางเบี้ยวขวา (NL 1 2569!)'
+          : state.lab2Path === 'l_hyper'
+            ? ' · Left Hyperplasia: ขาซ้ายยาว -> คางเบี้ยวหนีไปทางขวา'
+            : ' · Freeway space (VDR - VDO) = 2–4 mm อยู่ด้านในซอง';
+        info.textContent = lmOrder[state.lab2Idx][1] + extra;
+      }
+
+      // Synced 2D mini-planes
+      const drawMini = (id, mapper, polyList, activePt) => {
+        const mc = document.getElementById(id); if (!mc) return;
+        const { ctx: m, w: mw, h: mh } = fitCanvas(mc, 128);
+        m.fillStyle = tc.panel; m.fillRect(0, 0, mw, mh);
+        m.strokeStyle = tc.grid; m.lineWidth = 1;
+        m.beginPath(); m.moveTo(mw/2, 8); m.lineTo(mw/2, mh-8); m.moveTo(8, mh/2); m.lineTo(mw-8, mh/2); m.stroke();
+        m.beginPath();
+        polyList.forEach((pt, i) => {
+          const [u, v] = mapper(pt);
+          const x = mw/2 + u * 1.15, y = mh * 0.36 - v * 0.85;
+          if (i === 0) m.moveTo(x, y); else m.lineTo(x, y);
+        });
+        m.closePath();
+        m.fillStyle = 'rgba(56,189,248,0.16)'; m.fill();
+        m.strokeStyle = state.lab2Path === 'r_ddwor' ? tc.error : tc.primary; m.lineWidth = 2; m.stroke();
+        const [au, av] = mapper(activePt);
+        m.beginPath(); m.arc(mw/2 + au * 1.15, mh * 0.36 - av * 0.85, 4.5, 0, Math.PI*2);
+        m.fillStyle = tc.error; m.fill();
+      };
+      const act = lmOrder[state.lab2Idx][0];
+      drawMini('cvL2Sag', pt => [pt[2], pt[1]], [p.cr,p.micp,p.e2e,p.pro,p.maxO,p.hinge], act);
+      drawMini('cvL2Fro', pt => [pt[0], pt[1]], [p.micp,p.latR,p.maxO,p.latL], act);
+      drawMini('cvL2Hor', pt => [pt[0], pt[2]-22], [p.cr,p.latR,p.pro,p.latL], act);
+    }
+
+    // Lab 3: Bennett & Cusp Excursion
+    function drawLab3() {
+      const cv = document.getElementById('cvLab3');
+      if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, window.innerWidth < 640 ? 290 : 380);
+      const tc = getThemeColors();
+      ctx.fillStyle = tc.bg; ctx.fillRect(0, 0, w, h);
+      const cx = w * 0.5, cy = h * 0.52, sc = Math.min(w, h) / 260;
+      const cam = state.lab3Cam;
+      const ex = state.lab3Ex; // >0 = Right excursion
+      const iss = state.lab3ISS;
+      const bRad = state.lab3BenDeg * Math.PI / 180;
+
+      // Upper arch horseshoe (fixed)
+      const upper = [[-70, 26, -40], [-42, 26, 40], [0, 26, 62], [42, 26, 40], [70, 26, -40]];
+      drawPoly3(ctx, upper, cam, cx, cy, sc, null, tc.boneLight, 8);
+      // Lower condyle positions during excursion
+      const sgn = ex === 0 ? 0 : Math.sign(ex);
+      const mag = Math.abs(ex) / 10;
+      const lCondX = -70 + (sgn > 0 ? mag * (iss * 8 + Math.sin(bRad) * 26) : -mag * iss * 4);
+      const lCondZ = -40 + (sgn > 0 ? mag * 38 : 0);
+      const rCondX = 70 + (sgn < 0 ? -mag * (iss * 8 + Math.sin(bRad) * 26) : mag * iss * 4);
+      const rCondZ = -40 + (sgn < 0 ? mag * 38 : 0);
+      const shiftX = sgn * mag * (16 + iss * 6);
+      const lower = [[lCondX, 2, lCondZ], [-38 + shiftX, 2, 40], [shiftX, 2, 62], [38 + shiftX, 2, 40], [rCondX, 2, rCondZ]];
+      drawPoly3(ctx, lower, cam, cx, cy, sc, null, tc.primary, 8);
+
+      // Condyle spheres
+      drawSphere3(ctx, [lCondX, 2, lCondZ], 12, cam, cx, cy, sc, sgn > 0 ? tc.error : tc.success, '#fff');
+      drawSphere3(ctx, [rCondX, 2, rCondZ], 12, cam, cx, cy, sc, sgn < 0 ? tc.error : tc.success, '#fff');
+
+      // Molar Stamp / Shearing cusp cross-section inset (bottom-left)
+      const ix = 16, iy = h - 128, iw = Math.min(265, w - 32), ih = 112;
+      ctx.fillStyle = tc.panel; ctx.strokeStyle = tc.border; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(ix, iy, iw, ih, 10); ctx.fill(); ctx.stroke();
+      const ox = ix + iw / 2, oy = iy + 58;
+      // Upper molar schematic
+      ctx.fillStyle = tc.boneLight;
+      ctx.beginPath(); ctx.moveTo(ox-64, oy-38); ctx.lineTo(ox+64, oy-38); ctx.lineTo(ox+50, oy-8); ctx.lineTo(ox+30, oy-2); ctx.lineTo(ox, oy-18); ctx.lineTo(ox-30, oy-2); ctx.lineTo(ox-50, oy-8); ctx.closePath(); ctx.fill();
+      // Lower molar shifting laterally by ex
+      const lx = ox + ex * 2.2;
+      ctx.fillStyle = tc.bone;
+      ctx.beginPath(); ctx.moveTo(lx-60, oy+38); ctx.lineTo(lx+60, oy+38); ctx.lineTo(lx+48, oy+10); ctx.lineTo(lx+28, oy+4); ctx.lineTo(lx, oy+18); ctx.lineTo(lx-28, oy+4); ctx.lineTo(lx-48, oy+10); ctx.closePath(); ctx.fill();
+      // Highlight active rule cusp inclines
+      ctx.lineWidth = 4;
+      if (state.lab3Mode === 'bull') {
+        ctx.strokeStyle = tc.primary;
+        ctx.beginPath(); ctx.moveTo(ox-50, oy-8); ctx.lineTo(ox-30, oy-2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(lx+28, oy+4); ctx.lineTo(lx+48, oy+10); ctx.stroke();
+      } else if (state.lab3Mode === 'bal') {
+        ctx.strokeStyle = tc.error;
+        ctx.beginPath(); ctx.moveTo(ox+30, oy-2); ctx.lineTo(ox+14, oy-12); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(lx-28, oy+4); ctx.lineTo(lx-12, oy+12); ctx.stroke();
+      } else {
+        ctx.strokeStyle = tc.warning;
+        ctx.beginPath(); ctx.arc(ox+30, oy-2, 6, 0, Math.PI*2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(lx-28, oy+4, 6, 0, Math.PI*2); ctx.stroke();
+      }
+      ctx.font = 'bold 12px system-ui, sans-serif'; ctx.fillStyle = tc.cvFg;
+      ctx.fillText('Cross-section: Upper / Lower Molar', ix + 10, iy + 16);
+
+      ctx.font = 'bold 12px system-ui, sans-serif';
+      ctx.fillStyle = tc.cvMuted;
+      ctx.textAlign = 'right';
+      ctx.fillText(sgn > 0 ? 'Right Working | Left Orbiting (ISS)' : sgn < 0 ? 'Left Working | Right Orbiting (ISS)' : 'Centric (MI)', w - 14, h - 16);
+      ctx.textAlign = 'left';
+
+      const msgs = {
+        bull: 'BULL (Working Interference): กรอด้านใน Upper Buccal + Lower Lingual (เก็บ Stamp cusps ไว้รับ VDO!)',
+        mudl: 'MUDL (CR -> MI Slide): กรอด้านเอียง Mesial Upper + Distal Lower เพื่อกำจัดแรงกระแทกไปข้างหน้า',
+        duml: 'DUML (Protrusive): กรอด้านเอียง Distal Upper + Mesial Lower + ปลดฟันหลังขณะยื่นคาง',
+        bal: 'Non-Working (Balancing) Interference: อันตรายสุด! กรอเพียง ' + '1 ใน 2 ด้านของ Stamp cusp inclines เท่านั้น',
+        canine: 'Canine Guidance / Mutually Protected: ฟันเขี้ยวยกฟันหลังทั้งหมดลอยขณะเยื้องข้าง',
+        group: 'Group Function: เขี้ยว + Premolars + MB cusp กราม 1 ช่วยกันรับแรงด้าน Working (Balancing = 0!)',
+      };
+      const info = document.getElementById('lab3Info');
+      if (info) info.textContent = msgs[state.lab3Mode];
+    }
+
+    // Lab 4: 3D Head Trigger-Point (5s Hold) & LA Test
+    function drawLab4() {
+      const cv = document.getElementById('cvLab4');
+      if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, window.innerWidth < 640 ? 290 : 380);
+      const tc = getThemeColors();
+      ctx.fillStyle = tc.bg; ctx.fillRect(0, 0, w, h);
+      const cx = w * 0.5, cy = h * 0.5, sc = Math.min(w, h) / 220;
+      const cam = state.lab4Cam;
+
+      // Stylized 3D head cranium & jaw wireframe rings
+      for (const zOff of [-28, 0, 28]) {
+        const ring = [];
+        for (let a = 0; a < 16; a++) {
+          const th = (a / 16) * Math.PI * 2;
+          ring.push([Math.cos(th) * 58, Math.sin(th) * 68 + 8, zOff]);
+        }
+        drawPoly3(ctx, ring, cam, cx, cy, sc, zOff === 0 ? 'rgba(148,163,184,0.12)' : null, tc.grid, 1.5);
+      }
+      // Dental arch bar
+      drawPoly3(ctx, [[-62,-18,44],[-30,-16,52],[0,-16,54],[0,-28,54],[-30,-28,52],[-62,-28,44]], cam, cx, cy, sc, 'rgba(241,245,249,0.75)', tc.fg, 1.5);
+
+      const m = MUSCLE_MAP[state.lab4Muscle];
+      const hold = state.lab4HoldSec;
+      const stopped = state.lab4LA === 'source';
+
+      // Draw all trigger points subtly
+      Object.entries(MUSCLE_MAP).forEach(([k, item]) => {
+        const active = k === state.lab4Muscle;
+        drawSphere3(ctx, item.tp, active ? 10 : 5, cam, cx, cy, sc, active ? item.col : tc.boneDark, active ? '#fff' : tc.bone);
+      });
+
+      // Referral animation lines based on 5-sec hold & LA block
+      const pTp = proj3(m.tp, cam, cx, cy, sc);
+      if (!stopped && hold >= 3.0) {
+        ctx.save();
+        ctx.setLineDash(hold >= 5 ? [] : [6, 5]);
+        m.targets.forEach((tg, i) => {
+          const pTg = proj3(tg, cam, cx, cy, sc);
+          if (hold >= 5 || i === 0) {
+            drawArrow2D(ctx, pTp[0], pTp[1], pTg[0], pTg[1], m.col, hold >= 5 ? 4 : 2.5);
+            drawSphere3(ctx, tg, hold >= 5 ? 9 : 5, cam, cx, cy, sc, m.col, '#ffffff');
+          }
+        });
+        ctx.restore();
+      }
+      if (stopped) {
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.fillStyle = tc.success;
+        ctx.fillText('LA at SOURCE -> หายปวด 100%!', 16, h - 18);
+      } else if (state.lab4LA === 'site') {
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.fillStyle = tc.error;
+        ctx.fillText('LA at SITE (#36) -> ไม่หายปวด! (Referred!)', 16, h - 18);
+      }
+
+      const stage = hold < 1 ? 'ยังไม่กด' : hold < 3 ? '1-2 วิ: Local Myalgia' : hold < 5 ? '3-4 วิ: Spreading ในมัด' : '>=5 วิ: REFERRAL ข้ามขอบเข้าฟัน!';
+      const badge = document.getElementById('lab4Badge');
+      if (badge) badge.textContent = `${m.name} · ${hold.toFixed(1)}s · ${stopped ? 'BLOCKED!' : stage}`;
+      const info = document.getElementById('lab4Info');
+      if (info) info.textContent = `${m.name}: ${m.ref}`;
+      const laOut = document.getElementById('lab4LaOut');
+      if (laOut) {
+        laOut.innerHTML = state.lab4LA === 'none'
+          ? 'เลือกฉีดยาชาทดสอบเพื่อแยก Primary Toothache vs Heterotopic/Referred Pain'
+          : state.lab4LA === 'site'
+            ? '<span class="text-[var(--error)] font-bold">ปวดไม่หาย!</span> — พิสูจน์ว่าไม่ใช่ปวดฟันแท้ (หยุด! ห้ามกรอหรือทำ RCT ซี่นั้น)'
+            : '<span class="text-[var(--success)] font-bold">ปวดหายทันที 100%!</span> — ยืนยันต้นตอคือกล้ามเนื้อ/เส้นประสาทต้นทางนี้';
+      }
+    }
+
+    function drawCurrentLab() {
+      if (state.tab !== 'lab3d') return;
+      if (state.activeLab === 1) drawLab1();
+      else if (state.activeLab === 2) drawLab2();
+      else if (state.activeLab === 3) drawLab3();
+      else drawLab4();
+    }
+
+    function wireLabEvents() {
+      document.querySelectorAll('.lab-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopAnim(); state.lab1Playing = false; state.lab4Holding = false;
+          state.activeLab = Number(btn.dataset.lab);
+          render();
+        });
+      });
+      if (state.activeLab === 1) {
+        const cv = document.getElementById('cvLab1');
+        bindOrbit(cv, state.lab1Cam, drawLab1);
+        const sl = document.getElementById('lab1Slider');
+        sl.addEventListener('input', () => {
+          state.lab1Open = Number(sl.value);
+          document.getElementById('lab1Mm').textContent = state.lab1Open + ' mm';
+          drawLab1();
+        });
+        document.getElementById('lab1Play').addEventListener('click', () => {
+          state.lab1Playing = !state.lab1Playing;
+          document.getElementById('lab1Play').textContent = state.lab1Playing ? 'หยุด' : 'เล่นอัตโนมัติ';
+          if (state.lab1Playing) {
+            const tick = () => {
+              if (!state.lab1Playing || state.tab !== 'lab3d' || state.activeLab !== 1) return;
+              state.lab1Open += state.lab1Closing ? -0.7 : 0.7;
+              if (state.lab1Open >= 55) { state.lab1Open = 55; state.lab1Closing = true; }
+              if (state.lab1Open <= 0) { state.lab1Open = 0; state.lab1Closing = false; }
+              sl.value = Math.round(state.lab1Open);
+              document.getElementById('lab1Mm').textContent = Math.round(state.lab1Open) + ' mm';
+              drawLab1();
+              rafId = requestAnimationFrame(tick);
+            };
+            rafId = requestAnimationFrame(tick);
+          } else stopAnim();
+        });
+        document.getElementById('lab1Phase').addEventListener('click', () => { state.lab1Closing = !state.lab1Closing; render(); });
+        document.getElementById('lab1Mus').addEventListener('click', () => { state.lab1ShowMuscles = !state.lab1ShowMuscles; render(); });
+        document.getElementById('lab1ResetCam').addEventListener('click', () => { state.lab1Cam = makeCam(-0.22, 0.12, 1.0, 420); drawLab1(); });
+        document.querySelectorAll('[data-l1mode]').forEach(b => b.addEventListener('click', () => {
+          state.lab1Mode = b.dataset.l1mode;
+          if (state.lab1Mode === 'lux') state.lab1LuxStep = 0;
+          render();
+        }));
+        document.querySelectorAll('[data-lux]').forEach(b => b.addEventListener('click', () => {
+          state.lab1LuxStep = Number(b.dataset.lux); drawLab1();
+        }));
+        document.getElementById('efTestBtn').addEventListener('click', () => {
+          const out = document.getElementById('efOut');
+          if (state.lab1Mode === 'ddwor' || state.lab1Mode === 'djd') {
+            out.innerHTML = '<span class="text-[var(--error)] font-bold">HARD End-Feel (+0.5 mm):</span> ติดที่ข้อต่อ (DDwoR / Ankylosis)';
+          } else {
+            out.innerHTML = '<span class="text-[var(--success)] font-bold">SOFT Bouncy End-Feel (+3.5 mm):</span> ไม่ติดที่ข้อต่อ (Myogenous!)';
+          }
+        });
+        document.getElementById('efResetBtn').addEventListener('click', () => {
+          document.getElementById('efOut').textContent = 'กดปุ่มเพื่อทดสอบแยก Soft (กล้ามเนื้อ) vs Hard (DDwoR / Ankylosis)';
+        });
+        drawLab1();
+      } else if (state.activeLab === 2) {
+        bindOrbit(document.getElementById('cvLab2'), state.lab2Cam, drawLab2);
+        document.querySelectorAll('[data-l2idx]').forEach(b => b.addEventListener('click', () => { state.lab2Idx = Number(b.dataset.l2idx); render(); }));
+        document.querySelectorAll('[data-l2path]').forEach(b => b.addEventListener('click', () => { state.lab2Path = b.dataset.l2path; render(); }));
+        document.getElementById('lab2ResetCam').addEventListener('click', () => { state.lab2Cam = makeCam(-0.55, 0.28, 1.0, 410); drawLab2(); });
+        drawLab2();
+      } else if (state.activeLab === 3) {
+        bindOrbit(document.getElementById('cvLab3'), state.lab3Cam, drawLab3);
+        const exEl = document.getElementById('l3Ex');
+        exEl.addEventListener('input', () => { state.lab3Ex = Number(exEl.value); document.getElementById('l3ExVal').textContent = state.lab3Ex; drawLab3(); });
+        const issEl = document.getElementById('l3Iss');
+        issEl.addEventListener('input', () => { state.lab3ISS = Number(issEl.value); document.getElementById('l3IssVal').textContent = state.lab3ISS.toFixed(1)+'mm'; drawLab3(); });
+        const benEl = document.getElementById('l3Ben');
+        benEl.addEventListener('input', () => { state.lab3BenDeg = Number(benEl.value); document.getElementById('l3BenVal').textContent = state.lab3BenDeg+'°'; drawLab3(); });
+        document.querySelectorAll('[data-l3mode]').forEach(b => b.addEventListener('click', () => { state.lab3Mode = b.dataset.l3mode; render(); }));
+        drawLab3();
+      } else {
+        bindOrbit(document.getElementById('cvLab4'), state.lab4Cam, drawLab4);
+        const hs = document.getElementById('l4Hold');
+        hs.addEventListener('input', () => { state.lab4HoldSec = Number(hs.value); document.getElementById('l4HoldVal').textContent = state.lab4HoldSec.toFixed(1)+' s'; drawLab4(); });
+        document.getElementById('l4AutoHold').addEventListener('click', () => {
+          state.lab4HoldSec = 0; state.lab4LA = 'none';
+          const step = () => {
+            if (state.tab !== 'lab3d' || state.activeLab !== 4) return;
+            state.lab4HoldSec = Math.min(6, state.lab4HoldSec + 0.08);
+            hs.value = state.lab4HoldSec;
+            document.getElementById('l4HoldVal').textContent = state.lab4HoldSec.toFixed(1)+' s';
+            drawLab4();
+            if (state.lab4HoldSec < 6) rafId = requestAnimationFrame(step);
+          };
+          stopAnim(); rafId = requestAnimationFrame(step);
+        });
+        document.getElementById('l4ResetCam').addEventListener('click', () => { state.lab4Cam = makeCam(-0.28, 0.12, 1.0, 420); drawLab4(); });
+        document.querySelectorAll('[data-l4m]').forEach(b => b.addEventListener('click', () => { state.lab4Muscle = b.dataset.l4m; render(); }));
+        document.querySelectorAll('[data-l4la]').forEach(b => b.addEventListener('click', () => { state.lab4LA = b.dataset.l4la; render(); }));
+        drawLab4();
+      }
+    }
+
+    // ---------------- TAB 2: 30-ROW COMPARISON MATRIX ----------------
+    function renderMatrix() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = ATLAS_DATA.rows.filter(r => {
+        if (state.scope === 'nl2' && r.scope === 'nl1') return false;
+        if (state.scope === 'nl1' && r.scope === 'nl2') return false;
+        if (state.cluster !== 'all' && r.cluster !== state.cluster) return false;
+        if (q) {
+          const hay = `${r.title} ${r.left_cap} ${r.right_cap} ${r.key_l} ${r.key_r} ${r.trap} ${r.nl_tag}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const pills = [{ id: 'all', label: `ทุกหมวด (30)` }, ...ATLAS_DATA.clusters.map(c => ({ id: c.id, label: c.label }))].map(p =>
+        `<button data-cl="${p.id}" type="button" class="px-2.5 py-1 rounded-full text-xs font-bold border shrink-0 ${
+          state.cluster === p.id ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)]'
+        }">${p.label}</button>`
+      ).join('');
+
+      const rowsHtml = filtered.map(r => `
+        <article class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 min-w-0">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <h2 class="text-sm font-bold leading-snug">${r.title}</h2>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold border border-[var(--primary)] text-[var(--primary)] shrink-0">${r.nl_tag}</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="space-y-1.5 min-w-0">
+              <div class="plate-box" data-zoom="${r.left_key}" data-ztitle="${r.title} — ${r.left_cap}">
+                <img src="${IMG_DIR}norm_${r.left_key}.jpg" alt="${r.left_cap}" loading="lazy" class="w-full h-full object-contain block" />
+                <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${arrowSvgMarkup(ATLAS_DATA.arrows[r.left_key])}</svg>
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)] font-medium">${r.left_cap}</div>
+              <div class="text-xs leading-relaxed p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">${rk(r.key_l)}</div>
+            </div>
+            <div class="space-y-1.5 min-w-0">
+              <div class="plate-box" data-zoom="${r.right_key}" data-ztitle="${r.title} — ${r.right_cap}">
+                <img src="${IMG_DIR}norm_${r.right_key}.jpg" alt="${r.right_cap}" loading="lazy" class="w-full h-full object-contain block" />
+                <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${arrowSvgMarkup(ATLAS_DATA.arrows[r.right_key])}</svg>
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)] font-medium">${r.right_cap}</div>
+              <div class="text-xs leading-relaxed p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">${rk(r.key_r)}</div>
+            </div>
+          </div>
+          <div class="text-xs leading-relaxed px-3 py-2 rounded-xl border border-[var(--error)]/40 bg-[var(--error)]/10">
+            <strong class="text-[var(--error)]">กับดักข้อสอบ:</strong> ${rk(r.trap)}
+          </div>
+        </article>
+      `).join('');
+
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="matrixSearch" type="search" value="${state.search.replace(/"/g,'&quot;')}" placeholder="ค้นหาโรค / กล้ามเนื้อ / Splint / ตัวเลข..."
+              class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+            <div class="flex gap-1">
+              ${[['all','ทั้งหมด (30)'],['nl2','เน้น NL 2'],['nl1','พื้นฐาน NL 1']].map(([k,l])=>
+                `<button data-scope="${k}" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border ${state.scope===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`
+              ).join('')}
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">${pills}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">แสดง <strong>${filtered.length}</strong> / 30 แถว · คลิกที่ภาพเพื่อขยายเต็มจอ Lightbox</div>
+        </section>
+        <div class="space-y-3">${rowsHtml || '<div class="p-6 text-center text-xs text-[var(--muted-foreground)] bg-[var(--card)] rounded-2xl border border-[var(--border)]">ไม่พบรายการที่ตรงกับคำค้นหา</div>'}</div>
+      `;
+    }
+
+    // ---------------- TAB 3: 7 HIGH-RES PNG BOARDS ----------------
+    function renderBoards() {
+      return `
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-3 min-w-0">
+          ${ATLAS_DATA.clusters.map(c => `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-sm font-bold">${c.label}</h2>
+                <span class="text-xs font-bold text-[var(--muted-foreground)] shrink-0">${c.count} คู่ภาพ · 1600px</span>
+              </div>
+              <div class="rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] cursor-zoom-in" data-zboard="${c.board}" data-ztitle="${c.label}">
+                <img src="${IMG_DIR}${c.board}" alt="${c.label}" loading="lazy" class="w-full h-auto block" />
+              </div>
+            </div>
+          `).join('')}
+        </section>
+      `;
+    }
+
+    // ---------------- TAB 4: 8 DC/TMD TRIAGE SIMULATOR ----------------
+    function renderTriage() {
+      const tc = ATLAS_DATA.triage_cases[state.triageIdx];
+      const rev = state.triageRevealed[tc.id] || {};
+      const chosen = state.triageAnswers[tc.id];
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+            ${ATLAS_DATA.triage_cases.map((c, i) => `
+              <button data-tidx="${i}" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${
+                i === state.triageIdx ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+                : state.triageAnswers[c.id] === c.ans ? 'border-[var(--success)] text-[var(--success)] bg-[var(--background)]'
+                : 'border-[var(--border)] bg-[var(--background)]'
+              }">เคส ${i+1}</button>
+            `).join('')}
+          </div>
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+            <h2 class="text-sm font-bold">${tc.title}</h2>
+            <p class="text-xs leading-relaxed text-[var(--muted-foreground)]">${tc.chief}</p>
+          </div>
+          <div class="space-y-2">
+            <div class="text-xs font-bold">ขั้นที่ 1: คลิกตรวจร่างกาย / สั่งตรวจเพิ่มเติมทีละข้อ</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+              ${tc.maneuvers.map((m, mi) => `
+                <button data-tman="${mi}" type="button" class="text-left p-3 rounded-xl border transition ${
+                  rev[mi] ? 'border-[var(--primary)] bg-[var(--background)]' : 'border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]'
+                }">
+                  <div class="text-xs font-bold text-[var(--primary)]">${m.label}</div>
+                  <div class="text-xs mt-1 leading-relaxed ${rev[mi] ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">
+                    ${rev[mi] ? m.result : 'คลิกเพื่อทำการตรวจข้อนี้'}
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="space-y-2 pt-1">
+            <div class="text-xs font-bold">ขั้นที่ 2: เลือกการวินิจฉัยและแนวทางการรักษาที่ถูกต้องที่สุด</div>
+            <div class="space-y-1.5">
+              ${tc.options.map((opt, oi) => {
+                let cls = 'border-[var(--border)] bg-[var(--background)]';
+                if (chosen !== undefined) {
+                  if (oi === tc.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15';
+                  else if (oi === chosen) cls = 'border-[var(--error)] bg-[var(--error)]/15';
+                }
+                return `<button data-tans="${oi}" type="button" class="w-full text-left p-3 rounded-xl border text-xs font-semibold ${cls}">${opt}</button>`;
+              }).join('')}
+            </div>
+            ${chosen !== undefined ? `
+              <div class="p-3 rounded-xl border text-xs leading-relaxed ${chosen === tc.ans ? 'border-[var(--success)] bg-[var(--success)]/10' : 'border-[var(--error)] bg-[var(--error)]/10'}">
+                <strong>${chosen === tc.ans ? 'ถูกต้อง!' : 'ยังไม่ตรง — คำอธิบาย:'}</strong> ${tc.explain}
+              </div>` : ''}
+          </div>
+        </section>
+      `;
+    }
+
+    // ---------------- TAB 5: QUIZ (30) + GLOSSARY (103/103) + DOI ----------------
+    function renderQuiz() {
+      const qs = ATLAS_DATA.quiz.filter(q => state.quizFilter === 'all' || q.level.toLowerCase() === state.quizFilter);
+      const answered = Object.keys(state.quizAnswers).length;
+      const correct = ATLAS_DATA.quiz.filter(q => state.quizAnswers[q.id] === q.ans).length;
+
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-bold">Spotter &amp; Trap Quiz (30 ข้อ · NL 1 &amp; NL 2)</div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] font-bold">คะแนน: ${correct} / ${answered}</span>
+              ${[['all','ทั้งหมด'],['nl2','NL 2'],['nl1','NL 1']].map(([k,l])=>
+                `<button data-qf="${k}" type="button" class="px-2.5 py-1 rounded-full border font-bold ${state.quizFilter===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`
+              ).join('')}
+            </div>
+          </div>
+          <div class="space-y-2.5">
+            ${qs.map(q => {
+              const c = state.quizAnswers[q.id];
+              return `
+                <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+                  <div class="flex items-start justify-between gap-2 text-xs font-bold leading-snug">
+                    <span>${q.id}. ${q.q}</span>
+                    <span class="px-2 py-0.5 rounded-full border border-[var(--border)] shrink-0">${q.level}</span>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    ${q.opts.map((o, oi) => {
+                      let cls = 'border-[var(--border)] bg-[var(--card)]';
+                      if (c !== undefined) {
+                        if (oi === q.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15 font-bold';
+                        else if (oi === c) cls = 'border-[var(--error)] bg-[var(--error)]/15';
+                      }
+                      return `<button data-qid="${q.id}" data-qoi="${oi}" type="button" class="text-left px-3 py-2 rounded-lg border text-xs ${cls}">${o}</button>`;
+                    }).join('')}
+                  </div>
+                  ${c !== undefined ? `<div class="text-xs leading-relaxed text-[var(--muted-foreground)] border-t border-[var(--border)] pt-1.5"><strong class="text-[var(--foreground)]">เฉลย:</strong> ${q.why}</div>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 min-w-0">
+          <h2 class="text-sm font-bold">Cross-Reference Glossary (ครบ 103/103 คำสำคัญในตัวเลือกข้อสอบจริง)</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+            ${ATLAS_DATA.glossary.map(g => `
+              <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed">
+                <div class="font-bold text-[var(--primary)]">${g.term}</div>
+                <div class="text-[var(--muted-foreground)] mt-0.5">${g.note}</div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2 min-w-0">
+          <h2 class="text-sm font-bold">เอกสารอ้างอิงวิชาการ &amp; Open-Access Citations (DOI / PMCID)</h2>
+          <ul class="space-y-1 text-xs text-[var(--muted-foreground)] leading-relaxed list-disc pl-5">
+            ${ATLAS_DATA.references.map(r => `<li><strong class="text-[var(--foreground)]">[${r.id}]</strong> ${r.cite}</li>`).join('')}
+          </ul>
+        </section>
+      `;
+    }
+
+    // ---------------- MAIN RENDER & EVENT WIRING ----------------
+    function render() {
+      stopAnim();
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.setAttribute('aria-selected', String(active));
+        btn.className = `main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${
+          active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+                 : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'
+        }`;
+      });
+      const area = document.getElementById('contentArea');
+      if (state.tab === 'lab3d') { area.innerHTML = renderLab3D(); wireLabEvents(); }
+      else if (state.tab === 'matrix') { area.innerHTML = renderMatrix(); wireMatrixEvents(); }
+      else if (state.tab === 'boards') { area.innerHTML = renderBoards(); wireBoardEvents(); }
+      else if (state.tab === 'triage') { area.innerHTML = renderTriage(); wireTriageEvents(); }
+      else { area.innerHTML = renderQuiz(); wireQuizEvents(); }
+      updateRecallBar();
+    }
+
+    function openLightbox(src, title, sub, arrowsKey) {
+      const lb = document.getElementById('lightbox');
+      document.getElementById('lbTitle').textContent = title;
+      document.getElementById('lbSub').textContent = sub || '';
+      document.getElementById('lbImg').src = src;
+      const svg = document.getElementById('lbSvg');
+      const arr = arrowsKey ? ATLAS_DATA.arrows[arrowsKey] : null;
+      svg.innerHTML = arr ? arrowSvgMarkup(arr) : '';
+      svg.style.display = (arr && state.arrowsOn) ? 'block' : 'none';
+      const btn = document.getElementById('lbArrowBtn');
+      btn.style.display = arr ? 'inline-flex' : 'none';
+      btn.textContent = state.arrowsOn ? 'ซ่อนลูกศร' : 'เปิดลูกศร';
+      const leg = document.getElementById('lbLegend');
+      leg.innerHTML = arr ? arr.map(a => `<span class="px-2 py-0.5 rounded-full border text-xs font-semibold" style="border-color:${a[4]}">${a[5]}</span>`).join('') : '';
+      lb.classList.remove('hidden'); lb.classList.add('flex');
+    }
+
+    function wireMatrixEvents() {
+      const s = document.getElementById('matrixSearch');
+      if (s) s.addEventListener('input', () => { state.search = s.value; const pos = s.selectionStart; render(); const ns = document.getElementById('matrixSearch'); if (ns) { ns.focus(); ns.setSelectionRange(pos, pos); } });
+      document.querySelectorAll('[data-scope]').forEach(b => b.addEventListener('click', () => { state.scope = b.dataset.scope; render(); }));
+      document.querySelectorAll('[data-cl]').forEach(b => b.addEventListener('click', () => { state.cluster = b.dataset.cl; render(); }));
+      document.querySelectorAll('[data-zoom]').forEach(el => el.addEventListener('click', () => {
+        const k = el.dataset.zoom;
+        openLightbox(`${IMG_DIR}norm_${k}.jpg`, el.dataset.ztitle, 'คลิก "ซ่อนลูกศร" ด้านบนเพื่อฝึกจำภาพเปล่า', k);
+      }));
+    }
+    function wireBoardEvents() {
+      document.querySelectorAll('[data-zboard]').forEach(el => el.addEventListener('click', () => {
+        openLightbox(`${IMG_DIR}${el.dataset.zboard}`, el.dataset.ztitle, 'บอร์ดสรุปความละเอียดสูง 1600px PNG', null);
+      }));
+    }
+    function wireTriageEvents() {
+      document.querySelectorAll('[data-tidx]').forEach(b => b.addEventListener('click', () => { state.triageIdx = Number(b.dataset.tidx); render(); }));
+      const tc = ATLAS_DATA.triage_cases[state.triageIdx];
+      document.querySelectorAll('[data-tman]').forEach(b => b.addEventListener('click', () => {
+        state.triageRevealed[tc.id] = state.triageRevealed[tc.id] || {};
+        state.triageRevealed[tc.id][b.dataset.tman] = true; render();
+      }));
+      document.querySelectorAll('[data-tans]').forEach(b => b.addEventListener('click', () => {
+        state.triageAnswers[tc.id] = Number(b.dataset.tans); render();
+      }));
+    }
+    function wireQuizEvents() {
+      document.querySelectorAll('[data-qf]').forEach(b => b.addEventListener('click', () => { state.quizFilter = b.dataset.qf; render(); }));
+      document.querySelectorAll('[data-qid]').forEach(b => b.addEventListener('click', () => {
+        state.quizAnswers[Number(b.dataset.qid)] = Number(b.dataset.qoi); render();
+      }));
+    }
+
+    // Header & global listeners
+    document.querySelectorAll('.main-tab').forEach(btn => btn.addEventListener('click', () => { state.tab = btn.dataset.tab; render(); }));
+    document.getElementById('toggleArrowBtn').addEventListener('click', () => {
+      state.arrowsOn = !state.arrowsOn;
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrowsOn);
+      document.getElementById('toggleArrowBtn').textContent = state.arrowsOn ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+      document.getElementById('toggleArrowBtn').setAttribute('aria-pressed', String(state.arrowsOn));
+    });
+    document.getElementById('toggleMaskBtn').addEventListener('click', () => {
+      state.maskOn = !state.maskOn;
+      document.getElementById('appRoot').classList.toggle('mask-active', state.maskOn);
+      document.getElementById('toggleMaskBtn').textContent = state.maskOn ? 'Active Recall: เปิด' : 'Active Recall: ปิด';
+      document.getElementById('toggleMaskBtn').setAttribute('aria-pressed', String(state.maskOn));
+      updateRecallBar();
+    });
+    document.getElementById('recallResetBtn').addEventListener('click', () => {
+      document.querySelectorAll('.recall-key.revealed').forEach(el => el.classList.remove('revealed'));
+      updateRecallBar();
+    });
+    document.addEventListener('click', (e) => {
+      if (state.maskOn && e.target.classList && e.target.classList.contains('recall-key')) {
+        e.target.classList.toggle('revealed');
+        updateRecallBar();
+      }
+    });
+    document.getElementById('lbClose').addEventListener('click', () => {
+      const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex');
+    });
+    document.getElementById('lbArrowBtn').addEventListener('click', () => {
+      state.arrowsOn = !state.arrowsOn;
+      document.getElementById('lbSvg').style.display = state.arrowsOn ? 'block' : 'none';
+      document.getElementById('lbArrowBtn').textContent = state.arrowsOn ? 'ซ่อนลูกศร' : 'เปิดลูกศร';
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrowsOn);
+      document.getElementById('toggleArrowBtn').textContent = state.arrowsOn ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex');
+      }
+    });
+    window.addEventListener('resize', drawCurrentLab);
+    window.addEventListener('themechange', drawCurrentLab);
+
+    // Boot!
+    render();
+  </script>
+<script id="oa-bridge">
+(function () {
+  const SLUG = "tmd_occlusion";
+  function applyTheme(t) {
+    const next = (t === 'dark') ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.classList.toggle('dark', next === 'dark');
+    document.documentElement.classList.toggle('light', next === 'light');
+    try { window.dispatchEvent(new Event('themechange')); } catch (_) {}
+  }
+  let initTheme = 'light';
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    initTheme = sp.get('theme') || window.localStorage.getItem('nl_theme_pref') || 'light';
+  } catch (_) {}
+  applyTheme(initTheme);
+
+  let lastH = 0;
+  function postHeight() {
+    try {
+      if (window.parent === window) return;
+      const root = document.getElementById('appRoot') || document.body;
+      const rectH = Math.ceil(root.getBoundingClientRect().height);
+      const scrollH = Math.ceil(Math.max(root.scrollHeight, rectH));
+      const h = Math.max(760, scrollH + 24);
+      if (Math.abs(h - lastH) > 4) {
+        lastH = h;
+        window.parent.postMessage({ type: 'oa-atlas-height', slug: SLUG, height: h }, '*');
+      }
+    } catch (_) {}
+  }
+  window.addEventListener('message', function (e) {
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'oa-set-theme') {
+      applyTheme(d.theme);
+    } else if (d.type === 'oa-atlas-search') {
+      const mBtn = document.querySelector('[data-tab="matrix"]');
+      if (mBtn && mBtn.getAttribute('aria-selected') !== 'true') mBtn.click();
+      setTimeout(function () {
+        const inp = document.getElementById('matrixSearch');
+        if (inp) {
+          inp.value = String(d.query || '');
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          postHeight();
+        }
+      }, 80);
+    } else if (d.type === 'oa-ping-height') {
+      lastH = 0;
+      postHeight();
+    }
+  });
+  window.addEventListener('load', function () {
+    postHeight();
+    setTimeout(postHeight, 250);
+    setTimeout(postHeight, 900);
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(function () { postHeight(); });
+    ro.observe(document.documentElement);
+    const root = document.getElementById('appRoot');
+    if (root) ro.observe(root);
+  }
+  document.addEventListener('click', function () { setTimeout(postHeight, 160); });
+})();
+</script>
+</body>
+</html>

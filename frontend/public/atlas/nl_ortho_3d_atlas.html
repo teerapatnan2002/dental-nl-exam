@@ -1,0 +1,2819 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orthodontics — 3D Motion &amp; Visual Decision Atlas (ค้างออก 2570 #11)</title>
+  <script src="./tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow-x: hidden; background: var(--background); color: var(--foreground); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Thonburi", "Sukhumvit Set", sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .stage3d { display: block; width: 100%; touch-action: none; cursor: grab; background: #0f172a; }
+    .stage3d:active { cursor: grabbing; }
+    .plate-box { position: relative; aspect-ratio: 640 / 440; overflow: hidden; border-radius: 12px; border: 1px solid var(--border); background: #0f172a; cursor: zoom-in; }
+    .hide-arrows .arrow-overlay { opacity: 0; pointer-events: none; }
+    .arrow-overlay { transition: opacity 150ms ease; }
+    .mask-active .recall-key { filter: blur(6px); background: var(--muted); color: transparent; border-radius: 5px; cursor: pointer; user-select: none; padding: 0 3px; transition: filter 150ms ease; }
+    .mask-active .recall-key.revealed { filter: none; background: transparent; color: inherit; }
+  </style>
+<style id="oa-web-theme">
+:root, :root[data-theme="light"], :root.light {
+  color-scheme: light;
+  --background: #f8fafc;
+  --content: #ffffff;
+  --card: #ffffff;
+  --sidebar: #f1f5f9;
+  --card-border: #e2e8f0;
+  --border: #cbd5e1;
+  --foreground: #0f172a;
+  --muted: #e2e8f0;
+  --muted-foreground: #475569;
+  --placeholder: #94a3b8;
+  --code-foreground: #0f172a;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --accent: #0ea5e9;
+  --link: #0284c7;
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+}
+:root[data-theme="dark"], :root.dark {
+  color-scheme: dark;
+  --background: #09090b;
+  --content: #111827;
+  --card: #111827;
+  --sidebar: #0f172a;
+  --card-border: #1e293b;
+  --border: #334155;
+  --foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --placeholder: #64748b;
+  --code-foreground: #e2e8f0;
+  --primary: #38bdf8;
+  --primary-foreground: #09090b;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --accent: #38bdf8;
+  --link: #38bdf8;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --error: #f87171;
+}
+html, body { background: var(--background); color: var(--foreground); margin: 0; padding: 0; overflow-x: hidden; }
+</style>
+</head>
+<body class="min-h-screen antialiased">
+  <div id="appRoot" class="max-w-7xl mx-auto p-2.5 sm:p-4 space-y-3 min-w-0">
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 min-w-0">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+        <div class="space-y-0.5 min-w-0">
+          <h1 class="text-base sm:text-xl font-extrabold leading-tight">Orthodontics — ห้องทดลอง 3D Motion &amp; Visual Decision Atlas (ค้างออก 2570 #11)</h1>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            ครบ <strong>246 ข้อสอบจริง</strong> (NL 2 = <strong>194</strong> รวมทันตกรรมจัดฟัน 123 · NL 1 = <strong>52</strong>) · <strong id="hdrTermCount">141/141 ตัวเลือกสำคัญ</strong> · <strong>4 ห้องทดลอง 3D</strong> · 30 คู่ภาพเทียบ (60 ภาพ) · 7 บอร์ด PNG · 8 เคสจริง · 30 ข้อ Spotter Quiz
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold border border-[var(--success)] text-[var(--success)]">Official Atlas · ครบทุกช้อยข้อสอบจริง</span>
+          <button id="toggleArrowBtn" type="button" aria-pressed="true" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">ลูกศรชี้จุด: เปิด</button>
+          <button id="toggleMaskBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">Active Recall: ปิด</button>
+        </div>
+      </div>
+      <nav role="tablist" aria-label="หมวดหมู่ Orthodontics 3D Atlas" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+        <button role="tab" data-tab="lab3d" class="main-tab">1. ห้องทดลอง 3D Ortho (4 Labs)</button>
+        <button role="tab" data-tab="matrix" class="main-tab">2. ตารางเทียบภาพชี้ลูกศร (30)</button>
+        <button role="tab" data-tab="boards" class="main-tab">3. บอร์ด PNG 7 หมวด</button>
+        <button role="tab" data-tab="triage" class="main-tab">4. จำลองเคสจัดฟัน (8)</button>
+        <button role="tab" data-tab="quiz" class="main-tab">5. Quiz (30) &amp; Glossary/DOI</button>
+      </nav>
+      <div id="recallBar" class="hidden items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+        <span id="recallStats" class="font-semibold"></span>
+        <button id="recallResetBtn" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] font-bold">ซ่อนคำตอบทั้งหมดอีกครั้ง</button>
+      </div>
+    </header>
+
+    <main id="contentArea" class="space-y-3 min-w-0"></main>
+  </div>
+
+  <div id="lightbox" class="hidden fixed inset-0 z-50 bg-black/85 items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-5xl w-full max-h-[94vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between gap-2 p-3 border-b border-[var(--border)]">
+        <div class="min-w-0"><div id="lbTitle" class="text-sm font-bold truncate"></div><div id="lbSub" class="text-xs text-[var(--muted-foreground)] truncate"></div></div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="lbArrowBtn" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">ซ่อนลูกศร</button>
+          <button id="lbClose" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">ปิด</button>
+        </div>
+      </div>
+      <div class="p-3 overflow-auto flex-1 flex flex-col items-center gap-2 bg-[#0f172a]">
+        <div class="relative w-full max-w-4xl">
+          <img id="lbImg" alt="Zoomed plate" class="w-full h-auto block rounded-xl" />
+          <svg id="lbSvg" viewBox="0 0 640 440" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
+        </div>
+        <div id="lbLegend" class="flex flex-wrap justify-center gap-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ATLAS_DATA = {
+  "meta": {
+    "title": "Orthodontics — 3D Motion & Visual Decision Atlas (ค้างออก 2570 #11)",
+    "version": "v1-review",
+    "exam_questions_covered": 246,
+    "nl2_count": 194,
+    "nl2_ortho_cat": 123,
+    "nl1_count": 52,
+    "overdue_2570_topics": 1,
+    "rows_count": 30,
+    "plates_count": 60,
+    "boards_count": 7,
+    "canonical_terms_total": 141,
+    "canonical_terms_missing": []
+  },
+  "clusters": [
+    {
+      "id": "c1",
+      "label": "1. [ค้าง #11] Growth, Cleft, Scammon & CVM",
+      "board": "ortho_board_1_growth_overdue11.webp",
+      "count": 5
+    },
+    {
+      "id": "c2",
+      "label": "2. Thai Ceph (84/81/3-4), FMA & 3 Tx Options",
+      "board": "ortho_board_2_ceph_thai_norms.webp",
+      "count": 4
+    },
+    {
+      "id": "c3",
+      "label": "3. Angle, Pseudo-III, Leeway & C->D->4",
+      "board": "ortho_board_3_angle_mixed_space.webp",
+      "count": 5
+    },
+    {
+      "id": "c4",
+      "label": "4. Crossbite+Shift, Habits & Impacted #3",
+      "board": "ortho_board_4_crossbite_habits.webp",
+      "count": 4
+    },
+    {
+      "id": "c5",
+      "label": "5. Cres, M/F 10:1, Forces & Hyalinization",
+      "board": "ortho_board_5_biomechanics_forces.webp",
+      "count": 4
+    },
+    {
+      "id": "c6",
+      "label": "6. Headgear/Facemask, RPE, NiTi/TMA & Hawley",
+      "board": "ortho_board_6_appliances_wires.webp",
+      "count": 4
+    },
+    {
+      "id": "c7",
+      "label": "7. CSF, Retainers, Perio-Ortho & Cutoffs",
+      "board": "ortho_board_7_retention_golden.webp",
+      "count": 4
+    }
+  ],
+  "arrows": {
+    "or_c1_cl": [
+      [
+        42,
+        34,
+        18,
+        82,
+        "#c084fc",
+        "Maxillary + Medial Nasal!"
+      ],
+      [
+        56,
+        38,
+        82,
+        20,
+        "#fbbf24",
+        "Failed wk 5-6 (NOT Lateral!)"
+      ]
+    ],
+    "or_c1_clp": [
+      [
+        50,
+        44,
+        18,
+        82,
+        "#38bdf8",
+        "Premaxilla (Medial nasal)"
+      ],
+      [
+        48,
+        62,
+        82,
+        82,
+        "#4ade80",
+        "2nd palate wk 7-9"
+      ]
+    ],
+    "or_c1_scam": [],
+    "or_c1_post": [
+      [
+        50,
+        46,
+        18,
+        82,
+        "#4ade80",
+        "Mandible = General curve!"
+      ]
+    ],
+    "or_c1_wlh": [],
+    "or_c1_syn": [],
+    "or_c1_cvm": [],
+    "or_c1_ceph": [
+      [
+        56,
+        62,
+        18,
+        82,
+        "#fbbf24",
+        "C2-C4 notch = CS3-CS4!"
+      ],
+      [
+        48,
+        36,
+        82,
+        20,
+        "#38bdf8",
+        "Sella / Nasion / Base"
+      ]
+    ],
+    "or_c1_etio": [],
+    "or_c1_1808": [
+      [
+        52,
+        48,
+        18,
+        82,
+        "#38bdf8",
+        "Combine Ceph + OPG + Photos"
+      ]
+    ],
+    "or_c2_thai": [],
+    "or_c2_1313": [
+      [
+        30,
+        38,
+        18,
+        82,
+        "#38bdf8",
+        "Large overjet -> ANB >4!"
+      ],
+      [
+        64,
+        52,
+        82,
+        20,
+        "#fbbf24",
+        "Check SNB (retrognathic?)"
+      ]
+    ],
+    "or_c2_vert": [],
+    "or_c2_2555": [
+      [
+        52,
+        26,
+        18,
+        82,
+        "#38bdf8",
+        "Deep bite -> Low angle!"
+      ],
+      [
+        52,
+        72,
+        82,
+        82,
+        "#4ade80",
+        "Anterior bite plane"
+      ]
+    ],
+    "or_c2_dent": [],
+    "or_c2_ceph2": [
+      [
+        70,
+        56,
+        82,
+        82,
+        "#c084fc",
+        "E-Line: Nose->Chin!"
+      ],
+      [
+        64,
+        62,
+        18,
+        82,
+        "#4ade80",
+        "IMPA ~90-95 deg"
+      ]
+    ],
+    "or_c2_3way": [],
+    "or_c2_919": [
+      [
+        50,
+        32,
+        18,
+        82,
+        "#4ade80",
+        "Match CVM + Severity!"
+      ]
+    ],
+    "or_c3_959": [
+      [
+        50,
+        28,
+        18,
+        82,
+        "#f87171",
+        "ICP: Anterior crossbite"
+      ],
+      [
+        50,
+        74,
+        82,
+        82,
+        "#4ade80",
+        "CR: Edge-to-edge = Pseudo-III!"
+      ]
+    ],
+    "or_c3_3222": [
+      [
+        36,
+        48,
+        18,
+        82,
+        "#38bdf8",
+        "Mesiobuccal cusp distal!"
+      ],
+      [
+        68,
+        52,
+        82,
+        20,
+        "#c084fc",
+        "Check Div 1 vs Div 2!"
+      ]
+    ],
+    "or_c3_lee": [],
+    "or_c3_818": [
+      [
+        44,
+        48,
+        18,
+        82,
+        "#38bdf8",
+        "Canine Class check!"
+      ]
+    ],
+    "or_c3_ud": [],
+    "or_c3_1682": [
+      [
+        52,
+        26,
+        18,
+        82,
+        "#f87171",
+        "Ectopic / supernumerary!"
+      ],
+      [
+        52,
+        56,
+        82,
+        82,
+        "#4ade80",
+        "Diastema: Wait or X-ray!"
+      ]
+    ],
+    "or_c3_tj": [],
+    "or_c3_1239": [
+      [
+        52,
+        62,
+        18,
+        82,
+        "#38bdf8",
+        "4 lower incisors -> /2 + 10.5"
+      ]
+    ],
+    "or_c3_se": [],
+    "or_c3_pan": [
+      [
+        54,
+        34,
+        18,
+        82,
+        "#f87171",
+        "Impacted #23 -> check bud!"
+      ],
+      [
+        60,
+        44,
+        82,
+        20,
+        "#4ade80",
+        "Order: C -> D -> 4!"
+      ]
+    ],
+    "or_c4_ant": [],
+    "or_c4_2601": [
+      [
+        56,
+        48,
+        18,
+        82,
+        "#f87171",
+        "Complete ant.+post. X-bite"
+      ],
+      [
+        32,
+        34,
+        82,
+        20,
+        "#fbbf24",
+        "Rule out Skeletal III!"
+      ]
+    ],
+    "or_c4_post": [],
+    "or_c4_1307": [
+      [
+        50,
+        72,
+        18,
+        82,
+        "#38bdf8",
+        "Bilateral expand -> Quad-helix"
+      ]
+    ],
+    "or_c4_hab": [],
+    "or_c4_2548": [
+      [
+        50,
+        48,
+        18,
+        82,
+        "#fbbf24",
+        "Anterior open bite -> habit?"
+      ],
+      [
+        48,
+        32,
+        82,
+        20,
+        "#4ade80",
+        "Palatal crib + stop >4-6y"
+      ]
+    ],
+    "or_c4_can": [],
+    "or_c4_3498": [
+      [
+        54,
+        34,
+        18,
+        82,
+        "#c084fc",
+        "Check #22 root resorption!"
+      ],
+      [
+        60,
+        44,
+        82,
+        20,
+        "#4ade80",
+        "SLOB: Same = Palatal!"
+      ]
+    ],
+    "or_c5_mf": [],
+    "or_c5_cres": [],
+    "or_c5_frc": [],
+    "or_c5_bio": [],
+    "or_c5_pt": [],
+    "or_c5_lag": [],
+    "or_c5_earr": [],
+    "or_c5_anc": [],
+    "or_c6_ort": [],
+    "or_c6_1313b": [
+      [
+        30,
+        38,
+        18,
+        82,
+        "#38bdf8",
+        "CS3-4: Twin-Block / HG!"
+      ]
+    ],
+    "or_c6_rpe": [],
+    "or_c6_ud2": [
+      [
+        52,
+        56,
+        18,
+        82,
+        "#fbbf24",
+        "Transseptal closes RPE gap!"
+      ]
+    ],
+    "or_c6_wr": [],
+    "or_c6_wire_s": [],
+    "or_c6_hw": [],
+    "or_c6_2555b": [
+      [
+        52,
+        26,
+        18,
+        82,
+        "#4ade80",
+        "Open post. -> Deep bite tx!"
+      ]
+    ],
+    "or_c7_csf": [],
+    "or_c7_2548b": [
+      [
+        50,
+        32,
+        18,
+        82,
+        "#f87171",
+        "Cut supracrestal fibers!"
+      ]
+    ],
+    "or_c7_ret": [],
+    "or_c7_3490": [
+      [
+        50,
+        48,
+        18,
+        82,
+        "#38bdf8",
+        "Hold arch width long-term!"
+      ]
+    ],
+    "or_c7_se": [],
+    "or_c7_818b": [
+      [
+        44,
+        28,
+        18,
+        82,
+        "#4ade80",
+        "Healthy gingiva + OHI!"
+      ]
+    ],
+    "or_c7_gold": [],
+    "or_c7_4349b": [
+      [
+        42,
+        34,
+        18,
+        82,
+        "#c084fc",
+        "Max + Medial Nasal (wk 5-6)!"
+      ]
+    ]
+  },
+  "rows": [
+    {
+      "id": 1,
+      "cluster": "c1",
+      "scope": "both",
+      "title": "1. [ค้าง 2570 #11] Unilateral Cleft Lip (wk 5-6) vs Cleft Palate (wk 7-9) (Q#4349)",
+      "nl_tag": "ค้าง 2570 #11 · Q#4349",
+      "left_key": "or_c1_cl",
+      "left_cap": "ภาพจริง NL 1 2563 Q#4349: Unilateral Left Cleft Lip (Maxillary + Medial Nasal!)",
+      "left_arrows": [
+        [
+          42,
+          34,
+          18,
+          82,
+          "#c084fc",
+          "Maxillary + Medial Nasal!"
+        ],
+        [
+          56,
+          38,
+          82,
+          20,
+          "#fbbf24",
+          "Failed wk 5-6 (NOT Lateral!)"
+        ]
+      ],
+      "right_key": "or_c1_clp",
+      "right_cap": "ภาพจริง NL 1 2566 Q#3673: Bilateral Cleft Lip & Palate (Premaxilla โปรเจกต์)",
+      "right_arrows": [
+        [
+          50,
+          44,
+          18,
+          82,
+          "#38bdf8",
+          "Premaxilla (Medial nasal)"
+        ],
+        [
+          48,
+          62,
+          82,
+          82,
+          "#4ade80",
+          "2nd palate wk 7-9"
+        ]
+      ],
+      "key_l": "ค้าง 2570 #11 (NL2 2567 Q2): Unilateral Cleft Lip = Maxillary process + Medial nasal process ล้มเหลวในการเชื่อม wk 5–6 (ไม่ใช่ Lateral nasal!)",
+      "key_r": "Secondary Palate = Palatal shelves เชื่อม wk 7–9 (ลิ้นต้องลดลงก่อน!) · Rule of 10s ผ่าริมฝีปาก: 10 wk / 10 lb / Hb 10!",
+      "trap": "กับดักคลาสสิก: ข้อสอบหลอกตอบ Lateral nasal process -> ผิด! ต้องเป็น Medial nasal process!"
+    },
+    {
+      "id": 2,
+      "cluster": "c1",
+      "scope": "both",
+      "title": "2. [ค้าง 2570 #11] Scammon's 4 Growth Curves (Neural · Lymphoid · General · Genital)",
+      "nl_tag": "ค้าง 2570 #11 · Scammon",
+      "left_key": "or_c1_scam",
+      "left_cap": "เทียบ 4 เส้นกราฟ Scammon: Neural 6–7y · Lymphoid 200% ที่ 12y · Mandible = General!",
+      "left_arrows": [],
+      "right_key": "or_c1_post",
+      "right_cap": "ภาพจริง NL 1 2566 Q#3490: Cleft Post-Op (ต้องติดตาม Mandible โตช้าสุด!)",
+      "right_arrows": [
+        [
+          50,
+          46,
+          18,
+          82,
+          "#4ade80",
+          "Mandible = General curve!"
+        ]
+      ],
+      "key_l": "Neural (Brain / Vault) = 90% อายุ 6–7 ปี · Lymphoid = พีค 200% อายุ 12 ปี · General = Mandible โตยาวและช้าที่สุด!",
+      "key_r": "Genital = ช้าตอนเด็ก พุ่งแรงช่วงวัยรุ่น · หากมี Class III ต้องรอ Mandible หยุดโตเต็มที่ ก่อนผ่าตัด BSSO!",
+      "trap": "ในคนไข้ Cleft: มักเกิด Maxillary hypoplasia (Class III) เพราะแผลผ่าตัดเพดานดึงรั้งขากรรไกรบน!"
+    },
+    {
+      "id": 3,
+      "cluster": "c1",
+      "scope": "nl2",
+      "title": "3. [ค้าง 2570 #11] ลำดับหยุดโต Width -> Length -> Height & Mechanism (Enlow V-Principle)",
+      "nl_tag": "ค้าง 2570 #11 · W->L->H",
+      "left_key": "or_c1_wlh",
+      "left_cap": "กฎเหล็กการหยุดโต 3 มิติ: Width (ก่อนวัยรุ่น) -> Length -> Height (สุดท้าย!)",
+      "left_arrows": [],
+      "right_key": "or_c1_syn",
+      "right_cap": "กลไก Synchondrosis (Endochondral) vs Sutures vs Condylar Cartilage",
+      "right_arrows": [],
+      "key_l": "ลำดับหยุดโต (ค้าง 2570 #11): Width (ก่อน) -> Length -> Height (สุดท้าย)! (จึงต้องขยาย Crossbite ตอนเด็ก ก่อนเพดานปิด!)",
+      "key_r": "Enlow V-Principle: ด้านในตัว V = Apposition, ด้านนอก = Resorption · Spheno-occipital synchondrosis ปิดช้าสุด (~16–18y!)",
+      "trap": "กะโหลกศีรษะ/ขากรรไกรสร้างแบบ Intramembranous, แต่ฐานกะโหลก (Synchondroses) สร้างแบบ Endochondral!"
+    },
+    {
+      "id": 4,
+      "cluster": "c1",
+      "scope": "nl2",
+      "title": "4. [ค้าง 2570 #11] Skeletal Maturity: Hand-Wrist (Ulnar Sesamoid) & CVM (CS3–CS4!)",
+      "nl_tag": "ค้าง 2570 #11 · CVM CS3-4",
+      "left_key": "or_c1_cvm",
+      "left_cap": "เทียบ CVM 6 ระยะ (C2/C3/C4 บนฟิล์ม Ceph!) — CS3–CS4 = Peak Growth!",
+      "left_arrows": [],
+      "right_key": "or_c1_ceph",
+      "right_cap": "ภาพจริง NL 1 2566 Q#3533: Lateral Ceph (อ่าน C2–C4 & จุด S/N/A/B!)",
+      "right_arrows": [
+        [
+          56,
+          62,
+          18,
+          82,
+          "#fbbf24",
+          "C2-C4 notch = CS3-CS4!"
+        ],
+        [
+          48,
+          36,
+          82,
+          20,
+          "#38bdf8",
+          "Sella / Nasion / Base"
+        ]
+      ],
+      "key_l": "NL2 2568 Q19 (Hand-wrist): Ulnar sesamoid (กระดูกงา) โผล่ = เริ่มเข้าสู่ Pubertal growth spurt!",
+      "key_r": "CVM (อ่านจาก Lateral Ceph ไม่ต้องฉายรังสีมือเพิ่ม!): CS3–CS4 = พีคโตสุด (ทำ Growth modification!) · CS6 = หยุดโตแล้ว (ผ่าตัด/ฝังรากเทียม!)",
+      "trap": "การผ่าตัด BSSO ใน Class III ต้องรอ CS6 + Serial Ceph 2 ใบห่าง 6–12 เดือน ไม่เปลี่ยนแปลง!"
+    },
+    {
+      "id": 5,
+      "cluster": "c1",
+      "scope": "nl2",
+      "title": "5. [ค้าง 2570 #11] Etiology (Genetics vs Habit) & Adult Cleft -> Orthognathic Surgery",
+      "nl_tag": "ค้าง 2570 #11 · Etiology",
+      "left_key": "or_c1_etio",
+      "left_cap": "แยกสาเหตุ Skeletal Class II/III (พันธุกรรม!) vs Open Bite/Crossbite (นิสัย!)",
+      "left_arrows": [],
+      "right_key": "or_c1_1808",
+      "right_cap": "ภาพจริง NL 2 Q#1808: บันทึกครบชุด (Ceph + Panoramic + Profile + Intraoral)",
+      "right_arrows": [
+        [
+          52,
+          48,
+          18,
+          82,
+          "#38bdf8",
+          "Combine Ceph + OPG + Photos"
+        ]
+      ],
+      "key_l": "ค้าง 2570 #11: Retrognathic Class II ไม่มีนิสัยผิดปกติ = พันธุกรรม (Genetics) · ผู้ใหญ่ Cleft หยุดโตแล้ว = Ortho + Orthognathic Surgery!",
+      "key_r": "ตรวจความพร้อมก่อนผ่าตัดขากรรไกร: ยืนยัน Growth cessation, จัดฟัน Decompensation และจำลองผ่าตัดบน Ceph!",
+      "trap": "ใน Class II / III ที่โตจบแล้ว (CS6) ห้ามใช้ Twin-block / Facemask (ไม่ได้ผล!) -> ใช้ Camouflage หรือ Surgery!"
+    },
+    {
+      "id": 6,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "6. Thai Cephalometric Norms: SNA 84–85° · SNB 81° · ANB 3–4° (vs Caucasian!)",
+      "nl_tag": "NL 2 · Q#959 / Q#1313",
+      "left_key": "or_c2_thai",
+      "left_cap": "เทียบค่าปกติคนไทย (84–85 / 81 / 3–4°) vs ตะวันตก (82 / 80 / 2°) & Wits!",
+      "left_arrows": [],
+      "right_key": "or_c2_1313",
+      "right_cap": "ภาพจริง NL 2 Q#1313: Overjet ยื่น (วัดค่า ANB/SNA/SNB ดู Skeletal II!)",
+      "right_arrows": [
+        [
+          30,
+          38,
+          18,
+          82,
+          "#38bdf8",
+          "Large overjet -> ANB >4!"
+        ],
+        [
+          64,
+          52,
+          82,
+          20,
+          "#fbbf24",
+          "Check SNB (retrognathic?)"
+        ]
+      ],
+      "key_l": "คนไทยปกติ: SNA 84–85° · SNB 81° · ANB 3–4° (นูนกว่าฝรั่ง 82 / 80 / 2°!) · ANB >4–5° = Skeletal II · ANB <0–1° = Skeletal III!",
+      "key_r": "Wits Appraisal: ลากตั้งฉากจากจุด A & B ลงบน Occlusal plane — แก้ error กรณีฐานกะโหลก SN เอียง!",
+      "trap": "ข้อสอบ Q#959: ANB = -2° + SN-MP = 40° = Skeletal Class III + Hyperdivergent (Open-bite tendency)!"
+    },
+    {
+      "id": 7,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "7. Vertical Cephalometrics (SN-GoGn / FMA) & Hyper vs Hypodivergent",
+      "nl_tag": "NL 2 Vertical Ceph",
+      "left_key": "or_c2_vert",
+      "left_cap": "เทียบ High-Angle (Open Bite / หน้ายาว) vs Low-Angle (Deep Bite / หน้าสั้น!)",
+      "left_arrows": [],
+      "right_key": "or_c2_2555",
+      "right_cap": "ภาพจริง NL 2 Q#2555: เด็ก 8 ปี Class I + Deep Bite 90% (Hypodivergent)",
+      "right_arrows": [
+        [
+          52,
+          26,
+          18,
+          82,
+          "#38bdf8",
+          "Deep bite -> Low angle!"
+        ],
+        [
+          52,
+          72,
+          82,
+          82,
+          "#4ade80",
+          "Anterior bite plane"
+        ]
+      ],
+      "key_l": "SN-GoGn >36° / FMA >30° = Hyperdivergent (หน้ายาว/สบเปิด!) -> ใช้ High-pull headgear! · <28° / <20° = Hypodivergent (หน้าสั้น/สบลึก!)",
+      "key_r": "Anterior bite plane: ให้ฟันหน้าล่างกัด -> ฟันหลังลอยเปิด -> Posterior eruption แก้ Deep bite! (ใช้ใน Low-angle!)",
+      "trap": "ถ้าใส่ Cervical-pull headgear ในคนไข้ High-angle open bite จะยิ่งดึงฟันกรามยื่น -> เปิดหน้ายาวหนักกว่าเดิม!"
+    },
+    {
+      "id": 8,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "8. Dental Inclination (U1-SN · IMPA 90–95° · Interincisal) & Ricketts E-Line",
+      "nl_tag": "NL 2 Soft Tissue",
+      "left_key": "or_c2_dent",
+      "left_cap": "มุมแกนฟันหน้า (U1-SN 103° / IMPA 90–95°) & เส้นริมฝีปาก Ricketts E-Line!",
+      "left_arrows": [],
+      "right_key": "or_c2_ceph2",
+      "right_cap": "ภาพจริง NL 1 2566 Q#3533: ลากจุด Nose Tip -> Soft Chin (E-line) & UI/LI",
+      "right_arrows": [
+        [
+          70,
+          56,
+          82,
+          82,
+          "#c084fc",
+          "E-Line: Nose->Chin!"
+        ],
+        [
+          64,
+          62,
+          18,
+          82,
+          "#4ade80",
+          "IMPA ~90-95 deg"
+        ]
+      ],
+      "key_l": "Interincisal <120° = ฟันยื่น 2 ขากรรไกร · >140° = Class II Div 2 (Deep bite) · Ricketts E-Line = ปลายจมูกถึงคาง (บน -4 mm / ล่าง -2 mm)",
+      "key_r": "Natural Compensation ใน Class III: ฟันหน้าบนงุ้มออก / ล่างงุ้มเข้า -> ก่อนผ่าตัดต้อง Decompensate (ดึงกลับมาตั้งตรง ทำให้ Reverse overjet แย่ลงชั่วคราว!)",
+      "trap": "ถ้าคนไข้ Class III ปวด/ตกใจว่าทำไมจัดก่อนผ่าตัดแล้วคางยื่นหนักขึ้น -> แปลว่าทำ Decompensation ถูกต้อง!"
+    },
+    {
+      "id": 9,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "9. เลือก 3 เส้นทางรักษา: Growth Mod (CS3–4) vs Camouflage vs Surgery (CS6)",
+      "nl_tag": "NL 2 Tx Strategy",
+      "left_key": "or_c2_3way",
+      "left_cap": "ตารางตัดสินใจ 3 ทางเลือกตามความรุนแรง ANB & อายุกระดูก CVM!",
+      "left_arrows": [],
+      "right_key": "or_c2_919",
+      "right_cap": "ภาพจริง NL 2 Q#919: ชุดภาพในปาก 5 มุมประเมินทางเลือก Camouflage vs Surgery",
+      "right_arrows": [
+        [
+          50,
+          32,
+          18,
+          82,
+          "#4ade80",
+          "Match CVM + Severity!"
+        ]
+      ],
+      "key_l": "กำลังโต CS3–CS4 -> Growth Mod · หยุดโต CS6 คลาดน้อยหน้าดี -> Camouflage · หยุดโตคลาดมาก/หน้าเบี้ยว -> Orthognathic Surgery!",
+      "key_r": "Facemask + RPE ใน Class III ต้องเริ่ม เร็ว (<8–10 ปี) ก่อนรอยประสานเพดานแข็งตัว!",
+      "trap": "การ Camouflage ถอนซี่ 4 ดึงฟันหน้าในผู้ป่วย Class II ที่จมูกโด่งคางถอยมาก -> ทำให้โปรไฟล์หน้ายุบแบนกว่าเดิม!"
+    },
+    {
+      "id": 10,
+      "cluster": "c3",
+      "scope": "both",
+      "title": "10. Angle Class I / II Div 1 vs Div 2 / III & Pseudo-Class III (ICP vs CR! Q#959)",
+      "nl_tag": "NL 1 Q#3222 / NL 2 Q#959",
+      "left_key": "or_c3_959",
+      "left_cap": "ภาพจริง NL 2 Q#959: เทียบ ICP (สบไขว้) vs CR (ฟันหน้าชน Edge-to-Edge!) = Pseudo-III!",
+      "left_arrows": [
+        [
+          50,
+          28,
+          18,
+          82,
+          "#f87171",
+          "ICP: Anterior crossbite"
+        ],
+        [
+          50,
+          74,
+          82,
+          82,
+          "#4ade80",
+          "CR: Edge-to-edge = Pseudo-III!"
+        ]
+      ],
+      "right_key": "or_c3_3222",
+      "right_cap": "ภาพจริง NL 1 2567 Q#3222: Angle Class III (MB cusp #16 อยู่หลัง MB groove #46!)",
+      "right_arrows": [
+        [
+          36,
+          48,
+          18,
+          82,
+          "#38bdf8",
+          "Mesiobuccal cusp distal!"
+        ],
+        [
+          68,
+          52,
+          82,
+          20,
+          "#c084fc",
+          "Check Div 1 vs Div 2!"
+        ]
+      ],
+      "key_l": "Angle ดูที่ MB cusp ฟันกรามบนซี่ 6 vs MB groove ซี่ 6 ล่าง: II Div 1 = ฟันหน้าบนยื่น · II Div 2 = ฟันตัดกลางงุ้มใน + Deep bite!",
+      "key_r": "Pseudo-Class III (Q#959): ตรวจ CR กัด Edge-to-Edge แล้วเลื่อนไปหน้าใน ICP -> แก้ไขง่ายด้วยการดันฟันหน้าบนออก!",
+      "trap": "ข้อสอบ Q#3222: แม้ฟันหน้าล่างไม่คร่อมฟันบน, ถ้าฟันกรามซี่ 6 เป็น Class III ก็ยังเรียก Angle Class III!"
+    },
+    {
+      "id": 11,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "11. Nance Leeway Space (บน 0.9 / ล่าง 1.7 mm) & Late Mesial Shift",
+      "nl_tag": "NL 2 · 0.9 / 1.7 mm!",
+      "left_key": "or_c3_lee",
+      "left_cap": "สูตร Leeway Space = (c+d+e) - (3+4+5): ฟันกรามน้ำนม e ใหญ่กว่า 5!",
+      "left_arrows": [],
+      "right_key": "or_c3_818",
+      "right_cap": "ภาพจริง NL 2 Q#818: Canine Class I / II (เทียบจากความสัมพันธ์เขี้ยวและ #6)",
+      "right_arrows": [
+        [
+          44,
+          48,
+          18,
+          82,
+          "#38bdf8",
+          "Canine Class check!"
+        ]
+      ],
+      "key_l": "Leeway Space (Nance): ฟันบน 0.9 mm/ข้าง · ฟันล่าง 1.7 mm/ข้าง (3.4 mm ทั้งขากรรไกรล่าง!)",
+      "key_r": "Flush terminal plane -> Class I ผ่าน Late mesial shift เมื่อซี่ e หลุด! · Distal step -> Class II!",
+      "trap": "ในเด็ก Crowding ล่างเล็กน้อย 2–3 mm: ใส่ Lower Lingual Holding Arch (LLHA) ก่อนซี่ 75/85 หลุด เพื่อเก็บ Leeway space!"
+    },
+    {
+      "id": 12,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "12. Ugly Duckling Stage (7–11 ปี -> หายเอง!) vs Mesiodens / Frenectomy (Q#1682)",
+      "nl_tag": "NL 2 · DO NOT CLOSE!",
+      "left_key": "or_c3_ud",
+      "left_cap": "ระยะลูกเป็ดขี้เหร่ (7–11 ปี): เขี้ยวแท้ดันรากฟันตัดข้าง -> ห้ามรีบดึงปิด!",
+      "left_arrows": [],
+      "right_key": "or_c3_1682",
+      "right_cap": "ภาพจริง NL 2 Q#1682: ฟันหน้าขึ้นผิดปกติ/ช่องว่าง (ถ่าย X-ray เช็ก Mesiodens!)",
+      "right_arrows": [
+        [
+          52,
+          26,
+          18,
+          82,
+          "#f87171",
+          "Ectopic / supernumerary!"
+        ],
+        [
+          52,
+          56,
+          82,
+          82,
+          "#4ade80",
+          "Diastema: Wait or X-ray!"
+        ]
+      ],
+      "key_l": "Ugly Duckling (7–11 ปี): รากเขี้ยวแท้ดันรากฟันตัดข้างทำให้ช่องกลางเปิด <2 mm -> หายเองเมื่อเขี้ยวขึ้น — ห้ามรีบปิด!",
+      "key_r": "ถ้า Blanching test บวก (High labial frenum): ดึงปิดช่องกลางให้ชิด ก่อน -> จึงค่อยตัด Frenectomy (กันแผลเป็นขวาง!)",
+      "trap": "ถ้าพบช่องกลางกว้าง >2 mm หรือซี่ #11/#21 ขึ้นไม่เท่ากัน -> ถ่าย X-ray เช็ก Mesiodens ทันที!"
+    },
+    {
+      "id": 13,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "13. Mixed Dentition Space Analysis (Moyers · Tanaka-Johnston: +11 / +10.5!)",
+      "nl_tag": "NL 2 Formula!",
+      "left_key": "or_c3_tj",
+      "left_cap": "สูตร Tanaka-Johnston (ไม่ต้องเปิดตาราง!) เทียบ Moyers 75th Percentile",
+      "left_arrows": [],
+      "right_key": "or_c3_1239",
+      "right_cap": "ภาพจริง NL 2 Q#1239: ชุดฟันผสมตรวจช่องว่าง & พัฒนาการฟันแท้",
+      "right_arrows": [
+        [
+          52,
+          62,
+          18,
+          82,
+          "#38bdf8",
+          "4 lower incisors -> /2 + 10.5"
+        ]
+      ],
+      "key_l": "Tanaka-Johnston: ใช้ผลรวมความกว้าง 4 ฟันหน้าล่าง (#32,#31,#41,#42) หาร 2 -> +10.5 mm (ล่าง) · +11.0 mm (บน) ต่อข้าง!",
+      "key_r": "Moyers: ใช้ฟันหน้าล่าง 4 ซี่เปิดตารางมาตรฐานที่ 75th percentile · ถ้า Missing / Ectopic ให้ใช้ X-ray วัดสัดส่วน!",
+      "trap": "อย่าเผลอใช้ความกว้างฟันหน้า บน แทนฟันหน้า ล่าง ในสูตร Tanaka-Johnston / Moyers!"
+    },
+    {
+      "id": 14,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "14. Serial Extraction Sequence: C -> D -> 4! (Class I Severe Crowding)",
+      "nl_tag": "NL 2 · C -> D -> 4!",
+      "left_key": "or_c3_se",
+      "left_cap": "ลำดับถอนฟัน Serial Extraction (C -> D -> 4) & ข้อบ่งชี้ / ข้อห้าม!",
+      "left_arrows": [],
+      "right_key": "or_c3_pan",
+      "right_cap": "ภาพจริง NL 1 2566 Q#3498: Panoramic ตรวจลำดับหน่อ #3, #4, #5 ก่อนวางแผนถอน",
+      "right_arrows": [
+        [
+          54,
+          34,
+          18,
+          82,
+          "#f87171",
+          "Impacted #23 -> check bud!"
+        ],
+        [
+          60,
+          44,
+          82,
+          20,
+          "#4ade80",
+          "Order: C -> D -> 4!"
+        ]
+      ],
+      "key_l": "ท่องลำดับ: C -> D -> 4 (1. ถอน C จัดฟันหน้า -> 2. ถอน D เร่ง #4 ขึ้น -> 3. ถอน #4 ให้ #3 ลงช่อง!)",
+      "key_r": "ข้อบ่งชี้เฉพาะ: Class I, Normal overbite/face, Severe crowding >= 8–10 mm (No missing teeth!)",
+      "trap": "ข้อห้าม Serial Extraction: Deep bite (จะยิ่งลึกขึ้น!), Class II / III, หรือ Crowding <5 mm!"
+    },
+    {
+      "id": 15,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "15. Anterior Crossbite (1-Tooth Dental) — Z-Spring & Positive Overbite Rule!",
+      "nl_tag": "NL 2 · Crossbite Tx",
+      "left_key": "or_c4_ant",
+      "left_cap": "แก้ฟันหน้าสบไขว้ 1 ซี่ด้วย Z-Spring + Posterior Bite Plane!",
+      "left_arrows": [],
+      "right_key": "or_c4_2601",
+      "right_cap": "ภาพจริง NL 1 2569 Q#2601: Complete Crossbite Class III (ต้องแยก Dental vs Skeletal!)",
+      "right_arrows": [
+        [
+          56,
+          48,
+          18,
+          82,
+          "#f87171",
+          "Complete ant.+post. X-bite"
+        ],
+        [
+          32,
+          34,
+          82,
+          20,
+          "#fbbf24",
+          "Rule out Skeletal III!"
+        ]
+      ],
+      "key_l": "ฟันหน้าสบไขว้ซี่เดียว (Dental + มีพื้นที่): ใช้ Z-spring (0.5 mm) + Posterior bite plane (เปิดฟันให้ข้ามพ้น!) · Positive overbite = คงสภาพเอง (Self-retaining)!",
+      "key_r": "แต่ถ้าสบไขว้ หลายซี่ + ไม่มี Positive overbite + คางยื่น (Q#2601): ต้องสงสัย Skeletal Class III (ใช้ Facemask + RPE ใน <8–10y!)",
+      "trap": "อย่าลืมตรวจ Space ก่อนดันฟันหน้าขึ้น — ถ้าที่แคบเกินไปฟันจะไม่ข้าม!"
+    },
+    {
+      "id": 16,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "16. Posterior Crossbite WITH Functional Shift -> Early Bilateral Expansion!",
+      "nl_tag": "NL 2 · Quad-Helix / RPE",
+      "left_key": "or_c4_post",
+      "left_cap": "กลไกขากรรไกรล่างเบี่ยง (CR->ICP Shift) & การขยายขากรรไกรบน 2 ข้าง!",
+      "left_arrows": [],
+      "right_key": "or_c4_1307",
+      "right_cap": "ภาพจริง NL 2 Q#1307: เด็กหน้า/สบฟันมี Posterior Crossbite & Shift",
+      "right_arrows": [
+        [
+          50,
+          72,
+          18,
+          82,
+          "#38bdf8",
+          "Bilateral expand -> Quad-helix"
+        ]
+      ],
+      "key_l": "ฟันหลังสบไขว้ ข้างเดียว ที่มี Functional shift (CR->ICP): จริงๆ คือ เพดานแคบ 2 ข้าง -> รักษาด้วยการขยาย 2 ข้าง (Quad-helix / W-arch / RPE)!",
+      "key_r": "ต้องรีบแก้ใน ชุดฟันผสม เพราะปล่อยไว้จะเกิด Skeletal mandibular asymmetry (หน้าเบี้ยวถาวร!)",
+      "trap": "ข้อสอบหลอก: สบไขว้ข้างเดียวที่มี shift -> ห้ามตอบขยายข้างเดียว! ต้องขยาย 2 ข้าง!"
+    },
+    {
+      "id": 17,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "17. Oral Habits: Thumb Sucking (>4–6y -> Palatal Crib) & Mouth Breathing",
+      "nl_tag": "NL 2 · Habits & Open Bite",
+      "left_key": "or_c4_hab",
+      "left_cap": "ผลของดูดนิ้ว (>4–6 ปี) vs หายใจทางปาก (Adenoid Facies!) & เครื่องมือแก้ไข",
+      "left_arrows": [],
+      "right_key": "or_c4_2548",
+      "right_cap": "ภาพจริง NL 2 Q#2548: เด็ก 12 ปี ฟันหน้าบนยื่น + Anterior Open Bite",
+      "right_arrows": [
+        [
+          50,
+          48,
+          18,
+          82,
+          "#fbbf24",
+          "Anterior open bite -> habit?"
+        ],
+        [
+          48,
+          32,
+          82,
+          20,
+          "#4ade80",
+          "Palatal crib + stop >4-6y"
+        ]
+      ],
+      "key_l": "ดูดนิ้ว >4–6 ปี: ฟันหน้าบนยื่น, ล่างงุ้ม, Anterior open bite, เพดานแคบรูป V + Posterior crossbite -> ใช้ Fixed palatal crib (เครื่องมือเตือน!)",
+      "key_r": "หายใจทางปาก (Adenoid facies): ส่ง ENT แก้ทางเดินหายใจ ก่อน จัดฟัน!",
+      "trap": "ถ้าเลิกดูดนิ้วได้ก่อน อายุ 4 ปี มักหายเองได้ (ไม่ต้องรีบใส่เครื่องมือ!)"
+    },
+    {
+      "id": 18,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "18. Ectopic #16/#26 & Palatally Impacted Canine #13/#23 (85% Palatal · SLOB!)",
+      "nl_tag": "NL 2 · Q#3498 Canine",
+      "left_key": "or_c4_can",
+      "left_cap": "สถิติเขี้ยวบนฝัง (85% ด้านเพดาน!) + ใช้ SLOB & การถอน #53/#63 ช่วย!",
+      "left_arrows": [],
+      "right_key": "or_c4_3498",
+      "right_cap": "ภาพจริง NL 1 2566 Q#3498: Panoramic เขี้ยวบนซ้าย #23 คุด (เช็ก CBCT/SLOB!)",
+      "right_arrows": [
+        [
+          54,
+          34,
+          18,
+          82,
+          "#c084fc",
+          "Check #22 root resorption!"
+        ],
+        [
+          60,
+          44,
+          82,
+          20,
+          "#4ade80",
+          "SLOB: Same = Palatal!"
+        ]
+      ],
+      "key_l": "เขี้ยวบนฝัง 85% อยู่ด้าน Palatal (SLOB: Same = Lingual/Palatal!) · เสี่ยงละลายราก #12/#22 -> ส่ง CBCT!",
+      "key_r": "ตรวจเจอเร็ว (10–13 ปี, ไม่ทับเกินครึ่งราก #12/#22): ถอน #53/#63 ช่วยให้เขี้ยวขึ้นเองได้ ~70–80%!",
+      "trap": "Ectopic #16 ติดใต้ขอบหลัง #55: ถ้าติดน้อย (<2 mm) ใช้ Brass wire separator หรือ Halterman!"
+    },
+    {
+      "id": 19,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "19. Center of Resistance (Cres), Couple & M/F Ratios (Bodily = 8–10:1!)",
+      "nl_tag": "NL 2 · M/F 10:1!",
+      "left_key": "or_c5_mf",
+      "left_cap": "เทียบอัตราส่วน Moment / Force (M/F): Tipping vs Bodily (10:1) vs Torque (12:1)",
+      "left_arrows": [],
+      "right_key": "or_c5_cres",
+      "right_cap": "ตำแหน่ง Center of Resistance (Cres): 1 ราก = 1/3–1/2 จากสันกระดูก -> apex!",
+      "right_arrows": [],
+      "key_l": "M/F Ratios: 0:1 Uncontrolled tip · 5:1 Controlled tip · 8–10:1 Bodily (Translation, ผ่าน Cres!) · 12:1 Root torque!",
+      "key_r": "Perio Bone Loss: Cres เลื่อนลงปลายราก (Apically) -> แรงเดิมสร้าง Moment สูงขึ้น -> ต้องลดแรง + เพิ่ม M/F!",
+      "trap": "การหมุนล้วน (Pure rotation) ใช้ Force couple (แรงเท่ากัน ขนาน ตรงข้ามกัน 2 แรง)!"
+    },
+    {
+      "id": 20,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "20. Optimal Orthodontic Force Levels (Intrusion 10–20 g · Bodily 70–120 g!)",
+      "nl_tag": "NL 2 · 10-20g Intrude!",
+      "left_key": "or_c5_frc",
+      "left_cap": "ตารางแรงที่เหมาะสมที่สุด (Intrusion เบาสุด! · Bodily หนักสุด!)",
+      "left_arrows": [],
+      "right_key": "or_c5_bio",
+      "right_cap": "กลไกชีววิทยา: Continuous vs Interrupted vs Intermittent Force",
+      "right_arrows": [],
+      "key_l": "Intrusion = 10–20 g (เบาที่สุด!) (แรงกดกระจุกที่ปลายรากเล็กๆ!) · Tip/Extrude/Rotate = 35–60 g · Bodily = 70–120 g!",
+      "key_r": "แรงในอุดมคติ = Light continuous force (เช่น NiTi) ให้หลอดเลือด PDL ไหลเวียนต่อได้ ไม่ขาดเลือด!",
+      "trap": "ถ้าใช้แรงหนักใน Intrusion -> ปลายรากละลาย (EARR) และเส้นเลือดขาด (Pulp necrosis)!"
+    },
+    {
+      "id": 21,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "21. Pressure–Tension: Frontal Resorption (Light) vs Hyalinization + Undermining!",
+      "nl_tag": "NL 2 · Hyalinization!",
+      "left_key": "or_c5_pt",
+      "left_cap": "เทียบแรงเบา (Frontal, เคลื่อนไวไม่ปวด!) vs แรงหนัก (Hyalinization + Undermining!)",
+      "left_arrows": [],
+      "right_key": "or_c5_lag",
+      "right_cap": "กลไกชีวเคมี: Pressure (PGE2 / IL-1b / RANKL) vs Tension (OPG!)",
+      "right_arrows": [],
+      "key_l": "แรงเบา -> Frontal resorption (หลอดเลือดเปิด, เคลื่อนต่อเนื่อง!) · แรงหนัก -> Hyalinization (เนื้อตายใส) -> Undermining resorption (ช้าลง 7–14 วัน + ปวด + รากละลาย!)",
+      "key_r": "ยาแก้ปวดคนไข้จัดฟัน: NSAIDs ยับยั้ง PGE2 ทำให้ฟันเคลื่อนช้าลง! (จึงนิยม Acetaminophen หากไม่ต้องการชะลอ OTM!)",
+      "trap": "ด้าน Pressure เด่น PGE2 / RANKL -> Osteoclasts · ด้าน Tension เด่น OPG -> Osteoblasts!"
+    },
+    {
+      "id": 22,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "22. External Apical Root Resorption (EARR) & Anchorage Types (TADs!)",
+      "nl_tag": "NL 2 · Max Incisor EARR",
+      "left_key": "or_c5_earr",
+      "left_cap": "ซี่ฟันที่รากละลายมากที่สุดจากจัดฟัน & 4 ปัจจัยเสี่ยงสำคัญ!",
+      "left_arrows": [],
+      "right_key": "or_c5_anc",
+      "right_cap": "ระดับ Anchorage: Minimum vs Moderate vs Maximum (TADs / Miniscrew!)",
+      "right_arrows": [],
+      "key_l": "รากละลาย (EARR) พบบ่อยสุดที่ Maxillary Incisors (#11/#21/#12/#22) -> พักแรง 2–3 เดือน ให้ Cementum ซ่อม + ถ่าย PA ติดตาม!",
+      "key_r": "Anchorage: TADs / Miniscrew = Absolute Skeletal Anchorage (ไม่มีฟันหลังขยับไปหน้า!) · ปิดช่องกลาง #11–#21 = Reciprocal (50/50)!",
+      "trap": "ถ้าพบ Severe EARR (>1/3 ราก) ระหว่างจัด -> หยุดแรงทันที + ลดเป้าหมายการเคลื่อนฟัน!"
+    },
+    {
+      "id": 23,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "23. Orthopedic Appliances: Class II (Twin-Block / HG) vs Class III (Facemask <8–10y)",
+      "nl_tag": "NL 2 · Facemask <8-10y",
+      "left_key": "or_c6_ort",
+      "left_cap": "เทียบ Headgear (Cervical vs High-Pull!) vs Reverse-Pull Facemask!",
+      "left_arrows": [],
+      "right_key": "or_c6_1313b",
+      "right_cap": "ภาพจริง NL 2 Q#1313: เลือก Twin-Block / Headgear ตามมุม FMA & CVM!",
+      "right_arrows": [
+        [
+          30,
+          38,
+          18,
+          82,
+          "#38bdf8",
+          "CS3-4: Twin-Block / HG!"
+        ]
+      ],
+      "key_l": "Class II (CS3–4): คางถอย = Twin-block / Activator · บนยื่น = Headgear (12–14 ชม./วัน) (High-angle -> High-pull!)",
+      "key_r": "Class III (บนยุบ): Facemask + RPE ต้องเริ่ม ก่อนอายุ 8–10 ปี (แรง 300–500 g/ข้าง, ก้ม 30° ไปข้างหน้า!)",
+      "trap": "ข้อสอบ High-angle Class II: ห้ามตอบ Cervical-pull HG (ดึงฟันกรามยื่น หน้ายิ่งยาว!)"
+    },
+    {
+      "id": 24,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "24. RPE / Hyrax (0.5 mm/day · Midpalatal Suture) vs Slow Expansion (Quad-Helix)",
+      "nl_tag": "NL 2 · RPE Midpalatal",
+      "left_key": "or_c6_rpe",
+      "left_cap": "เทียบ Rapid Palatal Expansion (2 รอบ/วัน!) vs Slow Expansion (W-arch / Quad-Helix)",
+      "left_arrows": [],
+      "right_key": "or_c6_ud2",
+      "right_cap": "ภาพจริง NL 2 Q#1682: แยก Diastema ปกติชั่วคราวขณะทำ RPE vs Mesiodens!",
+      "right_arrows": [
+        [
+          52,
+          56,
+          18,
+          82,
+          "#fbbf24",
+          "Transseptal closes RPE gap!"
+        ]
+      ],
+      "key_l": "RPE / Hyrax: หมุน 2 ครั้ง/วัน (0.5 mm/วัน) แยก Midpalatal suture -> เกิด Midline diastema ชั่วคราว (พิสูจน์ว่ารอยประสานแยกจริง!) · คงไว้ 3–6 เดือน!",
+      "key_r": "Quad-helix / W-arch = ขยายช้า (0.5–1 mm/สัปดาห์) · ถ้าผู้ใหญ่อายุ >18–20y เพดานปิดแล้ว -> ใช้ MARPE / SARPE!",
+      "trap": "อย่าตกใจกับ Diastema หลังทำ RPE — เส้นใย Transseptal fibers จะดึงปิดเองในไม่กี่สัปดาห์!"
+    },
+    {
+      "id": 25,
+      "cluster": "c6",
+      "scope": "both",
+      "title": "25. Archwire Sequence: NiTi -> Beta-Ti (TMA · Zero Ni!) -> Stainless Steel",
+      "nl_tag": "NL 1 & NL 2 Wires",
+      "left_key": "or_c6_wr",
+      "left_cap": "เทียบคุณสมบัติลวด 3 กลุ่ม: Stiffness (E), Springback & Nickel Allergy!",
+      "left_arrows": [],
+      "right_key": "or_c6_wire_s",
+      "right_cap": "4 ช่วงการใช้ลวดมาตรฐาน (Level/Align -> Space Close -> Finish)",
+      "right_arrows": [],
+      "key_l": "เรียง Stiffness (E) เบา -> แข็ง: NiTi (จัดเรียงแรก) -> Beta-Ti (TMA) (ดัด loop / ไร้ Nickel!) -> Stainless Steel (SS) (รูดปิดช่อง/จบงาน!)",
+      "key_r": "คนไข้แพ้ Nickel: เลี่ยง NiTi (~50% Ni) และ SS (~8% Ni) -> ใช้ Beta-Ti (TMA) + Ceramic/Ti Brackets!",
+      "trap": "ห้ามดึงปิดช่องฟันด้วย Round NiTi เส้นเล็ก -> จะเกิด Roller-coaster bowing (สบลึก/ฟันเอียงล้ม)!"
+    },
+    {
+      "id": 26,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "26. Hawley Removable Appliance: Adams Clasp (0.7) · Z-Spring (0.5) · Bite Planes",
+      "nl_tag": "NL 2 Wire Gauges",
+      "left_key": "or_c6_hw",
+      "left_cap": "ขนาดลวดมาตรฐาน Hawley & จุดประสงค์ของ Anterior vs Posterior Bite Plane",
+      "left_arrows": [],
+      "right_key": "or_c6_2555b",
+      "right_cap": "ภาพจริง NL 2 Q#2555: Deep Bite 90% (ใช้ Anterior Bite Plane!)",
+      "right_arrows": [
+        [
+          52,
+          26,
+          18,
+          82,
+          "#4ade80",
+          "Open post. -> Deep bite tx!"
+        ]
+      ],
+      "key_l": "ขนาดลวด: Adams clasp / Labial bow = 0.7 mm · Z-spring / Finger spring = 0.5 mm!",
+      "key_r": "Anterior bite plane = แก้ Deep bite · Posterior bite plane = เปิดให้ข้าม Anterior crossbite!",
+      "trap": "เครื่องมือถอดได้ (Removable) ทำได้แค่ Tipping เท่านั้น (ทำ Bodily / Torque / Rotation แรงๆ ไม่ได้!)"
+    },
+    {
+      "id": 27,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "27. Rotational Relapse & CSF (Circumferential Supracrestal Fiberotomy!)",
+      "nl_tag": "NL 2 · CSF Fiberotomy!",
+      "left_key": "or_c7_csf",
+      "left_cap": "เหตุใดฟันบิดจึงกลับคืนรูป (>6–12 ด.) & เทคนิคกรีด CSF ก่อนถอดเหล็ก!",
+      "left_arrows": [],
+      "right_key": "or_c7_2548b",
+      "right_cap": "ภาพจริง NL 2 Q#2548: ฟันหน้าบิด/ห่าง -> Fixed Retainer ตลอดชีพ + CSF!",
+      "right_arrows": [
+        [
+          50,
+          32,
+          18,
+          82,
+          "#f87171",
+          "Cut supracrestal fibers!"
+        ]
+      ],
+      "key_l": "เส้นใย Supracrestal / Transseptal fibers ปรับตัวช้าที่สุด (>6–12 เดือน!) -> แก้ฟันบิดซ้ำด้วยการกรีด CSF (Circumferential Supracrestal Fiberotomy) ก่อนถอดเครื่องมือ!",
+      "key_r": "ภาวะที่ต้องใส่ Fixed lingual retainer ระยะยาว/ตลอดชีพ: ฟันบิดมาก, Midline diastema, Lower incisor crowding, และ Perio bone loss!",
+      "trap": "ข้อห้าม CSF: เหงือกอักเสบ/ไม่สะอาด, ฟันหน้าล่าง KTW บางมาก (เสี่ยงเหงือกร่น!)"
+    },
+    {
+      "id": 28,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "28. Retainers: Hawley vs Essix (Vacuum-Formed) vs Fixed Bonded Lingual",
+      "nl_tag": "NL 2 · Retention",
+      "left_key": "or_c7_ret",
+      "left_cap": "เทียบข้อดี/ข้อเสีย 3 ชนิดรีเทนเนอร์ (การสบ Settling vs ความสวย vs ตลอดชีพ)",
+      "left_arrows": [],
+      "right_key": "or_c7_3490",
+      "right_cap": "ภาพจริง NL 1 2566 Q#3490: Cleft Post-Ortho (ต้อง Retainer คงความกว้างถาวร!)",
+      "right_arrows": [
+        [
+          50,
+          48,
+          18,
+          82,
+          "#38bdf8",
+          "Hold arch width long-term!"
+        ]
+      ],
+      "key_l": "Hawley = ดีสุดถ้าต้องการ Occlusal settling และคงความกว้างเพดาน! · Essix = สวยใสแต่กันฟันหลังสบแน่น · Fixed 3-3 = ดีสุดสำหรับ Diastema / ฟันบิด / Perio!",
+      "key_r": "ระยะเวลาใส่รีเทนเนอร์: อย่างน้อยเท่าเวลาจัดหรือ 24 ชม. ใน 3–6 เดือนแรก แล้วค่อยลดเป็นใส่นอนตลอดชีพ!",
+      "trap": "ถ้าผู้ป่วย Cleft / ขยายเพดานมาก: Relapse สูง -> ต้องใส่ Hawley / Fixed retainer ระยะยาว!"
+    },
+    {
+      "id": 29,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "29. Side Effects (White Spot Lesions) & Perio Control Before Ortho (BOP <10%!)",
+      "nl_tag": "NL 2 · Perio-Ortho",
+      "left_key": "or_c7_se",
+      "left_cap": "กฎเหล็กก่อนติดเหล็ก: ต้องคุม Perio (BOP <10%!) & ป้องกัน White Spot Lesions",
+      "left_arrows": [],
+      "right_key": "or_c7_818b",
+      "right_cap": "ภาพจริง NL 2 Q#818: ขอบเหงือกดี/BOP <10% พร้อมเริ่มจัดฟันได้อย่างปลอดภัย",
+      "right_arrows": [
+        [
+          44,
+          28,
+          18,
+          82,
+          "#4ade80",
+          "Healthy gingiva + OHI!"
+        ]
+      ],
+      "key_l": "กฎเหล็ก Perio-Ortho: ห้ามเริ่มติดเครื่องมือขณะยังมี Active Periodontitis! ต้องทำ Phase I ให้ BOP <10% ก่อนเสมอ และนัด SPT ทุก 3 เดือน!",
+      "key_r": "ป้องกัน White Spot Lesions: Fluoride varnish ทุก 3 เดือน + แปรงซอก + CPP-ACP · หลังถอดใช้ ICON Resin Infiltration!",
+      "trap": "ถ้าพบ เหงือกบวมรอบ Bracket = Plaque-induced gingivitis (เน้น OHI + ขูดหินปูน ก่อนผ่าตัด!)"
+    },
+    {
+      "id": 30,
+      "cluster": "c7",
+      "scope": "both",
+      "title": "30. สรุปตัวเลขทองคำ Orthodontics หน้าห้องสอบ NL 1 & NL 2 (ค้าง 2570 #11)",
+      "nl_tag": "Golden Cutoffs Sheet",
+      "left_key": "or_c7_gold",
+      "left_cap": "รวมตัวเลขออกซ้ำ 100%: Thai Ceph · Leeway · Forces · W->L->H · C->D->4",
+      "left_arrows": [],
+      "right_key": "or_c7_4349b",
+      "right_cap": "ภาพจริง NL 1 2563 Q#4349: ทบทวน [ค้าง 2570 #11] Cleft & Craniofacial Growth",
+      "right_arrows": [
+        [
+          42,
+          34,
+          18,
+          82,
+          "#c084fc",
+          "Max + Medial Nasal (wk 5-6)!"
+        ]
+      ],
+      "key_l": "ท่อง 6 ตัวเลขจบ: Thai 84/81/3–4° · Leeway 0.9/1.7 · Intrude 10–20g · Bodily 70–120g · W->L->H · C->D->4!",
+      "key_r": "ค้าง 2570 #11: Cleft = Maxillary + Medial nasal, Ulnar sesamoid / CVM CS3–4, Class II ไร้ habit = พันธุกรรม!",
+      "trap": "อย่าลืม NiTi (~50% Ni) แพ้นิกเกิลใช้ Beta-Ti (TMA) · NSAIDs ชะลอฟันเคลื่อน (PGE2)!"
+    }
+  ],
+  "triage_cases": [
+    {
+      "id": 1,
+      "title": "Case 1: [ค้าง #11] Newborn Unilateral Left Cleft Lip (Q#4349)",
+      "chief": "ทารกแรกเกิดปากแหว่งข้างซ้าย (NL2 2567 Q2) มารดาถามว่ากระบวนการใดล้มเหลวและเมื่อไร?",
+      "maneuvers": [
+        {
+          "label": "ทบทวน Embryology ใบหน้า",
+          "result": "ริมฝีปากบนเชื่อมช่วงสัปดาห์ที่ 5–6 · เพดานปากทุติยภูมิเชื่อมสัปดาห์ที่ 7–9"
+        },
+        {
+          "label": "ตรวจ Rule of 10s ก่อนผ่า",
+          "result": "อายุ 10 สัปดาห์ · น้ำหนัก 10 lbs · Hb >=10 g/dL"
+        }
+      ],
+      "options": [
+        "Maxillary + Lateral nasal process (wk 9)",
+        "Maxillary + Medial nasal process ล้มเหลวช่วง wk 5–6!",
+        "Mandibular + Hyoid arch",
+        "Frontonasal + Opt. vesicle"
+      ],
+      "ans": 1,
+      "explain": "ค้างออก 2570 #11! Unilateral cleft lip = Maxillary + Medial nasal process ล้มเหลว wk 5–6 (ไม่ใช่ Lateral nasal!)"
+    },
+    {
+      "id": 2,
+      "title": "Case 2: [ค้าง #11] 11yo Boy — Hand-Wrist Shows Ulnar Sesamoid + CVM CS3",
+      "chief": "เด็กชาย 11 ปี คางถอย Skeletal Class II (ANB = 6°, FMA = 24° Low-angle) ไม่มีนิสัยดูดนิ้ว",
+      "maneuvers": [
+        {
+          "label": "อ่านอายุกระดูก (NL2 2568 Q19)",
+          "result": "พบ Ulnar sesamoid + รอยเว้า C2/C3 (CS3) = กำลังเข้าสู่ PEAK pubertal spurt!"
+        },
+        {
+          "label": "วิเคราะห์สาเหตุ (Etiology)",
+          "result": "Retrognathic Class II ไม่มีนิสัยผิดปกติ -> พันธุกรรม (Genetics)!"
+        }
+      ],
+      "options": [
+        "รออายุ 22 ปีค่อยทำ Camouflage",
+        "Growth Modification ทันที! (Twin-Block / Cervical Headgear เพราะ Low-angle CS3!)",
+        "ใส่ Facemask",
+        "ทำ Serial Extraction C->D->4"
+      ],
+      "ans": 1,
+      "explain": "CS3 + Ulnar sesamoid = ช่วงพีคสุดของ Mandibular growth! (Low-angle Class II -> Twin-Block / Cervical HG)"
+    },
+    {
+      "id": 3,
+      "title": "Case 3: 15yo Class III — ANB = -2°, SN-MP = 40° (Q#959)",
+      "chief": "วัยรุ่นอายุ 15 ปี ฟันหน้าล่างคร่อมบน (ANB = -2°) และมุม SN-MP สูง 40° (Hyperdivergent)",
+      "maneuvers": [
+        {
+          "label": "ตรวจ ICP vs CR Shift",
+          "result": "ใน CR ฟันหน้ายังห่างไม่ชน edge-to-edge -> True Skeletal Class III!"
+        },
+        {
+          "label": "ตรวจแนวโน้มหน้ายาว",
+          "result": "SN-MP 40° = High-angle open bite tendency -> ห้ามใช้ Cervical HG!"
+        }
+      ],
+      "options": [
+        "ใส่ Cervical-pull headgear",
+        "ใส่ Twin-Block",
+        "รอหยุดโต CS6 + Serial Ceph -> Pre-surgical Decompensation + Orthognathic Surgery!",
+        "ใช้ Z-spring ดันซี่ #11 อย่างเดียว"
+      ],
+      "ans": 2,
+      "explain": "True Skeletal Class III + High-angle -> รอหยุดโตเต็มที่ (CS6!) ทำ Decompensation (ทำให้ Reverse overjet ดูแย่ลงชั่วคราว!) แล้วผ่าตัด BSSO/Le Fort I!"
+    },
+    {
+      "id": 4,
+      "title": "Case 4: 8yo With Midline Diastema 1.5 mm & Flared #12/#22",
+      "chief": "เด็กหญิง 8 ขวบ มีช่องว่างระหว่าง #11–#21 กว้าง 1.5 mm แม่รีบขอให้ติดเหล็กดึงปิดทันที",
+      "maneuvers": [
+        {
+          "label": "ถ่าย X-ray เช็ก Mesiodens",
+          "result": "ไม่พบ Mesiodens · หน่อ #13/#23 กำลังดันรากด้านข้างของ #12/#22"
+        },
+        {
+          "label": "ตรวจ Labial Frenum Blanching Test",
+          "result": "ผลลบ (Blanching negative)"
+        }
+      ],
+      "options": [
+        "ตัด Frenectomy ทันทีวันนี้",
+        "ติดเหล็กดึงปิดทันที",
+        "Ugly Duckling Stage (7–11y) -> แนะนำสังเกตอาการ! ช่องว่างจะปิดเองเมื่อ #13/#23 ขึ้น!",
+        "ถอนฟันน้ำนม C->D->4"
+      ],
+      "ans": 2,
+      "explain": "Broadbent / Ugly Duckling (7–11 ปี) ห้ามรีบดึงปิด! (และถ้ามี Blanching+ ให้ปิดช่องก่อนตัด Frenectomy!)"
+    },
+    {
+      "id": 5,
+      "title": "Case 5: 7yo Posterior Crossbite on Right WITH Mandibular Shift!",
+      "chief": "เด็ก 7 ปี ฟันหลังขวาสบไขว้ใน ICP คางเบี่ยงขวาชัดเจน",
+      "maneuvers": [
+        {
+          "label": "ตรวจแนวขากรรไกรใน CR",
+          "result": "ใน CR กึ่งกลางฟันตรงกัน แต่ฟันกรามซ้าย-ขวาชนยอดปุ่มพอดี (Bilateral constriction!)"
+        },
+        {
+          "label": "เลือกเครื่องมือขยาย",
+          "result": "ยังอายุน้อย (Width หยุดโตก่อน!)"
+        }
+      ],
+      "options": [
+        "ขยายเฉพาะข้างขวาข้างเดียว",
+        "ขยายเพดาน 2 ข้าง (Bilateral Expansion: Quad-Helix / W-Arch / RPE) ทันที!",
+        "รออายุ 20 ปีค่อยผ่าตัด",
+        "ถอนซี่ #54"
+      ],
+      "ans": 1,
+      "explain": "Unilateral crossbite WITH functional shift = เพดานแคบ 2 ข้าง -> ต้องขยาย 2 ข้างในชุดฟันผสม กันหน้าเบี้ยวถาวร!"
+    },
+    {
+      "id": 6,
+      "title": "Case 6: Class I Severe Crowding (10 mm) in 8.5yo Child",
+      "chief": "เด็ก 8.5 ปี สบฟัน Class I หน้าปกติ Overbite ปกติ ฟันหน้าล่างซ้อนเกรุนแรง 10 mm",
+      "maneuvers": [
+        {
+          "label": "ถ่าย Panoramic ตรวจหน่อฟันแท้",
+          "result": "มีหน่อฟันครบทุกซี่ · ลำดับขึ้น #4 ก่อน #3 ในขากรรไกรปกติ"
+        },
+        {
+          "label": "ตรวจ Overbite / Skeletal Class",
+          "result": "Class I Normal Overbite (ไม่ใช่ Deep bite!)"
+        }
+      ],
+      "options": [
+        "Serial Extraction: C -> D -> 4!",
+        "Serial Extraction: 4 -> C -> D",
+        "ถอนเฉพาะซี่ #36",
+        "ใส่ Facemask"
+      ],
+      "ans": 0,
+      "explain": "ลำดับ Serial Extraction = C -> D -> 4 (ข้อห้าม: Deep bite, Skeletal II/III, Crowding <5 mm)!"
+    },
+    {
+      "id": 7,
+      "title": "Case 7: Deep Bite Intrusion + Patient Takes Ibuprofen for Ortho Pain",
+      "chief": "กำลังดึงกดฟันหน้าบน (Intrusion) ผู้ป่วยบ่นปวดมากหลังหมอใช้แรง 120 g และกิน Ibuprofen ทุกวัน",
+      "maneuvers": [
+        {
+          "label": "ตรวจแรงกด & Hyalinization",
+          "result": "120 g หนักเกินสำหรับ Intrusion (ต้อง 10–20 g!) -> Capillary occluded + EARR risk!"
+        },
+        {
+          "label": "ตรวจผลของยาแก้ปวด",
+          "result": "NSAIDs ยับยั้ง COX/PGE2 -> ชะลอความเร็วในการเคลื่อนฟัน (OTM)!"
+        }
+      ],
+      "options": [
+        "เพิ่มแรงเป็น 200 g + เพิ่ม Ibuprofen",
+        "ลดแรงเหลือ 10–20 g (Light continuous!) + เปลี่ยนเป็น Acetaminophen (ไม่ยับยั้ง PGE2!)",
+        "ถอดฟันหน้าทิ้ง",
+        "ใส่ Cervical headgear"
+      ],
+      "ans": 1,
+      "explain": "Intrusion ใช้แรงเบาที่สุด (10–20 g!) · NSAIDs ยับยั้ง PGE2 ชะลอการเคลื่อนฟัน (นิยม Acetaminophen!)"
+    },
+    {
+      "id": 8,
+      "title": "Case 8: Nickel-Allergic Patient Finishing Severe Rotation Correction",
+      "chief": "ผู้ป่วยแพ้นิกเกิล จัดฟันแก้ไขซี่ #12 ที่เคยบิดหมุนมาก 80° กำลังจะถอดเครื่องมือ",
+      "maneuvers": [
+        {
+          "label": "เลือกลวดปลอดภัย (Zero Nickel!)",
+          "result": "NiTi (~50% Ni) และ SS (~8% Ni) -> ใช้ Beta-Ti (TMA) ซึ่งไร้ Nickel!"
+        },
+        {
+          "label": "ป้องกันฟันบิดคืนรูป (Relapse)",
+          "result": "Supracrestal elastic fibers ปรับตัวช้า (>6–12 เดือน!)"
+        }
+      ],
+      "options": [
+        "ใช้ NiTi ต่อ + ไม่ต้องใส่ Retainer",
+        "ใช้ลวด Beta-Ti (TMA) + ทำ CSF (Fiberotomy) ก่อนถอด + ใส่ Fixed Lingual Retainer!",
+        "ใช้ Essence เฉพาะกลางวัน 1 เดือน",
+        "กรอเคลือบฟันออก"
+      ],
+      "ans": 1,
+      "explain": "แพ้ Nickel -> Beta-Ti (TMA)! · ป้องกันฟันบิดซ้ำ -> CSF (Fiberotomy) ก่อนถอด + Fixed lingual retainer!"
+    }
+  ],
+  "quiz": [
+    {
+      "id": 1,
+      "level": "NL2",
+      "q": "[ค้าง #11] Unilateral Cleft Lip (NL2 2567 Q2) เกิดจากความล้มเหลวของกระบวนการใดและช่วงใด?",
+      "opts": [
+        "Maxillary + Lateral nasal (wk 9)",
+        "Maxillary + Medial nasal process (wk 5–6!)",
+        "Mandibular + Palatal (wk 12)",
+        "Frontonasal + Buccal"
+      ],
+      "ans": 1,
+      "why": "Maxillary + Medial nasal process ล้มเหลวช่วงสัปดาห์ที่ 5–6 (Secondary palate = wk 7–9)!"
+    },
+    {
+      "id": 2,
+      "level": "NL1",
+      "q": "[ค้าง #11] ตามกราฟ Scammon ขากรรไกรล่าง (Mandible) เติบโตตามเส้นกราฟใดและหยุดโตเมื่อใด?",
+      "opts": [
+        "Neural (6–7y)",
+        "Lymphoid (200% ที่ 12y)",
+        "General S-curve (โตยาวและช้าที่สุด!)",
+        "Genital เท่านั้น"
+      ],
+      "ans": 2,
+      "why": "Mandible โตตาม General curve จึงโตยาวและช้าที่สุด (Cranial vault = Neural 6–7y)!"
+    },
+    {
+      "id": 3,
+      "level": "NL2",
+      "q": "[ค้าง #11] ลำดับการหยุดเจริญเติบโต 3 มิติของขากรรไกร (Cessation Order) คือ?",
+      "opts": [
+        "Height -> Length -> Width",
+        "Width -> Length -> Height!",
+        "Length -> Height -> Width",
+        "พร้อมกันหมดอายุ 10 ปี"
+      ],
+      "ans": 1,
+      "why": "Width หยุดก่อน -> Length -> Height หยุดสุดท้าย (~ปลายวัยรุ่น/ต้น 20s)!"
+    },
+    {
+      "id": 4,
+      "level": "NL2",
+      "q": "[ค้าง #11] ฐานกะโหลกศีรษะส่วน Spheno-occipital synchondrosis สร้างกระดูกแบบใดและปิดเมื่อใด?",
+      "opts": [
+        "Intramembranous / อายุ 2 ปี",
+        "Endochondral / ปิดช้าสุด (~16–18 ปี!)",
+        "Fibrous / อายุ 6 ปี",
+        "Cartilage ตลอดชีวิต"
+      ],
+      "ans": 1,
+      "why": "Spheno-occipital synchondrosis เป็น Endochondral site ที่สำคัญที่สุดหลังคลอด!"
+    },
+    {
+      "id": 5,
+      "level": "NL2",
+      "q": "[ค้าง #11] การพบกระดูกงา (Ulnar sesamoid, NL2 2568 Q19) และ CVM ระยะ CS3–CS4 บ่งชี้ถึงอะไร?",
+      "opts": [
+        "หยุดโตแล้ว ผ่าตัดได้ทันที",
+        "เริ่มต้น/พีค Pubertal Growth Spurt (เหมาะทำ Growth Mod!)",
+        "ช้าเกินไปสำหรับ Twin-Block",
+        "ขาดวิตามินดี"
+      ],
+      "ans": 1,
+      "why": "Ulnar sesamoid = เริ่ม growth spurt · CVM CS3–CS4 = พีคการเจริญเติบโตของขากรรไกรล่าง!"
+    },
+    {
+      "id": 6,
+      "level": "NL2",
+      "q": "[ค้าง #11] เด็ก Retrognathic Class II ที่ 'ไม่มี' นิสัยดูดนิ้ว มีสาเหตุหลักจากอะไร?",
+      "opts": [
+        "แปรงฟันแรง",
+        "พันธุกรรม (Genetics!)",
+        "ขาดฟลูออไรด์",
+        "หายใจทางจมูกปกติ"
+      ],
+      "ans": 1,
+      "why": "Skeletal Class II/III โดยไม่มี habit หรือสิ่งแวดล้อมชัดเจน -> พันธุกรรม (Genetics)!"
+    },
+    {
+      "id": 7,
+      "level": "NL2",
+      "q": "ค่าปกติ Cephalometric ของคนไทย (SNA / SNB / ANB) เทียบกับคนตะวันตกคือ?",
+      "opts": [
+        "SNA 84–85° · SNB 81° · ANB 3–4° (นูนกว่า 82/80/2°!)",
+        "SNA 70° · ANB 10°",
+        "ANB = -3°",
+        "เหมือน Caucasian 100%"
+      ],
+      "ans": 0,
+      "why": "คนไทยนูนกว่า Caucasian เล็กน้อย: SNA 84–85°, SNB 81°, ANB 3–4°!"
+    },
+    {
+      "id": 8,
+      "level": "NL2",
+      "q": "ผู้ป่วย Q#959 มี ANB = -2° และ SN-MP = 40° แปลผลว่าอะไร?",
+      "opts": [
+        "Skeletal II + Low angle",
+        "Skeletal III + Hyperdivergent (High angle Open bite!)",
+        "Skeletal I ปกติ",
+        "Deep bite เท่านั้น"
+      ],
+      "ans": 1,
+      "why": "ANB <0–1° = Skeletal III · SN-MP >36° = Hyperdivergent (หน้ายาว/สบเปิด)!"
+    },
+    {
+      "id": 9,
+      "level": "NL2",
+      "q": "ในผู้ป่วย Skeletal Class II แบบ High-Angle (Open Bite) ควรเลือก Headgear ชนิดใด?",
+      "opts": [
+        "Cervical-pull headgear",
+        "High-pull headgear! (กันฟันกรามยื่น)",
+        "ไม่ต้องระวัง",
+        "Facemask"
+      ],
+      "ans": 1,
+      "why": "Cervical-pull ดึงฟันกรามยื่นเปิดหน้ายาวหนักกว่าเดิม! High-angle ต้อง High-pull!"
+    },
+    {
+      "id": 10,
+      "level": "NL2",
+      "q": "ข้อใดถูกต้องเกี่ยวกับ Ricketts E-Line และ Pre-Surgical Decompensation ใน Class III?",
+      "opts": [
+        "E-line: บน -4 / ล่าง -2 · Decomp ทำให้ Reverse overjet ดูแย่ลงชั่วคราว!",
+        "Decomp ทำให้สบฟันดีขึ้นทันทีโดยไม่ต้องผ่า",
+        "E-line วัดจากหูถึงหน้าผาก",
+        "IMPA ปกติ = 130°"
+      ],
+      "ans": 0,
+      "why": "Decompensation แก้ฟันที่ล้มชดเชยธรรมชาติ ทำให้เห็นความคลาดกระดูกจริงก่อนผ่าตัด!"
+    },
+    {
+      "id": 11,
+      "level": "NL2",
+      "q": "เด็ก Class III อายุไม่เกินเท่าใดจึงจะได้ผลดีที่สุดกับ Reverse-Pull Facemask + RPE?",
+      "opts": [
+        "< 8–10 ปี!",
+        "18–20 ปี",
+        "30 ปีขึ้นไป",
+        "ไม่จำกัดอายุ"
+      ],
+      "ans": 0,
+      "why": "ก่อนอายุ 8–10 ปี รอยประสาน Circummaxillary sutures ยังไม่แข็งตัว ดึง Maxilla มาหน้าได้ดี!"
+    },
+    {
+      "id": 12,
+      "level": "NL2",
+      "q": "ข้อใดแยก Angle Class II Div 1 กับ Class II Div 2?",
+      "opts": [
+        "Div 1 = ฟันหน้าบนยื่น · Div 2 = ฟันตัดกลางงุ้มใน + Deep bite!",
+        "Div 2 = Anterior open bite",
+        "Div 1 = Class III molar",
+        "เหมือนกัน"
+      ],
+      "ans": 0,
+      "why": "Class II Div 2 เด่น Retroclined upper centrals + Interincisal >140° + Deep bite!"
+    },
+    {
+      "id": 13,
+      "level": "NL2",
+      "q": "Pseudo-Class III (Q#959) ตรวจพบอะไรสำคัญในตำแหน่ง CR vs ICP?",
+      "opts": [
+        "CR ชน Edge-to-Edge แล้วเลื่อนไปหน้าเป็น Crossbite ใน ICP!",
+        "CR ห่างกัน 10 mm แบบเดิม",
+        "ไม่ขยับเลย",
+        "ฟันหลังสบเปิดอย่างเดียว"
+      ],
+      "ans": 0,
+      "why": "Functional anterior shift จากจุดชนก่อน -> แก้ไขง่ายด้วยการดันฟันหน้าบนออก!"
+    },
+    {
+      "id": 14,
+      "level": "NL2",
+      "q": "ค่า Nance Leeway Space ต่อข้างในขากรรไกรบนและล่างคือเท่าใด?",
+      "opts": [
+        "บน 1.7 / ล่าง 0.9 mm",
+        "บน 0.9 mm / ล่าง 1.7 mm! (3.4 mm รวมล่าง)",
+        "บน 5 / ล่าง 5 mm",
+        "เท่ากันทั้งคู่ 0.5 mm"
+      ],
+      "ans": 1,
+      "why": "Mandibular leeway เกือบ 2 เท่าของ Maxilla -> เกิด Late mesial shift ซี่ #36/#46!"
+    },
+    {
+      "id": 15,
+      "level": "NL2",
+      "q": "Flush Terminal Plane มักเปลี่ยนไปเป็นความสัมพันธ์ฟันกรามซี่ 6 แบบใด?",
+      "opts": [
+        "Class I! (ผ่าน Early/Late mesial shift)",
+        "Class III เท่านั้น",
+        "Open bite",
+        "Crossbite"
+      ],
+      "ans": 0,
+      "why": "Flush -> Class I | Distal step -> Class II | Mesial step -> Class I หรือ III!"
+    },
+    {
+      "id": 16,
+      "level": "NL2",
+      "q": "หากเด็ก 8 ขวบมี Ugly Duckling stage (<2 mm diastema, ไม่มี Mesiodens) ควรทำอะไร?",
+      "opts": [
+        "รีบติดเหล็กดึงปิด",
+        "สังเกตอาการ! หายเองเมื่อเขี้ยวแท้ (#13/#23) ขึ้น!",
+        "ตัด Frenectomy วันนี้",
+        "ถอน #12/#22"
+      ],
+      "ans": 1,
+      "why": "ห้ามรีบปิดช่องระยะลูกเป็ดขี้เหร่ 7–11 ปี! (ถ้ามี Blanching+ ให้ปิดช่องก่อนค่อยตัด Frenum!)"
+    },
+    {
+      "id": 17,
+      "level": "NL2",
+      "q": "สูตร Tanaka-Johnston ใช้ความกว้างของฟันชุดใด และบวกค่าเท่าใดต่อข้าง?",
+      "opts": [
+        "4 ฟันหน้าล่าง: /2 + 10.5 (ล่าง) · + 11.0 (บน)!",
+        "4 ฟันหน้าบน: /2 + 5",
+        "ฟันกรามซี่ 6: +2",
+        "Moyers 25th percentile"
+      ],
+      "ans": 0,
+      "why": "ต้องวัด 4 Lower Mandibular Incisors (#32–#42)! (Moyers ใช้ 75th percentile!)"
+    },
+    {
+      "id": 18,
+      "level": "NL2",
+      "q": "ลำดับการถอนฟัน Serial Extraction และข้อห้ามสำคัญคือ?",
+      "opts": [
+        "C -> D -> 4! (ห้ามใน Deep bite / Skeletal II–III!)",
+        "4 -> C -> D",
+        "D -> 4 -> C",
+        "ใช้ได้ทุกเคสรวม Deep bite"
+      ],
+      "ans": 0,
+      "why": "ถอน C จัดฟันหน้า -> ถอน D เร่ง #4 -> ถอน #4 ให้ #3 ลงช่อง (Class I severe crowding >=8–10 mm)!"
+    },
+    {
+      "id": 19,
+      "level": "NL2",
+      "q": "หลังแก้ Anterior Crossbite 1 ซี่ด้วย Z-spring สิ่งใดช่วยคงตำแหน่งฟันได้เอง (Self-retaining)?",
+      "opts": [
+        "Positive overbite!",
+        "Open bite",
+        "ใส่สายยางตลอดชีวิต",
+        "ดึงฟันหลังออก"
+      ],
+      "ans": 0,
+      "why": "Positive overbite จะล็อกฟันหน้าบนไม่ให้ล้มกลับเข้าไปด้านใน!"
+    },
+    {
+      "id": 20,
+      "level": "NL2",
+      "q": "Unilateral Posterior Crossbite 'ที่มี Functional Shift' รักษาอย่างไร?",
+      "opts": [
+        "ขยาย 2 ข้าง (Bilateral expansion: Quad-helix / W-arch / RPE)!",
+        "ขยายข้างเดียว",
+        "รออายุ 25 ปี",
+        "ใส่ Anterior bite plane"
+      ],
+      "ans": 0,
+      "why": "แท้จริงเพดานแคบทั้ง 2 ข้าง -> ต้องขยาย 2 ข้างในชุดฟันผสม กันหน้าเบี้ยวถาวร!"
+    },
+    {
+      "id": 21,
+      "level": "NL2",
+      "q": "เขี้ยวบนคุด (Impacted #13/#23) พบบ่อยด้านใดกี่เปอร์เซ็นต์ และใช้กฎ X-ray ใดระบุตำแหน่ง?",
+      "opts": [
+        "85% ด้าน Palatal! · SLOB (Same = Lingual/Palatal)!",
+        "85% ด้าน Buccal",
+        "50/50",
+        "ดูจากสีเหงือก"
+      ],
+      "ans": 0,
+      "why": "85% Palatal · ระวังละลายราก #12/#22 -> CBCT! ถอน #53/#63 ช่วยได้ ~70–80% ถ้าระยะทับน้อย!"
+    },
+    {
+      "id": 22,
+      "level": "NL2",
+      "q": "อัตราส่วน Moment-to-Force (M/F) สำหรับการเคลื่อนแบบ Bodily (Translation) คือ?",
+      "opts": [
+        "0:1",
+        "5:1",
+        "8–10:1! (Crot อยู่ Infinity)",
+        "12:1"
+      ],
+      "ans": 2,
+      "why": "5:1 = Controlled tip | 8–10:1 = Bodily | 12:1 = Root torque | Couple = Pure rotation!"
+    },
+    {
+      "id": 23,
+      "level": "NL2",
+      "q": "การเคลื่อนฟันแบบใดต้องใช้แรง 'เบาที่สุด' (10–20 g) และเพราะเหตุใด?",
+      "opts": [
+        "Bodily (120 g)",
+        "Intrusion (10–20 g)! (แรงกดกระจุกปลายรากเล็กๆ!)",
+        "Extrusion",
+        "Rotation"
+      ],
+      "ans": 1,
+      "why": "Intrusion กดปลายรากโดยตรง เสี่ยงขาดเลือด/Pulp necrosis และ EARR สูงสุด!"
+    },
+    {
+      "id": 24,
+      "level": "NL2",
+      "q": "ผลของการใช้แรงจัดฟันหนักเกินไปต่อเนื้อเยื่อ PDL คือ?",
+      "opts": [
+        "Frontal resorption",
+        "Hyalinization (เนื้อตายใส) -> Undermining resorption + Lag 7–14 วัน!",
+        "ไม่มีผลเสีย",
+        "เคลื่อนไวขึ้น 3 เท่า"
+      ],
+      "ans": 1,
+      "why": "เส้นเลือด PDL ถูกบีบปิด -> Cell-free hyalinized zone + ปวด + เสี่ยง EARR!"
+    },
+    {
+      "id": 25,
+      "level": "NL2",
+      "q": "ยาแก้ปวดกลุ่มใดที่ 'ชะลอ' ความเร็วการเคลื่อนฟัน (OTM) และเพราะเหตุใด?",
+      "opts": [
+        "Acetaminophen",
+        "NSAIDs (เช่น Ibuprofen) ยับยั้ง PGE2!",
+        "วิตามิน C",
+        "ยาชาเฉพาะที่"
+      ],
+      "ans": 1,
+      "why": "Pressure side ใช้ PGE2 / RANKL กระตุ้น Osteoclasts -> NSAIDs กด PGE2 จึงชะลอ OTM!"
+    },
+    {
+      "id": 26,
+      "level": "NL2",
+      "q": "ซี่ฟันใดเสี่ยง External Apical Root Resorption (EARR) สูงสุดจากการจัดฟัน?",
+      "opts": [
+        "Mandibular molars",
+        "Maxillary incisors (#11/#21/#12/#22)!",
+        "Premolars",
+        "Canines"
+      ],
+      "ans": 1,
+      "why": "Maxillary incisors เสี่ยงสุด! หากพบ EARR ให้พักแรง 2–3 เดือนให้ Cementum ซ่อม!"
+    },
+    {
+      "id": 27,
+      "level": "NL2",
+      "q": "การทำ RPE (Hyrax) หมุนวันละกี่ mm และช่องว่างระหว่าง #11–#21 ชั่วคราวหมายถึงอะไร?",
+      "opts": [
+        "0.5 mm/วัน (2 รอบ) · ช่องว่าง = พิสูจน์ว่า Midpalatal suture แยกจริง!",
+        "5 mm/วัน",
+        "แปลว่าฟันแตก",
+        "ห้ามคงไว้เกิน 1 วัน"
+      ],
+      "ans": 0,
+      "why": "RPE คงไว้ 3–6 เดือนให้กระดูกเติมเต็มรอยประสาน · Diastema ปิดเองจาก Transseptal fibers!"
+    },
+    {
+      "id": 28,
+      "level": "NL2",
+      "q": "ผู้ป่วยแพ้โลหะ Nickel ควรหลีกเลี่ยงลวดใดและเปลี่ยนไปใช้ลวดใด?",
+      "opts": [
+        "เลี่ยง NiTi (~50% Ni) -> ใช้ Beta-Ti (TMA — ไร้ Nickel!)",
+        "ใช้ NiTi เหมือนเดิม",
+        "ใช้เหล็กก่อสร้าง",
+        "ใช้ยางล้วน"
+      ],
+      "ans": 0,
+      "why": "Beta-Ti (TMA) มีความแข็งปานกลาง ดัด loop ได้ และไม่มี Nickel!"
+    },
+    {
+      "id": 29,
+      "level": "NL2",
+      "q": "ขนาดลวด Adams Clasp และ Z-Spring บนเครื่องมือถอดได้ Hawley คือ?",
+      "opts": [
+        "Adams 0.7 mm · Z-spring 0.5 mm!",
+        "Adams 0.2 mm · Z-spring 1.2 mm",
+        "เท่ากัน 1.0 mm",
+        "0.1 mm"
+      ],
+      "ans": 0,
+      "why": "Adams clasp / Labial bow = 0.7 mm (ยึดแน่น) · Z-spring / Finger spring = 0.5 mm (ยืดหยุ่น)!"
+    },
+    {
+      "id": 30,
+      "level": "NL2",
+      "q": "วิธีป้องกัน Rotational Relapse (Supracrestal fibers >6–12 ด.) และกฎ Perio ก่อนติดเหล็กคือ?",
+      "opts": [
+        "ทำ CSF (Fiberotomy) ก่อนถอด + Fixed retainer · และคุม BOP <10% ก่อนติดเหล็ก!",
+        "ถอนฟันออก",
+        "ติดเหล็กขณะเหงือกเป็นหนอง",
+        "ใช้ Essix อย่างเดียว 1 สัปดาห์"
+      ],
+      "ans": 0,
+      "why": "CSF ตัด supracrestal elastic fibers · และห้ามจัดฟันขณะ Active Periodontitis (ต้อง BOP <10%!)"
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Overdue #11: Growth · Cleft · Scammon · CVM & Etiology",
+      "note": "Unilateral cleft lip: Maxillary process + Medial nasal process (wk 5-6; NOT Lateral nasal process!). Secondary palate wk 7-9; Rule of 10s. Scammon: Neural (6-7y), Lymphoid (200% 12y), General (Mandible latest!), Genital. Order: Width -> Length -> Height. Intramembranous vs Endochondral (Spheno-occipital ~16-18y); Enlow V-Principle; Condylar secondary cartilage. Ulnar sesamoid + CVM CS3-CS4 peak vs CS6 surgery (Orthognathic Surgery + Decompensation). Etiology: Genetics (Class II no habit)."
+    },
+    {
+      "term": "Thai Ceph · Angle · Leeway · Ugly Duckling · Serial Ext",
+      "note": "Thai: SNA 84-85, SNB 81, ANB 3-4 (vs 82/80/2), Wits. Vertical: SN-GoGn / FMA (Hyperdivergent -> High-pull HG vs Hypodivergent -> Cervical-pull HG / Anterior bite plane). U1-SN, IMPA, Interincisal, Ricketts E-Line. Growth Modification vs Camouflage. Angle Div 2 (deep bite); Pseudo-Class III (CR vs ICP shift). Leeway Space (0.9 / 1.7), Flush terminal plane -> Late mesial shift (LLHA), Distal step. Ugly Duckling (7-11y), Mesiodens, Blanching test -> Frenectomy AFTER. Tanaka-Johnston (+10.5 / +11.0), Moyers 75th percentile. Serial Extraction: C -> D -> 4 (contra Deep bite)."
+    },
+    {
+      "term": "Crossbite · Habits · Impacted #3 · Biomechanics · Wires · CSF",
+      "note": "Z-spring (0.5 mm) + Posterior bite plane -> Positive overbite. Functional shift -> Bilateral Quad-helix / W-arch / RPE (Hyrax 0.5 mm/d, Midpalatal suture, hold 3-6 mo; adult MARPE). Palatal crib, Adenoid facies. Impacted canine 85% Palatal (SLOB, CBCT); Ectopic #16 (Halterman / Brass wire). Cres, Couple, M/F (5:1, 8-10:1, 12:1). Forces: Intrusion 10-20 g, Tip 35-60 g, Bodily 70-120 g (Continuous / Interrupted / Intermittent). Frontal resorption vs Hyalinization + Undermining (lag 7-14 d). PGE2 / RANKL / OPG; NSAIDs slow vs Acetaminophen. EARR (Maxillary incisors #1). TADs / Miniscrew, Reciprocal. Twin-block, Facemask (<8-10y), Headgear. Wires: NiTi (50% Nickel), Beta-Ti (TMA, zero Ni), Stainless Steel (avoid Roller-coaster). Adams clasp 0.7 mm. Relapse: Supracrestal / Transseptal -> CSF (Fiberotomy). Retainers: Hawley (Settling), Essix, Fixed lingual. Perio-Ortho: BOP <10%, White Spot Lesions (ICON)."
+    }
+  ],
+  "references": [
+    {
+      "id": "Proffit6",
+      "cite": "Proffit WR, Fields HW, Larson BE, Sarver DM. Contemporary Orthodontics. 6th ed. Elsevier; 2019."
+    },
+    {
+      "id": "Baccetti2005",
+      "cite": "Baccetti T, Franchi L, McNamara JA. The cervical vertebral maturation (CVM) method for the assessment of optimal treatment timing in dentofacial orthopedics. Semin Orthod. 2005."
+    },
+    {
+      "id": "PMC10816993",
+      "cite": "AI in Orthodontics: Revolutionizing Diagnostics and Treatment Planning-A Comprehensive Review. (2024) PMC10816993 · DOI: 10.3390/jcm13020344"
+    },
+    {
+      "id": "PMC11358164",
+      "cite": "Dentoskeletal effects of clear aligner vs twin block-a short-term study of functional appliances. (2024) PMC11358164 · DOI: 10.1007/s00056-022-00443-1"
+    },
+    {
+      "id": "PMC11358164",
+      "cite": "Dentoskeletal effects of clear aligner vs twin block-a short-term study of functional appliances. (2024) PMC11358164 · DOI: 10.1007/s00056-022-00443-1"
+    },
+    {
+      "id": "PMC10962399",
+      "cite": "Do patients with different craniofacial patterns have differences in upper airway volume? A systematic review with network meta-analysis. (2024) PMC10962399 · DOI: 10.1093/ejo/cjae010"
+    },
+    {
+      "id": "PMC11965299",
+      "cite": "Expert consensus on orthodontic treatment of patients with periodontal disease. (2025) PMC11965299 · DOI: 10.1038/s41368-025-00356-w"
+    },
+    {
+      "id": "PMC12814796",
+      "cite": "Inflammation and mechanical force-induced bone remodeling. (2024) PMC12814796 · DOI: 10.1111/prd.12619"
+    },
+    {
+      "id": "PMC10959601",
+      "cite": "Optimal Treatment Timing in Orthodontics: A Scoping Review. (2024) PMC10959601 · DOI: 10.1055/s-0043-1768974"
+    },
+    {
+      "id": "PMC11743602",
+      "cite": "Orthodontic Space Management in Pediatric Dentistry: A Clinical Review. (2024) PMC11743602 · DOI: 10.7759/cureus.76026"
+    },
+    {
+      "id": "PMC11965299",
+      "cite": "Expert consensus on orthodontic treatment of patients with periodontal disease. (2025) PMC11965299 · DOI: 10.1038/s41368-025-00356-w"
+    },
+    {
+      "id": "PMC11659230",
+      "cite": "Rotations of teeth-a systematic review. (2024) PMC11659230 · DOI: 10.3389/froh.2024.1484020"
+    }
+  ]
+};
+    const IMG_DIR = 'ortho_assets/';
+
+    function makeCam(yaw, pitch, zoom, dist) { return { yaw, pitch, zoom, dist }; }
+    function rot3(p, yaw, pitch) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const x1 = p[0] * cy - p[2] * sy;
+      const z1 = p[0] * sy + p[2] * cy;
+      const y2 = p[1] * cp - z1 * sp;
+      const z2 = p[1] * sp + z1 * cp;
+      return [x1, y2, z2];
+    }
+    function proj3(p, cam, cx, cy, sc) {
+      const [x, y, z] = rot3(p, cam.yaw, cam.pitch);
+      const f = (cam.dist * cam.zoom) / (cam.dist + z * sc);
+      return [cx + x * sc * f, cy - y * sc * f, z, f];
+    }
+    function getThemeColors() {
+      return {
+        bg: '#0f172a', text: '#f8fafc', muted: '#cbd5e1',
+        primary: '#38bdf8', success: '#4ade80', warn: '#fbbf24', danger: '#f87171', purple: '#c084fc',
+      };
+    }
+    function attachOrbit(canvas, cam, redraw) {
+      let dragging = false, lx = 0, ly = 0;
+      canvas.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        cam.yaw += (e.clientX - lx) * 0.011;
+        cam.pitch = Math.max(-1.15, Math.min(1.15, cam.pitch + (e.clientY - ly) * 0.011));
+        lx = e.clientX; ly = e.clientY; redraw();
+      });
+      const stop = () => { dragging = false; };
+      canvas.addEventListener('pointerup', stop); canvas.addEventListener('pointercancel', stop);
+      canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = Math.max(0.65, Math.min(1.65, cam.zoom * (e.deltaY > 0 ? 0.93 : 1.07))); redraw(); }, { passive: false });
+    }
+    function fitCanvas(canvas, cssHeight) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(260, canvas.clientWidth || canvas.parentElement.clientWidth || 520);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(cssHeight * dpr);
+      canvas.style.height = cssHeight + 'px';
+      const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssHeight };
+    }
+    function drawPoly3(ctx, pts, cam, cx, cy, scale, fill, stroke, lw = 1.5) {
+      const pp = pts.map(p => proj3(p, cam, cx, cy, scale));
+      ctx.beginPath(); ctx.moveTo(pp[0][0], pp[0][1]);
+      for (let i = 1; i < pp.length; i++) ctx.lineTo(pp[i][0], pp[i][1]);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+    function drawSphere3(ctx, p, r, cam, cx, cy, scale, colMain, colHi) {
+      const [sx, sy, , f] = proj3(p, cam, cx, cy, scale);
+      const sr = Math.max(2.5, r * f);
+      const g = ctx.createRadialGradient(sx - sr*0.3, sy - sr*0.3, sr*0.1, sx, sy, sr);
+      g.addColorStop(0, colHi || '#fff'); g.addColorStop(1, colMain);
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    }
+    function drawLine3(ctx, a, b, cam, cx, cy, sc, col, lw = 3, dash = []) {
+      const pa = proj3(a, cam, cx, cy, sc), pb = proj3(b, cam, cx, cy, sc);
+      ctx.save(); ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke(); ctx.restore();
+    }
+    function drawLabelPill(ctx, text, x, y, color, align = 'center') {
+      ctx.save(); ctx.font = '700 12px sans-serif';
+      const tw = ctx.measureText(text).width;
+      const padX = 6, boxW = tw + padX * 2, boxH = 20;
+      let bx = x - boxW / 2;
+      if (align === 'left') bx = x - padX;
+      else if (align === 'right') bx = x - boxW + padX;
+      const cw = (ctx.canvas && ctx.canvas.clientWidth) ? ctx.canvas.clientWidth : 320;
+      bx = Math.max(6, Math.min(cw - boxW - 6, bx));
+      const by = Math.max(4, y - 14);
+      ctx.fillStyle = 'rgba(15,23,42,0.92)'; ctx.strokeStyle = color; ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 5); else ctx.rect(bx, by, boxW, boxH);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.fillText(text, bx + padX, by + 14); ctx.restore();
+    }
+    function drawBox3(ctx, x0, x1, y0, y1, z0, z1, cam, cx, cy, sc, fills, stroke, lw = 1.2) {
+      const faces = [
+        { pts: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], f: fills.front || fills.all },
+        { pts: [[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]], f: fills.back || fills.all },
+        { pts: [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]], f: fills.left || fills.all },
+        { pts: [[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]], f: fills.right || fills.all },
+        { pts: [[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]], f: fills.top || fills.all },
+        { pts: [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], f: fills.bot || fills.all },
+      ];
+      faces.forEach(fc => { fc.z = fc.pts.reduce((acc, p) => acc + rot3(p, cam.yaw, cam.pitch)[2], 0) / 4; });
+      faces.sort((a, b) => b.z - a.z);
+      faces.forEach(fc => drawPoly3(ctx, fc.pts, cam, cx, cy, sc, fc.f, stroke, lw));
+    }
+
+    const state = {
+      tab: 'lab3d',
+      activeLab: 1,
+      scope: 'all', cluster: 'all', search: '',
+      arrowsOn: true, maskOn: false,
+      // Lab 1: [OVERDUE #11] 3D Craniofacial Growth (W->L->H) & CVM CS1-6
+      l1Cvm: 3, // 1..6
+      l1Cleft: false,
+      l1Cam: makeCam(-0.42, 0.22, 1.0, 460),
+      // Lab 2: 3D Cres / M:F Ratio & Force (Hyalinization)
+      l2Mf: 8, // 0..12
+      l2Force: 60, // 10..200 g
+      l2Multi: false,
+      l2Cam: makeCam(-0.26, 0.14, 1.0, 450),
+      // Lab 3: Thai Ceph SNA/SNB/ANB & Appliance Triage
+      l3Sna: 84, // 74..92
+      l3Snb: 81, // 72..90
+      l3Age: 11, // 7..22
+      // Lab 4: Leeway · Ugly Duckling · C->D->4 · CSF
+      l4Mode: 'leeway', // leeway | ugly | serial | csf
+      // Triage & Quiz
+      triageIdx: 0, triageRevealed: {}, triageAnswers: {},
+      quizAnswers: {}, quizFilter: 'all',
+    };
+
+    const badgeStyle = 'style="background:rgba(15,23,42,0.90);color:#f8fafc;border-color:rgba(148,163,184,0.45);"';
+    function arrowSvgMarkup(arrList) {
+      if (!arrList || !arrList.length) return '';
+      const defs = arrList.map((a, i) => `<marker id="ah-${i}-${a[4].slice(1)}" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="${a[4]}" /></marker>`).join('');
+      const body = arrList.map((a, i) => {
+        const [tx, ty, bx, by, col, lbl] = a;
+        const x1 = bx*6.4, y1 = by*4.4, x2 = tx*6.4, y2 = ty*4.4;
+        const cl = String(lbl).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+        const tw = Math.min(220, cl.length * 7.4 + 18);
+        const rx = Math.max(4, Math.min(636 - tw, x1 - tw/2));
+        const ry = Math.max(4, Math.min(412, y1 - 12));
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="5" stroke-opacity="0.7" />
+                <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2.6" marker-end="url(#ah-${i}-${col.slice(1)})" />
+                <rect x="${rx}" y="${ry}" width="${tw}" height="22" rx="6" fill="rgba(10,14,24,0.9)" stroke="${col}" stroke-width="1.6" />
+                <text x="${rx+tw/2}" y="${ry+15}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">${cl}</text>`;
+      }).join('');
+      return `<defs>${defs}</defs>${body}`;
+    }
+    function rk(t) { return `<span class="recall-key" tabindex="0">${t}</span>`; }
+    function updateRecallBar() {
+      const bar = document.getElementById('recallBar');
+      if (!state.maskOn) { bar.classList.add('hidden'); bar.classList.remove('flex'); return; }
+      bar.classList.remove('hidden'); bar.classList.add('flex');
+      document.getElementById('recallStats').textContent = `โหมดฝึกจำเปิดอยู่ · เฉลยแล้ว ${document.querySelectorAll('.recall-key.revealed').length} / ${document.querySelectorAll('.recall-key').length} จุด`;
+    }
+    function wIsMobile() { return window.innerWidth < 640; }
+
+    function renderLab3D() {
+      const pills = [
+        [1, 'Lab 1: [ค้าง #11] 3D Growth (W→L→H) & CVM'],
+        [2, 'Lab 2: 3D Cres · M:F Ratio & Force'],
+        [3, 'Lab 3: Thai Ceph SNA/SNB/ANB'],
+        [4, 'Lab 4: Leeway · Ugly Duckling · C→D→4 · CSF'],
+      ].map(([id, l]) => `<button data-lab="${id}" type="button" class="lab-pill px-3 py-1.5 rounded-xl text-xs font-bold border shrink-0 ${state.activeLab===id?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('');
+
+      let inner = '';
+      if (state.activeLab === 1) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvOr1" class="stage3d"></canvas>
+              <div id="or1Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] text-xs min-w-0">
+              <span class="font-bold shrink-0">CVM Stage:</span>
+              <input id="or1Cvm" type="range" min="1" max="6" step="1" value="${state.l1Cvm}" class="flex-1 min-w-0" />
+              <span id="or1CvmVal" class="font-bold shrink-0">CS${state.l1Cvm}</span>
+            </label>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">[ค้าง 2570 #11] Growth Order &amp; Cleft</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="or1CleftBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l1Cleft?'border-[var(--warning)] bg-[var(--warning)] text-[#0f172a]':'border-[var(--border)] bg-[var(--card)]'}">UCLP / Cleft: ${state.l1Cleft?'เปิด (ABG 8–11y)':'ปกติ'}</button>
+                <button id="or1Reset" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">รีเซ็ตมุม 3D</button>
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)]">ปัด/ลากหมุนกล่อง 3D ดูสัดส่วน Width → Length → Height และรูปร่าง C2–C4</div>
+            </div>
+            <div id="or1Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>`;
+      else if (state.activeLab === 2) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvOr2" class="stage3d"></canvas>
+              <div id="or2Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">M:F Ratio:</span>
+                <input id="or2Mf" type="range" min="0" max="12" step="1" value="${state.l2Mf}" class="flex-1 min-w-0" />
+                <span id="or2MfVal" class="font-bold shrink-0">${state.l2Mf}:1</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">แรง (g):</span>
+                <input id="or2Force" type="range" min="10" max="200" step="10" value="${state.l2Force}" class="flex-1 min-w-0" />
+                <span id="or2ForceVal" class="font-bold shrink-0">${state.l2Force} g</span>
+              </label>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">รากฟัน &amp; ศูนย์กลางความต้านทาน (Cres)</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="or2MultiBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l2Multi?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${state.l2Multi?'Multi-root (Furcation)':'Single-root (40% root)'}</button>
+                <button id="or2Reset" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">รีเซ็ตมุม 3D</button>
+              </div>
+            </div>
+            <div id="or2Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>`;
+      else if (state.activeLab === 3) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvOr3" class="stage3d"></canvas>
+              <div id="or3Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">SNA:</span>
+                <input id="or3Sna" type="range" min="74" max="92" step="1" value="${state.l3Sna}" class="flex-1 min-w-0" />
+                <span id="or3SnaVal" class="font-bold shrink-0">${state.l3Sna}°</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">SNB:</span>
+                <input id="or3Snb" type="range" min="72" max="90" step="1" value="${state.l3Snb}" class="flex-1 min-w-0" />
+                <span id="or3SnbVal" class="font-bold shrink-0">${state.l3Snb}°</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">อายุ:</span>
+                <input id="or3Age" type="range" min="7" max="22" step="1" value="${state.l3Age}" class="flex-1 min-w-0" />
+                <span id="or3AgeVal" class="font-bold shrink-0">${state.l3Age}y</span>
+              </label>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div id="or3Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-2"></div>
+          </div>
+        </div>`;
+      else inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvOr4" class="stage3d"></canvas>
+              <div id="or4Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${[['leeway','Leeway 0.9 / 1.7'],['ugly','Ugly Duckling (8–11y)'],['serial','Serial Extraction C→D→4'],['csf','CSF & Retention']].map(([k,l])=>`<button data-or4m="${k}" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l4Mode===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div id="or4Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-2"></div>
+          </div>
+        </div>`;
+
+      return `<section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-3 min-w-0">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">${pills}</div>
+        ${inner}
+      </section>`;
+    }
+
+    function drawOr1() {
+      const cv = document.getElementById('cvOr1'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 270 : 340);
+      const th = getThemeColors(), cam = state.l1Cam, cx = w * 0.42, cy = h * 0.56, sc = Math.min(w, h) * 0.25;
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const cvm = state.l1Cvm;
+      // W finishes first, then L, then H!
+      const wFac = [0.76, 0.88, 0.98, 1.00, 1.00, 1.00][cvm - 1];
+      const lFac = [0.58, 0.68, 0.80, 0.92, 0.98, 1.00][cvm - 1];
+      const hFac = [0.46, 0.54, 0.66, 0.80, 0.92, 1.00][cvm - 1];
+      const peak = cvm === 3 || cvm === 4;
+
+      // Maxilla (upper box) + Mandible (lower box) scaling W -> L -> H
+      drawBox3(ctx, -wFac, wFac, 0.05, 0.05 + hFac * 0.65, -lFac * 0.65, lFac * 0.65, cam, cx, cy, sc,
+        { all: state.l1Cleft ? 'rgba(251,191,36,0.48)' : 'rgba(56,189,248,0.42)' }, state.l1Cleft ? th.warn : th.primary, 1.5);
+      drawBox3(ctx, -wFac * 0.92, wFac * 0.92, -hFac * 0.72, -0.05, -lFac * 0.72, lFac * 0.72, cam, cx, cy, sc,
+        { all: peak ? 'rgba(74,222,128,0.52)' : 'rgba(192,132,252,0.38)' }, peak ? th.success : th.purple, 1.6);
+
+      // Highlight cleft gap on anterior left maxilla when toggled
+      if (state.l1Cleft) {
+        drawBox3(ctx, 0.10, 0.36, 0.02, 0.42, 0.45, lFac * 0.68, cam, cx, cy, sc, { all: 'rgba(248,113,113,0.75)' }, th.danger, 1.5);
+      }
+
+      const [lx1, ly1] = proj3([0, 0.05 + hFac * 0.65 + 0.18, 0], cam, cx, cy, sc);
+      drawLabelPill(ctx, `W:${Math.round(wFac*100)}% L:${Math.round(lFac*100)}% H:${Math.round(hFac*100)}%`, lx1, ly1, peak ? th.success : th.primary, 'center');
+      const [lx2, ly2] = proj3([0, -hFac * 0.72 - 0.16, 0.45], cam, cx, cy, sc);
+      drawLabelPill(ctx, state.l1Cleft ? 'UCLP: Alveolar Cleft (ABG 8–11y)' : (peak ? 'PEAK GROWTH! (CS3–CS4)' : `CVM CS${cvm}`), lx2, ly2, state.l1Cleft ? th.danger : (peak ? th.success : th.purple), 'center');
+
+      // Mini C2-C4 cervical vertebra silhouettes on right side
+      const vx = w - 68;
+      ctx.fillStyle = th.muted; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('C2-C4', vx, 40);
+      const notch = (lvl) => (cvm >= lvl ? 8 : 0);
+      const shapes = [
+        [60, notch(2), false],
+        [108, notch(3), cvm >= 4],
+        [162, notch(4), cvm >= 5],
+      ];
+      shapes.forEach(([yy, nt, tall], idx) => {
+        const bw = 42, bh = cvm >= 6 && idx === 2 ? 36 : (tall ? 30 : 24);
+        ctx.beginPath();
+        ctx.moveTo(vx - bw/2, yy);
+        ctx.lineTo(vx + bw/2, yy);
+        ctx.lineTo(vx + bw/2, yy + bh);
+        ctx.quadraticCurveTo(vx, yy + bh - nt, vx - bw/2, yy + bh);
+        ctx.closePath();
+        ctx.fillStyle = peak ? 'rgba(74,222,128,0.28)' : 'rgba(56,189,248,0.20)';
+        ctx.fill();
+        ctx.strokeStyle = peak ? th.success : th.primary;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = th.text; ctx.font = '700 12px sans-serif';
+        ctx.fillText(`C${idx+2}`, vx, yy + bh/2 + 2);
+      });
+
+      const stageInfo = [
+        'CS1: C2–C4 ขอบล่างเรียบ สี่เหลี่ยมคางหมู (ก่อน peak ~2 ปี)',
+        'CS2: เริ่มเว้าที่ C2 (ก่อน peak ~1 ปี · ติดตาม)',
+        'CS3: เว้า C2+C3! เข้าสู่ Peak Mandibular Growth (เริ่ม Twin Block/Herbst!)',
+        'CS4: เว้า C2–C4 ครบ! สี่เหลี่ยมแนวนอน (Peak ภายใน 1 ปี)',
+        'CS5: รูปสี่เหลี่ยมจัตุรัส (เลย peak แล้ว ~1 ปี)',
+        'CS6: สี่เหลี่ยมแนวตั้ง (โตจบแล้ว · ใช้ Camouflage/Surgery)',
+      ][cvm - 1];
+
+      document.getElementById('or1Badge').textContent = `CVM CS${cvm} · ${peak ? 'PEAK GROWTH!' : (cvm <= 2 ? 'Pre-Peak' : 'Post-Peak')}`;
+      document.getElementById('or1Readout').innerHTML = `<div class="font-bold text-sm">[ค้าง #11] กฎการโต 3 มิติ (W → L → H)</div>
+        <div><strong>ลำดับสิ้นสุด:</strong> 1) <strong>Width</strong> (กว้าง) → 2) <strong>Length</strong> (ยาว) → 3) <strong>Height</strong> (สูง)</div>
+        <div><strong>${stageInfo}</strong></div>
+        <div class="pt-1 border-t border-[var(--border)]"><strong>UCLP/Cleft Timeline:</strong> NAM (ทารก) → ปิดปาก 3–6 mo → ปิดเพดาน 9–18 mo → <strong>ABG 8–11y (ก่อนเขี้ยวขึ้น 1/2–2/3!)</strong></div>
+        <div class="text-[var(--muted-foreground)]">Scammon: Neural เร็วสุด · Lymphoid สูงสุด 12y · <strong>Mandible ตาม General/Pubertal</strong></div>`;
+    }
+
+    function drawOr2() {
+      const cv = document.getElementById('cvOr2'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 270 : 340);
+      const th = getThemeColors(), cam = state.l2Cam, cx = w/2, cy = h*0.54, sc = Math.min(w, h) * 0.25;
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const mf = state.l2Mf;
+      const frc = state.l2Force;
+      // Classify M:F movement
+      let moveType = 'Uncontrolled Tipping', mCol = th.danger;
+      if (mf >= 4 && mf <= 6) { moveType = 'Controlled Tipping (~5:1)'; mCol = th.warn; }
+      else if (mf >= 7 && mf <= 10) { moveType = 'Translation / Bodily (8–10:1)'; mCol = th.success; }
+      else if (mf > 10) { moveType = 'Root Torque (>10–12:1)'; mCol = th.purple; }
+      const hyalin = frc > 120;
+
+      // Alveolar bone level
+      drawBox3(ctx, -1.35, 1.35, -1.15, -0.15, -0.5, 0.5, cam, cx, cy, sc, { all: 'rgba(148,163,184,0.22)' }, '#64748b', 1.1);
+      // Tilt visual angle based on M:F ratio around Cres
+      const ang = mf < 4 ? 0.28 : (mf <= 6 ? 0.14 : (mf <= 10 ? 0.0 : -0.16));
+      const cresY = state.l2Multi ? -0.35 : -0.52;
+      const tx = (y) => (y - cresY) * Math.sin(ang);
+      // Crown
+      drawBox3(ctx, -0.26 + tx(0.55), 0.26 + tx(0.55), 0.05, 0.72, -0.22, 0.22, cam, cx, cy, sc,
+        { all: 'rgba(248,250,252,0.88)' }, '#cbd5e1', 1.3);
+      // Root(s)
+      if (state.l2Multi) {
+        drawBox3(ctx, -0.32 + tx(-0.5), -0.05 + tx(-0.5), -0.95, 0.05, -0.18, 0.18, cam, cx, cy, sc, { all: 'rgba(253,224,71,0.58)' }, th.warn, 1.2);
+        drawBox3(ctx, 0.05 + tx(-0.5), 0.32 + tx(-0.5), -0.95, 0.05, -0.18, 0.18, cam, cx, cy, sc, { all: 'rgba(253,224,71,0.58)' }, th.warn, 1.2);
+      } else {
+        drawBox3(ctx, -0.16 + tx(-0.55), 0.16 + tx(-0.55), -1.02, 0.05, -0.16, 0.16, cam, cx, cy, sc, { all: 'rgba(253,224,71,0.62)' }, th.warn, 1.2);
+      }
+      // Cres sphere
+      drawSphere3(ctx, [0, cresY, 0.24], 0.12, cam, cx, cy, sc, th.primary, '#e0f2fe');
+      // Force arrow at bracket
+      drawLine3(ctx, [-0.95, 0.40, 0.25], [-0.26 + tx(0.40), 0.40, 0.25], cam, cx, cy, sc, hyalin ? th.danger : th.success, 5);
+
+      const [lx1, ly1] = proj3([0.28, cresY, 0.26], cam, cx, cy, sc);
+      drawLabelPill(ctx, state.l2Multi ? 'Cres (Furcation)' : 'Cres (~40% root)', lx1, ly1, th.primary, 'left');
+      const [lx2, ly2] = proj3([0, 0.96, 0], cam, cx, cy, sc);
+      drawLabelPill(ctx, moveType, lx2, ly2, mCol, 'center');
+      const [lx3, ly3] = proj3([-0.98, 0.36, 0.25], cam, cx, cy, sc);
+      drawLabelPill(ctx, hyalin ? `HYALINIZATION! (${frc}g)` : `${frc} g Optimal`, lx3, ly3, hyalin ? th.danger : th.success, 'right');
+
+      document.getElementById('or2Badge').textContent = `M:F ${mf}:1 · ${frc} g ${hyalin ? 'OVERLOAD!' : 'OK'}`;
+      document.getElementById('or2Readout').innerHTML = `<div class="font-bold text-sm">Biomechanics &amp; Optimal Force</div>
+        <div><strong>ชนิดการเคลื่อนที่:</strong> <span class="font-bold" style="color:${mCol}">${moveType}</span></div>
+        <div><strong>แรง ${frc} g:</strong> ${hyalin ? '<span class="text-[var(--error)] font-bold">แรงเกิน! Hyalinization -> Undermining resorption -> ช้า &amp; รากละลาย!</span>' : '<span class="text-[var(--success)] font-bold">Frontal/Direct resorption!</span>'}</div>
+        <div class="pt-1 border-t border-[var(--border)]"><strong>Optimal Force:</strong> Intrusion <strong>10–20 g</strong> · Tipping/Extrusion/Rotation <strong>35–60 g</strong> · Uprighting <strong>50–100 g</strong> · Translation <strong>70–120 g</strong></div>`;
+    }
+
+    function drawOr3() {
+      const cv = document.getElementById('cvOr3'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 270 : 330);
+      const th = getThemeColors();
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const sna = state.l3Sna, snb = state.l3Snb, anb = sna - snb, age = state.l3Age;
+      const skel = anb > 5 ? 'Skeletal Class II' : (anb < 1 ? 'Skeletal Class III' : 'Skeletal Class I');
+      const scol = anb > 5 ? th.warn : (anb < 1 ? th.danger : th.success);
+
+      // Lateral Ceph Triangle: S -> N -> A and N -> B
+      const sx = w * 0.24, sy = h * 0.28;
+      const nx = w * 0.62, ny = h * 0.28;
+      const radA = (sna * Math.PI) / 180;
+      const radB = (snb * Math.PI) / 180;
+      const lenA = 128, lenB = 195;
+      // N -> A goes downward & slightly left/right depending on angle from S-N line
+      const ax = nx - Math.cos(radA) * lenA;
+      const ay = ny + Math.sin(radA) * lenA;
+      const bx = nx - Math.cos(radB) * lenB;
+      const by = ny + Math.sin(radB) * lenB;
+
+      // Lines
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(nx, ny); ctx.stroke();
+      ctx.strokeStyle = th.primary; ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(ax, ay); ctx.stroke();
+      ctx.strokeStyle = scol; ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(bx, by); ctx.stroke();
+
+      // Points
+      [[sx, sy, 'S', '#94a3b8', -16, 4], [nx, ny, 'N', '#f8fafc', 12, 4], [ax, ay, `A (${sna}°)`, th.primary, 12, 0], [bx, by, `B (${snb}°)`, scol, 12, 6]].forEach(([px, py, lbl, col, ox, oy]) => {
+        ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+        drawLabelPill(ctx, lbl, px + ox, py + oy - 12, col, ox < 0 ? 'right' : 'left');
+      });
+
+      // Right summary panel on canvas
+      drawLabelPill(ctx, `ANB = ${anb}° (${skel})`, w * 0.50, h - 14, scol, 'center');
+
+      let txPlan = 'Comprehensive ortho / Align & level';
+      if (anb > 5) txPlan = age <= 13 ? 'Growth Mod: Headgear (Mx excess) / Twin Block (Mn def.)!' : (anb > 8 ? 'Orthognathic Surgery (BSSO/Le Fort I)' : 'Camouflage (Ext U4/L5) vs Surgery');
+      else if (anb < 1) txPlan = age <= 10 ? 'Growth Mod: Reverse-pull Facemask + RME (Mx def.)!' : (anb < -3 ? 'Orthognathic Surgery (Le Fort I adv / BSSO setback)' : 'Camouflage vs Surgery');
+
+      document.getElementById('or3Badge').textContent = `ANB ${anb}° · ${skel}`;
+      document.getElementById('or3Readout').innerHTML = `<div class="font-bold text-sm">Thai Ceph Norms &amp; Tx Plan</div>
+        <div><strong>SNA:</strong> ${sna}° (ไทยปกติ 84° ± 4°) · <strong>SNB:</strong> ${snb}° (81° ± 3°)</div>
+        <div><strong>ANB:</strong> <strong style="color:${scol}">${anb}°</strong> (ไทยปกติ <strong>3° ± 2°</strong> · 1–5° = Cl. I)</div>
+        <div class="pt-1 border-t border-[var(--border)]"><strong>แผนรักษา (อายุ ${age}y):</strong> ${txPlan}</div>
+        <div class="text-[var(--muted-foreground)]">คนไทยมักมี <strong>Bimaxillary protrusion</strong> (U1-NA / L1-NB เอียงกว่าฝรั่ง)</div>`;
+    }
+
+    function drawOr4() {
+      const cv = document.getElementById('cvOr4'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 250 : 310);
+      const th = getThemeColors();
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const m = state.l4Mode;
+      const rows = m === 'leeway' ? [
+        ['Maxilla Leeway Space (per side)', 0.9 / 2.0, th.primary, '0.9 mm (Total 1.8 mm)'],
+        ['Mandible Leeway Space (per side)', 1.7 / 2.0, th.success, '1.7 mm (Total 3.4 mm!)'],
+        ['Lower Lingual Holding Arch (Save E-space)', 0.95, th.warn, 'Saves ~3.4 mm!'],
+      ] : m === 'ugly' ? [
+        ['Physiologic Diastema (Age 8–11y)', 0.65, th.success, '<=2 mm: Observe!'],
+        ['Lateral Incisor Root Distal Tilt', 0.80, th.primary, 'By erupting 13/23'],
+        ['Trap: Banding early?', 0.95, th.danger, 'NO! Risk 12/22 root resorption'],
+      ] : m === 'serial' ? [
+        ['Step 1: Extract Primary Canine (C)', 0.35, th.primary, 'Relieve incisor crowding'],
+        ['Step 2: Extract Primary 1st Molar (D)', 0.68, th.warn, 'Speed premolar (4) eruption'],
+        ['Step 3: Extract 1st Premolar (4)', 0.96, th.success, 'Seq: C -> D -> 4!'],
+      ] : [
+        ['Full-time Retainer (Hawley / Essix)', 0.45, th.primary, 'First 6 mo (except eat)'],
+        ['Part-time / Nighttime Wear', 0.78, th.success, 'At least 1 yr -> long term'],
+        ['CSF (Supracrestal Fiberotomy)', 0.96, th.warn, 'Rotated teeth (2–4 wk wait)'],
+      ];
+
+      rows.forEach((b, i) => {
+        const y = 72 + i * 66;
+        ctx.fillStyle = th.text; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(b[0], 24, y - 8);
+        ctx.textAlign = 'right'; ctx.fillStyle = b[2]; ctx.fillText(b[3], w - 24, y - 8);
+        ctx.fillStyle = 'rgba(148,163,184,0.22)'; ctx.fillRect(24, y, w - 48, 22);
+        ctx.fillStyle = b[2]; ctx.fillRect(24, y, (w - 48) * b[1], 22);
+      });
+
+      const titles = { leeway: 'Leeway Space (E-space)', ugly: 'Ugly Duckling (8–11y)', serial: 'Serial Extraction C→D→4', csf: 'CSF & Retention' };
+      const notes = {
+        leeway: '<div><strong>Leeway:</strong> Mx = <strong>0.9 mm/ข้าง</strong> (1.8 mm) · Mn = <strong>1.7 mm/ข้าง</strong> (3.4 mm)</div><div>เกิดจาก C+D+E กว้างกว่า 3+4+5 (<strong>Late Mesial Shift</strong> ใช้ปิด Flush Terminal Plane -> Cl. I!)</div>',
+        ugly: '<div><strong>Ugly Duckling (Broadbent):</strong> พบช่วง 8–11 ปี ฟันหน้าบนห่าง <=2 mm</div><div><strong>ห้ามปิดก่อน!</strong> รอเขี้ยวแท้ (13/23) ขึ้นจนดันรากฟันหน้าข้างเข้าที่เอง (ระวัง Frenectomy เร็วเกิน)</div>',
+        serial: '<div><strong>Serial Extraction (C → D → 4):</strong> ใช้เฉพาะ <strong>Cl. I skeletal, Crowding มาก (>=7–10 mm), Normal overbite</strong></div><div><strong>ข้อห้าม:</strong> Cl. II/III รุนแรง, Deep bite, Spacing!</div>',
+        csf: '<div><strong>Relapse สูงสุด:</strong> ฟันบิดหมุน (<strong>Transseptal / Supracrestal fibers</strong>) -> ทำ <strong>CSF</strong> ลดการคืนตัว</div><div>Diastema / Perio / Mandibular incisor crowding -> <strong>Fixed bonded lingual 3–3</strong>!</div>',
+      };
+      document.getElementById('or4Badge').textContent = titles[m];
+      document.getElementById('or4Readout').innerHTML = `<div class="font-bold text-sm">${titles[m]}</div>${notes[m]}`;
+    }
+
+    function drawCurrentLab() {
+      if (state.tab !== 'lab3d') return;
+      if (state.activeLab === 1) drawOr1();
+      else if (state.activeLab === 2) drawOr2();
+      else if (state.activeLab === 3) drawOr3();
+      else drawOr4();
+    }
+
+    function wireLabEvents() {
+      document.querySelectorAll('[data-lab]').forEach(b => b.addEventListener('click', () => { state.activeLab = Number(b.dataset.lab); render(); }));
+      if (state.activeLab === 1) {
+        attachOrbit(document.getElementById('cvOr1'), state.l1Cam, drawOr1);
+        document.getElementById('or1Cvm').addEventListener('input', (e) => { state.l1Cvm = Number(e.target.value); document.getElementById('or1CvmVal').textContent = 'CS'+state.l1Cvm; drawOr1(); });
+        document.getElementById('or1CleftBtn').addEventListener('click', () => { state.l1Cleft = !state.l1Cleft; render(); });
+        document.getElementById('or1Reset').addEventListener('click', () => { state.l1Cam = makeCam(-0.42, 0.22, 1.0, 460); drawOr1(); });
+        drawOr1();
+      } else if (state.activeLab === 2) {
+        attachOrbit(document.getElementById('cvOr2'), state.l2Cam, drawOr2);
+        document.getElementById('or2Mf').addEventListener('input', (e) => { state.l2Mf = Number(e.target.value); document.getElementById('or2MfVal').textContent = state.l2Mf+':1'; drawOr2(); });
+        document.getElementById('or2Force').addEventListener('input', (e) => { state.l2Force = Number(e.target.value); document.getElementById('or2ForceVal').textContent = state.l2Force+' g'; drawOr2(); });
+        document.getElementById('or2MultiBtn').addEventListener('click', () => { state.l2Multi = !state.l2Multi; render(); });
+        document.getElementById('or2Reset').addEventListener('click', () => { state.l2Cam = makeCam(-0.26, 0.14, 1.0, 450); drawOr2(); });
+        drawOr2();
+      } else if (state.activeLab === 3) {
+        document.getElementById('or3Sna').addEventListener('input', (e) => { state.l3Sna = Number(e.target.value); document.getElementById('or3SnaVal').textContent = state.l3Sna+'°'; drawOr3(); });
+        document.getElementById('or3Snb').addEventListener('input', (e) => { state.l3Snb = Number(e.target.value); document.getElementById('or3SnbVal').textContent = state.l3Snb+'°'; drawOr3(); });
+        document.getElementById('or3Age').addEventListener('input', (e) => { state.l3Age = Number(e.target.value); document.getElementById('or3AgeVal').textContent = state.l3Age+'y'; drawOr3(); });
+        drawOr3();
+      } else {
+        document.querySelectorAll('[data-or4m]').forEach(b => b.addEventListener('click', () => { state.l4Mode = b.dataset.or4m; render(); }));
+        drawOr4();
+      }
+    }
+
+    function renderMatrix() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = ATLAS_DATA.rows.filter(r => {
+        if (state.scope !== 'all' && r.scope !== 'both' && r.scope !== state.scope) return false;
+        if (state.cluster !== 'all' && r.cluster !== state.cluster) return false;
+        if (!q) return true;
+        return [r.title, r.nl_tag, r.left_cap, r.right_cap, r.key_l, r.key_r, r.trap].join(' ').toLowerCase().includes(q);
+      });
+      const pills = [['all', 'ทั้งหมด (30)'], ...ATLAS_DATA.clusters.map(c => [c.id, c.label])].map(([id, l]) =>
+        `<button data-cl="${id}" type="button" class="px-2.5 py-1 rounded-full text-xs font-bold border shrink-0 ${state.cluster===id?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('');
+      const rowsHtml = filtered.map(r => `
+        <article class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold leading-snug">${r.title}</h3>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border border-[var(--primary)] text-[var(--primary)] shrink-0">${r.nl_tag}</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 min-w-0">
+            <div class="space-y-1.5 min-w-0">
+              <div class="plate-box" data-zoom="${r.left_key}" data-ztitle="${r.title} — ${r.left_cap}">
+                <img src="${IMG_DIR}norm_${r.left_key}.jpg" alt="${r.left_cap}" loading="lazy" class="w-full h-full object-contain bg-[var(--background)]" />
+                <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${arrowSvgMarkup(r.left_arrows)}</svg>
+              </div>
+              <div class="text-xs font-semibold text-[var(--muted-foreground)] leading-snug">${r.left_cap}</div>
+              <div class="text-xs leading-relaxed p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">${rk(r.key_l)}</div>
+            </div>
+            <div class="space-y-1.5 min-w-0">
+              <div class="plate-box" data-zoom="${r.right_key}" data-ztitle="${r.title} — ${r.right_cap}">
+                <img src="${IMG_DIR}norm_${r.right_key}.jpg" alt="${r.right_cap}" loading="lazy" class="w-full h-full object-contain bg-[var(--background)]" />
+                <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${arrowSvgMarkup(r.right_arrows)}</svg>
+              </div>
+              <div class="text-xs font-semibold text-[var(--muted-foreground)] leading-snug">${r.right_cap}</div>
+              <div class="text-xs leading-relaxed p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">${rk(r.key_r)}</div>
+            </div>
+          </div>
+          <div class="text-xs leading-relaxed px-3 py-2 rounded-xl border border-[var(--warning)] bg-[var(--warning)]/10"><strong>กับดักข้อสอบ:</strong> ${rk(r.trap)}</div>
+        </article>`).join('');
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="matrixSearch" type="search" value="${state.search.replace(/"/g,'&quot;')}" placeholder="ค้นหา CVM / UCLP / ABG / SNA / ANB / Leeway / Ugly Duckling / Cres / M:F / CSF / NiTi..."
+              class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+            <div class="flex flex-wrap gap-1">${[['all','ทั้งหมด (30)'],['nl2','เน้น NL 2'],['nl1','พื้นฐาน NL 1']].map(([k,l])=>`<button data-scope="${k}" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border ${state.scope===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}</div>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">${pills}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">แสดง <strong>${filtered.length}</strong> / 30 แถว · คลิกที่ภาพเพื่อขยายเต็มจอ Lightbox</div>
+        </section>
+        <div class="space-y-3">${rowsHtml || '<div class="p-6 text-center text-xs text-[var(--muted-foreground)] bg-[var(--card)] rounded-2xl border border-[var(--border)]">ไม่พบรายการที่ตรงกับคำค้นหา</div>'}</div>`;
+    }
+
+    function renderBoards() {
+      return `<section class="grid grid-cols-1 lg:grid-cols-2 gap-3 min-w-0">${ATLAS_DATA.clusters.map(c => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2 min-w-0">
+          <div class="flex items-center justify-between gap-2"><h2 class="text-sm font-bold">${c.label}</h2><span class="text-xs font-bold text-[var(--muted-foreground)] shrink-0">${c.count} คู่ · 1600px</span></div>
+          <div class="rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] cursor-zoom-in" data-zboard="${c.board}" data-ztitle="${c.label}">
+            <img src="${IMG_DIR}${c.board}" alt="${c.label}" loading="lazy" class="w-full h-auto block" />
+          </div>
+        </div>`).join('')}</section>`;
+    }
+
+    function renderTriage() {
+      const tc = ATLAS_DATA.triage_cases[state.triageIdx];
+      const rev = state.triageRevealed[tc.id] || {};
+      const chosen = state.triageAnswers[tc.id];
+      return `<section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+          ${ATLAS_DATA.triage_cases.map((c, i) => `<button data-tidx="${i}" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${i===state.triageIdx?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':state.triageAnswers[c.id]===c.ans?'border-[var(--success)] text-[var(--success)] bg-[var(--background)]':'border-[var(--border)] bg-[var(--background)]'}">เคส ${i+1}</button>`).join('')}
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5"><h2 class="text-sm font-bold">${tc.title}</h2><p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${tc.chief}</p></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${tc.maneuvers.map((m, mi) => `<button data-tman="${mi}" type="button" class="text-left p-3 rounded-xl border ${rev[mi]?'border-[var(--primary)] bg-[var(--background)]':'border-[var(--border)] bg-[var(--card)]'}"><div class="text-xs font-bold text-[var(--primary)]">${m.label}</div><div class="text-xs mt-1 leading-relaxed ${rev[mi]?'text-[var(--foreground)]':'text-[var(--muted-foreground)]'}">${rev[mi]?m.result:'คลิกเพื่อทำการตรวจข้อนี้'}</div></button>`).join('')}</div>
+        <div class="space-y-1.5">
+          ${tc.options.map((opt, oi) => {
+            let cls = 'border-[var(--border)] bg-[var(--background)]';
+            if (chosen !== undefined) { if (oi === tc.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15'; else if (oi === chosen) cls = 'border-[var(--error)] bg-[var(--error)]/15'; }
+            return `<button data-tans="${oi}" type="button" class="w-full text-left p-3 rounded-xl border text-xs font-semibold ${cls}">${opt}</button>`;
+          }).join('')}
+          ${chosen !== undefined ? `<div class="p-3 rounded-xl border text-xs leading-relaxed ${chosen===tc.ans?'border-[var(--success)] bg-[var(--success)]/10':'border-[var(--error)] bg-[var(--error)]/10'}"><strong>${chosen===tc.ans?'ถูกต้อง!':'ยังไม่ตรง — คำอธิบาย:'}</strong> ${tc.explain}</div>` : ''}
+        </div>
+      </section>`;
+    }
+
+    function renderQuiz() {
+      const qs = ATLAS_DATA.quiz.filter(q => state.quizFilter === 'all' || q.level.toLowerCase() === state.quizFilter);
+      const answered = Object.keys(state.quizAnswers).length;
+      const correct = ATLAS_DATA.quiz.filter(q => state.quizAnswers[q.id] === q.ans).length;
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-bold">Spotter &amp; Trap Quiz (30 ข้อ · NL 1 &amp; NL 2)</div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] font-bold">คะแนน: ${correct} / ${answered}</span>
+              ${[['all','ทั้งหมด'],['nl2','NL 2'],['nl1','NL 1']].map(([k,l])=>`<button data-qf="${k}" type="button" class="px-2.5 py-1 rounded-full border font-bold ${state.quizFilter===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}
+            </div>
+          </div>
+          <div class="space-y-2.5">${qs.map(q => {
+            const c = state.quizAnswers[q.id];
+            return `<div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="flex items-start justify-between gap-2 text-xs font-bold leading-snug"><span>${q.id}. ${q.q}</span><span class="px-2 py-0.5 rounded-full border border-[var(--border)] shrink-0">${q.level}</span></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${q.opts.map((o, oi) => {
+                let cls = 'border-[var(--border)] bg-[var(--card)]';
+                if (c !== undefined) { if (oi === q.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15 font-bold'; else if (oi === c) cls = 'border-[var(--error)] bg-[var(--error)]/15'; }
+                return `<button data-qid="${q.id}" data-qoi="${oi}" type="button" class="text-left px-3 py-2 rounded-lg border text-xs ${cls}">${o}</button>`;
+              }).join('')}</div>
+              ${c !== undefined ? `<div class="text-xs leading-relaxed text-[var(--muted-foreground)] border-t border-[var(--border)] pt-1.5"><strong class="text-[var(--foreground)]">เฉลย:</strong> ${q.why}</div>` : ''}
+            </div>`;
+          }).join('')}</div>
+        </section>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 min-w-0">
+          <h2 class="text-sm font-bold">Cross-Reference Glossary (ครบ ${ATLAS_DATA.meta.canonical_terms_total}/${ATLAS_DATA.meta.canonical_terms_total} คำสำคัญในตัวเลือกข้อสอบจริง)</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${ATLAS_DATA.glossary.map(g => `<div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed"><div class="font-bold text-[var(--primary)]">${g.term}</div><div class="text-[var(--muted-foreground)] mt-0.5">${g.note}</div></div>`).join('')}</div>
+        </section>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2 min-w-0">
+          <h2 class="text-sm font-bold">เอกสารอ้างอิงวิชาการ &amp; Open-Access Citations (DOI / PMCID)</h2>
+          <ul class="space-y-1 text-xs text-[var(--muted-foreground)] leading-relaxed list-disc pl-5">${ATLAS_DATA.references.map(r => `<li><strong class="text-[var(--foreground)]">[${r.id}]</strong> ${r.cite}</li>`).join('')}</ul>
+        </section>`;
+    }
+
+    function openLightbox(src, title, sub, arrowsKey) {
+      const lb = document.getElementById('lightbox');
+      document.getElementById('lbTitle').textContent = title;
+      document.getElementById('lbSub').textContent = sub || '';
+      document.getElementById('lbImg').src = src;
+      const svg = document.getElementById('lbSvg');
+      const arr = arrowsKey ? ATLAS_DATA.arrows[arrowsKey] : null;
+      svg.innerHTML = arr ? arrowSvgMarkup(arr) : '';
+      svg.style.display = (arr && state.arrowsOn) ? 'block' : 'none';
+      const btn = document.getElementById('lbArrowBtn');
+      btn.style.display = arr ? 'inline-flex' : 'none';
+      btn.textContent = state.arrowsOn ? 'ซ่อนลูกศร' : 'เปิดลูกศร';
+      document.getElementById('lbLegend').innerHTML = arr ? arr.map(a => `<span class="px-2 py-0.5 rounded-full border text-xs font-semibold" style="border-color:${a[4]};color:#f8fafc;">${a[5]}</span>`).join('') : '';
+      lb.classList.remove('hidden'); lb.classList.add('flex');
+    }
+
+    function render() {
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.setAttribute('aria-selected', String(active));
+        btn.className = `main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${active?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'}`;
+      });
+      const area = document.getElementById('contentArea');
+      if (state.tab === 'lab3d') { area.innerHTML = renderLab3D(); wireLabEvents(); }
+      else if (state.tab === 'matrix') {
+        area.innerHTML = renderMatrix();
+        const s = document.getElementById('matrixSearch');
+        if (s) s.addEventListener('input', () => { state.search = s.value; const pos = s.selectionStart; render(); const ns = document.getElementById('matrixSearch'); if (ns) { ns.focus(); ns.setSelectionRange(pos, pos); } });
+        document.querySelectorAll('[data-scope]').forEach(b => b.addEventListener('click', () => { state.scope = b.dataset.scope; render(); }));
+        document.querySelectorAll('[data-cl]').forEach(b => b.addEventListener('click', () => { state.cluster = b.dataset.cl; render(); }));
+        document.querySelectorAll('[data-zoom]').forEach(el => el.addEventListener('click', () => openLightbox(`${IMG_DIR}norm_${el.dataset.zoom}.jpg`, el.dataset.ztitle, 'คลิก "ซ่อนลูกศร" เพื่อฝึกจำภาพเปล่า', el.dataset.zoom)));
+      } else if (state.tab === 'boards') {
+        area.innerHTML = renderBoards();
+        document.querySelectorAll('[data-zboard]').forEach(el => el.addEventListener('click', () => openLightbox(`${IMG_DIR}${el.dataset.zboard}`, el.dataset.ztitle, 'บอร์ดสรุปความละเอียดสูง 1600px PNG', null)));
+      } else if (state.tab === 'triage') {
+        area.innerHTML = renderTriage();
+        document.querySelectorAll('[data-tidx]').forEach(b => b.addEventListener('click', () => { state.triageIdx = Number(b.dataset.tidx); render(); }));
+        const tc = ATLAS_DATA.triage_cases[state.triageIdx];
+        document.querySelectorAll('[data-tman]').forEach(b => b.addEventListener('click', () => { state.triageRevealed[tc.id] = state.triageRevealed[tc.id] || {}; state.triageRevealed[tc.id][b.dataset.tman] = true; render(); }));
+        document.querySelectorAll('[data-tans]').forEach(b => b.addEventListener('click', () => { state.triageAnswers[tc.id] = Number(b.dataset.tans); render(); }));
+      } else {
+        area.innerHTML = renderQuiz();
+        document.querySelectorAll('[data-qf]').forEach(b => b.addEventListener('click', () => { state.quizFilter = b.dataset.qf; render(); }));
+        document.querySelectorAll('[data-qid]').forEach(b => b.addEventListener('click', () => { state.quizAnswers[Number(b.dataset.qid)] = Number(b.dataset.qoi); render(); }));
+      }
+      updateRecallBar();
+    }
+
+    document.getElementById('hdrTermCount').textContent = `${ATLAS_DATA.meta.canonical_terms_total}/${ATLAS_DATA.meta.canonical_terms_total} ตัวเลือกสำคัญ`;
+    document.querySelectorAll('.main-tab').forEach(btn => btn.addEventListener('click', () => { state.tab = btn.dataset.tab; render(); }));
+    document.getElementById('toggleArrowBtn').addEventListener('click', () => {
+      state.arrowsOn = !state.arrowsOn;
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrowsOn);
+      document.getElementById('toggleArrowBtn').textContent = state.arrowsOn ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+      document.getElementById('toggleArrowBtn').setAttribute('aria-pressed', String(state.arrowsOn));
+    });
+    document.getElementById('toggleMaskBtn').addEventListener('click', () => {
+      state.maskOn = !state.maskOn;
+      document.getElementById('appRoot').classList.toggle('mask-active', state.maskOn);
+      document.getElementById('toggleMaskBtn').textContent = state.maskOn ? 'Active Recall: เปิด' : 'Active Recall: ปิด';
+      document.getElementById('toggleMaskBtn').setAttribute('aria-pressed', String(state.maskOn));
+      updateRecallBar();
+    });
+    document.getElementById('recallResetBtn').addEventListener('click', () => { document.querySelectorAll('.recall-key.revealed').forEach(el => el.classList.remove('revealed')); updateRecallBar(); });
+    document.addEventListener('click', (e) => { if (state.maskOn && e.target.classList && e.target.classList.contains('recall-key')) { e.target.classList.toggle('revealed'); updateRecallBar(); } });
+    document.getElementById('lbClose').addEventListener('click', () => { const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex'); });
+    document.getElementById('lbArrowBtn').addEventListener('click', () => {
+      state.arrowsOn = !state.arrowsOn;
+      document.getElementById('lbSvg').style.display = state.arrowsOn ? 'block' : 'none';
+      document.getElementById('lbArrowBtn').textContent = state.arrowsOn ? 'ซ่อนลูกศร' : 'เปิดลูกศร';
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrowsOn);
+      document.getElementById('toggleArrowBtn').textContent = state.arrowsOn ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex'); } });
+    window.addEventListener('resize', drawCurrentLab);
+    window.addEventListener('themechange', drawCurrentLab);
+
+    render();
+  </script>
+<script id="oa-bridge">
+(function () {
+  const SLUG = "ortho";
+  function applyTheme(t) {
+    const next = (t === 'dark') ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.classList.toggle('dark', next === 'dark');
+    document.documentElement.classList.toggle('light', next === 'light');
+    try { window.dispatchEvent(new Event('themechange')); } catch (_) {}
+  }
+  let initTheme = 'light';
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    initTheme = sp.get('theme') || window.localStorage.getItem('nl_theme_pref') || 'light';
+  } catch (_) {}
+  applyTheme(initTheme);
+
+  let lastH = 0;
+  function postHeight() {
+    try {
+      if (window.parent === window) return;
+      const root = document.getElementById('appRoot') || document.body;
+      const rectH = Math.ceil(root.getBoundingClientRect().height);
+      const scrollH = Math.ceil(Math.max(root.scrollHeight, rectH));
+      const h = Math.max(760, scrollH + 24);
+      if (Math.abs(h - lastH) > 4) {
+        lastH = h;
+        window.parent.postMessage({ type: 'oa-atlas-height', slug: SLUG, height: h }, '*');
+      }
+    } catch (_) {}
+  }
+  window.addEventListener('message', function (e) {
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'oa-set-theme') {
+      applyTheme(d.theme);
+    } else if (d.type === 'oa-atlas-search') {
+      const mBtn = document.querySelector('[data-tab="matrix"]');
+      if (mBtn && mBtn.getAttribute('aria-selected') !== 'true') mBtn.click();
+      setTimeout(function () {
+        const inp = document.getElementById('matrixSearch');
+        if (inp) {
+          inp.value = String(d.query || '');
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          postHeight();
+        }
+      }, 80);
+    } else if (d.type === 'oa-ping-height') {
+      lastH = 0;
+      postHeight();
+    }
+  });
+  window.addEventListener('load', function () {
+    postHeight();
+    setTimeout(postHeight, 250);
+    setTimeout(postHeight, 900);
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(function () { postHeight(); });
+    ro.observe(document.documentElement);
+    const root = document.getElementById('appRoot');
+    if (root) ro.observe(root);
+  }
+  document.addEventListener('click', function () { setTimeout(postHeight, 160); });
+})();
+</script>
+</body>
+</html>

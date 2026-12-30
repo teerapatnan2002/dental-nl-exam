@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Endodontics — 3D Motion &amp; Visual Decision Atlas (NL 1 &amp; NL 2 + 6 หัวข้อค้างออก 2570)</title>
+  <script src="./tailwindcss.min.js"></script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .recall-key { display: inline; padding: 0 3px; border-radius: 5px; cursor: pointer; transition: filter 0.16s ease, background-color 0.16s ease; }
+    .mask-active .recall-key:not(.revealed) { filter: blur(5.5px); background-color: color-mix(in srgb, var(--primary) 18%, transparent); user-select: none; }
+    .mask-active .recall-key:not(.revealed):hover { filter: blur(3px); }
+    .mask-active .recall-key.revealed { background-color: color-mix(in srgb, var(--success) 16%, transparent); outline: 1px solid color-mix(in srgb, var(--success) 45%, transparent); }
+    .hide-arrows .arrow-overlay { display: none !important; }
+    .plate-box { position: relative; width: 100%; aspect-ratio: 16 / 11; overflow: hidden; border-radius: 0.7rem; border: 1px solid var(--border); background-color: var(--background); cursor: zoom-in; }
+    canvas.stage3d { touch-action: none; cursor: grab; display: block; width: 100%; }
+    canvas.stage3d:active { cursor: grabbing; }
+  </style>
+<style id="oa-web-theme">
+:root, :root[data-theme="light"], :root.light {
+  color-scheme: light;
+  --background: #f8fafc;
+  --content: #ffffff;
+  --card: #ffffff;
+  --sidebar: #f1f5f9;
+  --card-border: #e2e8f0;
+  --border: #cbd5e1;
+  --foreground: #0f172a;
+  --muted: #e2e8f0;
+  --muted-foreground: #475569;
+  --placeholder: #94a3b8;
+  --code-foreground: #0f172a;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --accent: #0ea5e9;
+  --link: #0284c7;
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+}
+:root[data-theme="dark"], :root.dark {
+  color-scheme: dark;
+  --background: #09090b;
+  --content: #111827;
+  --card: #111827;
+  --sidebar: #0f172a;
+  --card-border: #1e293b;
+  --border: #334155;
+  --foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --placeholder: #64748b;
+  --code-foreground: #e2e8f0;
+  --primary: #38bdf8;
+  --primary-foreground: #09090b;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --accent: #38bdf8;
+  --link: #38bdf8;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --error: #f87171;
+}
+html, body { background: var(--background); color: var(--foreground); margin: 0; padding: 0; overflow-x: hidden; }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
+  <div id="appRoot" class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4 min-w-0">
+
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 space-y-3 min-w-0">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold leading-snug">
+            Endodontics — ห้องทดลอง 3D Motion &amp; Visual Decision Atlas (6 หัวข้อค้างออก 2570)
+          </h1>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-relaxed">
+            ครบ <strong>300 ข้อสอบจริง</strong> (NL 2 = <strong>218</strong> · NL 1 = <strong>82</strong>) · <strong>103/103 ตัวเลือกสำคัญ</strong> · <strong>4 ห้องทดลอง 3D</strong> · 30 คู่ภาพเทียบ (60 ภาพ) · 7 บอร์ด PNG · 8 เคส AAE · 30 ข้อ Spotter Quiz
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <span class="px-2.5 py-1 rounded-full border border-[var(--success)] text-[var(--success)] text-xs font-bold">
+            Official Atlas · ครบทุกช้อยข้อสอบจริง
+          </span>
+          <button id="toggleArrowBtn" type="button" aria-pressed="true"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]">
+            ลูกศรชี้จุด: เปิด
+          </button>
+          <button id="toggleMaskBtn" type="button" aria-pressed="false"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+            Active Recall: ปิด
+          </button>
+        </div>
+      </div>
+
+      <div id="recallBar" class="hidden flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+        <span id="recallStats" class="font-semibold text-[var(--muted-foreground)]">โหมดฝึกจำเปิดอยู่ — คลิกคำเบลอเพื่อเฉลยทีละจุด</span>
+        <button id="recallResetBtn" type="button" class="text-xs font-bold text-[var(--primary)] underline">รีเซ็ตที่เฉลย</button>
+      </div>
+
+      <div role="tablist" aria-label="หมวดหลัก" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+        <button data-tab="lab3d" role="tab" aria-selected="true" type="button" class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0">1. ห้องทดลอง 3D Motion (4 Labs)</button>
+        <button data-tab="matrix" role="tab" aria-selected="false" type="button" class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0">2. ตารางเทียบภาพชี้ลูกศร (30)</button>
+        <button data-tab="boards" role="tab" aria-selected="false" type="button" class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0">3. บอร์ด PNG 7 หมวด</button>
+        <button data-tab="triage" role="tab" aria-selected="false" type="button" class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0">4. จำลองเคส AAE &amp; ฉุกเฉิน (8)</button>
+        <button data-tab="quiz" role="tab" aria-selected="false" type="button" class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0">5. Quiz (30) &amp; Glossary/DOI</button>
+      </div>
+    </header>
+
+    <main id="contentArea" class="space-y-4 min-w-0"></main>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-[var(--background)]/95 backdrop-blur-sm">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-5xl w-full max-h-[92vh] overflow-y-auto p-3 sm:p-4 space-y-2.5">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div id="lbTitle" class="text-sm font-bold leading-snug"></div>
+          <div id="lbSub" class="text-xs text-[var(--muted-foreground)] mt-0.5"></div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="lbArrowBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]">ซ่อนลูกศร</button>
+          <button id="lbClose" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">ปิด (Esc)</button>
+        </div>
+      </div>
+      <div class="relative w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--background)]">
+        <img id="lbImg" alt="" class="w-full max-h-[68vh] object-contain block mx-auto" />
+        <svg id="lbSvg" viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none"></svg>
+      </div>
+      <div id="lbLegend" class="flex flex-wrap gap-1.5 text-xs"></div>
+    </div>
+  </div>
+
+  <script>
+    const ATLAS_DATA = {"meta": {"title": "Endodontics — 3D Motion & Visual Decision Atlas (6 Overdue 2570 Topics)", "version": "v1-review", "exam_questions_covered": 300, "nl2_count": 218, "nl1_count": 82, "overdue_2570_topics": 6, "rows_count": 30, "plates_count": 60, "boards_count": 7, "canonical_terms_total": 103, "canonical_terms_missing": []}, "clusters": [{"id": "c1", "label": "1. ชีววิทยาพัลพ์ & กลไกปวด (ค้าง 2570 #1)", "board": "endo_board_1_pulp_bio.webp", "count": 4}, {"id": "c2", "label": "2. AAE Diagnosis & VPT (ค้าง 2570 #6)", "board": "endo_board_2_aae_vpt.webp", "count": 5}, {"id": "c3", "label": "3. Pre-Endo, RD, MB2 & Danger Zone (ค้าง #3)", "board": "endo_board_3_access_dz.webp", "count": 5}, {"id": "c4", "label": "4. เชื้อโรค, น้ำยาล้าง & PCA (ค้าง #2)", "board": "endo_board_4_micro_irrig.webp", "count": 4}, {"id": "c5", "label": "5. ฟันร้าว 5 ชนิด, VRF & Endo-Perio", "board": "endo_board_5_crack_vrf.webp", "count": 4}, {"id": "c6", "label": "6. Open Apex, รากละลาย & Bleach (ค้าง #4/#5)", "board": "endo_board_6_openapex_resorp.webp", "count": 4}, {"id": "c7", "label": "7. Mishaps, NaOCl, Retreat & Apico", "board": "endo_board_7_mishaps_surgery.webp", "count": 4}], "arrows": {"en_c1_fib": [[62, 54, 82, 40, "#38bdf8", "A-delta (Sharp)"], [62, 74, 82, 76, "#f87171", "C-fiber (Lingering)"]], "en_c1_nccl": [[42, 62, 18, 80, "#fbbf24", "Exposed tubules"], [62, 56, 82, 24, "#38bdf8", "A-delta fluid shift"]], "en_c1_dent": [], "en_c1_wear": [[50, 48, 18, 22, "#4ade80", "Reparative dentin"], [52, 68, 82, 82, "#fbbf24", "Sclerotic zone"]], "en_c1_pco": [], "en_c1_pco_r": [[30, 50, 16, 20, "#fbbf24", "Yellow/opaque dentin"], [76, 52, 82, 22, "#38bdf8", "Check PA before RCT!"]], "en_c1_cdj": [], "en_c1_pa": [[48, 70, 18, 80, "#4ade80", "Target CDJ (-0.5..1mm)"], [54, 78, 82, 80, "#f87171", "Rad. Apex"]], "en_c2_vit": [], "en_c2_car": [[46, 36, 18, 18, "#f87171", "Deep secondary caries"], [42, 68, 18, 82, "#fbbf24", "Check Cold + EPT"]], "en_c2_sp": [], "en_c2_sin": [[36, 62, 72, 24, "#f87171", "Parulis / Sinus tract"], [38, 52, 72, 82, "#4ade80", "Trace w/ GP #25-30!"]], "en_c2_pulp": [], "en_c2_sw1": [[34, 48, 72, 22, "#f87171", "Exposed Pulp / Necrosis"], [32, 62, 72, 78, "#fbbf24", "Primary Endo source"]], "en_c2_ap": [], "en_c2_aaa": [[48, 60, 18, 22, "#f43f5e", "Submandibular swelling"], [58, 72, 82, 80, "#fbbf24", "Drain + Check fever!"]], "en_c2_vpt": [], "en_c2_to": [[52, 46, 18, 22, "#f87171", "Fremitus / High spot"], [54, 62, 82, 82, "#4ade80", "Adjust bite (NO RCT!)"]], "en_c3_pre": [], "en_c3_prr": [[52, 42, 18, 18, "#f87171", "Subgingival caries!"], [54, 58, 82, 82, "#4ade80", "Build wall + Rubber dam"]], "en_c3_rd": [], "en_c3_occ": [[50, 48, 18, 20, "#38bdf8", "Central fossa"], [68, 48, 84, 78, "#fbbf24", "Assess ferrule"]], "en_c3_mb2": [[25, 48, 14, 32, "#fbbf24", "MB2 (Mesial!)"], [76, 56, 86, 40, "#f87171", "Danger Zone!"]], "en_c3_crk": [[48, 46, 18, 22, "#fbbf24", "Dark dentinal map"], [58, 56, 84, 78, "#f87171", "Crack / caries line"]], "en_c3_dz": [], "en_c3_m8": [[45, 58, 18, 22, "#f87171", "Furcation/Danger zone"], [58, 74, 82, 82, "#fbbf24", "Periapical lesion"]], "en_c3_maf": [], "en_c3_pa3": [[52, 62, 18, 22, "#4ade80", "Curved mesial root"], [62, 76, 82, 82, "#f87171", "WL short of apex"]], "en_c4_mic": [], "en_c4_cr2": [[28, 42, 16, 18, "#fbbf24", "Stained fissure caries"], [80, 48, 84, 78, "#f87171", "Bacterial pathway"]], "en_c4_irr": [], "en_c4_pca": [], "en_c4_med": [], "en_c4_sw2": [[62, 68, 18, 82, "#f43f5e", "Check airway & fever!"], [38, 66, 18, 22, "#fbbf24", "Drain + ATB if systemic"]], "en_c4_obt": [], "en_c4_obt_r": [[52, 42, 18, 18, "#38bdf8", "GP Cone fill"], [48, 72, 82, 82, "#f87171", "Check density & apex"]], "en_c5_cr5": [], "en_c5_cr_r": [[52, 50, 18, 22, "#f87171", "M-D crack line!"], [56, 62, 82, 82, "#4ade80", "Cover cusps early!"]], "en_c5_vrf1": [[45, 72, 16, 82, "#f87171", "J-shaped halo RL"], [58, 60, 82, 30, "#fbbf24", "Post/heavy taper"]], "en_c5_vrf2": [[48, 72, 18, 82, "#f87171", "Halo bone loss"], [62, 62, 82, 24, "#fbbf24", "Narrow deep pocket"]], "en_c5_ep": [[25, 58, 16, 86, "#4ade80", "Vital (EPT+)"], [75, 58, 84, 86, "#f87171", "Non-vital (EPT-)"]], "en_c5_ept": [], "en_c5_hrf": [], "en_c5_pa4": [[42, 48, 18, 20, "#38bdf8", "Assess root continuity"], [66, 60, 82, 82, "#fbbf24", "Check apical bone"]], "en_c6_de": [[62, 24, 24, 16, "#fbbf24", "Dens evaginatus cusp"], [62, 70, 24, 82, "#4ade80", "Check open apex!"]], "en_c6_oa": [], "en_c6_rep": [], "en_c6_opg": [[48, 34, 18, 16, "#c084fc", "Immature open roots"], [54, 48, 82, 18, "#4ade80", "Preserve HERS!"]], "en_c6_slob": [], "en_c6_res": [[46, 28, 16, 18, "#f87171", "Resorption defect"], [44, 44, 16, 62, "#fbbf24", "Check SLOB shift!"]], "en_c6_wb": [], "en_c6_wb_r": [[52, 42, 80, 22, "#4ade80", "2mm GIC/RMGIC Barrier"], [44, 62, 18, 78, "#fbbf24", "Na Perborate + H2O"]], "en_c7_mish": [], "en_c7_p640": [[70, 26, 26, 16, "#f87171", "Perforation / Deviated"], [56, 56, 18, 76, "#4ade80", "Repair ASAP w/ MTA!"]], "en_c7_em": [], "en_c7_sw3": [[56, 62, 18, 22, "#f43f5e", "Ecchymosis vs Crepitus"], [52, 78, 82, 82, "#fbbf24", "Monitor airway!"]], "en_c7_ret": [], "en_c7_r1782": [[42, 42, 18, 18, "#fbbf24", "Temp lost 2 days"], [42, 68, 18, 82, "#4ade80", "No pain -> Restore!"]], "en_c7_apx": [], "en_c7_m46": [[50, 48, 18, 22, "#fbbf24", "Wide MOD weakening"], [54, 62, 82, 82, "#4ade80", "Onlay / Crown!"]]}, "rows": [{"id": 1, "cluster": "c1", "scope": "nl1", "overdue": true, "title": "1. A-delta vs C-Fiber & Hydrodynamic Theory (ค้างออก 2570 #1)", "nl_tag": "ค้าง 2570 #1 · NL 1 (4x C / 3x A-d)", "left_key": "en_c1_fib", "left_cap": "A-delta (แหลม/สั้น) vs C-fiber (ตื้อ/ค้าง) vs A-beta", "left_arrows": [[62, 54, 82, 40, "#38bdf8", "A-delta (Sharp)"], [62, 74, 82, 76, "#f87171", "C-fiber (Lingering)"]], "right_key": "en_c1_nccl", "right_cap": "ภาพจริง NL 1 2561: NCCL เสียวฟัน (A-delta Hydrodynamic)", "right_arrows": [[42, 62, 18, 80, "#fbbf24", "Exposed tubules"], [62, 56, 82, 24, "#38bdf8", "A-delta fluid shift"]], "key_l": "A-delta (Myelinated, ขอบนอก Raschkow, นำไว 12–30 m/s): เย็น/ลม -> ปวดแหลมสั้น · ทนขาดออกซิเจนต่ำ", "key_r": "C-fiber (Unmyelinated, แกนกลาง): ร้อน/อักเสบ (Substance P/CGRP) -> ปวดตื้อค้าง · ทน Hypoxia สูง!", "trap": "A-beta รับแรงแตะ/สั่นสะเทือนเท่านั้น (ไม่ใช่ความปวด!) · C-fiber รอดได้นานแม้พัลพ์เริ่มตาย"}, {"id": 2, "cluster": "c1", "scope": "nl1", "overdue": true, "title": "2. เนื้อฟัน 3 ชนิด: Primary/Secondary vs Reactionary vs Reparative", "nl_tag": "ค้าง 2570 #1 · NL 1 (6x Odontoblast)", "left_key": "en_c1_dent", "left_cap": "กลไกการสร้าง Tertiary Dentin (ผุช้า vs ผุทะลุ)", "left_arrows": [], "right_key": "en_c1_wear", "right_cap": "ภาพจริง NL 1 2561: ฟันสึกเรื้อรัง (Secondary + Tertiary)", "right_arrows": [[50, 48, 18, 22, "#4ade80", "Reparative dentin"], [52, 68, 82, 82, "#fbbf24", "Sclerotic zone"]], "key_l": "Reactionary = Odontoblast เดิมรอดชีวิต (ท่อต่อเนื่อง) · Reparative = Stem cell ใหม่ (ไร้ท่อ Atubular)", "key_r": "Sclerotic dentin (ท่ออุดตันด้วยแร่ธาตุ) ช่วยลดการซึมผ่านของสารเคมีและแบคทีเรีย", "trap": "ออกสอบซ้ำ! ผุช้าที่ยังเหลือเนื้อฟันป้องกันได้ = Reactionary; ใส่ MTA/Ca(OH)2 ปิดพัลพ์ = กระตุ้น Reparative bridge"}, {"id": 3, "cluster": "c1", "scope": "both", "overdue": true, "title": "3. Pulp Calcification: Pulp Stone (Denticle) vs PCO (Calcific Metamorphosis)", "nl_tag": "NL 1 & NL 2 (3x Stone / 3x Oblit.)", "left_key": "en_c1_pco", "left_cap": "เทียบ Pulp Stone vs Pulp Canal Obliteration (PCO)", "left_arrows": [], "right_key": "en_c1_pco_r", "right_cap": "ภาพจริง NL 1 2569: ฟันสั้น/คลองรากตีบจากการสึก", "right_arrows": [[30, 50, 16, 20, "#fbbf24", "Yellow/opaque dentin"], [76, 52, 82, 22, "#38bdf8", "Check PA before RCT!"]], "key_l": "True pulp stone = มีท่อเนื้อฟัน (Dentinal tubules) · False = ชั้นหินปูนซ้อนวงกลม (พบได้บ่อยกว่า)", "key_r": "PCO (Calcific metamorphosis หลัง Trauma): ฟันเหลืองทึบ EPT(-) แต่ไม่มีเงาปลายราก/ไม่ปวด = ติดตามเฉยๆ!", "trap": "ถ้าทำ RCT ในฟัน PCO ที่ยังไม่มีรอยโรค เสี่ยง Perforation สูงมากโดยไม่จำเป็น!"}, {"id": 4, "cluster": "c1", "scope": "nl1", "overdue": true, "title": "4. HERS & กายวิภาคปลายราก: CDJ / Apical Constriction (0.5–1.0 mm)", "nl_tag": "NL 1 (2x Constriction / 2x CDJ)", "left_key": "en_c1_cdj", "left_cap": "ตำแหน่งสิ้นสุด Working Length & Obturation", "left_arrows": [], "right_key": "en_c1_pa", "right_cap": "ภาพจริง NL 2 2569: ตรวจปลายรากเทียบ Radiographic Apex", "right_arrows": [[48, 70, 18, 80, "#4ade80", "Target CDJ (-0.5..1mm)"], [54, 78, 82, 80, "#f87171", "Rad. Apex"]], "key_l": "HERS (Hertwig's Epithelial Root Sheath = IEE+OEE): กำหนดรูปทรง/ความยาวราก; เศษเซลล์ = Rests of Malassez", "key_r": "Apical Constriction (Minor diameter / ~CDJ) อยู่สั้นกว่า Radiographic apex ประมาณ 0.5–1.0 mm", "trap": "จุดสิ้นสุดการล้าง/ขยาย/อุดคลองรากคือ Apical Constriction (ไม่ใช่ปลายรากที่เห็นใน X-ray!)"}, {"id": 5, "cluster": "c2", "scope": "nl2", "overdue": true, "title": "5. Pulp Sensibility vs Vitality Tests (Cold · EPT · Heat · LDF/Pulse Ox)", "nl_tag": "NL 2 (9x Cold / 4x EPT / 4x Heat)", "left_key": "en_c2_vit", "left_cap": "กลไกการทดสอบประสาท vs เลือดเลี้ยงพัลพ์", "left_arrows": [], "right_key": "en_c2_car", "right_cap": "ภาพจริง NL 2 2565 Q#697: ผุลึกประชิดโพรงประสาท", "right_arrows": [[46, 36, 18, 18, "#f87171", "Deep secondary caries"], [42, 68, 18, 82, "#fbbf24", "Check Cold + EPT"]], "key_l": "Cold / EPT เป็น 'Sensibility' (วัดเส้นประสาท) · LDF / Pulse Ox เป็น 'Vitality' (วัดเลือดจริง!)", "key_r": "Heat test (NL2 2569 Q#2061): ต้องใส่ Rubber dam แยกทีละซี่จากหลังมาหน้าแล้วใช้น้ำอุ่น/GP อุ่น", "trap": "EPT False (+) เมื่อสัมผัสโลหะ/น้ำลายข้างเคียง · False (-) ในฟันรากเปิด, เพิ่ง Trauma, PCO, หรือจัดฟัน"}, {"id": 6, "cluster": "c2", "scope": "nl2", "overdue": true, "title": "6. การตรวจปลายราก & พิเศษ: Percussion · Bite Test · Selective LA · GP Tracing", "nl_tag": "NL 2 (7x Bite / 6x Perc / 2x Cav)", "left_key": "en_c2_sp", "left_cap": "เครื่องมือพิเศษแยกต้นตอความปวดที่ซ่อนเร้น", "left_arrows": [], "right_key": "en_c2_sin", "right_cap": "ภาพจริง NL 2 2569 Q#2182: ตุ่มหนอง Sinus Tract #46", "right_arrows": [[36, 62, 72, 24, "#f87171", "Parulis / Sinus tract"], [38, 52, 72, 82, "#4ade80", "Trace w/ GP #25-30!"]], "key_l": "Bite test (Tooth Slooth): เจ็บจี๊ดตอน 'ปล่อยแรงกัด' = Cracked tooth · เจ็บตอน 'กดลง' = SAP/Abscess", "key_r": "Sinus tract tracing: สอดแท่ง GP #25–30 เข้าตุ่มหนองแล้วถ่าย PA จะชี้ไปยังปลายรากต้นตอทันที!", "trap": "Selective anesthesia ทำได้เฉพาะ 'ฟันบนทีละซี่' หรือ 'แยกบน-ล่าง' (PDL injection) เพราะ IANB ชาทั้งซีก"}, {"id": 7, "cluster": "c2", "scope": "nl2", "overdue": true, "title": "7. AAE Pulpal Diagnoses Matrix (Reversible vs SIP vs AIP vs Necrosis)", "nl_tag": "NL 2 (9x Nec / 6x SIP / 4x AIP)", "left_key": "en_c2_pulp", "left_cap": "เกณฑ์แยก 6 ภาวะโพรงประสาทฟัน (AAE 2009 มาตรฐานสอบ NL)", "left_arrows": [], "right_key": "en_c2_sw1", "right_cap": "ภาพจริง NL 1 2564: Necrotic Molar ต้นเหตุฝีบวม", "right_arrows": [[34, 48, 72, 22, "#f87171", "Exposed Pulp / Necrosis"], [32, 62, 72, 78, "#fbbf24", "Primary Endo source"]], "key_l": "ทุกข้อสอบ NL 2 ต้องตอบ 'คู่กันเสมอ' = 1 Pulpal Diagnosis + 1 Apical Diagnosis!", "key_r": "AIP = ไม่มีอาการปวดเลย แต่ผุทะลุพัลพ์/มี Internal resorption/Hyperplastic pulpitis (Pulp polyp)", "trap": "ฟันที่เคยทำ RCT มาแล้ว (Previously treated) ห้ามตอบ Pulp necrosis!"}, {"id": 8, "cluster": "c2", "scope": "nl2", "overdue": true, "title": "8. AAE Apical Diagnoses Matrix (SAP · AAP · AAA · CAA · Condensing)", "nl_tag": "NL 2 (9x SAP / 4x AAA / 4x CAA)", "left_key": "en_c2_ap", "left_cap": "เกณฑ์แยก 5 ภาวะรอบปลายรากฟัน (AAE)", "left_arrows": [], "right_key": "en_c2_aaa", "right_cap": "ภาพจริง NL 1 2564: Acute Apical Abscess บวมลามช่องปาก", "right_arrows": [[48, 60, 18, 22, "#f43f5e", "Submandibular swelling"], [58, 72, 82, 80, "#fbbf24", "Drain + Check fever!"]], "key_l": "AAA = ปวดรุนแรง + บวมหนองเฉียบพลัน · CAA = มีตุ่มหนอง/Sinus tract (ระบายตลอด จึงมักไม่ปวด!)", "key_r": "SAP ไม่จำเป็นต้องเห็นเงาดำปลายราก (PA RL)! ดูจาก Percussion/Bite test (+)", "trap": "Condensing osteitis มีเงาทึบ (RO) ปลายรากฟันผุ/SIP ต่างจาก Idiopathic osteosclerosis (ฟันปกติ EPT+)"}, {"id": 9, "cluster": "c2", "scope": "nl2", "overdue": true, "title": "9. Vital Pulp Therapy (VPT / AAE-ESE Update) & กับดัก Traumatic Occlusion", "nl_tag": "ค้าง 2570 #6 · NL 2 (4x Traumatic occ.)", "left_key": "en_c2_vpt", "left_cap": "แนวทาง VPT ใหม่ (ห้ามเลือด 5–10 นาที) vs Traumatic Occlusion", "left_arrows": [], "right_key": "en_c2_to", "right_cap": "ภาพจริง NL 2 2569 Q#2105: สะพานฟันสบสูง (Fremitus)", "right_arrows": [[52, 46, 18, 22, "#f87171", "Fremitus / High spot"], [54, 62, 82, 82, "#4ade80", "Adjust bite (NO RCT!)"]], "key_l": "VPT สมัยใหม่ (MTA / Biodentine): แม้ SIP บางรายทำ Pulpotomy ได้ หากห้ามเลือดหยุดใน 5–10 นาที!", "key_r": "Apical Hypersensitivity / Traumatic Occlusion (EPT+, เคาะเจ็บ, PDL กว้าง): กรอปรับสบฟัน ห้าม RCT!", "trap": "ถ้าเลือดพุ่งไม่หยุดเกิน 10 นาทีหลังกด NaOCl -> เปลี่ยนแผนเป็น Pulpectomy / RCT ทันที"}, {"id": 10, "cluster": "c3", "scope": "nl2", "overdue": true, "title": "10. ลำดับ Pre-Endo Preparation (Q#1583, Q#1872): รื้อผุก่อนเปิด OC เสมอ!", "nl_tag": "ค้าง 2570 #3 · NL 2 Q#1583/#1872", "left_key": "en_c3_pre", "left_cap": "5 ขั้นตอนบังคับก่อนเปิดโพรงประสาทฟัน (Pre-Endo)", "left_arrows": [], "right_key": "en_c3_prr", "right_cap": "ภาพจริง NL 2 2567 Q#1583: ประเมินผนังก่อนเปิด OC", "right_arrows": [[52, 42, 18, 18, "#f87171", "Subgingival caries!"], [54, 58, 82, 82, "#4ade80", "Build wall + Rubber dam"]], "key_l": "ห้ามเปิดโพรงประสาทผ่านอมัลกัมรั่วหรือรอยผุ (เชื้อโรค+เศษโลหะตกอุดคลองราก -> Fail!)", "key_r": "ประเมิน Ferrule >=1.5–2 mm ก่อนเสมอ หากต่ำกว่ากระดูกบูรณะไม่ได้ -> Extrusion / Crown length / ถอน", "trap": "การสร้าง Pre-endo composite wall ทำให้กัก NaOCl ไว้ในฟันได้ และกันน้ำลายรั่วระหว่างนัด!"}, {"id": 11, "cluster": "c3", "scope": "nl2", "overdue": true, "title": "11. ตารางเลือก Ivory Rubber Dam Clamp (NL 2 2567 Q#1245)", "nl_tag": "NL 2 Q#1245 (Ivory Clamp)", "left_key": "en_c3_rd", "left_cap": "เลือกเบอร์ Clamp ให้ตรงชนิดฟัน & ความสูงขอบเหงือก", "left_arrows": [], "right_key": "en_c3_occ", "right_cap": "ภาพจริง NL 1 2561: รูปร่างด้านบดเคี้ยวฟันกรามล่าง #36", "right_arrows": [[50, 48, 18, 20, "#38bdf8", "Central fossa"], [68, 48, 84, 78, "#fbbf24", "Assess ferrule"]], "key_l": "ฟันกรามปกติ = #7 / #26N · ฟันขึ้นไม่สุด/สอบ = #14 / #14A · ฟันแตกเหลือเตี้ยใต้เหงือก = #8A / #W8A!", "key_r": "ฟันหน้า/คอฟันลึก = #9 / #212 · ฟันกรามน้อย = #00, #1, #2, #2A · รอยรั่วขอบยางอุดด้วย Oraseal", "trap": "Clamp ต้องสัมผัส 4 จุด (4-point contact) บนฟัน ไม่ขยับโยก และต้องคล้องไหมขัดฟัน (Floss tie) กันหลุดลงคอ!"}, {"id": 12, "cluster": "c3", "scope": "both", "overdue": true, "title": "12. Access Cavity Shapes, Krasner–Rankow & ตำแหน่ง MB2 (#16/#26)", "nl_tag": "ค้าง 2570 #3 · NL 2 Q#970 (MB2)", "left_key": "en_c3_mb2", "left_cap": "แผนภาพตำแหน่ง MB2 & Danger Zone (lecture-figures)", "left_arrows": [[25, 48, 14, 32, "#fbbf24", "MB2 (Mesial!)"], [76, 56, 86, 40, "#f87171", "Danger Zone!"]], "right_key": "en_c3_crk", "right_cap": "ภาพจริง NL 2 2566 Q#1068: รื้ออมัลกัมเปิดพื้นฟันกราม", "right_arrows": [[48, 46, 18, 22, "#fbbf24", "Dark dentinal map"], [58, 56, 84, 78, "#f87171", "Crack / caries line"]], "key_l": "ฟันกรามบนซี่ 1 (#16/#26) = Rhomboid / Trapezoid · MB2 อยู่ด้าน Mesial ต่อเส้น MB1–P ประมาณ 1–2 mm!", "key_r": "กฎ Krasner–Rankow: พื้นโพรงฟันสีเข้มกว่าผนัง · รูเปิดอยู่ที่มุมรอยต่อพื้น-ผนัง (Developmental line)", "trap": "ฟันหน้าล่างมี 2 คลองราก ~40% -> ต้องกรอขยาย Lingual shoulder หาคลอง Lingual ที่ชอบหลุด!"}, {"id": 13, "cluster": "c3", "scope": "both", "overdue": true, "title": "13. Mandibular Molar Danger Zone (Strip Perf) · C-Shaped · Radix Entomolaris", "nl_tag": "ค้าง 2570 #3 · NL 1/NL 2", "left_key": "en_c3_dz", "left_cap": "Danger Zone (0.7–1.2 mm) & ความแปรปรวนรากฟันกรามล่าง", "left_arrows": [], "right_key": "en_c3_m8", "right_cap": "ภาพจริง NL 1 2568 Q#2896: กายวิภาครากฟันกรามล่าง", "right_arrows": [[45, 58, 18, 22, "#f87171", "Furcation/Danger zone"], [58, 74, 82, 82, "#fbbf24", "Periapical lesion"]], "key_l": "Danger Zone ราก Mesial ฟัน #36/#46 = ด้าน 'Distal' (เข้าหา Furcation) บางเพียง 0.7–1.2 mm!", "key_r": "C-shaped พบสูงมากในคนเอเชีย (#37/#47) · Radix entomolaris = รากเกินด้าน Distolingual (ถ่ายฟิล์มเบี้ยว 20°)", "trap": "ป้องกัน Strip Perforation ด้วย Anticurvature Filing (ออกแรงตะไบหลบเข้าด้าน Mesial Safety Zone!)"}, {"id": 14, "cluster": "c3", "scope": "nl2", "overdue": true, "title": "14. Working Length (EAL) & ปัจจัยกำหนดขนาด Master Apical File (MAF)", "nl_tag": "NL 2 (2x Apical constriction)", "left_key": "en_c3_maf", "left_cap": "Electronic Apex Locator & กฎเลือกขนาด MAF", "left_arrows": [], "right_key": "en_c3_pa3", "right_cap": "ภาพจริง NL 2 2569: PA ตรวจสอบปลายรากและคลองราก", "right_arrows": [[52, 62, 18, 22, "#4ade80", "Curved mesial root"], [62, 76, 82, 82, "#f87171", "WL short of apex"]], "key_l": "EAL แม่นยำกว่าภาพ PA เพราะบอกตำแหน่ง Major foramen จริง (ระวังลัดวงจรแตะอมัลกัม/ครอบโลหะ)", "key_r": "MAF ขึ้นกับความโค้งคลองราก + ความหนาเนื้อฟันปลายราก + IAF (ทั่วไปขยายอย่างน้อย 3 เบอร์เหนือ IAF)", "trap": "ถ้าคลองรากโค้งมาก ใช้ NiTi ยืดหยุ่นสูง (อย่าฝืนตะไบ SS แข็งเกิน -> Ledge/Zipping!)"}, {"id": 15, "cluster": "c4", "scope": "both", "overdue": true, "title": "15. จุลชีววิทยา 3 กลุ่ม: Primary vs Persistent (E. faecalis) vs Extraradicular", "nl_tag": "ค้าง 2570 #2 · NL 2 Q#686/#696/#762/#1290", "left_key": "en_c4_mic", "left_cap": "เทียบเชื้อเด่น 3 สถานการณ์ (4x Actinomyces / 3x F.nuc / E.fae)", "left_arrows": [], "right_key": "en_c4_cr2", "right_cap": "ภาพจริง NL 2 2565 Q#1290: เชื้อเข้าคลองรากผ่านรอยผุ/ร้าว", "right_arrows": [[28, 42, 16, 18, "#fbbf24", "Stained fissure caries"], [80, 48, 84, 78, "#f87171", "Bacterial pathway"]], "key_l": "Primary = Obligate anaerobes (F. nucleatum) · Persistent/Retreat = E. faecalis (ทนด่าง Ca(OH)2!)", "key_r": "Extraradicular (นอกปลายราก) = Actinomyces israelii -> แม้ RCT ดีก็อาจไม่หาย ต้องผ่าตัดปลายราก!", "trap": "Q#686: ฟันเคย RCT นาน 10 ปีมีรอยโรค -> เด่นสุดคือ E. faecalis (ไม่ใช่ Streptococcus mutans!)"}, {"id": 16, "cluster": "c4", "scope": "both", "overdue": true, "title": "16. น้ำยาล้างคลองราก: NaOCl + 17% EDTA + 2% CHX & ตะกอน PCA!", "nl_tag": "ค้าง 2570 #2 · NL 1 & NL 2", "left_key": "en_c4_irr", "left_cap": "กลไก NaOCl / 17% EDTA / 2% CHX & กฎคั่น Saline", "left_arrows": [], "right_key": "en_c4_pca", "right_cap": "ข้อห้ามสำคัญ: NaOCl + CHX -> ตะกอนสีส้มน้ำตาล PCA!", "right_arrows": [], "key_l": "NaOCl = ละลาย Organic + ฆ่าเชื้อหลัก · 17% EDTA = ละลาย Inorganic Smear layer (ไม่เกิน 1 นาที)", "key_r": "2% CHX เก่ง E. faecalis + Substantivity แต่ 'ไม่ละลายเนื้อเยื่อ!' · ห้ามผสม NaOCl ตรงๆ (เกิด PCA)", "trap": "ถ้าจะใช้ CHX ต่อจาก NaOCl ต้องล้างคั่นด้วย น้ำเกลือ (Saline) หรือ น้ำกลั่น ก่อนเสมอ!"}, {"id": 17, "cluster": "c4", "scope": "nl2", "overdue": true, "title": "17. ยาใส่คลองราก Ca(OH)2 vs กฎจ่ายยาปฏิชีวนะทางระบบ (ADA/AAE)", "nl_tag": "NL 2 & Pharmacology", "left_key": "en_c4_med", "left_cap": "Ca(OH)2 (pH 12.5) & ข้อบ่งชี้ Systemic Antibiotics", "left_arrows": [], "right_key": "en_c4_sw2", "right_cap": "ภาพจริง NL 1 2564: ประเมิน Systemic Signs เมื่อหน้าบวม", "right_arrows": [[62, 68, 18, 82, "#f43f5e", "Check airway & fever!"], [38, 66, 18, 22, "#fbbf24", "Drain + ATB if systemic"]], "key_l": "Ca(OH)2 ออกฤทธิ์ผ่าน OH- (pH 12.5) ทำลาย LPS ของ Gram(-) · ควรใส่ไว้อย่างน้อย 7–14 วัน", "key_r": "จ่ายยาปฏิชีวนะเฉพาะมีไข้ >38°C, ต่อมน้ำเหลืองโต, Cellulitis ลามเร็ว, Trismus หรือภูมิคุ้มกันบกพร่อง", "trap": "ฝีหนองเฉพาะที่ (Localized abscess) ที่เจาะ I&D/เปิดระบายได้ ไม่มีไข้ = ไม่ต้องจ่ายยาปฏิชีวนะ!"}, {"id": 18, "cluster": "c4", "scope": "nl2", "overdue": false, "title": "18. วัสดุอุดคลองราก, Bioceramic Sealer & ตัวทำละลาย GP ที่ปลอดภัยสุด (Q#2191)", "nl_tag": "NL 2 Q#2191 (GP Solvent)", "left_key": "en_c4_obt", "left_cap": "ส่วนประกอบ GP จริง + Sealer + GP Solvent Safety", "left_arrows": [], "right_key": "en_c4_obt_r", "right_cap": "ภาพจริง NL 2 2563 Q#223: ภาพรังสีประเมิน GP & Sealer", "right_arrows": [[52, 42, 18, 18, "#38bdf8", "GP Cone fill"], [48, 72, 82, 82, "#f87171", "Check density & apex"]], "key_l": "แท่ง Gutta-percha มี Zinc Oxide ~60–75% เป็นส่วนประกอบหลัก (ไม่ใช่เนื้อยาง GP 100%!)", "key_r": "รื้อ GP ปลอดภัยสุด = Orange oil / Eucalyptol (Chloroform ละลายเร็วสุดแต่เป็นสารเสี่ยงมะเร็ง 2B)", "trap": "Bioceramic sealer ชอบความชื้นเล็กน้อย (อย่าเป่าแห้งสนิทจนแตกร้าว) และไม่หดตัวตอนแข็งตัว!"}, {"id": 19, "cluster": "c5", "scope": "nl2", "overdue": false, "title": "19. ฟันร้าวตามยาว 5 ชนิด: Craze · Fractured Cusp · Cracked · Split · VRF", "nl_tag": "NL 2 Q#1646/#2115", "left_key": "en_c5_cr5", "left_cap": "เทียบอาการ แสงส่องผ่าน (Transillumination) และแผนการรักษา", "left_arrows": [], "right_key": "en_c5_cr_r", "right_cap": "ภาพจริง NL 2 2566 Q#1068: รอยร้าว M–D พื้นอมัลกัม", "right_arrows": [[52, 50, 18, 22, "#f87171", "M-D crack line!"], [56, 62, 82, 82, "#4ade80", "Cover cusps early!"]], "key_l": "Cracked Tooth = ร้าวแนว M–D เจ็บจังหวะ 'ปล่อยกัด' (Tooth Slooth) แสง Transillumination 'ไม่ทะลุผ่าน!'", "key_r": "การรักษา Cracked tooth (มีชีวิต) = รีบครอบคลุมปุ่มฟัน (Onlay / Crown) ก่อนร้าวลงไปถึงราก", "trap": "Q#2115: ถ้าปล่อย Cracked Tooth ทิ้งไว้ไม่ครอบ -> ลุกลามกลายเป็น Split Tooth (แยก 2 ซีก = ถอนสถานเดียว!)"}, {"id": 20, "cluster": "c5", "scope": "nl2", "overdue": false, "title": "20. Vertical Root Fracture (VRF) Diagnostic Triad (Q#223, Q#466, Q#2523)", "nl_tag": "NL 2 (5x VRF — สูงสุด!)", "left_key": "en_c5_vrf1", "left_cap": "ภาพจริง NL 2 2563 Q#223: Post-RCT ฟันรากแตก", "left_arrows": [[45, 72, 16, 82, "#f87171", "J-shaped halo RL"], [58, 60, 82, 30, "#fbbf24", "Post/heavy taper"]], "right_key": "en_c5_vrf2", "right_cap": "ภาพจริงเงาดำรูปตัว J (Periapical/Halo Radiolucency)", "right_arrows": [[48, 72, 18, 82, "#f87171", "Halo bone loss"], [62, 62, 82, 24, "#fbbf24", "Narrow deep pocket"]], "key_l": "VRF Triad: 1. เคย RCT / ใส่เดือย · 2. หยั่งเหงือก 'ลึกแคบจุดเดียว' (3-10-3 mm) · 3. เงาดำ 'J-shaped halo'", "key_r": "อาจพบตุ่มหนอง 2 รูหรือตุ่มหนองอยู่สูงใกล้คอฟัน; มักพบบน CBCT ชัดกว่า PA", "trap": "พยากรณ์โรค VRF = Hopeless! ฟันรากเดียว -> ถอน · ฟันกราม -> ตัดเฉพาะรากที่แตก (Root amputation / Hemisection)"}, {"id": 21, "cluster": "c5", "scope": "nl2", "overdue": false, "title": "21. รอยโรค Endo–Perio: Primary Endo vs Primary Perio vs True Combined", "nl_tag": "NL 2 (3x Probing / Perio-Endo)", "left_key": "en_c5_ep", "left_cap": "เทียบ Periodontal Abscess vs Periapical Abscess", "left_arrows": [[25, 58, 16, 86, "#4ade80", "Vital (EPT+)"], [75, 58, 84, 86, "#f87171", "Non-vital (EPT-)"]], "right_key": "en_c5_ept", "right_cap": "ลำดับการรักษา & การแยกด้วย Pocket Shape", "right_arrows": [], "key_l": "Primary Endo = EPT(-), ร่องลึกแคบจุดเดียว -> ทำ RCT อย่างเดียวก่อน (ห้ามรีบขูดเกลาราก!) รอ 2–3 เดือน", "key_r": "Primary Perio = EPT(+), ร่องลึกป้านกว้างมีหินปูน -> รักษาปริทันต์ · True Combined = ทำ RCT ก่อนเสมอ!", "trap": "พยากรณ์โรคของ True Combined lesion ขึ้นอยู่กับ 'ระดับกระดูกฝั่ง Perio' เป็นตัวตัดสิน!"}, {"id": 22, "cluster": "c5", "scope": "both", "overdue": false, "title": "22. Horizontal (Transverse) Root Fracture: ระยะเวลาดาม & กฎทำ RCT", "nl_tag": "NL 2 (2x Horiz. Root Fx)", "left_key": "en_c5_hrf", "left_cap": "เทียบตำแหน่งหัก: Apical/Middle (4 wk) vs Cervical (4 mo)", "left_arrows": [], "right_key": "en_c5_pa4", "right_cap": "ภาพจริง NL 2 2565 Q#1783: ตรวจรอยโรคปลายรากฟันหน้า/น้อย", "right_arrows": [[42, 48, 18, 20, "#38bdf8", "Assess root continuity"], [66, 60, 82, 82, "#fbbf24", "Check apical bone"]], "key_l": "Apical/Middle third: ดาม Flexible splint 4 สัปดาห์ (มักมีชีวิต!) · Cervical third: ดามนาน 4 เดือน!", "key_r": "ถ้าเกิด Necrosis ภายหลัง -> ทำ RCT 'เฉพาะส่วนต้น (Coronal segment)' ถึงแนวหักเท่านั้น", "trap": "ห้ามรีบเปิด RCT ทันทีหลังกระแทกเพราะ EPT(-) ชั่วคราวได้ (รอติดตามอาการ + ภาพรังสี!)"}, {"id": 23, "cluster": "c6", "scope": "nl2", "overdue": true, "title": "23. Dens Evaginatus (Q#1430) & Vital Open Apex (Apexogenesis)", "nl_tag": "ค้าง 2570 #4 · NL 2 Q#1430", "left_key": "en_c6_de", "left_cap": "ภาพจริง NL 2 2567 Q#1430: ซี่ #45 Dens Evaginatus", "left_arrows": [[62, 24, 24, 16, "#fbbf24", "Dens evaginatus cusp"], [62, 70, 24, 82, "#4ade80", "Check open apex!"]], "right_key": "en_c6_oa", "right_cap": "เทียบ 3 ทางเลือกฟันแท้รากเปิด (Vital vs Necrotic)", "right_arrows": [], "key_l": "ปุ่มเกิน Dens evaginatus (#35/#45) ยังไม่หักมีชีวิต: เสริม Composite ล้อมปุ่ม/กรอเล็มทีละน้อย + ทา F-", "key_r": "ถ้าหักทะลุมีชีวิต รากเปิด -> Cvek Partial Pulpotomy ด้วย MTA/Biodentine (= Apexogenesis ให้รากโตต่อ!)", "trap": "Q#1430: ฟัน #45 ที่เห็นปุ่มเกินหัก/มีหนองและรากยังเปิด -> Apexification (MTA plug) หรือ REP!"}, {"id": 24, "cluster": "c6", "scope": "nl2", "overdue": true, "title": "24. Necrotic Open Apex: MTA Apical Plug (4–5 mm) vs Regenerative Endo (REP)", "nl_tag": "ค้าง 2570 #4 · NL 2 (2x Apexif.)", "left_key": "en_c6_rep", "left_cap": "เทียบ Protocol: MTA Plug vs REP (Revascularization)", "left_arrows": [], "right_key": "en_c6_opg", "right_cap": "ภาพจริง NL 1 2566: ฟันแท้รากเปิดระยะพัฒนา (Nolla)", "right_arrows": [[48, 34, 18, 16, "#c084fc", "Immature open roots"], [54, 48, 82, 18, "#4ade80", "Preserve HERS!"]], "key_l": "MTA Plug (Apexification) = อุดหนา 4–5 mm จบเร็วใน 1–2 ครั้ง · ไม่เสี่ยงรากเปราะเหมือน Ca(OH)2 นานนับปี", "key_r": "REP = ล้าง 1.5% NaOCl (ความเข้มข้นต่ำเพื่อกันทำลาย Stem cell!) + 17% EDTA + เลือดเป็น Scaffold", "trap": "ใน REP ห้ามตะไบผนังคลองรากที่บางอยู่แล้ว และต้องใส่ Biodentine/MTA เพื่อกันฟันเปลี่ยนสี (Discoloration)"}, {"id": 25, "cluster": "c6", "scope": "both", "overdue": true, "title": "25. รากฟันละลาย 4 ชนิด & กฎ SLOB (Internal vs External vs Ankylosis vs ECR)", "nl_tag": "ค้าง 2570 #5 · NL 1 2565 + NL 2 (3x)", "left_key": "en_c6_slob", "left_cap": "Internal (เส้นคลองรากหาย) vs External (เส้นทะลุผ่าน)", "left_arrows": [], "right_key": "en_c6_res", "right_cap": "ภาพจริง NL 1 2565 Q#3822: รากฟันละลาย (ลูกศรดำ)", "right_arrows": [[46, 28, 16, 18, "#f87171", "Resorption defect"], [44, 44, 16, 62, "#fbbf24", "Check SLOB shift!"]], "key_l": "Internal = โป่งเรียบ เส้นคลองรากหาย ขยับ SLOB ไม่แยก -> รีบ RCT + Warm vertical GP!", "key_r": "External Replacement (Ankylosis) = ไร้ PDL เคาะเสียงเหล็กใส ฟันจม -> เด็กกำลังโตทำ Decoronation!", "trap": "External Cervical Resorption (ECR): อาจเห็น Pink spot คอฟัน (เหมือน Internal แต่คลองรากยังปกติ!)"}, {"id": 26, "cluster": "c6", "scope": "nl2", "overdue": true, "title": "26. Walking (Internal) Bleaching & 2 mm Cervical Barrier Rule (Q#1189)", "nl_tag": "ค้าง 2570 #5 · NL 2 Q#1189", "left_key": "en_c6_wb", "left_cap": "รูปทรง Bobsled / Ski-Slope หนา 2 mm ที่ระดับ CEJ", "left_arrows": [], "right_key": "en_c6_wb_r", "right_cap": "บริบทโจทย์ NL 2 2567 Q#1189: ฟันหน้าเปลี่ยนสี", "right_arrows": [[52, 42, 80, 22, "#4ade80", "2mm GIC/RMGIC Barrier"], [44, 62, 18, 78, "#fbbf24", "Na Perborate + H2O"]], "key_l": "ก่อนฟอกสีในโพรงฟัน: 1. RCT แน่นก่อน · 2. กรอ GP ลงใต้ CEJ · 3. วาง GIC/RMGIC หนา ~2 mm ล้อตามแนว CEJ", "key_r": "สารฟอกปลอดภัยสุด = Sodium perborate + น้ำกลั่น/น้ำเกลือ (ไม่ใช้ความร้อน!)", "trap": "หากไม่วาง Cervical Barrier หรือใช้ 30% H2O2 + ความร้อน -> สารฟอกรั่วออก PDL เกิด External Cervical Resorption!"}, {"id": 27, "cluster": "c7", "scope": "nl2", "overdue": false, "title": "27. Canal Shaping Mishaps: Ledge · Zipping · Perforation (Q#640)", "nl_tag": "NL 2 Q#640 (3x Perf / 2x Zipping)", "left_key": "en_c7_mish", "left_cap": "เทียบ 4 ข้อผิดพลาดจากการขยายคลองราก & การแก้ไข", "left_arrows": [], "right_key": "en_c7_p640", "right_cap": "ภาพจริงโจทย์ NL 2 2565 Q#640 (ตรวจตำแหน่ง WL/Perf)", "right_arrows": [[70, 26, 26, 16, "#f87171", "Perforation / Deviated"], [56, 56, 18, 76, "#4ade80", "Repair ASAP w/ MTA!"]], "key_l": "Perforation ปัจจัยชี้ชะตา 3 อย่าง: 1. ตำแหน่ง (Crestal/Furcal แย่สุด!) · 2. ขนาด · 3. ความเร็วปิดด้วย MTA/Biodentine", "key_r": "Ledge = ใช้ตะไบ #8–#10 Precurved (งอปลาย 2 mm) หมุนคลำเลียบผ่านบ่า (Bypass)", "trap": "Zipping มักเกิดเมื่อใช้ตะไบ SS เบอร์ใหญ่ในคลองรากโค้ง -> ลักษณะเหมือนนาฬิกาทรายที่ปลายราก!"}, {"id": 28, "cluster": "c7", "scope": "nl2", "overdue": false, "title": "28. ภาวะฉุกเฉินในคลินิก: NaOCl Accident vs Subcutaneous Air Emphysema", "nl_tag": "NL 2 Emergency Differential", "left_key": "en_c7_em", "left_cap": "แยกอาการ 2 ภาวะฉุกเฉินร้ายแรงระหว่างทำ RCT", "left_arrows": [], "right_key": "en_c7_sw3", "right_cap": "ประเมินการบวมเฉียบพลัน & Airway (Red Flag)", "right_arrows": [[56, 62, 18, 22, "#f43f5e", "Ecchymosis vs Crepitus"], [52, 78, 82, 82, "#fbbf24", "Monitor airway!"]], "key_l": "NaOCl Accident = ปวดแสบทันที + เลือดทะลักคลองราก + บวมช้ำ (Ecchymosis) -> หยุด, ดูดออก, ประคบเย็น 24 ชม. แรก!", "key_r": "Air Emphysema = เป่าลมลงคลองราก -> บวมทันทีไม่มีช้ำ คลำเจอเสียงกรอบแกรบ (Crepitus) -> ห้ามเป่าลม ใช้ Paper point!", "trap": "ป้องกัน NaOCl accident ด้วย Side-vented needle วางหลวมๆ สั้นกว่า WL 1–2 mm เสมอ"}, {"id": 29, "cluster": "c7", "scope": "nl2", "overdue": false, "title": "29. Separated Instrument · Coronal Leakage · ตัดสินใจ Retreatment (Q#1698/1782)", "nl_tag": "NL 2 Q#1698/#1782/#2153", "left_key": "en_c7_ret", "left_cap": "เกณฑ์เลือกระหว่าง 'บูรณะเลย' vs 'รื้อรักษารากซ้ำ (Retreat)'", "left_arrows": [], "right_key": "en_c7_r1782", "right_cap": "ภาพจริง NL 2 2568 Q#1782: ซี่ #35 วัสดุชั่วคราวหลุด 2 วัน", "right_arrows": [[42, 42, 18, 18, "#fbbf24", "Temp lost 2 days"], [42, 68, 18, 82, "#4ade80", "No pain -> Restore!"]], "key_l": "Q#1782: วัสดุชั่วคราวหลุด 2 วัน ไม่มีอาการ -> ล้างสะอาดแล้วอุดถาวร (แต่ถ้านาน >2–3 เดือน/RCT แย่ -> Retreat!)", "key_r": "พยากรณ์เครื่องมือหักขึ้นกับ 'รอยโรคปลายรากเดิม + ระยะการฆ่าเชื้อก่อนหัก' (ถ้าหักในฟันมีชีวิต = พยากรณ์ดี!)", "trap": "Q#2153: Flare-up ปวดมากหลัง RCT วันรุ่งขึ้น -> เช็กสบสูง (Occlusal reduction) + NSAID/Paracetamol + ระบายหนองถ้าบวม"}, {"id": 30, "cluster": "c7", "scope": "nl2", "overdue": false, "title": "30. ศัลยกรรมปลายราก (Apicoectomy 3 mm / 0°) & เวลาบูรณะครอบฟัน", "nl_tag": "NL 2 (3x 1 ปี Follow-up)", "left_key": "en_c7_apx", "left_cap": "มาตรฐาน Microsurgery 3 mm · อุดย้อน MTA & Follow-up", "left_arrows": [], "right_key": "en_c7_m46", "right_cap": "ภาพจริง NL 2 2566 Q#1068/ฟันกรามบูรณะครอบกันแตก", "right_arrows": [[50, 48, 18, 22, "#fbbf24", "Wide MOD weakening"], [54, 62, 82, 82, "#4ade80", "Onlay / Crown!"]], "key_l": "ตัดปลายราก 3 mm มุม 0° กำจัด 98% apical ramifications + 93% lateral canals -> กรอย้อน Ultrasonic + อุด MTA!", "key_r": "ฟันหลังหลัง RCT ต้องบูรณะคลุมปุ่มฟัน (Onlay/Crown) · ติดตามความสำเร็จที่ 6 เดือน – 1 ปี (ถึง 4 ปี)", "trap": "ห้ามใช้อมัลกัมอุดย้อนปลายราก (Retrograde filling) เพราะรั่วซึมและเป็นพิษต่อเนื้อเยื่อรอบราก!"}], "triage_cases": [{"id": "ec1", "title": "เคส 1 · ปวดฟันกราม #36 เองกลางคืน ค้าง >1 นาที", "chief": "ชาย 32 ปี ปวดตุ้บๆ เองตอนกลางคืน ดื่มน้ำเย็นแล้วปวดค้างนาน 45 วินาที เคาะเจ็บบางๆ ฟันผุทะลุพัลพ์", "maneuvers": [{"label": "Cold Test (Endo-Ice)", "result": "ปวดจี๊ดแรงและค้างนาน 45 วินาที (>30s -> Irreversible!)"}, {"label": "Percussion / Bite", "result": "Percussion (+) เจ็บบางๆ, Palpation (-), ไม่มีตุ่มหนอง"}, {"label": "PA Radiograph", "result": "รอยผุเข้าใกล้/ทะลุโพรงประสาท PDL ปลายรากหนาเล็กน้อย"}, {"label": "เช็ก Antibiotics", "result": "ไม่มีไข้ ไม่มีบวมลาม -> ไม่ต้องจ่าย ATB!"}], "options": ["Reversible pulpitis + Normal apical — อุดชั่วคราวแล้วรอ", "Symptomatic irreversible pulpitis (SIP) with Symptomatic apical periodontitis (SAP) — Pulpectomy/RCT (หรือ VPT ถ้าห้ามเลือดได้ 5-10 นาที)", "Pulp necrosis with Acute apical abscess — กรีดระบายหนอง + Amoxicillin", "Chronic apical abscess — สอด GP tracing"], "ans": 1, "explain": "ปวดเอง/กลางคืน + Cold ค้าง >30s = SIP; เคาะเจ็บ (+) = SAP! ไม่ต้องจ่ายยาปฏิชีวนะเพราะไม่มีอาการทางระบบ (ไข้/บวมลาม)"}, {"id": "ec2", "title": "เคส 2 · ฟันหน้า #11 ไม่ปวด แต่เห็นฟิล์มโป่งกลมเรียบ!", "chief": "หญิง 24 ปี เคยล้มหน้ากระแทก 3 ปีก่อน ไม่มีอาการปวด ถ่ายฟิล์มพบเงาดำโป่งกลมเรียบกลางคลองรากฟัน #11", "maneuvers": [{"label": "สังเกตผนังคลองราก", "result": "เส้นขอบคลองรากเดิมหายไป (กลืนเข้ากับกระเปาะกลมเรียบ!)"}, {"label": "SLOB Shift X-Ray", "result": "ขยับกระบอกไปทาง Mesial/Distal -> เงาดำยังคงอยู่กึ่งกลางคลองรากไม่ขยับแยก!"}, {"label": "อาการ & การทดสอบ", "result": "ไม่ปวด Cold(+/- หน่วง) Percussion(-)"}], "options": ["External inflammatory resorption — ใส่ Ca(OH)2 อย่างเดียวรอ 1 ปี", "Asymptomatic irreversible pulpitis (AIP) — Internal Inflammatory Resorption -> รีบทำ RCT (Warm vertical GP / Bioceramic)", "External replacement (Ankylosis) — Decoronation", "Condensing osteitis — ติดตามเฉยๆ"], "ans": 1, "explain": "ขอบเรียบโป่งกลม + เส้นคลองรากหาย + SLOB ไม่แยก = Internal Inflammatory Resorption (จัดเป็น AIP)! ต้องรีบทำ RCT เพื่อตัดเลือดเลี้ยง Clastic cells ทันที"}, {"id": "ec3", "title": "เคส 3 · เคี้ยวเจ็บจี๊ดเฉพาะตอน 'ปล่อยแรงกัด' (#37)", "chief": "หญิง 45 ปี มีอมัลกัม MOD ใหญ่ซี่ #37 เคี้ยวของแข็งแล้วเสียวแปล๊บเป็นครั้งคราว ไม่ปวดเอง PA ปกติ", "maneuvers": [{"label": "Tooth Slooth / Bite Test", "result": "เจ็บจี๊ดเฉียบพลันจังหวะ 'ปล่อยแรงกัด (Release pain)' บนปุ่ม DB!"}, {"label": "Transillumination", "result": "ส่องไฟด้าน Buccal -> แสงหยุดทึบที่รอยร้าวแนว M-D!"}, {"label": "Cold & Probing", "result": "Cold (+) ไวแต่หายใน 3 วิ · Probing ปกติ 2-3 mm รอบซี่"}], "options": ["Cracked Tooth (แนว M-D ยังมีชีวิต) — รื้ออมัลกัมตรวจรอยร้าว + ครอบคลุมปุ่มฟัน (Onlay / Crown) ทันที!", "Vertical Root Fracture — ถอนฟันทันที", "Split Tooth — แยก 2 ซีกแล้วถอน", "Pulp necrosis — เปิด RCT โดยไม่ต้องครอบฟัน"], "ans": 0, "explain": "เจ็บจังหวะปล่อยแรงกัด + แสงหยุดที่รอยร้าวแนว M-D + พัลพ์ยังปกติ = Cracked Tooth! รีบทำ Full cuspal coverage (ถ้าปล่อยไว้จะลุกลามเป็น Split Tooth ถอนสถานเดียว [NL2 2569 Q#2115]!)"}, {"id": "ec4", "title": "เคส 4 · ฟัน #24 เคย RCT + ใส่เดือย มาด้วยตุ่มหนอง & ร่องเหงือก 10 mm!", "chief": "ชาย 55 ปี ฟัน #24 เคยทำ RCT + Post & Core เมื่อ 4 ปีก่อน ตอนนี้มีตุ่มหนองใกล้คอฟัน กัดเจ็บเบาๆ", "maneuvers": [{"label": "6-Point Probing", "result": "MB 3 | B 10 (ลึกแคบเฉพาะจุด!) | DB 3 | P 3 mm"}, {"label": "PA / CBCT Radiograph", "result": "เห็นเงาดำรูปตัว J (J-shaped halo radiolucency) รอบด้านข้างถึงปลายราก!"}], "options": ["Primary endo lesion — รื้อรักษารากซ้ำอย่างเดียว", "Primary perio lesion — ขูดหินปูนเกลาราก", "Vertical Root Fracture (VRF) — พยากรณ์ Hopeless -> ถอนฟัน (หรือ Root amputation ในฟันกราม)", "Apical perforation — อุดย้อน MTA"], "ans": 2, "explain": "Post-RCT/เดือย + Narrow isolated deep probing (3-10-3) + J-shaped halo radiolucency + ตุ่มหนองใกล้คอฟัน = Vertical Root Fracture Triad!"}, {"id": "ec5", "title": "เคส 5 · เด็ก 11 ปี ฟัน #45 ปุ่มเกินหัก มีตุ่มหนอง รากเปิดกว้าง!", "chief": "เด็กหญิง 11 ปี ฟันกรามน้อยล่างขวา #45 มีปุ่มเกิน (Dens evaginatus) สึกหักจนมีตุ่มหนองหน้าเหงือก", "maneuvers": [{"label": "Cold / EPT", "result": "ลบทั้งคู่ (-) · มีตุ่มหนอง Sinus tract"}, {"label": "PA Radiograph", "result": "ปลายรากเปิดกว้าง (Open apex / Blunderbuss) ผนังเนื้อฟันบางสั้นมาก"}], "options": ["Direct pulp cap ด้วย Ca(OH)2", "Pulpotomy แบบ Apexogenesis (Cvek)", "Necrotic Open Apex — MTA/Bioceramic Apical Plug (4-5 mm) หรือ Regenerative Endodontics (REP)!", "Conventional GP Obturation อัดแน่นเลย"], "ans": 2, "explain": "ฟันตาย (Necrotic) + รากเปิดกว้าง: ห้ามใช้ GP ธรรมดา (ดันทะลุ!) เลือก MTA Apical Plug 4-5 mm (1-2 ครั้ง) หรือ REP (1.5% NaOCl + 17% EDTA + Blood clot scaffold) เพื่อให้รากหนา/ยาวขึ้น!"}, {"id": "ec6", "title": "เคส 6 · ปวดแสบหน้าทันที + เลือดทะลักคลองรากขณะล้างฟัน!", "chief": "ระหว่างล้างคลองรากด้วย 2.5% NaOCl จู่ๆ คนไข้ร้องไห้ปวดแสบปวดร้อนอย่างรุนแรง เลือดไหลทะลักออกจากคลองราก แก้มบวมเร็วมาก", "maneuvers": [{"label": "คลำแก้มที่บวม", "result": "บวมตึง + เริ่มมีรอยช้ำห้อเลือด (Ecchymosis) · ไม่มีเสียงกรอบแกรบ (Crepitus)"}, {"label": "เช็กเข็มล้าง", "result": "พบว่าเข็มปลายเปิด (Open-ended) ติดฟิตในคลองรากพอดี!"}], "options": ["Subcutaneous Air Emphysema — ประคบร้อนทันที", "NaOCl Accident — หยุดทันที ดูดออก ล้างน้ำเกลือเบาๆ ประคบเย็น 24 ชม. แรก -> อุ่น + ยาแก้ปวด/Steroid/ATB", "Anaphylaxis — ฉีด Epinephrine แต่เพียงอย่างเดียว", "Flush เพิ่มด้วย 17% EDTA + 2% CHX"], "ans": 1, "explain": "ปวดแสบทันที + เลือดทะลักคลองราก + Ecchymosis = NaOCl Extrusion Accident! หยุดทันที ห้ามฉีดเพิ่ม (ป้องกันด้วย Side-vented needle วางหลวมสั้นกว่า WL 1-2 mm)"}, {"id": "ec7", "title": "เคส 7 · ตุ่มหนองที่ #46 แต่ไม่มีหินปูนทั่วปาก (Endo vs Perio)", "chief": "ชาย 38 ปี สุขภาพเหงือกดีทั้งปาก แต่มีร่องเหงือกลึกแคบ 9 mm ด้าน buccal ซี่ #46 มีตุ่มหนอง ไม่มีอาการปวด", "maneuvers": [{"label": "Cold / EPT #46", "result": "ไม่ตอบสนองทั้งคู่ (EPT - / Pulp Necrosis)"}, {"label": "GP Cone Tracing", "result": "GP #25 ชี้ตรงไปยังเงาดำปลายราก mesial และ furcation ของ #46"}, {"label": "ประเมินหินปูน/ซี่อื่น", "result": "ร่องเหงือกซี่อื่นปกติ 2-3 mm ทั้งหมด"}], "options": ["Primary Perio — ขูดเกลาราก SRP ลึกๆ ก่อนแล้วค่อยดู", "Primary Endo lesion draining via PDL — ทำ RCT อย่างเดียวก่อน รอประเมิน 2-3 เดือน (ห้าม SRP ก่อน!)", "True Combined — ถอนฟันทันที", "Periodontal abscess — ให้แค่ Metronidazole"], "ans": 1, "explain": "EPT(-) + ร่องลึกแคบจุดเดียว + ช่องปากอื่นสะอาด = Primary Endo! ต้องทำ RCT อย่างเดียวก่อน ห้ามรีบ SRP เพราะจะทำลายเส้นใย PDL ที่ยังมีศักยภาพสมานตัวเองได้!"}, {"id": "ec8", "title": "เคส 8 · เพิ่งอุดฟัน #15 เมื่อวาน วันนี้กัดเจ็บมาก! (กับดัก SAP)", "chief": "หญิง 26 ปี เพิ่งอุดคอมโพสิตซี่ #15 เมื่อวาน วันนี้เคาะ/กัดลงเจ็บมาก ตกใจคิดว่าจะต้องรักษารากฟัน", "maneuvers": [{"label": "Cold / EPT #15", "result": "Cold (+) ปวดจี๊ดและหายภายใน 3 วินาที (Normal vital pulp!)"}, {"label": "Articulating Paper & Shimstock", "result": "พบจุดสบสีน้ำเงินเข้ม 'Bull's eye' สูงเกินไปบนวัสดุอุดใหม่!"}, {"label": "PA Radiograph", "result": "PDL space ขยายกว้างเล็กน้อย ไม่มีรอยผุทะลุหรือเงาดำปลายราก"}], "options": ["Symptomatic irreversible pulpitis — เปิด RCT ทันที", "Traumatic Occlusion / Apical Hypersensitivity — กรอปรับสบจุดสูงออกแล้วติดตาม (ห้าม RCT!)", "Acute apical abscess — จ่าย Amoxicillin", "Vertical root fracture — ถอนฟัน"], "ans": 1, "explain": "EPT(+)/Cold ปกติ + เคาะเจ็บ + จุดสบสูงหลังอุดใหม่ = Traumatic Occlusion (Apical Hypersensitivity)! แค่กรอปรับจุดสบสูงออก อาการจะหายในไม่กี่วัน — ห้ามเปิดรักษารากฟันดี!"}], "quiz": [{"id": 1, "level": "NL1", "q": "เส้นใยประสาทใดในโพรงประสาทฟันที่ทนต่อภาวะขาดออกซิเจน (Hypoxia) ได้ดีที่สุด และทำให้ปวดตื้อค้าง?", "opts": ["A-alpha fiber", "A-beta fiber", "A-delta fiber", "C-fiber"], "ans": 3, "why": "C-fiber (Unmyelinated แกนกลาง) ทนขาดออกซิเจนสูง จึงยังคงนำความปวดตื้อค้างได้แม้พัลพ์เริ่มอักเสบรุนแรง/ตาย"}, {"id": 2, "level": "NL1", "q": "เมื่อฟันผุช้าถึงปานกลางและเซลล์ Odontoblast เดิมยังมีชีวิตจะสร้างเนื้อฟันชนิดใด?", "opts": ["Reparative dentin", "Reactionary dentin", "Primary dentin", "Osteodentin"], "ans": 1, "why": "Odontoblast เดิมรอด = Reactionary dentin (ท่อต่อเนื่อง) · Odontoblast ตายแล้ว Stem cell สร้างใหม่ = Reparative dentin"}, {"id": 3, "level": "NL2", "q": "ฟันหน้าบนเปลี่ยนเป็นสีเหลืองทึบหลังเคยกระแทก EPT(-) แต่ไม่มีอาการและ PA ไม่มีเงาดำปลายราก (PCO) ควรทำอย่างไร?", "opts": ["รีบทำ RCT ป้องกันล่วงหน้า", "ติดตามอาการและภาพรังสี (Observe!)", "ถอนฟัน", "ฟอกสีแบบ Internal bleaching ทันที"], "ans": 1, "why": "Pulp Canal Obliteration มักยังไม่มีรอยโรค การฝืนเจาะ RCT เสี่ยง Perforation สูงมาก — ติดตามเฉยๆ!"}, {"id": 4, "level": "NL1", "q": "จุดสิ้นสุดในอุดมคติของ Working Length และวัสดุอุดคลองรากฟันคือโครงสร้างใด?", "opts": ["Radiographic apex", "Major apical foramen", "Apical constriction (CDJ, สั้นกว่า Apex 0.5–1.0 mm)", "เลยปลายราก 1 mm"], "ans": 2, "why": "Apical constriction (~CDJ) เป็นส่วนที่แคบที่สุด อยู่สั้นกว่า Radiographic apex ประมาณ 0.5–1.0 mm"}, {"id": 5, "level": "NL2", "q": "เครื่องมือใดต่อไปนี้วัด 'การไหลเวียนเลือดจริง (True Vitality)' ไม่ใช่แค่เส้นประสาท?", "opts": ["Cold test (Endo-Ice)", "EPT", "Heat test", "Laser Doppler Flowmetry (LDF) / Pulse Oximeter"], "ans": 3, "why": "Cold/EPT เป็น Sensibility test (วัด A-delta) · LDF/Pulse Oximeter วัดเลือดเลี้ยงพัลพ์จริง"}, {"id": 6, "level": "NL2", "q": "ผู้ป่วยกินของร้อนแล้วปวดมากสงสัยฟันซี่ 15 ระหว่างซี่ 14–16 (NL2 2569 Q#2061) ขั้นตอนการทดสอบความร้อนที่ถูกคือ?", "opts": ["พ่นลมใส่ทั้งแผง", "ใส่ Rubber dam แยกทีละซี่แล้วใช้น้ำอุ่น/GP อุ่นไล่จากหลังมาหน้า", "เคาะฟันแรงๆ", "ฉีดยาชาทั้งแผง"], "ans": 1, "why": "Heat test ต้องแยกทีละซี่ด้วย Rubber dam เพื่อไม่ให้กระจายไปซี่ข้างเคียง"}, {"id": 7, "level": "NL2", "q": "การทดสอบด้วย Tooth Slooth แล้วผู้ป่วยเจ็บจี๊ดจังหวะ 'ปล่อยแรงกัด (Release pain)' บ่งชี้ภาวะใด?", "opts": ["Acute apical abscess", "Cracked tooth", "Condensing osteitis", "Pulp stone"], "ans": 1, "why": "กัดลงเจ็บ = SAP/Abscess · ปล่อยแรงกัดแล้วจี๊ด = Cracked tooth (รอยร้าวดีดตัวกลับ)!"}, {"id": 8, "level": "NL2", "q": "ฟันมีตุ่มหนองที่เหงือก (Sinus tract / Parulis) โดยไม่มีอาการปวด การวินิจฉัยปลายราก (AAE) คือ?", "opts": ["Acute apical abscess", "Chronic apical abscess (CAA)", "Symptomatic apical periodontitis", "Condensing osteitis"], "ans": 1, "why": "พบ Sinus tract = Chronic Apical Abscess เสมอ! สอด GP #25–30 ถ่าย PA หาต้นตอ"}, {"id": 9, "level": "NL2", "q": "ตามแนวทาง VPT สมัยใหม่ (ESE 2023 / AAE Draft) ถ้าเปิดพัลพ์แล้วห้ามเลือดหยุดด้วย NaOCl ภายในกี่นาทีจึงทำ Pulpotomy ได้?", "opts": ["5–10 นาที", "30 วินาทีเท่านั้น", "45 นาที", "2 ชั่วโมง"], "ans": 0, "why": "หากควบคุมเลือดออกได้ภายใน 5–10 นาที แสดงว่าการอักเสบยังจำกัด -> ปิด MTA/Biodentine ได้!"}, {"id": 10, "level": "NL2", "q": "ฟันซี่ 25 มีอมัลกัมรั่วและรอยผุด้านข้างลึกก่อนเปิดโพรงประสาทฟัน (NL2 Q#1583) สิ่งแรกที่ต้องทำคือ?", "opts": ["เจาะเปิด OC ทะลุอมัลกัมทันที", "รื้อวัสดุอุดรั่ว + กรอผุ + สร้าง Pre-endo composite wall", "ใส่ GP เลย", "จ่ายยาปฏิชีวนะ"], "ans": 1, "why": "ต้องกำจัดผุและวัสดุรั่วออกหมดก่อน เพื่อกันเชื้อโรคตกเข้าคลองรากและประเมิน Ferrule!"}, {"id": 11, "level": "NL2", "q": "Ivory Rubber Dam Clamp เบอร์ใดเหมาะกับฟันกรามใหญ่ที่แตกเหลือเนื้อฟันเตี้ยใต้ขอบเหงือก?", "opts": ["#9", "#00", "#2", "#8A / #W8A"], "ans": 3, "why": "#8A / #W8A มีขาโค้งลึกสำหรับเกาะคอฟันกรามใต้เหงือก (#14/#14A สำหรับฟันขึ้นไม่สุด/สอบ)"}, {"id": 12, "level": "NL2", "q": "ตำแหน่งของคลองราก MB2 ในฟันกรามบนซี่ที่ 1 (#16/#26) มักอยู่ที่ใด?", "opts": ["ด้าน Distal ต่อ MB1–P", "ด้าน Mesial ต่อเส้น MB1–P ประมาณ 1–2 mm", "ตรงกลางระหว่าง DB–P", "ติดขอบ Buccal"], "ans": 1, "why": "MB2 ซ่อนอยู่ด้าน Mesial ต่อเส้นลากจาก MB1 ไป Palatal ประมาณ 1–2 mm (Access ทรง Rhomboid/Trapezoid)"}, {"id": 13, "level": "NL1", "q": "Danger Zone ของราก Mesial ในฟันกรามล่าง #36/#46 อยู่ด้านใด และหนาเท่าไร?", "opts": ["ด้าน Mesial (2.5 mm)", "ด้าน Distal (เข้าหา Furcation, บาง 0.7–1.2 mm)", "ด้าน Buccal", "ด้าน Lingual"], "ans": 1, "why": "ด้าน Distal ของราก Mesial บางมาก เสี่ยง Strip perforation! ต้องตะไบแบบ Anticurvature filing เข้าด้าน Mesial"}, {"id": 14, "level": "NL2", "q": "รากเกินที่ 3 ของฟันกรามล่างที่อยู่ด้าน Distolingual เรียกว่าอะไร?", "opts": ["Radix paramolaris", "Radix entomolaris", "Dens invaginatus", "Taurodontism"], "ans": 1, "why": "Entomolaris = Distolingual (พบสูงในเอเชีย) · Paramolaris = Mesiobuccal"}, {"id": 15, "level": "NL2", "q": "เชื้อแบคทีเรียเด่นที่สุดในคลองรากฟันที่ 'เคยรักษารากมาแล้วแต่ล้มเหลว' (Persistent/Secondary, Q#686) คือ?", "opts": ["Streptococcus mutans", "Fusobacterium nucleatum", "Enterococcus faecalis", "Candida glabrata"], "ans": 2, "why": "E. faecalis เป็น Gram+ facultative anaerobe ทน pH ด่าง Ca(OH)2 และแทรกท่อเนื้อฟันลึกมาก!"}, {"id": 16, "level": "NL2", "q": "เชื้อที่ก่อ 'Extraradicular biofilm' นอกปลายรากทำให้ไม่หายแม้ทำ RCT ดี (4x Choice) คือ?", "opts": ["Actinomyces israelii", "Lactobacillus", "Veillonella", "Neisseria"], "ans": 0, "why": "Actinomyces israelii และ Propionibacterium propionicum อยู่ได้นอกปลายราก ต้องผ่าตัดปลายราก!"}, {"id": 17, "level": "NL2", "q": "ห้ามผสม NaOCl กับ 2% CHX โดยตรงเพราะเกิดตะกอนสีส้มน้ำตาลที่เป็นพิษชื่อว่าอะไร?", "opts": ["Calcium carbonate", "Parachloroaniline (PCA)", "Sodium chloride", "Zinc oxide"], "ans": 1, "why": "ต้องล้างคั่นด้วย Saline/น้ำกลั่นระหว่าง NaOCl และ CHX เสมอ!"}, {"id": 18, "level": "NL2", "q": "17% EDTA มีหน้าที่หลักอะไร และไม่ควรแช่เกินกี่นาที?", "opts": ["ละลายเนื้อเยื่อพัลพ์ / 30 นาที", "ละลาย Smear layer ส่วน Inorganic / ไม่เกิน 1 นาที", "ฆ่าเชื้อรา / 15 นาที", "อุดปลายราก / 5 นาที"], "ans": 1, "why": "EDTA จับกับ Ca2+ เพื่อเปิดท่อเนื้อฟัน (Smear layer) ถ้าแช่นานเกิน 1 นาทีจะกัดกร่อนเนื้อฟัน"}, {"id": 19, "level": "NL2", "q": "ข้อใดคือ 'ข้อบ่งชี้' ของการจ่ายยาปฏิชีวนะทางระบบ (Systemic Antibiotics) ในงานเอ็นโดฯ?", "opts": ["Symptomatic irreversible pulpitis ปวดมาก", "Localized fluctuant abscess ที่ระบายหนองได้", "มีไข้ >38°C / ต่อมน้ำเหลืองโต / Cellulitis ลามเร็ว", "Pulp necrosis ไม่มีอาการ"], "ans": 2, "why": "จ่ายเฉพาะมีอาการทางระบบ/ติดเชื้อลุกลาม/ภูมิคุ้มกันบกพร่องเท่านั้น!"}, {"id": 20, "level": "NL2", "q": "สารตัวทำละลาย Gutta-percha ที่ 'ปลอดภัยที่สุด' ในการรื้อรักษารากซ้ำ (NL2 2569 Q#2191) คือ?", "opts": ["Chloroform", "Orange oil (หรือ Eucalyptol)", "Xylene", "Hydrochloric acid"], "ans": 1, "why": "Orange oil/Eucalyptol ปลอดภัยสุด · Chloroform ละลายเร็วสุดแต่เป็นสารเสี่ยงก่อมะเร็ง Group 2B!"}, {"id": 21, "level": "NL2", "q": "องค์ประกอบหลักที่มีสัดส่วนมากที่สุดในแท่ง Gutta-Percha คือสารใด?", "opts": ["Gutta-percha (~75%)", "Zinc oxide (~60–75%)", "Wax (~50%)", "Barium sulfate (~60%)"], "ans": 1, "why": "กับดักคลาสสิก! แท่ง GP มี Zinc oxide เป็นตัวเติมหลัก ~60–75% ส่วนเนื้อยาง GP มีเพียง ~20%!"}, {"id": 22, "level": "NL2", "q": "หากปล่อย Cracked Tooth ที่มีรอยร้าวแนว M–D ทิ้งไว้ไม่ครอบฟัน จะลุกลามกลายเป็นอะไร? (NL2 2569 Q#2115)", "opts": ["Craze line", "Split tooth (ถอนสถานเดียว)", "Pulp stone", "Condensing osteitis"], "ans": 1, "why": "Cracked tooth ที่ไม่ได้รับการคลุมปุ่มฟันจะแยกขาดเป็น 2 ซีก (Split tooth)!"}, {"id": 23, "level": "NL2", "q": "ภาพรังสีเงาดำรูปตัว J (J-shaped halo) ร่วมกับร่องเหงือกลึกแคบเฉพาะจุด (3-10-3 mm) ในฟันเคย RCT บ่งชี้?", "opts": ["Primary perio", "Vertical root fracture (VRF)", "Internal resorption", "Traumatic occlusion"], "ans": 1, "why": "Triad คลาสสิกของ VRF -> พยากรณ์ Hopeless!"}, {"id": 24, "level": "NL2", "q": "ฟัน #46 มีตุ่มหนอง EPT(-) ร่องเหงือกแคบจุดเดียว 9 mm แต่เหงือกซี่อื่นปกติ (Primary Endo) ต้องทำอะไรก่อน?", "opts": ["SRP ขูดเกลารากทันที", "ทำ RCT อย่างเดียวก่อน รอประเมิน 2–3 เดือน", "ถอนฟัน", "ปลูกกระดูก"], "ans": 1, "why": "ห้าม SRP ก่อนใน Primary Endo เพราะจะทำลายเส้นใย PDL ที่สามารถซ่อมแซมกลับคืนได้!"}, {"id": 25, "level": "NL2", "q": "ฟันหน้าบนหักขวางระดับ Middle third ของราก ต้องดามด้วย Flexible splint นานเท่าใด?", "opts": ["1 สัปดาห์", "4 สัปดาห์", "4 เดือน", "1 ปี"], "ans": 1, "why": "Apical/Middle third ดาม 4 สัปดาห์ · Cervical third ดามนาน 4 เดือน!"}, {"id": 26, "level": "NL2", "q": "ในการทำ Walking (Internal) Bleaching ต้องวาง Cervical Barrier (GIC/RMGIC) หนาประมาณเท่าใดระดับ CEJ? (Q#1189)", "opts": ["0.2 mm", "2 mm (ทรง Bobsled)", "6 mm", "ไม่ต้องวาง"], "ans": 1, "why": "กั้น barrier หนา ~2 mm ล้อตามแนว CEJ + ใช้ Sodium perborate เพื่อป้องกัน External Cervical Resorption!"}, {"id": 27, "level": "NL2", "q": "ข้อใดคือความต่างระหว่าง External Replacement Resorption (Ankylosis) กับ Inflammatory?", "opts": ["ไร้ PDL + เคาะเสียงโลหะใส + ฟันจม (เด็กทำ Decoronation)", "มี PDL ปกติ", "เห็นขอบกลมเรียบกลางคลองราก", "ตอบรับดีต่อ Ca(OH)2"], "ans": 0, "why": "Ankylosis สูญเสีย PDL เชื่อมติดกระดูก -> เคาะเสียงเหล็กใส เด็กกำลังโตทำ Decoronation รักษาสันกระดูก!"}, {"id": 28, "level": "NL2", "q": "ในระหว่างทำ RCT คนไข้มีบวมหน้าทันทีแต่ 'ไม่มีรอยช้ำ' และคลำได้เสียงกรอบแกรบใต้ผิว (Crepitus) คือ?", "opts": ["NaOCl accident", "Subcutaneous air emphysema", "Angioedema", "Anaphylaxis"], "ans": 1, "why": "Air emphysema เกิดจากเป่าลม Triple syringe เข้าคลองราก -> ห้ามเป่าลม ใช้ Paper point!"}, {"id": 29, "level": "NL2", "q": "ปัจจัยชี้ชะตาสำคัญที่สุดในการประเมินพยากรณ์โรคของ 'Perforation' คือข้อใด?", "opts": ["สีของฟัน", "ตำแหน่งเทียบกระดูก (Crestal/Furcal แย่สุด!), ขนาด, และความเร็วในการปิดด้วย MTA", "อายุผู้ป่วย", "เบอร์ตะไบ"], "ans": 1, "why": "Crestal/Furcal perforation ติดต่อร่องเหงือกทำให้ปนเปื้อนแบคทีเรียได้ง่ายที่สุด!"}, {"id": 30, "level": "NL2", "q": "การตัดปลายราก (Apicoectomy) ตามมาตรฐาน Microsurgery ตัดกี่ mm มุมเท่าใด และใช้วัสดุใดอุดย้อน?", "opts": ["1 mm มุม 45° / Amalgam", "3 mm มุมตั้งฉาก 0° / MTA หรือ Bioceramic", "5 mm มุม 60° / GIC", "2 mm / Zinc oxide"], "ans": 1, "why": "ตัด 3 mm มุม 0° กำจัด 98% apical ramifications + 93% lateral canals -> อุดย้อน MTA/Bioceramic (ห้ามอมัลกัม!)"}], "glossary": [{"term": "A-delta / A-beta / C-fiber / Substance P / Hydrodynamic", "note": "A-delta = sharp brief (outer Raschkow); C-fiber = dull lingering, hypoxia-resistant (Substance P/CGRP); A-beta = touch/vibration (non-pain)."}, {"term": "Pulp obliteration (PCO) / Secondary dentin / Reactionary, Reparative dentin / Pulp stone", "note": "Secondary dentin deposits slowly lifelong after apex closure. PCO = post-trauma yellow EPT(-) crown without PA lesion -> Observe (do NOT drill!). True pulp stone has tubules; False has concentric layers."}, {"term": "Horizontal root fracture / Extraction vs Root amputation / Split tooth", "note": "Horizontal root fracture: apical/middle third splint 4 wk, cervical 4 mo (RCT coronal fragment only if necrotic). Unrestorable Split tooth or VRF requires Extraction (or root amputation in multirooted molars)."}, {"term": "Primary (F. nucleatum) vs Persistent (E. faecalis) vs Extraradicular (Actinomyces israelii)", "note": "Failed RCT = E. faecalis (survives Ca(OH)2, needs CHX w/ saline flush between NaOCl to avoid PCA!). Extraradicular biofilm -> Apicoectomy."}, {"term": "Ivory Clamp #8A / #14A / Pre-endo wall / Ferrule / Krasner–Rankow / MB2 / Missing canal", "note": "Remove leaking amalgam & caries BEFORE opening OC! Lower incisors have 2 canals ~40% (missed lingual canal)."}, {"term": "Cavity test / Selective anesthesia / Vitality (LDF/Pulse Ox) vs Sensibility (Cold/EPT/Heat)", "note": "Selective anesthesia works best on maxillary single teeth / PDL injection. GP #25–30 traces sinus tracts."}, {"term": "Apical perforation / Furcal strip perforation / Ledge / Zipping / Transportation / Coronal leakage", "note": "Perforation prognosis depends on Location (crestal worst), Size, and Time to seal w/ MTA/Biodentine. Coronal leakage drives retreatment failure."}, {"term": "NaOCl Accident (Ecchymosis) vs Subcutaneous Air Emphysema (Crepitus) / Side-vented needle", "note": "Always dry w/ paper points (never blow air into canals!) and irrigate loosely 1–2 mm short of WL w/ side-vented needles."}, {"term": "Orange oil / Eucalyptol vs Chloroform / Bioceramic / Zinc oxide (60–75% of GP)", "note": "Safest GP solvent = Orange oil / Eucalyptol (Chloroform = Group 2B carcinogen)."}, {"term": "3 mm / 0° Apicoectomy + MTA retro-fill / Cuspal Coverage / 6 mo–1 yr (4 yr) follow-up", "note": "Resecting 3 mm removes 98% apical ramifications & 93% lateral canals; never retro-fill w/ amalgam."}], "references": [{"id": "AAE2009", "cite": "AAE Consensus Conference Recommended Diagnostic Terminology. J Endod. 2009;35(12):1634."}, {"id": "ESEVPT2023", "cite": "ESE S3-level clinical practice guideline for the treatment of pulpal and apical disease. Int Endod J. 2023;56(Suppl 3):238–288."}, {"id": "Cohen12", "cite": "Berman LH, Hargreaves KM. Cohen's Pathways of the Pulp. 12th ed. Elsevier; 2021."}, {"id": "PMC13639861", "cite": "Pulp sensibility assessment following permanent tooth pulpotomy: a scoping review of clinical s (2026) PMC13639861 · DOI: 10.3389/fdmed.2026.1957091"}, {"id": "PMC13653534", "cite": "Clinical and Radiographic Success of Pulpotomy in Permanent Teeth With Irreversible Pulpitis: A (2026) PMC13653534 · DOI: 10.7759/cureus.116052"}, {"id": "PMC13755902", "cite": "Management of two-rooted maxillary central incisor with labio-radicular groove, C-shaped canal  (2026) PMC13755902 · DOI: 10.1136/bcr-2026-277009"}, {"id": "PMC13510450", "cite": "Orthograde Apical Barrier in Non-Vital Immature Permanent Teeth: A Narrative Review of Clinical (2026) PMC13510450 · DOI: 10.3390/dj14080509"}, {"id": "PMC13887093", "cite": "Nonsurgical Endodontic Management of a Mandibular Second Molar Presenting a Separate Type A Rad (2026) PMC13887093 · DOI: 10.1155/crid/9034084"}, {"id": "PMC13644709", "cite": "Management of Vertical Root Fracture Using Intentional Reimplantation and Radicectomy: A Case R (2026) PMC13644709 · DOI: 10.22037/iej.v21i1.52777"}, {"id": "PMC13521537", "cite": "Comparative evaluation of a bromelain-based endodontic irrigant versus sodium hypochlorite, chl (2026) PMC13521537 · DOI: 10.4103/jcde.jcde_279_26"}, {"id": "PMC13173714", "cite": "Preliminary in-vitro antibacterial evaluation of a novel formula of calcium phosphate nanoparti (2026) PMC13173714 · DOI: 10.1186/s12903-026-08428-x"}, {"id": "PMC13835558", "cite": "Clinical comparison of three bleaching agents for the management of discoloured nonvital teeth. (2026) PMC13835558 · DOI: 10.1016/j.jobcr.2026.101579"}, {"id": "PMC13743988", "cite": "Staged Endodontic Management and Esthetic Rehabilitation of a Fractured Immature Incisor With F (2026) PMC13743988 · DOI: 10.1002/ccr3.73893"}, {"id": "PMC13831136", "cite": "Microbial Profile of Persistent Endodontic Infections and Emerging Antimicrobial Strategies. (2026) PMC13831136 · DOI: 10.7759/cureus.119033"}, {"id": "PMC13436183", "cite": "Enterococcus faecalis and Endodontic Treatment Failure: A Qualitative Systematic Review of Its  (2026) PMC13436183 · DOI: 10.1111/aej.70072"}]};
+    const IMG_DIR = './endo_assets/';
+
+    function getThemeColors() {
+      const cs = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light');
+      const v = (name, fb) => (cs.getPropertyValue(name) || '').trim() || fb;
+      return {
+        isLight,
+        bg: isLight ? '#f4f7fb' : '#0f172a',
+        panel: isLight ? '#ffffff' : '#162033',
+        border: v('--border', isLight ? '#cbd5e1' : 'rgba(148,163,184,0.45)'),
+        grid: isLight ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.12)',
+        fg: v('--foreground', isLight ? '#0f172a' : '#f1f5f9'),
+        muted: v('--muted-foreground', isLight ? '#475569' : '#94a3b8'),
+        cvFg: '#f1f5f9',
+        cvMuted: '#cbd5e1',
+        primary: v('--primary', '#38bdf8'),
+        success: v('--success', '#22c55e'),
+        warning: v('--warning', '#f59e0b'),
+        error: v('--error', '#ef4444'),
+      };
+    }
+
+    function makeCam(yaw = -0.35, pitch = 0.25, zoom = 1.0, dist = 420) {
+      return { yaw, pitch, zoom, dist, dragging: false, lx: 0, ly: 0 };
+    }
+    function proj3(p, cam, cx, cy, scale = 1.0) {
+      const cyw = Math.cos(cam.yaw), syw = Math.sin(cam.yaw);
+      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      const x1 = p[0] * cyw + p[2] * syw;
+      const z1 = -p[0] * syw + p[2] * cyw;
+      const y2 = p[1] * cp - z1 * sp;
+      const z2 = p[1] * sp + z1 * cp;
+      const f = (cam.dist * cam.zoom * scale) / Math.max(120, cam.dist + z2);
+      return [cx + x1 * f, cy - y2 * f, z2, f];
+    }
+    function bindOrbit(canvas, cam, onChange) {
+      canvas.addEventListener('pointerdown', (e) => { cam.dragging = true; cam.lx = e.clientX; cam.ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!cam.dragging) return;
+        const dx = e.clientX - cam.lx, dy = e.clientY - cam.ly;
+        cam.lx = e.clientX; cam.ly = e.clientY;
+        cam.yaw += dx * 0.011;
+        cam.pitch = Math.max(-1.2, Math.min(1.2, cam.pitch + dy * 0.011));
+        onChange();
+      });
+      const stop = () => { cam.dragging = false; };
+      canvas.addEventListener('pointerup', stop); canvas.addEventListener('pointercancel', stop);
+      canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = Math.max(0.65, Math.min(1.9, cam.zoom - e.deltaY * 0.001)); onChange(); }, { passive: false });
+    }
+    function fitCanvas(canvas, cssHeight) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(260, canvas.clientWidth || canvas.parentElement.clientWidth || 520);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(cssHeight * dpr);
+      canvas.style.height = cssHeight + 'px';
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssHeight };
+    }
+    function drawPoly3(ctx, pts, cam, cx, cy, scale, fill, stroke, lw = 1.6) {
+      const pp = pts.map(p => proj3(p, cam, cx, cy, scale));
+      ctx.beginPath(); ctx.moveTo(pp[0][0], pp[0][1]);
+      for (let i = 1; i < pp.length; i++) ctx.lineTo(pp[i][0], pp[i][1]);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+    function drawSphere3(ctx, p, r, cam, cx, cy, scale, colMain, colHi) {
+      const [sx, sy, , f] = proj3(p, cam, cx, cy, scale);
+      const sr = Math.max(2, r * f);
+      const g = ctx.createRadialGradient(sx - sr*0.3, sy - sr*0.3, sr*0.1, sx, sy, sr);
+      g.addColorStop(0, colHi || '#fff'); g.addColorStop(1, colMain);
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    }
+    function drawLine3(ctx, a, b, cam, cx, cy, sc, col, lw = 3, dash = []) {
+      const pa = proj3(a, cam, cx, cy, sc), pb = proj3(b, cam, cx, cy, sc);
+      ctx.save(); ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke(); ctx.restore();
+    }
+
+    const state = {
+      tab: 'lab3d',
+      activeLab: 1,
+      scope: 'all', // all | overdue | nl2 | nl1
+      cluster: 'all',
+      search: '',
+      arrowsOn: true,
+      maskOn: false,
+      // Lab 1: Pulp Chamber / MB2 / Danger Zone Slicer
+      l1Tooth: 'm16', // m16 | m36 | m37 | inc
+      l1Slice: 35, // 0 (crown) .. 100 (apex)
+      l1Radix: false,
+      l1Cam: makeCam(-0.4, 0.35, 1.0, 420),
+      // Lab 2: EAL / Curvature Mishaps / NaOCl
+      l2Mode: 'ideal', // ideal | ledge | zip | perf | naocl
+      l2Curve: 26,
+      l2Depth: 72, // 0..100 (82 = CDJ 0.5, 92 = Foramen 0.0, 100 = OVER)
+      l2Cam: makeCam(-0.2, 0.14, 1.0, 420),
+      // Lab 3: Cracked / Split / VRF / Endo-Perio 6-pt probing
+      l3Mode: 'vrf', // cracked | split | vrf | cusp | endo | perio
+      l3Cam: makeCam(-0.38, 0.22, 1.0, 420),
+      // Lab 4: SLOB Resorption & Walking Bleach / Open Apex
+      l4Mode: 'internal', // internal | external | bleach | apex_v | apex_n
+      l4Tube: 0, // -25 (Mesial) .. +25 (Distal)
+      l4Cam: makeCam(-0.15, 0.1, 1.0, 420),
+      // Triage & Quiz
+      triageIdx: 0, triageRevealed: {}, triageAnswers: {},
+      quizAnswers: {}, quizFilter: 'all',
+    };
+
+    const badgeStyle = 'style="background:rgba(15,23,42,0.88);color:#f8fafc;border-color:rgba(148,163,184,0.45);"';
+
+    function arrowSvgMarkup(arrList) {
+      if (!arrList || !arrList.length) return '';
+      const defs = arrList.map((a, i) => `<marker id="ah-${i}-${a[4].slice(1)}" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="${a[4]}" /></marker>`).join('');
+      const body = arrList.map((a, i) => {
+        const [tx, ty, bx, by, col, lbl] = a;
+        const x1 = bx*6.4, y1 = by*4.4, x2 = tx*6.4, y2 = ty*4.4;
+        const cl = String(lbl).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+        const tw = Math.min(200, cl.length * 7.5 + 18);
+        const rx = Math.max(4, Math.min(636 - tw, x1 - tw/2));
+        const ry = Math.max(4, Math.min(412, y1 - 12));
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="5" stroke-opacity="0.7" />
+                <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2.6" marker-end="url(#ah-${i}-${col.slice(1)})" />
+                <rect x="${rx}" y="${ry}" width="${tw}" height="22" rx="6" fill="rgba(10,14,24,0.9)" stroke="${col}" stroke-width="1.6" />
+                <text x="${rx+tw/2}" y="${ry+15}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">${cl}</text>`;
+      }).join('');
+      return `<defs>${defs}</defs>${body}`;
+    }
+
+    function rk(t) { return `<span class="recall-key" tabindex="0">${t}</span>`; }
+    function updateRecallBar() {
+      const bar = document.getElementById('recallBar');
+      if (!state.maskOn) { bar.classList.add('hidden'); bar.classList.remove('flex'); return; }
+      bar.classList.remove('hidden'); bar.classList.add('flex');
+      document.getElementById('recallStats').textContent =
+        `โหมดฝึกจำเปิดอยู่ · เฉลยแล้ว ${document.querySelectorAll('.recall-key.revealed').length} / ${document.querySelectorAll('.recall-key').length} จุด`;
+    }
+
+    // ---------------- TAB 1: 4-IN-1 3D MOTION LAB ----------------
+    function renderLab3D() {
+      const pills = [
+        [1, 'Lab 1: MB2, C-Shaped & Danger Zone'],
+        [2, 'Lab 2: EAL/CDJ, Mishaps & NaOCl'],
+        [3, 'Lab 3: ฟันร้าว / VRF & 6-Pt Probing'],
+        [4, 'Lab 4: SLOB รากละลาย & Bleach'],
+      ].map(([id, l]) => `<button data-lab="${id}" type="button" class="lab-pill px-3 py-1.5 rounded-xl text-xs font-bold border shrink-0 ${state.activeLab===id?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('');
+
+      let inner = '';
+      if (state.activeLab === 1) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvE1" class="stage3d"></canvas>
+              <div id="e1Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <label class="flex items-center gap-2 flex-1 min-w-0 w-full sm:w-auto bg-[var(--background)] border border-[var(--border)] rounded-xl px-3 py-1.5">
+                <span class="font-bold whitespace-nowrap">ระดับตัดขวาง:</span>
+                <input id="e1Slice" type="range" min="0" max="100" value="${state.l1Slice}" class="flex-1 min-w-0 accent-[var(--primary)]" />
+                <span id="e1SliceVal" class="font-mono font-bold whitespace-nowrap">${state.l1Slice}%</span>
+              </label>
+              <button id="e1Reset" type="button" class="px-2.5 py-1.5 rounded-xl font-bold border border-[var(--border)] bg-[var(--background)]">รีเซ็ตมุม 3D</button>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">เลือกฟันที่ต้องการผ่าดูคลองราก 3 มิติ</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[['m16','#16 บน (Rhomboid + MB2)'],['m36','#36 ล่าง (Danger Zone)'],['m37','#37 ล่าง (C-Shaped)'],['inc','#31 หน้าล่าง (Lingual)']].map(([k,l])=>
+                  `<button data-e1t="${k}" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.l1Tooth===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`
+                ).join('')}
+              </div>
+              ${state.l1Tooth==='m36'?`<label class="flex items-center gap-2 text-xs pt-1"><input id="e1Radix" type="checkbox" ${state.l1Radix?'checked':''} class="accent-[var(--warning)]" /> แสดงรากเกิน Radix Entomolaris (DL)</label>`:''}
+              <div id="e1Info" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+              <div class="text-xs font-bold">หน้าตัดขวาง (Axial Cross-Section)</div>
+              <canvas id="cvE1Mini" class="w-full rounded-lg border border-[var(--border)]"></canvas>
+            </div>
+          </div>
+        </div>`;
+      else if (state.activeLab === 2) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvE2" class="stage3d"></canvas>
+              <div id="e2Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <label class="flex items-center gap-2 flex-1 min-w-0 w-full sm:w-auto bg-[var(--background)] border border-[var(--border)] rounded-xl px-3 py-1.5">
+                <span class="font-bold whitespace-nowrap">ความลึกตะไบ:</span>
+                <input id="e2Depth" type="range" min="10" max="100" value="${state.l2Depth}" class="flex-1 min-w-0 accent-[var(--primary)]" />
+                <span id="e2DepthVal" class="font-mono font-bold whitespace-nowrap">${state.l2Depth}%</span>
+              </label>
+              <label class="flex items-center gap-2 min-w-[160px] bg-[var(--background)] border border-[var(--border)] rounded-xl px-3 py-1.5">
+                <span class="font-bold whitespace-nowrap">ความโค้งราก:</span>
+                <input id="e2Curve" type="range" min="0" max="45" value="${state.l2Curve}" class="w-20 accent-[var(--warning)]" />
+                <span id="e2CurveVal" class="font-mono font-bold whitespace-nowrap">${state.l2Curve}°</span>
+              </label>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">เลือกโหมดทดสอบคลองราก / อุบัติเหตุ</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[['ideal','Ideal NiTi (CDJ)'],['ledge','Ledge'],['zip','Zipping / Transp.'],['perf','Strip Perf + MTA'],['naocl','NaOCl Extrusion']].map(([k,l])=>
+                  `<button data-e2m="${k}" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.l2Mode===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`
+                ).join('')}
+              </div>
+              <div id="e2Info" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></div>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5 text-xs">
+              <div class="font-bold">Simulated Electronic Apex Locator (EAL)</div>
+              <div id="e2EalTxt" class="font-mono font-bold"></div>
+              <div class="w-full h-3 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+                <div id="e2EalBar" class="h-full transition-all"></div>
+              </div>
+              <div class="text-[var(--muted-foreground)]">เป้าหมาย = <strong>0.5 (Apical Constriction / CDJ)</strong> · ระวังลัดวงจรครอบโลหะ!</div>
+            </div>
+          </div>
+        </div>`;
+      else if (state.activeLab === 3) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-7 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvE3" class="stage3d"></canvas>
+              <div id="e3Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+          </div>
+          <div class="lg:col-span-5 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">เลือกชนิดฟันร้าว / รอยโรค Endo–Perio</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[['cracked','Cracked Tooth'],['split','Split Tooth'],['vrf','VRF (J-Halo)'],['cusp','Fractured Cusp'],['endo','Primary Endo'],['perio','Primary Perio']].map(([k,l])=>
+                  `<button data-e3m="${k}" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.l3Mode===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`
+                ).join('')}
+              </div>
+              <div id="e3Info" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></div>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+              <div class="text-xs font-bold">6-Point Circumferential Probing (MB·B·DB·DL·L·ML)</div>
+              <canvas id="cvE3Mini" class="w-full rounded-lg border border-[var(--border)]"></canvas>
+            </div>
+          </div>
+        </div>`;
+      else inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-7 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvE4" class="stage3d"></canvas>
+              <div id="e4Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <label class="flex items-center gap-2 bg-[var(--background)] border border-[var(--border)] rounded-xl px-3 py-1.5 text-xs">
+              <span class="font-bold whitespace-nowrap">มุมหลอดรังสี SLOB:</span>
+              <input id="e4Tube" type="range" min="-25" max="25" step="1" value="${state.l4Tube}" class="flex-1 min-w-0 accent-[var(--warning)]" />
+              <span id="e4TubeVal" class="font-mono font-bold whitespace-nowrap">${state.l4Tube>0?'Distal +':state.l4Tube<0?'Mesial ':''}${state.l4Tube}°</span>
+            </label>
+          </div>
+          <div class="lg:col-span-5 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">โหมดจำลอง (ค้างออก 2570 #4 &amp; #5)</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[['internal','Internal Resorp.'],['external','External Resorp.'],['bleach','Walking Bleach 2mm'],['apex_v','Vital Open Apex'],['apex_n','Necrotic (MTA/REP)']].map(([k,l])=>
+                  `<button data-e4m="${k}" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.l4Mode===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`
+                ).join('')}
+              </div>
+              <div id="e4Info" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></div>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+              <div class="text-xs font-bold">Simulated PA Radiograph (SLOB Parallax!)</div>
+              <canvas id="cvE4Mini" class="w-full rounded-lg border border-[var(--border)]"></canvas>
+            </div>
+          </div>
+        </div>`;
+
+      return `<section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">${pills}</div>
+          <span class="text-xs text-[var(--muted-foreground)]">ลากเพื่อหมุน 3D · เลื่อนสโครลเพื่อซูม</span>
+        </div>${inner}</section>`;
+    }
+
+    // ---- 3D Draw Implementations ----
+    function drawE1() {
+      const cv = document.getElementById('cvE1'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, window.innerWidth < 640 ? 280 : 370);
+      const cam = state.l1Cam, cx = w * 0.5, cy = h * 0.48, sc = Math.min(w, h) / 220;
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
+
+      // Tooth translucent outer cylinder & slice ring
+      const sliceY = 48 - (state.l1Slice / 100) * 110;
+      for (const y of [48, 12, -24, -60]) {
+        const rad = y > 20 ? 44 : 36;
+        const ring = Array.from({ length: 16 }, (_, i) => [Math.cos(i/16*Math.PI*2)*rad, y, Math.sin(i/16*Math.PI*2)*rad*0.85]);
+        drawPoly3(ctx, ring, cam, cx, cy, sc, null, 'rgba(148,163,184,0.28)', 1.5);
+      }
+      // Canal trajectories
+      const canals = state.l1Tooth === 'm16'
+        ? [[[-22, 42, 22], [-26, -60, 26], '#38bdf8', 'MB1'], [[-10, 38, 10], [-14, -56, 12], '#fbbf24', 'MB2!'], [[24, 42, 22], [26, -60, 22], '#4ade80', 'DB'], [[2, 42, -24], [2, -62, -28], '#c084fc', 'P']]
+        : state.l1Tooth === 'm36'
+          ? [[[-22, 42, 18], [-26, -60, 18], '#38bdf8', 'MB'], [[-22, 42, -16], [-26, -60, -16], '#4ade80', 'ML'], [[24, 42, 0], [26, -60, 0], '#fbbf24', 'D']]
+          : state.l1Tooth === 'm37'
+            ? [[[-20, 42, 18], [-12, -58, 10], '#fbbf24', 'C1'], [[0, 42, 24], [0, -58, 16], '#fbbf24', 'C-arc'], [[20, 42, 12], [10, -58, 2], '#fbbf24', 'C2']]
+            : [[[0, 42, 12], [0, -60, 10], '#38bdf8', 'Labial'], [[0, 36, -12], [0, -58, -12], '#f87171', 'Lingual (40%!)']];
+      if (state.l1Tooth === 'm36' && state.l1Radix) canals.push([[28, 36, -24], [34, -58, -30], '#f472b6', 'Radix DL!']);
+      canals.forEach(([a, b, col, lbl]) => {
+        drawLine3(ctx, a, b, cam, cx, cy, sc, col, 4.5);
+        const pa = proj3(a, cam, cx, cy, sc);
+        ctx.font = 'bold 12px system-ui, sans-serif'; ctx.fillStyle = col;
+        ctx.fillText(lbl, pa[0] + 6, pa[1] - 4);
+      });
+
+      // Active Axial Slice Plane
+      const sRing = Array.from({ length: 16 }, (_, i) => [Math.cos(i/16*Math.PI*2)*48, sliceY, Math.sin(i/16*Math.PI*2)*42]);
+      drawPoly3(ctx, sRing, cam, cx, cy, sc, 'rgba(56,189,248,0.18)', '#38bdf8', 2.4);
+
+      const zone = state.l1Slice < 25 ? 'Crown Access' : state.l1Slice < 55 ? 'CEJ Floor (Map)' : state.l1Slice < 82 ? 'Mid-Root (Danger Zone!)' : 'Apical 3 mm';
+      document.getElementById('e1Badge').textContent = `${state.l1Tooth.toUpperCase()} · ${zone} (${state.l1Slice}%)`;
+      const infos = {
+        m16: 'Access ทรง Rhomboid/Trapezoid · คลอง MB2 อยู่ด้าน Mesial ต่อเส้น MB1–P ประมาณ 1–2 mm!',
+        m36: 'Danger Zone ราก Mesial = ด้าน Distal (เข้าหา Furcation) บางเพียง 0.7–1.2 mm! ตะไบหลบเข้า Mesial (Anticurvature filing)',
+        m37: 'C-Shaped Canal พบบ่อยในคนเอเชีย! อาศัยน้ำยาล้าง NaOCl + Sonic/Ultrasonic + Warm vertical GP',
+        inc: 'ฟันหน้าล่างมีคลองที่ 2 ด้าน Lingual ~40% -> ต้องกรอเปิด Lingual shoulder หาเสมอ!',
+      };
+      document.getElementById('e1Info').textContent = infos[state.l1Tooth];
+
+      // 2D Cross-Section Mini Canvas
+      const mc = document.getElementById('cvE1Mini'); if (!mc) return;
+      const { ctx: m, w: mw, h: mh } = fitCanvas(mc, 148);
+      m.fillStyle = '#0f172a'; m.fillRect(0, 0, mw, mh);
+      const mx = mw/2, my = mh/2;
+      if (state.l1Tooth === 'm16') {
+        m.fillStyle = '#475569'; m.beginPath(); m.moveTo(mx-56, my-32); m.lineTo(mx+52, my-28); m.lineTo(mx+36, my+36); m.lineTo(mx-32, my+42); m.closePath(); m.fill();
+        m.strokeStyle = 'rgba(255,255,255,0.28)'; m.lineWidth = 2; m.setLineDash([4,3]); m.beginPath(); m.moveTo(mx-34, my-16); m.lineTo(mx+6, my+26); m.stroke(); m.setLineDash([]);
+        [[mx-34,my-16,'#38bdf8','MB1'],[mx-18,my-4,'#fbbf24','MB2'],[mx+30,my-12,'#4ade80','DB'],[mx+6,my+26,'#c084fc','P']].forEach(([x,y,c,l])=>{
+          m.beginPath(); m.arc(x,y,6,0,Math.PI*2); m.fillStyle=c; m.fill(); m.font='bold 12px sans-serif'; m.fillText(l,x+8,y+4);
+        });
+      } else if (state.l1Tooth === 'm36') {
+        // Mesial root bean + Danger zone highlight!
+        m.fillStyle = '#475569'; m.beginPath(); m.ellipse(mx-28, my, 24, 42, 0, 0, Math.PI*2); m.fill();
+        m.beginPath(); m.ellipse(mx+38, my, 22, 34, 0, 0, Math.PI*2); m.fill();
+        if (state.l1Radix) { m.beginPath(); m.ellipse(mx+42, my+38, 13, 13, 0, 0, Math.PI*2); m.fillStyle='#f472b6'; m.fill(); }
+        m.strokeStyle = '#ef4444'; m.lineWidth = 5; m.beginPath(); m.arc(mx-28, my, 24, -0.7, 0.7); m.stroke();
+        m.fillStyle = '#38bdf8'; m.beginPath(); m.arc(mx-30, my-20, 6, 0, Math.PI*2); m.fill();
+        m.fillStyle = '#4ade80'; m.beginPath(); m.arc(mx-30, my+20, 6, 0, Math.PI*2); m.fill();
+        m.fillStyle = '#fbbf24'; m.beginPath(); m.arc(mx+38, my, 7, 0, Math.PI*2); m.fill();
+        m.font = 'bold 12px sans-serif'; m.fillStyle = '#f87171'; m.fillText('Danger 0.7mm', mx-18, my-46);
+      } else if (state.l1Tooth === 'm37') {
+        m.fillStyle = '#475569'; m.beginPath(); m.ellipse(mx, my, 52, 42, 0, 0, Math.PI*2); m.fill();
+        m.strokeStyle = '#fbbf24'; m.lineWidth = 10; m.lineCap = 'round';
+        m.beginPath(); m.arc(mx, my+2, 28, Math.PI*1.05, Math.PI*1.95); m.stroke();
+        m.font = 'bold 12px sans-serif'; m.fillStyle = '#fbbf24'; m.fillText('C-Shaped Ribbon', mx-50, mh-10);
+      } else {
+        m.fillStyle = '#475569'; m.beginPath(); m.ellipse(mx, my, 24, 46, 0, 0, Math.PI*2); m.fill();
+        m.fillStyle = '#38bdf8'; m.beginPath(); m.arc(mx, my-22, 6, 0, Math.PI*2); m.fill();
+        m.fillStyle = '#f87171'; m.beginPath(); m.arc(mx, my+22, 6, 0, Math.PI*2); m.fill();
+        m.font = 'bold 12px sans-serif'; m.fillStyle = '#f87171'; m.fillText('Missed Lingual!', mx+28, my+26);
+      }
+    }
+
+    function drawE2() {
+      const cv = document.getElementById('cvE2'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, window.innerWidth < 640 ? 280 : 370);
+      const cam = state.l2Cam, cx = w * 0.5, cy = h * 0.48, sc = Math.min(w, h) / 210;
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
+
+      const curve = state.l2Curve * 1.15;
+      const pts = [];
+      for (let i = 0; i <= 20; i++) {
+        const t = i / 20;
+        const bend = Math.pow(t, 2.2) * curve;
+        pts.push([-12 + bend, 66 - t * 136, 0]);
+      }
+      // Root outer outline
+      const leftW = pts.map(([x, y]) => [x - 22 + ((66-y)/136)*10, y, 0]);
+      const rightW = pts.map(([x, y]) => [x + 22 - ((66-y)/136)*10, y, 0]).reverse();
+      drawPoly3(ctx, [...leftW, ...rightW], cam, cx, cy, sc, 'rgba(148,163,184,0.22)', '#cbd5e1', 2);
+
+      // Ideal canal line
+      for (let i = 0; i < pts.length - 1; i++) drawLine3(ctx, pts[i], pts[i+1], cam, cx, cy, sc, 'rgba(56,189,248,0.55)', 5);
+
+      // File / Defect path
+      const maxI = Math.max(1, Math.round((state.l2Depth / 100) * 20));
+      let fileCol = '#4ade80';
+      if (state.l2Mode === 'ledge') {
+        const lp = pts.slice(0, Math.min(13, maxI + 1));
+        for (let i = 0; i < lp.length - 1; i++) drawLine3(ctx, lp[i], lp[i+1], cam, cx, cy, sc, '#fbbf24', 4);
+        if (maxI >= 12) drawLine3(ctx, pts[12], [pts[12][0] - 8, pts[12][1] - 18, 0], cam, cx, cy, sc, '#ef4444', 5);
+        fileCol = '#fbbf24';
+      } else if (state.l2Mode === 'zip') {
+        for (let i = 0; i < maxI; i++) drawLine3(ctx, pts[i], pts[i+1], cam, cx, cy, sc, '#c084fc', 4);
+        drawLine3(ctx, pts[14], [pts[20][0] + 16, pts[20][1] - 4, 0], cam, cx, cy, sc, '#ef4444', 6);
+        fileCol = '#ef4444';
+      } else if (state.l2Mode === 'perf') {
+        for (let i = 0; i < Math.min(10, maxI); i++) drawLine3(ctx, pts[i], pts[i+1], cam, cx, cy, sc, '#38bdf8', 4);
+        drawSphere3(ctx, [pts[9][0] - 16, pts[9][1], 0], 8, cam, cx, cy, sc, '#4ade80', '#fff'); // MTA patch
+        drawLine3(ctx, pts[9], [pts[9][0] - 28, pts[9][1] - 6, 0], cam, cx, cy, sc, '#ef4444', 5);
+        fileCol = '#4ade80';
+      } else if (state.l2Mode === 'naocl') {
+        for (let i = 0; i < Math.min(18, maxI); i++) drawLine3(ctx, pts[i], pts[i+1], cam, cx, cy, sc, '#38bdf8', 4);
+        if (state.l2Depth > 75) drawSphere3(ctx, [pts[20][0], pts[20][1] - 16, 0], (state.l2Depth - 70) * 0.85, cam, cx, cy, sc, 'rgba(239,68,68,0.72)', '#fca5a5');
+        fileCol = '#ef4444';
+      } else {
+        for (let i = 0; i < maxI; i++) drawLine3(ctx, pts[i], pts[i+1], cam, cx, cy, sc, '#4ade80', 4.5);
+      }
+
+      // CDJ target marker line at index 17 (~85%)
+      const pCdj = pts[17];
+      drawLine3(ctx, [pCdj[0] - 20, pCdj[1], 0], [pCdj[0] + 20, pCdj[1], 0], cam, cx, cy, sc, '#22c55e', 3, [4, 3]);
+      const tP = proj3([pCdj[0] + 24, pCdj[1], 0], cam, cx, cy, sc);
+      ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = '#4ade80'; ctx.fillText('CDJ (0.5)', tP[0], tP[1] + 4);
+
+      const dVal = state.l2Depth;
+      const ealLabel = dVal < 60 ? '2.0 (Mid-canal)' : dVal < 78 ? '1.0 (Near apex)' : dVal <= 88 ? '0.5 TARGET (CDJ!)' : dVal <= 94 ? '0.0 (Major Foramen)' : 'OVER! (Extruded!)';
+      document.getElementById('e2EalTxt').textContent = ealLabel;
+      const bar = document.getElementById('e2EalBar');
+      bar.style.width = dVal + '%';
+      bar.style.background = dVal <= 88 && dVal >= 78 ? '#22c55e' : dVal > 88 ? '#ef4444' : '#38bdf8';
+      document.getElementById('e2Badge').textContent = `${state.l2Mode.toUpperCase()} · Curve ${state.l2Curve}° · ${ealLabel}`;
+
+      const info = {
+        ideal: 'NiTi ยืดหยุ่นสูงเข้าโค้งตรงกลางถึง CDJ (0.5 บน EAL = สั้นกว่า Radiographic apex 0.5–1.0 mm)',
+        ledge: 'Ledge: ใช้ตะไบ SS แข็งเกิน -> บ่าติดสั้นกว่า WL แก้ด้วย Precurved #8–#10 K-file คลำผ่าน',
+        zip: 'Zipping / Transportation: ปาดผนังโค้งนอกปลายรากฉีกเป็นนาฬิกาทราย! ใช้ NiTi + Bioceramic',
+        perf: 'Strip / Furcal Perforation: แย่สุดเพราะติดต่อร่องเหงือก! ต้องรีบปิดทันทีด้วย MTA/Biodentine (สีเขียว)',
+        naocl: 'NaOCl Accident: เข็มปลายเปิดติดฟิตอัดทะลุปลายราก! ป้องกันด้วย Side-vented วางหลวมสั้นกว่า WL 1–2 mm',
+      };
+      document.getElementById('e2Info').textContent = info[state.l2Mode];
+    }
+
+    function drawE3() {
+      const cv = document.getElementById('cvE3'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, window.innerWidth < 640 ? 280 : 370);
+      const cam = state.l3Cam, cx = w * 0.5, cy = h * 0.48, sc = Math.min(w, h) / 210;
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
+
+      // Tooth crown + root
+      drawPoly3(ctx, [[-34,58,0],[34,58,0],[28,12,0],[16,-62,0],[-16,-62,0],[-28,12,0]], cam, cx, cy, sc, 'rgba(226,232,240,0.22)', '#e2e8f0', 2);
+      // Alveolar bone level
+      drawLine3(ctx, [-68, 8, 0], [68, 8, 0], cam, cx, cy, sc, '#94a3b8', 2, [5, 4]);
+
+      const probes = {
+        cracked: [2, 3, 2, 2, 3, 2],
+        split:   [8, 6, 8, 8, 5, 8],
+        vrf:     [3, 10, 3, 3, 3, 3],
+        cusp:    [2, 2, 2, 2, 2, 2],
+        endo:    [3, 9, 3, 3, 3, 3],
+        perio:   [7, 8, 7, 6, 7, 6],
+      }[state.l3Mode];
+
+      if (state.l3Mode === 'cracked') drawLine3(ctx, [0, 58, 12], [0, 12, 10], cam, cx, cy, sc, '#fbbf24', 4.5);
+      else if (state.l3Mode === 'split') drawLine3(ctx, [0, 58, 10], [0, -35, 10], cam, cx, cy, sc, '#ef4444', 6);
+      else if (state.l3Mode === 'cusp') drawLine3(ctx, [26, 56, 8], [32, 22, 12], cam, cx, cy, sc, '#4ade80', 4.5);
+      else if (state.l3Mode === 'vrf') {
+        drawLine3(ctx, [4, 6, 12], [4, -60, 10], cam, cx, cy, sc, '#ef4444', 5);
+        // J-shaped halo bone loss!
+        drawPoly3(ctx, [[-12,4,0],[18,4,0],[30,-48,0],[0,-74,0],[-26,-52,0]], cam, cx, cy, sc, 'rgba(239,68,68,0.28)', '#ef4444', 2.5);
+      } else if (state.l3Mode === 'endo') {
+        drawPoly3(ctx, [[-8,4,0],[8,4,0],[12,-68,0],[-12,-68,0]], cam, cx, cy, sc, 'rgba(251,191,36,0.25)', '#fbbf24', 2);
+      } else {
+        drawPoly3(ctx, [[-50,8,0],[50,8,0],[44,-24,0],[-44,-24,0]], cam, cx, cy, sc, 'rgba(56,189,248,0.25)', '#38bdf8', 2);
+      }
+
+      document.getElementById('e3Badge').textContent = `${state.l3Mode.toUpperCase()} · Max Pocket ${Math.max(...probes)} mm`;
+      const infos = {
+        cracked: 'Cracked Tooth (M–D): เจ็บตอนปล่อยกัด (Tooth Slooth) + แสงหยุด · Probing ปกติ -> รีบครอบคลุมปุ่มฟัน!',
+        split: 'Split Tooth (Q#2115): แยก 2 ซีกชัดเจนจาก Cracked ที่ปล่อยทิ้ง -> พยากรณ์ Hopeless ถอนสถานเดียว!',
+        vrf: 'VRF Triad: Post-RCT/เดือย + Pocket ลึกแคบจุดเดียว (3-10-3 mm) + J-shaped halo -> ถอน / ตัดราก!',
+        cusp: 'Fractured Cusp: มักยังมีชีวิต รอยหักหลุดพ้นมุมปุ่มฟัน -> กรอส่วนแยก + Onlay/Crown',
+        endo: 'Primary Endo (EPT-): ร่องลึกแคบจุดเดียว ไม่มีหินปูน -> RCT อย่างเดียวก่อน รอ 2-3 เดือน ห้าม SRP!',
+        perio: 'Primary Perio (EPT+): ร่องลึกป้านกว้างรอบซี่มีหินปูน -> รักษาปริทันต์ SRP (ห้าม RCT ฟันมีชีวิต!)',
+      };
+      document.getElementById('e3Info').textContent = infos[state.l3Mode];
+
+      const mc = document.getElementById('cvE3Mini'); if (!mc) return;
+      const { ctx: m, w: mw, h: mh } = fitCanvas(mc, 138);
+      m.fillStyle = '#0f172a'; m.fillRect(0, 0, mw, mh);
+      const lbls = ['MB', 'B', 'DB', 'DL', 'L', 'ML'];
+      const bw = (mw - 48) / 6;
+      probes.forEach((pd, i) => {
+        const x = 24 + i * bw + 6;
+        const bh = (pd / 12) * (mh - 42);
+        m.fillStyle = pd >= 7 ? '#ef4444' : pd >= 5 ? '#fbbf24' : '#22c55e';
+        m.fillRect(x, 18, bw - 12, bh);
+        m.font = 'bold 12px sans-serif'; m.fillStyle = '#f1f5f9';
+        m.fillText(pd + '', x + 6, 18 + bh + 13);
+        m.fillStyle = '#94a3b8'; m.fillText(lbls[i], x + 3, mh - 5);
+      });
+    }
+
+    function drawE4() {
+      const cv = document.getElementById('cvE4'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, window.innerWidth < 640 ? 280 : 370);
+      const cam = state.l4Cam, cx = w * 0.5, cy = h * 0.48, sc = Math.min(w, h) / 210;
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
+
+      const isOpen = state.l4Mode === 'apex_v' || state.l4Mode === 'apex_n';
+      drawPoly3(ctx, [[-26,64,0],[26,64,0],[22,-58,0],[isOpen?14:6,-64,0],[isOpen?-14:-6,-64,0],[-22,-58,0]], cam, cx, cy, sc, 'rgba(226,232,240,0.2)', '#e2e8f0', 2);
+      drawLine3(ctx, [0, 62, 0], [0, -62, 0], cam, cx, cy, sc, '#38bdf8', isOpen ? 10 : 4);
+
+      if (state.l4Mode === 'internal') drawSphere3(ctx, [0, 2, 0], 17, cam, cx, cy, sc, '#38bdf8', '#e0f2fe');
+      else if (state.l4Mode === 'external') drawSphere3(ctx, [20, 2, 22], 15, cam, cx, cy, sc, '#ef4444', '#fca5a5');
+      else if (state.l4Mode === 'bleach') {
+        drawPoly3(ctx, [[-22,12,0],[0,2,0],[22,12,0],[20,-4,0],[-20,-4,0]], cam, cx, cy, sc, '#22c55e', '#fff', 1.8); // 2mm barrier
+        drawPoly3(ctx, [[-18,52,0],[18,52,0],[18,14,0],[0,6,0],[-18,14,0]], cam, cx, cy, sc, 'rgba(56,189,248,0.65)', '#38bdf8', 1.5);
+      } else if (state.l4Mode === 'apex_v') {
+        drawPoly3(ctx, [[-18,34,0],[18,34,0],[18,22,0],[-18,22,0]], cam, cx, cy, sc, '#4ade80', '#fff', 1.5);
+      } else {
+        drawPoly3(ctx, [[-16,-40,0],[16,-40,0],[15,-62,0],[-15,-62,0]], cam, cx, cy, sc, '#c084fc', '#fff', 1.8);
+      }
+
+      document.getElementById('e4Badge').textContent = `${state.l4Mode.toUpperCase()} · SLOB Tube ${state.l4Tube}°`;
+      const infos = {
+        internal: 'Internal Resorption: ขยับ SLOB -> เงายังอยู่กึ่งกลาง + เส้นคลองรากหายไป! รีบทำ RCT (Warm GP)',
+        external: 'External Resorption (Buccal): ขยับ SLOB -> เงาขยับตรงข้าม (Opposite Buccal!) + เส้นคลองรากยังอยู่ครบ!',
+        bleach: 'Walking Bleach (Q#1189): วาง GIC/RMGIC Barrier หนา 2 mm ทรง Bobsled ที่ระดับ CEJ + Na Perborate!',
+        apex_v: 'Vital Open Apex -> Apexogenesis: Cvek Partial Pulpotomy (MTA/Biodentine) ให้ HERS สร้างรากต่อ!',
+        apex_n: 'Necrotic Open Apex -> MTA Apical Plug 4–5 mm (หรือ REP: 1.5% NaOCl + 17% EDTA + Blood scaffold!)',
+      };
+      document.getElementById('e4Info').textContent = infos[state.l4Mode];
+
+      // Simulated PA Radiograph with SLOB parallax!
+      const mc = document.getElementById('cvE4Mini'); if (!mc) return;
+      const { ctx: m, w: mw, h: mh } = fitCanvas(mc, 148);
+      m.fillStyle = '#0a0f18'; m.fillRect(0, 0, mw, mh);
+      const rx = mw / 2;
+      m.fillStyle = '#475569';
+      m.beginPath(); m.moveTo(rx-20, 14); m.lineTo(rx+20, 14); m.lineTo(rx+(isOpen?14:6), mh-18); m.lineTo(rx-(isOpen?14:6), mh-18); m.closePath(); m.fill();
+      if (state.l4Mode === 'internal') {
+        m.fillStyle = '#0a0f18'; m.fillRect(rx-3, 14, 6, mh-32);
+        m.beginPath(); m.ellipse(rx, mh/2, 16, 20, 0, 0, Math.PI*2); m.fillStyle = '#0a0f18'; m.fill();
+        m.strokeStyle = '#38bdf8'; m.lineWidth = 2; m.stroke();
+      } else if (state.l4Mode === 'external') {
+        m.fillStyle = '#0a0f18'; m.fillRect(rx-3, 14, 6, mh-32);
+        m.strokeStyle = '#fbbf24'; m.lineWidth = 1.5; m.strokeRect(rx-3, 14, 6, mh-32);
+        const shift = -state.l4Tube * 0.95; // buccal shifts OPPOSITE!
+        m.beginPath(); m.ellipse(rx + 8 + shift, mh/2, 14, 16, 0, 0, Math.PI*2); m.fillStyle = 'rgba(239,68,68,0.65)'; m.fill();
+        m.font = 'bold 12px sans-serif'; m.fillStyle = '#fca5a5'; m.fillText('Buccal shifts OPPOSITE!', 10, mh - 8);
+      } else if (state.l4Mode === 'bleach') {
+        m.fillStyle = '#22c55e'; m.fillRect(rx-17, 56, 34, 12);
+        m.fillStyle = '#fb923c'; m.fillRect(rx-4, 68, 8, mh-86);
+        m.font = 'bold 12px sans-serif'; m.fillStyle = '#86efac'; m.fillText('2 mm Barrier (CEJ)', 10, mh - 8);
+      } else {
+        m.fillStyle = isOpen ? (state.l4Mode === 'apex_v' ? '#4ade80' : '#c084fc') : '#38bdf8';
+        m.fillRect(rx - 10, state.l4Mode === 'apex_v' ? 32 : mh - 42, 20, 22);
+        m.font = 'bold 12px sans-serif'; m.fillStyle = '#e9d5ff';
+        m.fillText(state.l4Mode === 'apex_v' ? 'Cvek MTA (Vital)' : 'MTA Plug 4-5mm / REP', 10, mh - 8);
+      }
+    }
+
+    function drawCurrentLab() {
+      if (state.tab !== 'lab3d') return;
+      if (state.activeLab === 1) drawE1();
+      else if (state.activeLab === 2) drawE2();
+      else if (state.activeLab === 3) drawE3();
+      else drawE4();
+    }
+
+    function wireLabEvents() {
+      document.querySelectorAll('.lab-pill').forEach(b => b.addEventListener('click', () => { state.activeLab = Number(b.dataset.lab); render(); }));
+      if (state.activeLab === 1) {
+        bindOrbit(document.getElementById('cvE1'), state.l1Cam, drawE1);
+        const sl = document.getElementById('e1Slice');
+        sl.addEventListener('input', () => { state.l1Slice = Number(sl.value); document.getElementById('e1SliceVal').textContent = state.l1Slice + '%'; drawE1(); });
+        document.getElementById('e1Reset').addEventListener('click', () => { state.l1Cam = makeCam(-0.4, 0.35, 1.0, 420); drawE1(); });
+        document.querySelectorAll('[data-e1t]').forEach(b => b.addEventListener('click', () => { state.l1Tooth = b.dataset.e1t; render(); }));
+        const rx = document.getElementById('e1Radix'); if (rx) rx.addEventListener('change', () => { state.l1Radix = rx.checked; drawE1(); });
+        drawE1();
+      } else if (state.activeLab === 2) {
+        bindOrbit(document.getElementById('cvE2'), state.l2Cam, drawE2);
+        const d = document.getElementById('e2Depth'), c = document.getElementById('e2Curve');
+        d.addEventListener('input', () => { state.l2Depth = Number(d.value); document.getElementById('e2DepthVal').textContent = state.l2Depth + '%'; drawE2(); });
+        c.addEventListener('input', () => { state.l2Curve = Number(c.value); document.getElementById('e2CurveVal').textContent = state.l2Curve + '°'; drawE2(); });
+        document.querySelectorAll('[data-e2m]').forEach(b => b.addEventListener('click', () => { state.l2Mode = b.dataset.e2m; render(); }));
+        drawE2();
+      } else if (state.activeLab === 3) {
+        bindOrbit(document.getElementById('cvE3'), state.l3Cam, drawE3);
+        document.querySelectorAll('[data-e3m]').forEach(b => b.addEventListener('click', () => { state.l3Mode = b.dataset.e3m; render(); }));
+        drawE3();
+      } else {
+        bindOrbit(document.getElementById('cvE4'), state.l4Cam, drawE4);
+        const t = document.getElementById('e4Tube');
+        t.addEventListener('input', () => { state.l4Tube = Number(t.value); document.getElementById('e4TubeVal').textContent = (state.l4Tube>0?'Distal +':state.l4Tube<0?'Mesial ':'') + state.l4Tube + '°'; drawE4(); });
+        document.querySelectorAll('[data-e4m]').forEach(b => b.addEventListener('click', () => { state.l4Mode = b.dataset.e4m; render(); }));
+        drawE4();
+      }
+    }
+
+    // ---------------- TAB 2: MATRIX (30 ROWS) ----------------
+    function renderMatrix() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = ATLAS_DATA.rows.filter(r => {
+        if (state.scope === 'overdue' && !r.overdue) return false;
+        if (state.scope === 'nl2' && r.scope === 'nl1') return false;
+        if (state.scope === 'nl1' && r.scope === 'nl2') return false;
+        if (state.cluster !== 'all' && r.cluster !== state.cluster) return false;
+        if (q && !`${r.title} ${r.left_cap} ${r.right_cap} ${r.key_l} ${r.key_r} ${r.trap} ${r.nl_tag}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const pills = [{ id: 'all', label: 'ทุกหมวด (30)' }, ...ATLAS_DATA.clusters.map(c => ({ id: c.id, label: c.label }))].map(p =>
+        `<button data-cl="${p.id}" type="button" class="px-2.5 py-1 rounded-full text-xs font-bold border shrink-0 ${state.cluster===p.id?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${p.label}</button>`).join('');
+      const rowsHtml = filtered.map(r => `
+        <article class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 min-w-0">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <h2 class="text-sm font-bold leading-snug">${r.title}</h2>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold border ${r.overdue?'border-[var(--warning)] text-[var(--warning)]':'border-[var(--primary)] text-[var(--primary)]'} shrink-0">${r.nl_tag}</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="space-y-1.5 min-w-0">
+              <div class="plate-box" data-zoom="${r.left_key}" data-ztitle="${r.title} — ${r.left_cap}">
+                <img src="${IMG_DIR}norm_${r.left_key}.jpg" alt="${r.left_cap}" loading="lazy" class="w-full h-full object-contain block" />
+                <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${arrowSvgMarkup(ATLAS_DATA.arrows[r.left_key])}</svg>
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)] font-medium">${r.left_cap}</div>
+              <div class="text-xs leading-relaxed p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">${rk(r.key_l)}</div>
+            </div>
+            <div class="space-y-1.5 min-w-0">
+              <div class="plate-box" data-zoom="${r.right_key}" data-ztitle="${r.title} — ${r.right_cap}">
+                <img src="${IMG_DIR}norm_${r.right_key}.jpg" alt="${r.right_cap}" loading="lazy" class="w-full h-full object-contain block" />
+                <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${arrowSvgMarkup(ATLAS_DATA.arrows[r.right_key])}</svg>
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)] font-medium">${r.right_cap}</div>
+              <div class="text-xs leading-relaxed p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">${rk(r.key_r)}</div>
+            </div>
+          </div>
+          <div class="text-xs leading-relaxed px-3 py-2 rounded-xl border border-[var(--error)]/40 bg-[var(--error)]/10">
+            <strong class="text-[var(--error)]">กับดักข้อสอบ:</strong> ${rk(r.trap)}
+          </div>
+        </article>`).join('');
+
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="matrixSearch" type="search" value="${state.search.replace(/"/g,'&quot;')}" placeholder="ค้นหาเชื้อ / ยาล้าง / MB2 / VRF / MTA / Clamp..."
+              class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+            <div class="flex flex-wrap gap-1">
+              ${[['all','ทั้งหมด (30)'],['overdue','ค้างออก 2570'],['nl2','เน้น NL 2'],['nl1','พื้นฐาน NL 1']].map(([k,l])=>
+                `<button data-scope="${k}" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border ${state.scope===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">${pills}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">แสดง <strong>${filtered.length}</strong> / 30 แถว · คลิกที่ภาพเพื่อขยายเต็มจอ Lightbox</div>
+        </section>
+        <div class="space-y-3">${rowsHtml || '<div class="p-6 text-center text-xs text-[var(--muted-foreground)] bg-[var(--card)] rounded-2xl border border-[var(--border)]">ไม่พบรายการที่ตรงกับคำค้นหา</div>'}</div>`;
+    }
+
+    function renderBoards() {
+      return `<section class="grid grid-cols-1 lg:grid-cols-2 gap-3 min-w-0">${ATLAS_DATA.clusters.map(c => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2 min-w-0">
+          <div class="flex items-center justify-between gap-2"><h2 class="text-sm font-bold">${c.label}</h2><span class="text-xs font-bold text-[var(--muted-foreground)] shrink-0">${c.count} คู่ · 1600px</span></div>
+          <div class="rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] cursor-zoom-in" data-zboard="${c.board}" data-ztitle="${c.label}">
+            <img src="${IMG_DIR}${c.board}" alt="${c.label}" loading="lazy" class="w-full h-auto block" />
+          </div>
+        </div>`).join('')}</section>`;
+    }
+
+    function renderTriage() {
+      const tc = ATLAS_DATA.triage_cases[state.triageIdx];
+      const rev = state.triageRevealed[tc.id] || {};
+      const chosen = state.triageAnswers[tc.id];
+      return `<section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+          ${ATLAS_DATA.triage_cases.map((c, i) => `<button data-tidx="${i}" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${i===state.triageIdx?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':state.triageAnswers[c.id]===c.ans?'border-[var(--success)] text-[var(--success)] bg-[var(--background)]':'border-[var(--border)] bg-[var(--background)]'}">เคส ${i+1}</button>`).join('')}
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5"><h2 class="text-sm font-bold">${tc.title}</h2><p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${tc.chief}</p></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+          ${tc.maneuvers.map((m, mi) => `<button data-tman="${mi}" type="button" class="text-left p-3 rounded-xl border ${rev[mi]?'border-[var(--primary)] bg-[var(--background)]':'border-[var(--border)] bg-[var(--card)]'}"><div class="text-xs font-bold text-[var(--primary)]">${m.label}</div><div class="text-xs mt-1 leading-relaxed ${rev[mi]?'text-[var(--foreground)]':'text-[var(--muted-foreground)]'}">${rev[mi]?m.result:'คลิกเพื่อทำการตรวจข้อนี้'}</div></button>`).join('')}
+        </div>
+        <div class="space-y-1.5">
+          ${tc.options.map((opt, oi) => {
+            let cls = 'border-[var(--border)] bg-[var(--background)]';
+            if (chosen !== undefined) { if (oi === tc.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15'; else if (oi === chosen) cls = 'border-[var(--error)] bg-[var(--error)]/15'; }
+            return `<button data-tans="${oi}" type="button" class="w-full text-left p-3 rounded-xl border text-xs font-semibold ${cls}">${opt}</button>`;
+          }).join('')}
+          ${chosen !== undefined ? `<div class="p-3 rounded-xl border text-xs leading-relaxed ${chosen===tc.ans?'border-[var(--success)] bg-[var(--success)]/10':'border-[var(--error)] bg-[var(--error)]/10'}"><strong>${chosen===tc.ans?'ถูกต้อง!':'ยังไม่ตรง — คำอธิบาย:'}</strong> ${tc.explain}</div>` : ''}
+        </div>
+      </section>`;
+    }
+
+    function renderQuiz() {
+      const qs = ATLAS_DATA.quiz.filter(q => state.quizFilter === 'all' || q.level.toLowerCase() === state.quizFilter);
+      const answered = Object.keys(state.quizAnswers).length;
+      const correct = ATLAS_DATA.quiz.filter(q => state.quizAnswers[q.id] === q.ans).length;
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-bold">Spotter &amp; Trap Quiz (30 ข้อ · NL 1 &amp; NL 2)</div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] font-bold">คะแนน: ${correct} / ${answered}</span>
+              ${[['all','ทั้งหมด'],['nl2','NL 2'],['nl1','NL 1']].map(([k,l])=>`<button data-qf="${k}" type="button" class="px-2.5 py-1 rounded-full border font-bold ${state.quizFilter===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}
+            </div>
+          </div>
+          <div class="space-y-2.5">${qs.map(q => {
+            const c = state.quizAnswers[q.id];
+            return `<div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="flex items-start justify-between gap-2 text-xs font-bold leading-snug"><span>${q.id}. ${q.q}</span><span class="px-2 py-0.5 rounded-full border border-[var(--border)] shrink-0">${q.level}</span></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${q.opts.map((o, oi) => {
+                let cls = 'border-[var(--border)] bg-[var(--card)]';
+                if (c !== undefined) { if (oi === q.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15 font-bold'; else if (oi === c) cls = 'border-[var(--error)] bg-[var(--error)]/15'; }
+                return `<button data-qid="${q.id}" data-qoi="${oi}" type="button" class="text-left px-3 py-2 rounded-lg border text-xs ${cls}">${o}</button>`;
+              }).join('')}</div>
+              ${c !== undefined ? `<div class="text-xs leading-relaxed text-[var(--muted-foreground)] border-t border-[var(--border)] pt-1.5"><strong class="text-[var(--foreground)]">เฉลย:</strong> ${q.why}</div>` : ''}
+            </div>`;
+          }).join('')}</div>
+        </section>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 min-w-0">
+          <h2 class="text-sm font-bold">Cross-Reference Glossary (ครบ 103/103 คำสำคัญในตัวเลือกข้อสอบจริง)</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${ATLAS_DATA.glossary.map(g => `<div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed"><div class="font-bold text-[var(--primary)]">${g.term}</div><div class="text-[var(--muted-foreground)] mt-0.5">${g.note}</div></div>`).join('')}</div>
+        </section>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2 min-w-0">
+          <h2 class="text-sm font-bold">เอกสารอ้างอิงวิชาการ &amp; Open-Access Citations (DOI / PMCID)</h2>
+          <ul class="space-y-1 text-xs text-[var(--muted-foreground)] leading-relaxed list-disc pl-5">${ATLAS_DATA.references.map(r => `<li><strong class="text-[var(--foreground)]">[${r.id}]</strong> ${r.cite}</li>`).join('')}</ul>
+        </section>`;
+    }
+
+    function openLightbox(src, title, sub, arrowsKey) {
+      const lb = document.getElementById('lightbox');
+      document.getElementById('lbTitle').textContent = title;
+      document.getElementById('lbSub').textContent = sub || '';
+      document.getElementById('lbImg').src = src;
+      const svg = document.getElementById('lbSvg');
+      const arr = arrowsKey ? ATLAS_DATA.arrows[arrowsKey] : null;
+      svg.innerHTML = arr ? arrowSvgMarkup(arr) : '';
+      svg.style.display = (arr && state.arrowsOn) ? 'block' : 'none';
+      const btn = document.getElementById('lbArrowBtn');
+      btn.style.display = arr ? 'inline-flex' : 'none';
+      btn.textContent = state.arrowsOn ? 'ซ่อนลูกศร' : 'เปิดลูกศร';
+      document.getElementById('lbLegend').innerHTML = arr ? arr.map(a => `<span class="px-2 py-0.5 rounded-full border text-xs font-semibold" style="border-color:${a[4]}">${a[5]}</span>`).join('') : '';
+      lb.classList.remove('hidden'); lb.classList.add('flex');
+    }
+
+    function render() {
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.setAttribute('aria-selected', String(active));
+        btn.className = `main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${active?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'}`;
+      });
+      const area = document.getElementById('contentArea');
+      if (state.tab === 'lab3d') { area.innerHTML = renderLab3D(); wireLabEvents(); }
+      else if (state.tab === 'matrix') {
+        area.innerHTML = renderMatrix();
+        const s = document.getElementById('matrixSearch');
+        if (s) s.addEventListener('input', () => { state.search = s.value; const pos = s.selectionStart; render(); const ns = document.getElementById('matrixSearch'); if (ns) { ns.focus(); ns.setSelectionRange(pos, pos); } });
+        document.querySelectorAll('[data-scope]').forEach(b => b.addEventListener('click', () => { state.scope = b.dataset.scope; render(); }));
+        document.querySelectorAll('[data-cl]').forEach(b => b.addEventListener('click', () => { state.cluster = b.dataset.cl; render(); }));
+        document.querySelectorAll('[data-zoom]').forEach(el => el.addEventListener('click', () => openLightbox(`${IMG_DIR}norm_${el.dataset.zoom}.jpg`, el.dataset.ztitle, 'คลิก "ซ่อนลูกศร" เพื่อฝึกจำภาพเปล่า', el.dataset.zoom)));
+      } else if (state.tab === 'boards') {
+        area.innerHTML = renderBoards();
+        document.querySelectorAll('[data-zboard]').forEach(el => el.addEventListener('click', () => openLightbox(`${IMG_DIR}${el.dataset.zboard}`, el.dataset.ztitle, 'บอร์ดสรุปความละเอียดสูง 1600px PNG', null)));
+      } else if (state.tab === 'triage') {
+        area.innerHTML = renderTriage();
+        document.querySelectorAll('[data-tidx]').forEach(b => b.addEventListener('click', () => { state.triageIdx = Number(b.dataset.tidx); render(); }));
+        const tc = ATLAS_DATA.triage_cases[state.triageIdx];
+        document.querySelectorAll('[data-tman]').forEach(b => b.addEventListener('click', () => { state.triageRevealed[tc.id] = state.triageRevealed[tc.id] || {}; state.triageRevealed[tc.id][b.dataset.tman] = true; render(); }));
+        document.querySelectorAll('[data-tans]').forEach(b => b.addEventListener('click', () => { state.triageAnswers[tc.id] = Number(b.dataset.tans); render(); }));
+      } else {
+        area.innerHTML = renderQuiz();
+        document.querySelectorAll('[data-qf]').forEach(b => b.addEventListener('click', () => { state.quizFilter = b.dataset.qf; render(); }));
+        document.querySelectorAll('[data-qid]').forEach(b => b.addEventListener('click', () => { state.quizAnswers[Number(b.dataset.qid)] = Number(b.dataset.qoi); render(); }));
+      }
+      updateRecallBar();
+    }
+
+    document.querySelectorAll('.main-tab').forEach(btn => btn.addEventListener('click', () => { state.tab = btn.dataset.tab; render(); }));
+    document.getElementById('toggleArrowBtn').addEventListener('click', () => {
+      state.arrowsOn = !state.arrowsOn;
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrowsOn);
+      document.getElementById('toggleArrowBtn').textContent = state.arrowsOn ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+      document.getElementById('toggleArrowBtn').setAttribute('aria-pressed', String(state.arrowsOn));
+    });
+    document.getElementById('toggleMaskBtn').addEventListener('click', () => {
+      state.maskOn = !state.maskOn;
+      document.getElementById('appRoot').classList.toggle('mask-active', state.maskOn);
+      document.getElementById('toggleMaskBtn').textContent = state.maskOn ? 'Active Recall: เปิด' : 'Active Recall: ปิด';
+      document.getElementById('toggleMaskBtn').setAttribute('aria-pressed', String(state.maskOn));
+      updateRecallBar();
+    });
+    document.getElementById('recallResetBtn').addEventListener('click', () => { document.querySelectorAll('.recall-key.revealed').forEach(el => el.classList.remove('revealed')); updateRecallBar(); });
+    document.addEventListener('click', (e) => { if (state.maskOn && e.target.classList && e.target.classList.contains('recall-key')) { e.target.classList.toggle('revealed'); updateRecallBar(); } });
+    document.getElementById('lbClose').addEventListener('click', () => { const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex'); });
+    document.getElementById('lbArrowBtn').addEventListener('click', () => {
+      state.arrowsOn = !state.arrowsOn;
+      document.getElementById('lbSvg').style.display = state.arrowsOn ? 'block' : 'none';
+      document.getElementById('lbArrowBtn').textContent = state.arrowsOn ? 'ซ่อนลูกศร' : 'เปิดลูกศร';
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrowsOn);
+      document.getElementById('toggleArrowBtn').textContent = state.arrowsOn ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex'); } });
+    window.addEventListener('resize', drawCurrentLab);
+    window.addEventListener('themechange', drawCurrentLab);
+
+    render();
+  </script>
+<script id="oa-bridge">
+(function () {
+  const SLUG = "endo";
+  function applyTheme(t) {
+    const next = (t === 'dark') ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.classList.toggle('dark', next === 'dark');
+    document.documentElement.classList.toggle('light', next === 'light');
+    try { window.dispatchEvent(new Event('themechange')); } catch (_) {}
+  }
+  let initTheme = 'light';
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    initTheme = sp.get('theme') || window.localStorage.getItem('nl_theme_pref') || 'light';
+  } catch (_) {}
+  applyTheme(initTheme);
+
+  let lastH = 0;
+  function postHeight() {
+    try {
+      if (window.parent === window) return;
+      const root = document.getElementById('appRoot') || document.body;
+      const rectH = Math.ceil(root.getBoundingClientRect().height);
+      const scrollH = Math.ceil(Math.max(root.scrollHeight, rectH));
+      const h = Math.max(760, scrollH + 24);
+      if (Math.abs(h - lastH) > 4) {
+        lastH = h;
+        window.parent.postMessage({ type: 'oa-atlas-height', slug: SLUG, height: h }, '*');
+      }
+    } catch (_) {}
+  }
+  window.addEventListener('message', function (e) {
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'oa-set-theme') {
+      applyTheme(d.theme);
+    } else if (d.type === 'oa-atlas-search') {
+      const mBtn = document.querySelector('[data-tab="matrix"]');
+      if (mBtn && mBtn.getAttribute('aria-selected') !== 'true') mBtn.click();
+      setTimeout(function () {
+        const inp = document.getElementById('matrixSearch');
+        if (inp) {
+          inp.value = String(d.query || '');
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          postHeight();
+        }
+      }, 80);
+    } else if (d.type === 'oa-ping-height') {
+      lastH = 0;
+      postHeight();
+    }
+  });
+  window.addEventListener('load', function () {
+    postHeight();
+    setTimeout(postHeight, 250);
+    setTimeout(postHeight, 900);
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(function () { postHeight(); });
+    ro.observe(document.documentElement);
+    const root = document.getElementById('appRoot');
+    if (root) ro.observe(root);
+  }
+  document.addEventListener('click', function () { setTimeout(postHeight, 160); });
+})();
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@ import {
   Target, GraduationCap, Clock, AlertTriangle, Activity, Trophy,
   Search, ShieldCheck, ChevronRight, Calendar, Flame, Lock,
   Zap, RotateCcw, Scale, BarChart3, Bookmark, Layers, FileText,
-  CheckCircle2, ArrowRight, ArrowLeft, FlaskConical, X, GitBranch
+  CheckCircle2, ArrowRight, ArrowLeft, FlaskConical, X, GitBranch, Compass
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { API_BASE } from '../config';
@@ -23,6 +23,7 @@ const ClinicalStudyHub = lazyWithRetry(() => import('./ClinicalStudyHub'));
 const LawStudyHub = lazyWithRetry(() => import('./LawStudyHub'));
 const NL2MindMapHub = lazyWithRetry(() => import('./NL2MindMapHub'));
 const NL2ExamDayCram = lazyWithRetry(() => import('./NL2ExamDayCram'));
+const VisualAtlas3DHub = lazyWithRetry(() => import('./VisualAtlas3DHub'));
 
 const LAW_CATEGORY = 'กฎหมายและจรรยาบรรณ';
 
@@ -312,6 +313,7 @@ export default function Dashboard({
   const [labLaunch, setLabLaunch] = useState({
     hubMode: 'visual_atlas',
   });
+  const [visualAtlasSuite, setVisualAtlasSuite] = useState(null);
   const [activeCategoryModal, setActiveCategoryModal] = useState(null);
   const [expandedDsatSet, setExpandedDsatSet] = useState(null);
   const [showMock70Stems, setShowMock70Stems] = useState(false);
@@ -591,6 +593,7 @@ export default function Dashboard({
       return [
         { id: 'fullExam', label: `สนามสอบ ${safeYears.length || 9} ปี`, Icon: Target },
         { id: 'practice', label: 'ฝึก 10 สาขา & จัดชุดเอง', Icon: BookOpen },
+        { id: 'visual_atlas', label: 'Visual Atlas & Histo/3D', Icon: Compass },
         { id: 'tos_analytics', label: 'TOS Analytics', Icon: BarChart3 },
       ];
     }
@@ -598,8 +601,9 @@ export default function Dashboard({
       return [
         { id: 'fullExam', label: 'ข้อสอบจริง & Mock', Icon: Scale },
         { id: 'practice', label: 'ฝึก 4 หมวด & จัดชุดเอง', Icon: BookOpen },
-        { id: 'study_hub', label: 'คลังสรุป & Flashcards', Icon: Layers },
+        { id: 'study_hub', label: 'สรุป & Flashcards', Icon: Layers },
         { id: 'mind_map', label: 'Mind Map กฎหมาย', Icon: GitBranch },
+        { id: 'visual_atlas', label: '3D Atlas กฎหมาย', Icon: Compass },
         { id: 'tos_analytics', label: 'TOS กฎหมาย', Icon: BarChart3 },
       ];
     }
@@ -608,13 +612,14 @@ export default function Dashboard({
       { id: 'practice', label: 'ฝึก 10 สาขา & จัดชุดเอง', Icon: BookOpen },
       { id: 'study_hub', label: 'คลังเลกเชอร์ & Cram', Icon: GraduationCap },
       { id: 'mind_map', label: 'Mind Map 11 สาขา', Icon: GitBranch },
+      { id: 'visual_atlas', label: 'Visual Atlas & 3D Lab', Icon: Compass },
       { id: 'labs', label: 'ห้องฝึก Labs', Icon: FlaskConical },
       { id: 'tos_analytics', label: 'TOS Analytics', Icon: BarChart3 },
     ];
   }, [isNL1, isLaw, safeYears.length]);
 
   const subnavNote = isNL1
-    ? 'คลังสรุป NL 1 · กำลังพัฒนา'
+    ? 'Radio + Histo 75 คู่ · 3D Atlas'
     : isLaw
       ? `ข้อสอบจริง ${totalLawReal || 151} · Mock ${lawMockTotal || 150}`
       : 'สลับ NL 2 ↔ กฎหมาย ทันที 0ms';
@@ -666,7 +671,7 @@ export default function Dashboard({
   ]);
 
   const isUtilityView = UTILITY_TABS.has(activeTab);
-  const isReaderOrLabView = activeTab === 'study_hub' || activeTab === 'labs' || activeTab === 'mind_map' || activeTab === 'cram';
+  const isReaderOrLabView = activeTab === 'study_hub' || activeTab === 'labs' || activeTab === 'mind_map' || activeTab === 'visual_atlas' || activeTab === 'cram';
   const showFocusStrip = !isUtilityView && !isReaderOrLabView;
   const showDailyStrip = Boolean(
     user &&
@@ -675,7 +680,7 @@ export default function Dashboard({
       !selectedYearData &&
       (!isNL1 || totalNL1Real > 0)
   );
-  const showMobileOverflow = !isUtilityView && (isNL2 || isLaw);
+  const showMobileOverflow = !isUtilityView;
 
   // Scoped custom builder lists
   const customCategories = useMemo(() => {
@@ -855,28 +860,40 @@ export default function Dashboard({
                 <button
                   type="button"
                   className={activeTab === 'mind_map' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
-                  style={{ flex: 1, minWidth: 0, padding: '0 8px', fontSize: '12px' }}
+                  style={{ flex: 1, minWidth: 0, padding: '0 6px', fontSize: '12px' }}
                   onClick={() => setActiveTab('mind_map')}
                 >
-                  <GitBranch size={14} />
+                  <GitBranch size={13} />
                   <span>Mind Map</span>
                 </button>
                 <button
                   type="button"
+                  className={activeTab === 'visual_atlas' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
+                  style={{ flex: 1, minWidth: 0, padding: '0 6px', fontSize: '12px' }}
+                  onClick={() => {
+                    setVisualAtlasSuite(null);
+                    setActiveTab('visual_atlas');
+                  }}
+                >
+                  <Compass size={13} />
+                  <span>3D Atlas</span>
+                </button>
+                <button
+                  type="button"
                   className={activeTab === 'labs' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
-                  style={{ flex: 1, minWidth: 0, padding: '0 8px', fontSize: '12px' }}
+                  style={{ flex: 1, minWidth: 0, padding: '0 6px', fontSize: '12px' }}
                   onClick={() => setActiveTab('labs')}
                 >
-                  <FlaskConical size={14} />
-                  <span>Labs (4)</span>
+                  <FlaskConical size={13} />
+                  <span>Labs</span>
                 </button>
                 <button
                   type="button"
                   className={activeTab === 'tos_analytics' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
-                  style={{ flex: 1, minWidth: 0, padding: '0 8px', fontSize: '12px' }}
+                  style={{ flex: 1, minWidth: 0, padding: '0 6px', fontSize: '12px' }}
                   onClick={() => setActiveTab('tos_analytics')}
                 >
-                  <BarChart3 size={14} />
+                  <BarChart3 size={13} />
                   <span>TOS</span>
                 </button>
               </>
@@ -886,20 +903,48 @@ export default function Dashboard({
                 <button
                   type="button"
                   className={activeTab === 'mind_map' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
-                  style={{ flex: 1, minWidth: 0, padding: '0 10px', fontSize: '12px' }}
+                  style={{ flex: 1, minWidth: 0, padding: '0 8px', fontSize: '12px' }}
                   onClick={() => setActiveTab('mind_map')}
                 >
-                  <GitBranch size={14} />
-                  <span>Mind Map กฎหมาย</span>
+                  <GitBranch size={13} />
+                  <span>Mind Map</span>
+                </button>
+                <button
+                  type="button"
+                  className={activeTab === 'visual_atlas' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
+                  style={{ flex: 1, minWidth: 0, padding: '0 8px', fontSize: '12px' }}
+                  onClick={() => {
+                    setVisualAtlasSuite('law');
+                    setActiveTab('visual_atlas');
+                  }}
+                >
+                  <Compass size={13} />
+                  <span>3D กฎหมาย</span>
                 </button>
                 <button
                   type="button"
                   className={activeTab === 'tos_analytics' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
-                  style={{ flex: 1, minWidth: 0, padding: '0 10px', fontSize: '12px' }}
+                  style={{ flex: 1, minWidth: 0, padding: '0 8px', fontSize: '12px' }}
                   onClick={() => setActiveTab('tos_analytics')}
                 >
-                  <BarChart3 size={14} />
-                  <span>TOS กฎหมาย</span>
+                  <BarChart3 size={13} />
+                  <span>TOS</span>
+                </button>
+              </>
+            )}
+            {isNL1 && (
+              <>
+                <button
+                  type="button"
+                  className={activeTab === 'visual_atlas' ? 'oa-btn-track-soft' : 'oa-btn-secondary'}
+                  style={{ flex: 1, minWidth: 0, padding: '0 10px', fontSize: '12px' }}
+                  onClick={() => {
+                    setVisualAtlasSuite('radio_histo');
+                    setActiveTab('visual_atlas');
+                  }}
+                >
+                  <Compass size={14} />
+                  <span>Visual Atlas &amp; Histo/3D (11 ชุด)</span>
                 </button>
               </>
             )}
@@ -2731,6 +2776,10 @@ export default function Dashboard({
                 <NL2MindMapHub
                   initialTab={isLaw ? 'law' : 'endo'}
                   onStartExam={handleStart}
+                  onOpenVisualAtlas={(suiteId) => {
+                    if (suiteId) setVisualAtlasSuite(suiteId);
+                    setActiveTab('visual_atlas');
+                  }}
                 />
               </Suspense>
             ) : (
@@ -2750,6 +2799,31 @@ export default function Dashboard({
                 </button>
               </div>
             )}
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════
+            VIEW: VISUAL ATLAS & 3D MOTION LAB (#/nl2/atlas · #/law/atlas · #/nl1/atlas)
+        ══════════════════════════════════════════════════════════ */}
+        {activeTab === 'visual_atlas' && (
+          <div className="animate-fade-in">
+            <Suspense
+              fallback={
+                <div className="oa-card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--oa-text-muted)' }}>
+                  กำลังโหลด Visual Atlas &amp; 3D Motion Lab (11 ชุด)...
+                </div>
+              }
+            >
+              <VisualAtlas3DHub
+                activeTrack={track}
+                initialSuite={visualAtlasSuite}
+                onStartExam={handleStart}
+                onOpenMindMap={(tabId) => {
+                  setActiveTab('mind_map');
+                }}
+                onOpenCram={() => setActiveTab('cram')}
+              />
+            </Suspense>
           </div>
         )}
 

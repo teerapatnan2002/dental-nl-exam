@@ -1,0 +1,2560 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dental Law, Ethics &amp; Forensic Dentistry — 3D &amp; Visual Decision Atlas (Suite 10)</title>
+  <script src="./tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow-x: hidden; background: var(--background); color: var(--foreground); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Thonburi", "Sukhumvit Set", sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .stage3d { display: block; width: 100%; touch-action: none; cursor: grab; background: #0f172a; }
+    .stage3d:active { cursor: grabbing; }
+    .plate-box { position: relative; aspect-ratio: 640 / 440; overflow: hidden; border-radius: 12px; border: 1px solid var(--border); background: #0f172a; cursor: zoom-in; }
+    .hide-arrows .arrow-overlay { opacity: 0; pointer-events: none; }
+    .arrow-overlay { transition: opacity 150ms ease; }
+    .mask-active .recall-key { filter: blur(6px); background: var(--muted); color: transparent; border-radius: 5px; cursor: pointer; user-select: none; padding: 0 3px; transition: filter 150ms ease; }
+    .mask-active .recall-key.revealed { filter: none; background: transparent; color: inherit; }
+  </style>
+<style id="oa-web-theme">
+:root, :root[data-theme="light"], :root.light {
+  color-scheme: light;
+  --background: #f8fafc;
+  --content: #ffffff;
+  --card: #ffffff;
+  --sidebar: #f1f5f9;
+  --card-border: #e2e8f0;
+  --border: #cbd5e1;
+  --foreground: #0f172a;
+  --muted: #e2e8f0;
+  --muted-foreground: #475569;
+  --placeholder: #94a3b8;
+  --code-foreground: #0f172a;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --accent: #0ea5e9;
+  --link: #0284c7;
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+}
+:root[data-theme="dark"], :root.dark {
+  color-scheme: dark;
+  --background: #09090b;
+  --content: #111827;
+  --card: #111827;
+  --sidebar: #0f172a;
+  --card-border: #1e293b;
+  --border: #334155;
+  --foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --placeholder: #64748b;
+  --code-foreground: #e2e8f0;
+  --primary: #38bdf8;
+  --primary-foreground: #09090b;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --accent: #38bdf8;
+  --link: #38bdf8;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --error: #f87171;
+}
+html, body { background: var(--background); color: var(--foreground); margin: 0; padding: 0; overflow-x: hidden; }
+</style>
+</head>
+<body class="min-h-screen antialiased">
+  <div id="appRoot" class="max-w-7xl mx-auto p-2.5 sm:p-4 space-y-3 min-w-0">
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 min-w-0">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+        <div class="space-y-0.5 min-w-0">
+          <h1 class="text-base sm:text-xl font-extrabold leading-tight">Dental Law, Ethics &amp; Forensic Dentistry — 3D &amp; Visual Decision Atlas (Suite 10 · 11/11 NL 2!)</h1>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            ครบ <strong>333 ข้อสอบจริง</strong> (NL 2 กฎหมายและจรรยาบรรณ · <code>missing=0</code>) · <strong id="hdrTermCount">182/182 ตัวเลือกสำคัญ</strong> · <strong>4 ห้องทดลอง 3D/คำนวณ</strong> · 30 คู่ภาพเทียบ (60 ภาพ) · 7 บอร์ด PNG · 8 เคสจริง · 30 ข้อ Spotter Quiz
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold border border-[var(--success)] text-[var(--success)]">Official Atlas · ครบทุกช้อยข้อสอบจริง</span>
+          <button id="toggleArrowBtn" type="button" aria-pressed="true" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">ลูกศรชี้จุด: เปิด</button>
+          <button id="toggleMaskBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">Active Recall: ปิด</button>
+        </div>
+      </div>
+      <nav role="tablist" aria-label="หมวดหมู่ Law 3D Atlas" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+        <button role="tab" data-tab="lab3d" class="main-tab">1. ห้องทดลองกฎหมาย &amp; DVI (4 Labs)</button>
+        <button role="tab" data-tab="matrix" class="main-tab">2. ตารางเทียบภาพชี้ลูกศร (30)</button>
+        <button role="tab" data-tab="boards" class="main-tab">3. บอร์ด PNG 7 หมวด</button>
+        <button role="tab" data-tab="triage" class="main-tab">4. จำลองเคสกฎหมาย (8)</button>
+        <button role="tab" data-tab="quiz" class="main-tab">5. Quiz (30) &amp; Glossary/DOI</button>
+      </nav>
+      <div id="recallBar" class="hidden items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+        <span id="recallStats" class="font-semibold"></span>
+        <button id="recallResetBtn" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] font-bold">ซ่อนคำตอบทั้งหมดอีกครั้ง</button>
+      </div>
+    </header>
+
+    <main id="contentArea" class="space-y-3 min-w-0"></main>
+  </div>
+
+  <div id="lightbox" class="hidden fixed inset-0 z-50 bg-black/85 items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-5xl w-full max-h-[94vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between gap-2 p-3 border-b border-[var(--border)]">
+        <div class="min-w-0"><div id="lbTitle" class="text-sm font-bold truncate"></div><div id="lbSub" class="text-xs text-[var(--muted-foreground)] truncate"></div></div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="lbArrowBtn" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">ซ่อนลูกศร</button>
+          <button id="lbClose" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">ปิด</button>
+        </div>
+      </div>
+      <div class="p-3 overflow-auto flex-1 flex flex-col items-center gap-2 bg-[#0f172a]">
+        <div class="relative w-full max-w-4xl">
+          <img id="lbImg" alt="Zoomed plate" class="w-full h-auto block rounded-xl" />
+          <svg id="lbSvg" viewBox="0 0 640 440" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
+        </div>
+        <div id="lbLegend" class="flex flex-wrap justify-center gap-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ATLAS_DATA = {
+  "meta": {
+    "title": "Dental Law, Ethics & Forensic Dentistry — 3D Motion & Visual Decision Atlas (Suite 10)",
+    "version": "v1-review",
+    "exam_questions_covered": 333,
+    "nl2_count": 333,
+    "nl1_count": 0,
+    "overdue_2570_topics": 0,
+    "rows_count": 30,
+    "plates_count": 60,
+    "boards_count": 7,
+    "canonical_terms_total": 182,
+    "canonical_terms_missing": []
+  },
+  "clusters": [
+    {
+      "id": "c1",
+      "label": "1. พ.ร.บ.วิชาชีพฯ 2537/2559, 5 ปี & CDE 100/200",
+      "board": "law_board_1_dental_act_cde.webp",
+      "count": 5
+    },
+    {
+      "id": "c2",
+      "label": "2. โทษวินัย 4 ระดับ, ม.34 (1y/3y) & ม.28/ม.50",
+      "board": "law_board_2_discipline_penalties.webp",
+      "count": 4
+    },
+    {
+      "id": "c3",
+      "label": "3. สถานพยาบาล 10y/2y & โฆษณา ม.38",
+      "board": "law_board_3_sanatorium_advertising.webp",
+      "count": 5
+    },
+    {
+      "id": "c4",
+      "label": "4. ทันตาภิบาล ม.28(4) & ข้อห้ามผู้ช่วย",
+      "board": "law_board_4_dental_nurse_auxiliary.webp",
+      "count": 4
+    },
+    {
+      "id": "c5",
+      "label": "5. จรรยาบรรณ 4 หลัก, Consent & เปลี่ยนหมอ",
+      "board": "law_board_5_ethics_consent.webp",
+      "count": 4
+    },
+    {
+      "id": "c6",
+      "label": "6. PDPA 2562, ม.12, แพ่ง ม.420 & อาญา",
+      "board": "law_board_6_pdpa_civil_criminal.webp",
+      "count": 4
+    },
+    {
+      "id": "c7",
+      "label": "7. Forensic Odontology & INTERPOL DVI",
+      "board": "law_board_7_forensic_dvi_golden.webp",
+      "count": 4
+    }
+  ],
+  "arrows": {
+    "lw_c1_life": [
+      [
+        75,
+        42,
+        50,
+        14,
+        "#fbbf24",
+        "5 yrs from issue!"
+      ]
+    ],
+    "lw_c1_date": [
+      [
+        50,
+        52,
+        50,
+        20,
+        "#fbbf24",
+        "Submit >=90 days prior"
+      ]
+    ],
+    "lw_c1_cde100": [
+      [
+        50,
+        48,
+        72,
+        16,
+        "#f87171",
+        "No Carry-over!"
+      ]
+    ],
+    "lw_c1_cond": [],
+    "lw_c1_exp1": [
+      [
+        50,
+        74,
+        72,
+        16,
+        "#f87171",
+        "200 NEW credits!"
+      ]
+    ],
+    "lw_c1_math": [],
+    "lw_c1_reg": [
+      [
+        26,
+        48,
+        50,
+        14,
+        "#f87171",
+        "NO license number!"
+      ]
+    ],
+    "lw_c1_expwork": [],
+    "lw_c1_sso": [
+      [
+        50,
+        52,
+        74,
+        15,
+        "#38bdf8",
+        "Non-member = No ethics!"
+      ]
+    ],
+    "lw_c1_member": [],
+    "lw_c2_disc": [
+      [
+        50,
+        78,
+        72,
+        16,
+        "#f87171",
+        "MAX penalty = Revoke!"
+      ]
+    ],
+    "lw_c2_reapply": [],
+    "lw_c2_lim": [
+      [
+        50,
+        90,
+        50,
+        58,
+        "#fbbf24",
+        "1 yr known / 3 yr max!"
+      ]
+    ],
+    "lw_c2_forum": [],
+    "lw_c2_m50": [
+      [
+        50,
+        26,
+        74,
+        62,
+        "#f87171",
+        "3 yr / 30,000 THB!"
+      ]
+    ],
+    "lw_c2_5vs3": [],
+    "lw_c2_3liab": [],
+    "lw_c2_case": [],
+    "lw_c3_10vs2": [
+      [
+        50,
+        90,
+        50,
+        58,
+        "#fbbf24",
+        "BOTH expire Dec 31!"
+      ]
+    ],
+    "lw_c3_q2311": [
+      [
+        84,
+        48,
+        55,
+        16,
+        "#f87171",
+        "2565 + 9 = 2574!"
+      ]
+    ],
+    "lw_c3_auth": [],
+    "lw_c3_board": [
+      [
+        50,
+        74,
+        72,
+        16,
+        "#f87171",
+        "Must display fee rates!"
+      ]
+    ],
+    "lw_c3_m34": [
+      [
+        50,
+        26,
+        72,
+        62,
+        "#f87171",
+        "Cannot claim ignorance!"
+      ]
+    ],
+    "lw_c3_action": [],
+    "lw_c3_ads": [
+      [
+        25,
+        36,
+        50,
+        14,
+        "#f87171",
+        "Illegal without approval!"
+      ]
+    ],
+    "lw_c3_prod": [],
+    "lw_c3_rec": [],
+    "lw_c3_close": [],
+    "lw_c4_gov": [
+      [
+        74,
+        48,
+        50,
+        14,
+        "#f87171",
+        "PRIVATE = PROHIBITED!"
+      ]
+    ],
+    "lw_c4_ref": [],
+    "lw_c4_asst": [
+      [
+        74,
+        48,
+        50,
+        14,
+        "#f87171",
+        "O-ring & scaling = ILLEGAL!"
+      ]
+    ],
+    "lw_c4_teach": [],
+    "lw_c4_tech": [],
+    "lw_c4_labtrap": [],
+    "lw_c4_def": [],
+    "lw_c4_summary": [],
+    "lw_c5_4p": [
+      [
+        62,
+        52,
+        62,
+        16,
+        "#f87171",
+        "Q#288 Do no harm!"
+      ]
+    ],
+    "lw_c5_q288": [],
+    "lw_c5_ic": [
+      [
+        50,
+        78,
+        72,
+        16,
+        "#f87171",
+        "NO consent before proc!"
+      ]
+    ],
+    "lw_c5_minor": [],
+    "lw_c5_q323": [
+      [
+        50,
+        26,
+        72,
+        62,
+        "#f87171",
+        "Violates Autonomy!"
+      ]
+    ],
+    "lw_c5_hiv": [],
+    "lw_c5_col": [
+      [
+        25,
+        48,
+        50,
+        14,
+        "#f87171",
+        "Defaming peer = violation!"
+      ]
+    ],
+    "lw_c5_2nd": [],
+    "lw_c6_pdpa": [
+      [
+        50,
+        74,
+        72,
+        16,
+        "#f87171",
+        "DO NOT delete evidence!"
+      ]
+    ],
+    "lw_c6_abuse": [],
+    "lw_c6_sec": [
+      [
+        25,
+        48,
+        50,
+        14,
+        "#f87171",
+        "Adult child != automatic!"
+      ]
+    ],
+    "lw_c6_nh": [],
+    "lw_c6_420": [],
+    "lw_c6_resp": [],
+    "lw_c6_pc": [
+      [
+        50,
+        18,
+        72,
+        60,
+        "#fbbf24",
+        "False cert = M.269!"
+      ]
+    ],
+    "lw_c6_cert": [],
+    "lw_c7_dvi": [
+      [
+        25,
+        48,
+        50,
+        14,
+        "#4ade80",
+        "ONLY 3 Primary IDs!"
+      ]
+    ],
+    "lw_c7_form": [],
+    "lw_c7_bl": [
+      [
+        50,
+        26,
+        72,
+        62,
+        "#f87171",
+        "NEVER use Bleach!"
+      ]
+    ],
+    "lw_c7_bio": [],
+    "lw_c7_age": [
+      [
+        50,
+        74,
+        72,
+        86,
+        "#c084fc",
+        "Root transparency = BEST!"
+      ]
+    ],
+    "lw_c7_gust": [],
+    "lw_c7_pink": [
+      [
+        50,
+        26,
+        72,
+        62,
+        "#f87171",
+        "Hb in dentinal tubules!"
+      ]
+    ],
+    "lw_c7_sum": []
+  },
+  "rows": [
+    {
+      "id": 1,
+      "cluster": "c1",
+      "scope": "nl2",
+      "title": "1. ใบอนุญาตประกอบวิชาชีพ: ก่อน 2559 (ตลอดชีพ) vs ตั้งแต่ 2559 (5 ปีบริบูรณ์)",
+      "nl_tag": "Q#1921 · Q#2321-22",
+      "left_key": "lw_c1_life",
+      "left_cap": "บทเฉพาะกาล ม.6 (พ.ร.บ. 2559): ออกก่อน 2559 = ตลอดชีพ!",
+      "left_arrows": [
+        [
+          75,
+          42,
+          50,
+          14,
+          "#fbbf24",
+          "5 yrs from issue!"
+        ]
+      ],
+      "right_key": "lw_c1_date",
+      "right_cap": "ตัวอย่าง Q#1921: ออก 12/4/2566 -> หมดอายุ 11/4/2571 + ยื่นล่วงหน้า >=90 วัน",
+      "right_arrows": [
+        [
+          50,
+          52,
+          50,
+          20,
+          "#fbbf24",
+          "Submit >=90 days prior"
+        ]
+      ],
+      "key_l": "ก่อน พ.ร.บ. 2559 = ตลอดชีพ (ม.6 บทเฉพาะกาล) | ตั้งแต่ 2559 = 5 ปีบริบูรณ์นับแต่วันออก (ม.31)!",
+      "key_r": "Q#1921: ออก 12/4/2566 -> หมด 11/4/2571 | Q#1932: ยื่นต่ออายุล่วงหน้า ไม่น้อยกว่า 90 วัน!",
+      "trap": "กับดักสลับวันหมดอายุ: ใบอนุญาตทันตแพทย์นับวันชนวัน (11/4/2571) ส่วนสถานพยาบาลหมด 31 ธ.ค.!"
+    },
+    {
+      "id": 2,
+      "cluster": "c1",
+      "scope": "nl2",
+      "title": "2. เกณฑ์ CDE ต่ออายุปกติ (100 หน่วย) & กฎ No Carry-over (Q#2235)",
+      "nl_tag": "Q#2235 · Q#2316",
+      "left_key": "lw_c1_cde100",
+      "left_cap": "ข้อบังคับทันตแพทยสภา 2560 ข้อ 5: ต้องสะสม >=100 หน่วยใน 5 ปี",
+      "left_arrows": [
+        [
+          50,
+          48,
+          72,
+          16,
+          "#f87171",
+          "No Carry-over!"
+        ]
+      ],
+      "right_key": "lw_c1_cond",
+      "right_cap": "Q#2315: ครบ 5 ปีแต่สะสมไม่ถึง 100 หน่วย -> ต่อแบบมีเงื่อนไข/หมดอายุ",
+      "right_arrows": [],
+      "key_l": "ปกติใช้ >=100 หน่วยกิจกรรม ต่อ 1 รอบ (5 ปี) · Q#2235: เก็บ 200 ใช้ได้แค่ 1 รอบ (No Carry-over!).",
+      "key_r": "หากไม่ครบ 100 หน่วยเมื่อสิ้นอายุ 5 ปี (Q#2315) = ขาดคุณสมบัติ ต้องเร่งเก็บให้ครบและห้ามทำงานขณะขาดอายุ!",
+      "trap": "ข้อสอบหลอกบ่อยว่าเก็บ 200 แต้มต่อได้ถึง 10 ปี — ผิด! ส่วนเกิน 100 แต้มถูกตัดทิ้งทั้งหมด!"
+    },
+    {
+      "id": 3,
+      "cluster": "c1",
+      "scope": "nl2",
+      "title": "3. ใบอนุญาตหมดอายุ: ขาด <=1 ปี (เก็บส่วนที่ขาด) vs ขาด >1 ปี (200 หน่วยใหม่!)",
+      "nl_tag": "Q#2402 · Q#2265",
+      "left_key": "lw_c1_exp1",
+      "left_cap": "หมดอายุ <=1 ปี (Q#2402): เก็บหลังวันหมดอายุไม่น้อยกว่าส่วนที่ขาดจาก 100",
+      "left_arrows": [
+        [
+          50,
+          74,
+          72,
+          16,
+          "#f87171",
+          "200 NEW credits!"
+        ]
+      ],
+      "right_key": "lw_c1_math",
+      "right_cap": "ตารางเปรียบเทียบตัวเลขทองคำ CDE: 100 vs ส่วนขาด vs 200!",
+      "right_arrows": [],
+      "key_l": "<=1 ปี (Q#2402): มีเดิม 90 -> ต้องเก็บ หลังหมดอายุ >=10 หน่วย (100 - 90 = 10!).",
+      "key_r": ">1 ปี (Q#2265): ขาดอายุ 2 ปี มีเดิม 80 -> ต้องเก็บ หลังหมดอายุ >=200 หน่วย (นับใหม่ ห้ามหัก 80!).",
+      "trap": "กับดัก Q#2265: เอา 200 - 80 = 120 — ผิด! กฎ >1 ปี บังคับเก็บ ใหม่ 200 หน่วยเต็ม หลังวันหมดอายุ!"
+    },
+    {
+      "id": 4,
+      "cluster": "c1",
+      "scope": "nl2",
+      "title": "4. จบ ท.บ. แต่ยังไม่ขึ้นทะเบียน / ทำฟันขณะใบอนุญาตหมดอายุ = หมอเถื่อน!",
+      "nl_tag": "Q#1923 · Q#2225",
+      "left_key": "lw_c1_reg",
+      "left_cap": "Q#2225: จบ ท.บ. + สอบผ่าน NL แต่ยังไม่ได้รับเลข ท. = ทำฟันไม่ได้!",
+      "left_arrows": [
+        [
+          26,
+          48,
+          50,
+          14,
+          "#f87171",
+          "NO license number!"
+        ]
+      ],
+      "right_key": "lw_c1_expwork",
+      "right_cap": "Q#1923 & Q#1933: ทำฟันตอนใบอนุญาตหมดอายุ = ไร้ใบอนุญาต (ม.28 / ม.50)",
+      "right_arrows": [],
+      "key_l": "Q#2225: จบ ท.บ. สอบผ่านแล้ว แต่ ยังไม่ได้รับขึ้นทะเบียน (เลข ท.) = ยังห้ามรักษาผู้ป่วย!",
+      "key_r": "Q#1923/Q#1933: ใบอนุญาตหมดอายุแล้วยังทำฟัน = ไม่มีใบอนุญาต (ม.28/ม.50): 3 ปี / 30,000 THB!",
+      "trap": "อย่าคิดว่าเคยสอบผ่านแล้วจะทำได้ระหว่างรอต่อใบ — หมดอายุแม้ 1 วันก็ผิดอาญา ม.28/ม.50 ทันที!"
+    },
+    {
+      "id": 5,
+      "cluster": "c1",
+      "scope": "nl2",
+      "title": "5. การจัดซื้อ/เซ็นเอกสารเบิกประกันสังคมโดยไม่ตรวจ + บุคคลภายนอกแอบอ้าง",
+      "nl_tag": "Q#1915 · Q#1927",
+      "left_key": "lw_c1_sso",
+      "left_cap": "Q#1915: ทันตแพทย์ A เซ็นเบิกประกันสังคมเท็จโดยไม่ตรวจ -> เพิกถอน!",
+      "left_arrows": [
+        [
+          50,
+          52,
+          74,
+          15,
+          "#38bdf8",
+          "Non-member = No ethics!"
+        ]
+      ],
+      "right_key": "lw_c1_member",
+      "right_cap": "เปรียบเทียบ: ทันตแพทย์ vs บุคคลภายนอก (กฎหมายไหนบังคับใช้ได้)",
+      "right_arrows": [],
+      "key_l": "Q#1915: เซ็นเอกสารเบิกเกินจริงโดยไม่ตรวจ = รับผิดเต็ม (เสี่ยงเพิกถอนใบอนุญาต ขอใหม่หลังพ้น 2 ปี).",
+      "key_r": "Q#1927: คนนอกแอบอ้างเป็นทันตแพทย์ = ผิด พ.ร.บ.วิชาชีพฯ ม.27/28 เท่านั้น (ไม่ผิดจรรยาบรรณสภา!).",
+      "trap": "ข้อสอบชอบถามว่าคนนอกแอบอ้างผิดจรรยาบรรณด้วยไหม -> ไม่ผิด เพราะสภาลงโทษได้เฉพาะ สมาชิก!"
+    },
+    {
+      "id": 6,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "6. โทษทางวินัยทันตแพทยสภา 4 ระดับ (มาตรา 42) — สูงสุดคือเพิกถอน!",
+      "nl_tag": "Q#672 · Q#1915",
+      "left_key": "lw_c2_disc",
+      "left_cap": "4 ระดับโทษทางวินัย (ม.42): ตักเตือน -> ภาคทัณฑ์ -> พักใช้ <=2 ปี -> เพิกถอน",
+      "left_arrows": [
+        [
+          50,
+          78,
+          72,
+          16,
+          "#f87171",
+          "MAX penalty = Revoke!"
+        ]
+      ],
+      "right_key": "lw_c2_reapply",
+      "right_cap": "Q#1915 & Q#2258: เพิกถอนไม่ใช่ตลอดชีวิต -> ขอใหม่ได้เมื่อพ้น 2 ปี",
+      "right_arrows": [],
+      "key_l": "โทษวินัย ม.42 มี 4 ระดับ: ว่ากล่าวตักเตือน -> ภาคทัณฑ์ -> พักใช้ (<=2 ปี) -> เพิกถอน (Q#672 โทษสูงสุด!).",
+      "key_r": "Q#2258: ถูกเพิกถอน ขอใบอนุญาตใหม่ได้เมื่อพ้น 2 ปี! · สภานายกพิเศษ = รมว.สธ. (ยับยั้งใน 15 วัน).",
+      "trap": "สภาฯ สั่งจำคุกหรือปรับเงิน ไม่ได้ — และพักใช้ <=2 ปี + เพิกถอนขอใหม่เมื่อพ้น 2 ปี (เลข 2 ทั้งคู่)!"
+    },
+    {
+      "id": 7,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "7. การร้องเรียนจรรยาบรรณ (ม.34): กล่าวหา vs กล่าวโทษ & อายุความ 1 ปี / 3 ปี",
+      "nl_tag": "Q#1929 · Q#2417",
+      "left_key": "lw_c2_lim",
+      "left_cap": "อายุความร้องเรียนต่อทันตแพทยสภา (ม.34): 1 ปีรู้เรื่อง / ไม่เกิน 3 ปีวันผิด",
+      "left_arrows": [
+        [
+          50,
+          90,
+          50,
+          58,
+          "#fbbf24",
+          "1 yr known / 3 yr max!"
+        ]
+      ],
+      "right_key": "lw_c2_forum",
+      "right_cap": "Q#2222 & Q#2239: ร้องผิดจรรยาบรรณไปสภาฯ vs หมอเถื่อนแจ้งตำรวจ!",
+      "right_arrows": [],
+      "key_l": "ม.34: ผู้เสียหาย = กล่าวหา · คนอื่น/กรรมการ = กล่าวโทษ · อายุความ 1 ปี รู้เรื่อง/รู้ตัว แต่ไม่เกิน 3 ปี วันทำผิด (Q#2417).",
+      "key_r": "Q#2239: ผิดจรรยาบรรณ -> ทันตแพทยสภา | Q#2222: หมอเถื่อน -> อาญาแผ่นดิน แจ้งตำรวจได้ทันที!",
+      "trap": "ถ้าเกิน 3 ปีนับแต่วันทำผิด แม้เพิ่งรู้ตัวก็ หมดอายุความ ร้องเรียนจรรยาบรรณไม่ได้แล้ว!"
+    },
+    {
+      "id": 8,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "8. โทษอาญา พ.ร.บ.วิชาชีพทันตกรรม: ม.28 ประกอบ ม.50 (3 ปี / 30,000 THB)",
+      "nl_tag": "Q#1933 · Q#2231",
+      "left_key": "lw_c2_m50",
+      "left_cap": "ม.28 / ม.50: ประกอบวิชาชีพโดยไร้ใบอนุญาต = จำคุก <=3 ปี หรือปรับ <=30,000 บาท",
+      "left_arrows": [
+        [
+          50,
+          26,
+          74,
+          62,
+          "#f87171",
+          "3 yr / 30,000 THB!"
+        ]
+      ],
+      "right_key": "lw_c2_5vs3",
+      "right_cap": "จำคู่กันไม่สับสน: หมอเถื่อน 3 ปี/3 หมื่น vs คลินิกเถื่อน 5 ปี/1 แสน",
+      "right_arrows": [],
+      "key_l": "จำคู่ตัวเลขทองคำ: หมอเถื่อน (ม.28/ม.50) = 3 ปี / 30,000 THB vs คลินิกเถื่อน = 5 ปี / 100,000 THB!",
+      "key_r": "Q#1927: คนนอกแอบอ้างใช้ชื่อ/วุฒิเป็นทันตแพทย์ ผิด ม.27/ม.28 พ.ร.บ.วิชาชีพฯ (อาญาแผ่นดิน).",
+      "trap": "ข้อสอบมักสลับตัวเลขระหว่าง 3 ปี/30,000 (ตัวคน) กับ 5 ปี/100,000 (ตัวคลินิก)!"
+    },
+    {
+      "id": 9,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "9. ความต่าง 3 ฐานความรับผิด: วินัย (สภา) · แพ่ง (ค่าเสียหาย) · อาญา (คุก/ปรับ)",
+      "nl_tag": "Core Framework",
+      "left_key": "lw_c2_3liab",
+      "left_cap": "1 เหตุการณ์ผิดพลาด (เช่น ผู้ช่วยขูดหินปูนคนไข้เจ็บ) ฟ้องได้ทั้ง 3 ทาง!",
+      "left_arrows": [],
+      "right_key": "lw_c2_case",
+      "right_cap": "ตัดสินคดีไม่ขึ้นต่อกัน: ศาลแพ่งสั่งชดใช้ได้แม้สภาฯ แค่ตักเตือน",
+      "right_arrows": [],
+      "key_l": "1 เคสรับผิดได้ 3 ทางพร้อมกัน: วินัย (สภาฯ) · แพ่ง (ม.420 ค่าเสียหาย) · อาญา (คุก/ปรับ)!",
+      "key_r": "การจ่ายเงินยอมความช่วยจบ คดีแพ่ง เท่านั้น แต่ไม่ทำให้คดีอาญาแผ่นดิน (เช่น ม.50 หมอเถื่อน) ระงับ!",
+      "trap": "อย่าคิดว่าผู้ป่วยไม่เอาเรื่องแล้วหมอเถื่อนจะพ้นผิด — ความผิดอาญาแผ่นดินรัฐดำเนินคดีได้เอง!"
+    },
+    {
+      "id": 10,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "10. ใบอนุญาตสถานพยาบาล: ผู้ประกอบกิจการ (10 ปี) vs ผู้ดำเนินการ (2 ปี)",
+      "nl_tag": "Q#2242 · Q#2275 · Q#2311",
+      "left_key": "lw_c3_10vs2",
+      "left_cap": "Q#2275: เจ้าของคลินิก (ม.19) = 10 ปี | หมอคุมคลินิก (ม.28) = 2 ปี!",
+      "left_arrows": [
+        [
+          50,
+          90,
+          50,
+          58,
+          "#fbbf24",
+          "BOTH expire Dec 31!"
+        ]
+      ],
+      "right_key": "lw_c3_q2311",
+      "right_cap": "Q#2311: ออก 25 ธ.ค. 2565 (=ปีที่ 1) -> ปีที่ 10 คือ 2574 -> หมด 31 ธ.ค. 2574!",
+      "right_arrows": [
+        [
+          84,
+          48,
+          55,
+          16,
+          "#f87171",
+          "2565 + 9 = 2574!"
+        ]
+      ],
+      "key_l": "ผู้ประกอบกิจการ (ม.19) = 10 ปี (เจ้าของใครก็ได้) vs ผู้ดำเนินการ (ม.28) = 2 ปี (ต้องเป็น ทพ.!) Q#2275.",
+      "key_r": "Q#2311: ออก 25 ธ.ค. 2565 (ปีที่ 1) -> หมด 31 ธ.ค. 2574 (สูตร: ปีออก + 9 = ปีที่ 10 สิ้นปีปฏิทิน!).",
+      "trap": "กับดักคลาสสิก Q#2311: เอา 2565 + 10 = 2575 — ผิด! เพราะปีที่ออก 2565 นับเป็น ปีที่ 1!"
+    },
+    {
+      "id": 11,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "11. หน่วยงานผู้อนุญาตเปิดคลินิก: กทม. (สบส.) vs ต่างจังหวัด (สสจ.)",
+      "nl_tag": "Q#1931",
+      "left_key": "lw_c3_auth",
+      "left_cap": "Q#1931: ยื่นขออนุญาตเปิดคลินิกเอกชน & ขออนุมัติโฆษณา",
+      "left_arrows": [],
+      "right_key": "lw_c3_board",
+      "right_cap": "Q#2241: สิ่งที่ต้องแสดงในคลินิก (ใบอนุญาต · รายชื่อ ทพ. · อัตราค่ารักษา!)",
+      "right_arrows": [
+        [
+          50,
+          74,
+          72,
+          16,
+          "#f87171",
+          "Must display fee rates!"
+        ]
+      ],
+      "key_l": "Q#1931: กทม. ยื่น สบส. (กรมสนับสนุนบริการสุขภาพ) · ต่างจังหวัด ยื่น สสจ. (สาธารณสุขจังหวัด)!",
+      "key_r": "Q#2241: ไม่ติดป้าย อัตราค่ารักษาพยาบาล + ปล่อยใบอนุญาตหมดอายุ = ผิด พ.ร.บ.สถานพยาบาล พ.ศ. 2541!",
+      "trap": "อย่าสับสนว่าขอเปิดคลินิกที่ทันตแพทยสภา — ทันตแพทยสภาออก ใบประกอบฯ บุคคล, ส่วน สบส./สสจ. ออก ใบสถานพยาบาล!"
+    },
+    {
+      "id": 12,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "12. หน้าที่ผู้ดำเนินการสถานพยาบาล (ม.34) เมื่อมีหมอเถื่อนในคลินิก (Q#2226-29)",
+      "nl_tag": "Q#2226-29 · Q#1935",
+      "left_key": "lw_c3_m34",
+      "left_cap": "Q#2228-29: ผู้ดำเนินการ A อ้าง 'ไม่รู้ว่าน้องชาย B ไม่มีใบ' เพื่อพ้นผิดไม่ได้!",
+      "left_arrows": [
+        [
+          50,
+          26,
+          72,
+          62,
+          "#f87171",
+          "Cannot claim ignorance!"
+        ]
+      ],
+      "right_key": "lw_c3_action",
+      "right_cap": "Q#2227: เมื่อผู้ดำเนินการรู้ว่ามีคนไม่มีใบทำฟัน -> ห้ามปฏิบัติงานทันที!",
+      "right_arrows": [],
+      "key_l": "Q#2228-29: ผู้ดำเนินการ (A) ต้องคุมไม่ให้ไร้ใบทำงาน (อ้างไม่รู้ไม่ได้! ผิด ม.34 + พ.ร.บ.วิชาชีพฯ).",
+      "key_r": "Q#2226: ทันตแพทย์ทั่วไป (B) ที่พาน้องไร้ใบมาช่วย ผิด จรรยาบรรณ ข้อ 9 (ฐานสนับสนุนผู้ไม่มีใบอนุญาต!).",
+      "trap": "ถ้ามีผู้ดำเนินการหลายสาขา ผู้ดำเนินการ คุมได้เฉพาะคลินิกตามกฎหมายกำหนด และต้องแจ้งเปลี่ยนเมื่อลาออก!"
+    },
+    {
+      "id": 13,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "13. กฎหมายโฆษณาสถานพยาบาล (ม.38): โปรโมชัน/ลด 20% แลกแชร์ vs เฉพาะทางจริง",
+      "nl_tag": "Q#2289 · Q#2309 · Q#2336",
+      "left_key": "lw_c3_ads",
+      "left_cap": "ม.38: การจัดลดราคา 20% แลกแชร์เพจ Facebook ต้องขออนุมัติ (ผิดหากไม่ขอ!)",
+      "left_arrows": [
+        [
+          25,
+          36,
+          50,
+          14,
+          "#f87171",
+          "Illegal without approval!"
+        ]
+      ],
+      "right_key": "lw_c3_prod",
+      "right_cap": "Q#1928: ห้ามทันตแพทย์ใส่ชุดกราวด์/ใช้ชื่อวิชาชีพรับรองสินค้าขายการค้า!",
+      "right_arrows": [],
+      "key_l": "Q#2289/Q#2309: ลด 20% แลกแชร์เพจ = โฆษณาส่งเสริมการขาย ผิด ม.38 ถ้าไม่ขออนุมัติ สบส./สสจ.!",
+      "key_r": "Q#2336: ระบุ 'ทันตแพทย์ผู้เชี่ยวชาญ' ได้ตามวุฒิบัตรจริง! | Q#1928: ห้ามใช้ชื่อ/ชุดกาวน์โฆษณาสินค้าการค้า!",
+      "trap": "อย่าคิดว่าโพสต์ลงเพจ Facebook ตัวเองไม่ใช่โฆษณา — โซเชียลมีเดียอยู่ในขอบเขต ม.38 เต็มรูปแบบ!"
+    },
+    {
+      "id": 14,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "14. การเก็บเวชระเบียน (>=5 ปี) & กฎหมายเปลี่ยน/ปิดกิจการสถานพยาบาล",
+      "nl_tag": "Q#2395 · Sanatorium",
+      "left_key": "lw_c3_rec",
+      "left_cap": "พ.ร.บ.สถานพยาบาล: บันทึกและเก็บเวชระเบียนอย่างน้อย 5 ปี (ห้ามลบตามคำสั่งญาติ!)",
+      "left_arrows": [],
+      "right_key": "lw_c3_close",
+      "right_cap": "เลิกกิจการ / ย้ายที่ตั้ง / เปลี่ยนผู้ดำเนินการ -> ต้องแจ้ง สบส./สสจ.",
+      "right_arrows": [],
+      "key_l": "เวชระเบียนต้องเก็บอย่างน้อย 5 ปี (นับแต่วันบันทึกล่าสุด) — ผู้ป่วยมีสิทธิขอ สำเนาเวชระเบียน ได้เสมอ!",
+      "key_r": "เลิก/ย้ายคลินิกหรือเปลี่ยนผู้ดำเนินการ ต้องแจ้ง สบส./สสจ. และห้ามปล่อยคลินิกเปิดโดยไม่มีผู้ดำเนินการ!",
+      "trap": "ข้อสอบมักหลอกให้ลบเวชระเบียนเมื่อคนไข้อ้าง PDPA — ทำไม่ได้เพราะ กฎหมายสถานพยาบาลบังคับเก็บ >=5 ปี!"
+    },
+    {
+      "id": 15,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "15. ทันตาภิบาล (เจ้าพนักงานทันตสาธารณสุข): หน่วยงานรัฐ ม.28(4) vs คลินิกเอกชน!",
+      "nl_tag": "Q#267 · Q#545 · Q#2263",
+      "left_key": "lw_c4_gov",
+      "left_cap": "ม.28(4) + ระเบียบ สธ. 2539 (2559): รัฐ/รพ.สต. ทำได้ภายใต้ความควบคุม ทพ.",
+      "left_arrows": [
+        [
+          74,
+          48,
+          50,
+          14,
+          "#f87171",
+          "PRIVATE = PROHIBITED!"
+        ]
+      ],
+      "right_key": "lw_c4_ref",
+      "right_cap": "Q#1919: ทพ. จ้างทันตาภิบาลทำเกินขอบเขต = ผิดทั้ง พ.ร.บ.วิชาชีพฯ + จรรยาบรรณ!",
+      "right_arrows": [],
+      "key_l": "ม.28(4) + ระเบียบ สธ. 2539/2559: รัฐ/รพ.สต./เยี่ยมบ้าน (Q#267/Q#545) ทันตาภิบาลทำงานป้องกัน/พื้นฐานได้ ภายใต้การควบคุม ทพ.!",
+      "key_r": "Q#2263: ใน คลินิกเอกชน ห้ามทันตาภิบาลทำหัตถการ (ขัด/ฟลูออไรด์/Sealant) แม้มีคำสั่งเป็นลายลักษณ์อักษร!",
+      "trap": "ข้อสอบหลอกด้วยคำว่า 'ทำภายใต้การดูแลของทันตแพทย์ในคลินิกเอกชน' — ยังไงก็ ผิดกฎหมาย!"
+    },
+    {
+      "id": 16,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "16. ข้อห้ามเด็ดขาดของผู้ช่วยทันตแพทย์ (Dental Assistant): ห้ามแตะหัตถการในปาก!",
+      "nl_tag": "Q#1936 · Q#2231 · Q#2232",
+      "left_key": "lw_c4_asst",
+      "left_cap": "Q#1936 & Q#2231: ผู้ช่วยขูดหินปูน/เปลี่ยนยางจัดฟัน = ผิดอาญา ม.28/ม.50!",
+      "left_arrows": [
+        [
+          74,
+          48,
+          50,
+          14,
+          "#f87171",
+          "O-ring & scaling = ILLEGAL!"
+        ]
+      ],
+      "right_key": "lw_c4_teach",
+      "right_cap": "Q#2232: แม้ ทพ. เจ้าของลาป่วย/อุบัติเหตุ ก็ห้ามสั่งผู้ช่วยเปลี่ยนยางแทน!",
+      "right_arrows": [],
+      "key_l": "Q#2231: เปลี่ยนยางจัดฟัน = ประกอบวิชาชีพทันตกรรม ผู้ช่วยทำไม่ได้แม้ ทพ. ยืนคุม! (ผิด ม.28/ม.50).",
+      "key_r": "Q#1936: สอนผู้ช่วยขูดหินปูน -> โดนทั้ง ผู้ช่วย, ผู้ดำเนินการ (ม.34), และ เจ้าของคลินิก!",
+      "trap": "ดูดน้ำลาย (Suction) ทำได้, แต่ เปลี่ยนยาง O-ring / ถอดลวด / ขูดหินปูน = ผิดอาญาทุกกรณี!"
+    },
+    {
+      "id": 17,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "17. ช่างทันตกรรม (Dental Technician) & นศ.ทพ. (Dental Student)",
+      "nl_tag": "Scope Boundary",
+      "left_key": "lw_c4_tech",
+      "left_cap": "ช่างทันตกรรม: ทำได้เฉพาะนอกช่องปาก (Lab) ตามใบสั่งทันตแพทย์เท่านั้น",
+      "left_arrows": [],
+      "right_key": "lw_c4_labtrap",
+      "right_cap": "กับดัก: ช่างเปิดร้านพิมพ์ปากใส่ฟันปลอมราคาถูก = หมอเถื่อน ม.28/ม.50!",
+      "right_arrows": [],
+      "key_l": "ช่างทันตกรรมทำเฉพาะ นอกช่องปากตามใบสั่ง ทพ. — ห้ามพิมพ์ปากหรือใส่ฟันปลอมให้ผู้ป่วยโดยตรง!",
+      "key_r": "นศ.ทพ. ทำหัตถการได้เฉพาะใน หลักสูตรภายใต้การควบคุมอาจารย์ — ห้ามไปทำคลินิกเอกชนก่อนได้เลข ท.!",
+      "trap": "คำว่า 'มีประสบการณ์ 20 ปี' หรือ 'เรียนปี 6 แล้ว' ไม่ใช่ข้อยกเว้นของ ม.28!"
+    },
+    {
+      "id": 18,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "18. การนิยาม 'การประกอบวิชาชีพทันตกรรม' (พ.ร.บ. 2537 มาตรา 4)",
+      "nl_tag": "Statutory Definition",
+      "left_key": "lw_c4_def",
+      "left_cap": "ม.4: ตรวจ วินิจฉัย บำบัด บรรเทา ป้องกัน ฟื้นฟูสภาพ ในช่องปาก/ขากรรไกร",
+      "left_arrows": [],
+      "right_key": "lw_c4_summary",
+      "right_cap": "ตารางสรุปใครทำอะไรได้ (ทพ. · ทันตาภิบาล · ผู้ช่วย · ช่าง)",
+      "right_arrows": [],
+      "key_l": "ม.4 ครอบคลุม ตรวจ/วินิจฉัย/บำบัด/ป้องกัน/ฟื้นฟู รวมฟอกสีฟัน จัดฟันแฟชั่น และรีเทนเนอร์เถื่อน!",
+      "key_r": "จัดหมวดจำง่าย: ทพ. (ครบ) > ทันตาภิบาล (รัฐเท่านั้น ม.28(4)) > ผู้ช่วย/ช่าง (ห้ามหัตถการในปาก).",
+      "trap": "ร้านแฟชั่นติดแบร็กเก็ตจัดฟันที่ตลาดนัด = ผิด ม.28/ม.50 และประกาศ สคบ. (สินค้าอันตราย)!"
+    },
+    {
+      "id": 19,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "19. จริยธรรม 4 หลัก (Beauchamp & Childress) ประยุกต์ในห้องสอบทันตกรรม",
+      "nl_tag": "Q#288 · Core Ethics",
+      "left_key": "lw_c5_4p",
+      "left_cap": "Autonomy · Beneficence · Non-maleficence · Justice",
+      "left_arrows": [
+        [
+          62,
+          52,
+          62,
+          16,
+          "#f87171",
+          "Q#288 Do no harm!"
+        ]
+      ],
+      "right_key": "lw_c5_q288",
+      "right_cap": "Q#288 ปฏิเสธจัดฟันคนฟันปกติ (Non-maleficence) · Q#802 ลืมซักประวัติแพ้ยาง",
+      "right_arrows": [],
+      "key_l": "Autonomy (Informed Consent) · Beneficence (ช่วยชีวิต) · Non-maleficence (Q#288 ปฏิเสธจัดฟันไร้ข้อบ่งชี้!) · Justice (เท่าเทียม).",
+      "key_r": "Q#802: ไม่ซักประวัติแพ้ Latex ก่อนใส่ Rubber dam จนนอน รพ. = ผิด มาตรฐานการรักษาตามจรรยาบรรณ!",
+      "trap": "การปฏิเสธทำหัตถการที่ ไม่มีข้อบ่งชี้และเสี่ยงอันตราย ไม่ผิดจรรยาบรรณ แต่เป็นการรักษาหลัก Non-maleficence!"
+    },
+    {
+      "id": 20,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "20. Informed Consent: องค์ประกอบ 5 ข้อ & กรณีไม่แจ้งราคาก่อนลงมือ (Q#151/Q#2240)",
+      "nl_tag": "Q#151 · Q#2240",
+      "left_key": "lw_c5_ic",
+      "left_cap": "Q#151 & Q#2240: ลงมือขูดหินปูนทั้งที่คนไข้ขอเลื่อน/ไม่แจ้งราคา = ผิด!",
+      "left_arrows": [
+        [
+          50,
+          78,
+          72,
+          16,
+          "#f87171",
+          "NO consent before proc!"
+        ]
+      ],
+      "right_key": "lw_c5_minor",
+      "right_cap": "ความยินยอมในผู้เยาว์ (<20 ปี) vs ผู้ใหญ่หมดสติฉุกเฉิน",
+      "right_arrows": [],
+      "key_l": "Informed Consent ต้องครบ: ความสามารถ · แจ้งข้อมูล/ทางเลือก/ราคา · เข้าใจ · สมัครใจ · ยินยอมก่อนลงมือ!",
+      "key_r": "Q#151/Q#2240: ขูดหินปูนทั้งที่คนไข้ขอเลื่อน/ไม่แจ้งราคาก่อน = ผิด จรรยาบรรณ (Lack of Informed Consent)!",
+      "trap": "แค่ให้เซ็นกระดาษเปล่าโดยไม่อธิบายทางเลือก/ความเสี่ยง/ราคา ไม่ถือเป็น Valid Informed Consent!"
+    },
+    {
+      "id": 21,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "21. สิทธิผู้ป่วย: เปลี่ยนทันตแพทย์ได้อิสระ (Q#323) & ไม่เลือกปฏิบัติ",
+      "nl_tag": "Q#323 · Patient Rights",
+      "left_key": "lw_c5_q323",
+      "left_cap": "Q#323: บังคับให้คนไข้ขออนุญาตหมอเดิมก่อนเปลี่ยนหมอ = ผิดสิทธิผู้ป่วย!",
+      "left_arrows": [
+        [
+          50,
+          26,
+          72,
+          62,
+          "#f87171",
+          "Violates Autonomy!"
+        ]
+      ],
+      "right_key": "lw_c5_hiv",
+      "right_cap": "ผู้ป่วย HIV / โรคติดต่อ: ปฏิเสธรักษาไม่ได้ (Universal Precautions!)",
+      "right_arrows": [],
+      "key_l": "Q#323: ห้ามตั้งเงื่อนไขให้หมอเดิมอนุญาตก่อนเปลี่ยนหมอ — ผู้ป่วยมีสิทธิ เลือก/เปลี่ยนผู้รักษา & Second Opinion!",
+      "key_r": "ผู้ป่วย HIV/HBV: ห้ามปฏิเสธการรักษาเพียงเพราะผลเลือดบวก และต้องรักษาความลับ (ใช้ Standard Precautions!).",
+      "trap": "การอ้าง 'มารยาทต่อเพื่อนร่วมวิชาชีพ' เหนือสิทธิเลือกหมอของผู้ป่วย = ผิดจรรยาบรรณ & สิทธิผู้ป่วย!"
+    },
+    {
+      "id": 22,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "22. การปฏิบัติต่อเพื่อนร่วมวิชาชีพ: ห้ามทับถม/ให้ร้าย (Q#673 · Q#1926)",
+      "nl_tag": "Q#673 · Q#1926",
+      "left_key": "lw_c5_col",
+      "left_cap": "Q#673: พูดว่า 'หมอคลินิกเอไม่เก่ง/หลอกลวง' = ผิดหมวดผู้ร่วมวิชาชีพ!",
+      "left_arrows": [
+        [
+          25,
+          48,
+          50,
+          14,
+          "#f87171",
+          "Defaming peer = violation!"
+        ]
+      ],
+      "right_key": "lw_c5_2nd",
+      "right_cap": "เมื่อคนไข้ถามความเห็นต่องานเดิมที่บกพร่อง: อธิบายกลางๆ ไม่โจมตีตัวบุคคล",
+      "right_arrows": [],
+      "key_l": "Q#673: กล่าวร้าย 'หมออื่นไม่เก่ง/หลอกลวง' = ผิดข้อบังคับจรรยาบรรณหมวด การปฏิบัติต่อผู้ร่วมวิชาชีพ!",
+      "key_r": "Q#1926: ให้ข้อมูล เป็นกลางตามข้อเท็จจริง (ไม่ปกปิดปัญหา แต่ไม่ตำหนิทำลายชื่อเสียงเพื่อนวิชาชีพ!).",
+      "trap": "อย่าคิดว่า 'ปกป้องเพื่อนด้วยการโกหกคนไข้ว่างานดีปกติ' จะถูก — ต้อง แจ้งข้อเท็จจริงอย่างเป็นกลาง!"
+    },
+    {
+      "id": 23,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "23. PDPA พ.ศ. 2562: ข้อมูลสุขภาพอ่อนไหว (ม.26) & Child Abuse ห้ามลบ (Q#2395)!",
+      "nl_tag": "Q#2395 · PDPA",
+      "left_key": "lw_c6_pdpa",
+      "left_cap": "Q#2395: ผู้ปกครองอ้าง PDPA สั่งลบรูปบาดแผลเด็กถูกทำร้าย = ทำไม่ได้!",
+      "left_arrows": [
+        [
+          50,
+          74,
+          72,
+          16,
+          "#f87171",
+          "DO NOT delete evidence!"
+        ]
+      ],
+      "right_key": "lw_c6_abuse",
+      "right_cap": "พ.ร.บ.คุ้มครองเด็ก 2546: หน้าที่แจ้งเหตุเมื่อพบเด็กถูกทารุณกรรม (ภาพถ่ายมีสเกล!)",
+      "right_arrows": [],
+      "key_l": "Q#2395: ข้อมูลสุขภาพเป็น Sensitive Data (ม.26) แต่ ผู้ปกครองสั่งลบเวชระเบียน Child Abuse ไม่ได้ (Legal Obligation >=5 ปี)!",
+      "key_r": "พบเด็กถูกทำร้าย (รอยช้ำ/แผลไหม้/Frenulum ฉีก) -> ถ่ายภาพบันทึกเก็บเป็นหลักฐาน และแจ้งคุ้มครองเด็ก (พ.ร.บ. 2546).",
+      "trap": "กับดัก PDPA: หลายคนหลงคิดว่าสิทธิขอลบข้อมูล (ม.33) ใช้ได้ทุกกรณี — ใช้ไม่ได้ถ้าขัดกฎหมายเก็บเวชระเบียนหรือคุ้มครองเด็ก!"
+    },
+    {
+      "id": 24,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "24. ความลับผู้ป่วย (Q#2416 · ป.อ. ม.323) & พ.ร.บ.สุขภาพแห่งชาติ (ม.7, ม.8, ม.12)",
+      "nl_tag": "Q#2416 · NH Act 2550",
+      "left_key": "lw_c6_sec",
+      "left_cap": "Q#2416: บุตรสาวโทรถามอาการมารดา -> ห้ามเปิดเผยเว้นมารดายินยอมหรือตามกฎหมาย!",
+      "left_arrows": [
+        [
+          25,
+          48,
+          50,
+          14,
+          "#f87171",
+          "Adult child != automatic!"
+        ]
+      ],
+      "right_key": "lw_c6_nh",
+      "right_cap": "พ.ร.บ.สุขภาพแห่งชาติ พ.ศ. 2550: ม.7 ความลับ · ม.8 ข้อมูล · ม.12 Living Will",
+      "right_arrows": [],
+      "key_l": "Q#2416: ห้ามเปิดเผยข้อมูลมารดาแก่บุตรสาวที่โทรมา เว้นผู้ป่วยยินยอม/ตามกฎหมาย (ฝ่าฝืนผิด ป.อ. ม.323!).",
+      "key_r": "พ.ร.บ.สุขภาพแห่งชาติ 2550: ม.7 ความลับ · ม.8 แจ้งข้อมูล · ม.12 Living Will (ปฏิเสธยื้อชีวิตวาระสุดท้าย — ไม่ใช่การุณยฆาต!).",
+      "trap": "การุณยฆาต (Euthanasia) ผิดกฎหมายไทย — ม.12 คือแค่ ไม่รับการยื้อชีวิตที่ทำให้ทุกข์ทรมานในวาระสุดท้าย!"
+    },
+    {
+      "id": 25,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "25. ความรับผิดทางแพ่ง: ละเมิด ป.พ.พ. มาตรา 420 (Q#2561) & สัญญา",
+      "nl_tag": "Q#2561 · Civil M.420",
+      "left_key": "lw_c6_420",
+      "left_cap": "Q#2561: เรียกร้องค่ารักษา + ค่าขาดรายได้จาก ทพ. เอกชน = ละเมิด ม.420!",
+      "left_arrows": [],
+      "right_key": "lw_c6_resp",
+      "right_cap": "หลักการแพทย์: 'Obligation of Means' (เต็มความสามารถ) ไม่ใช่รับประกันผล!",
+      "right_arrows": [],
+      "key_l": "Q#2561: ผู้ป่วยเรียกค่ารักษา + ค่าขาดรายได้จาก ทพ. เอกชน = ละเมิด ป.พ.พ. ม.420 (+ คดีผู้บริโภค!).",
+      "key_r": "ทันตแพทย์มีหน้าที่ เต็มมาตรฐานวิชาชีพ (Obligation of Means) — แจ้งความเสี่ยงก่อนเกิดภาวะแทรกซ้อน = ไม่ประมาท!",
+      "trap": "การเกิดภาวะแทรกซ้อน (เช่น รากฟันหัก/ชา) ไม่เท่ากับประมาท หากทำตามมาตรฐานและแจ้ง Informed Consent ก่อนแล้ว!"
+    },
+    {
+      "id": 26,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "26. มาตราอาญาที่ออกสอบบ่อย: ม.269 (ใบรับรองเท็จ) · ม.291 (ตาย) · ม.300 (สาหัส)",
+      "nl_tag": "Criminal Code",
+      "left_key": "lw_c6_pc",
+      "left_cap": "รวมมาตราประมวลกฎหมายอาญา (ป.อ.) 4 มาตราหลักของทันตแพทย์",
+      "left_arrows": [
+        [
+          50,
+          18,
+          72,
+          60,
+          "#fbbf24",
+          "False cert = M.269!"
+        ]
+      ],
+      "right_key": "lw_c6_cert",
+      "right_cap": "หลักเขียนใบรับรองแพทย์: เขียนตามที่ตรวจพบจริงเท่านั้น (วันที่ตรวจ = วันจริง!)",
+      "right_arrows": [],
+      "key_l": "ท่อง 4 มาตราอาญา: ม.269 ใบรับรองเท็จ · ม.323 ความลับ · ม.300 ประมาทสาหัส · ม.291 ประมาทตาย!",
+      "key_r": "เขียนใบรับรองแพทย์ ห้ามลงวันที่ย้อนหลัง/เพิ่มวันลาเท็จช่วยคนไข้ เพราะผิด ป.อ. ม.269 + จรรยาบรรณ!",
+      "trap": "อย่าจำสลับ ม.269 (ใบรับรองเท็จ) กับ ม.420 (แพ่งละเมิด) และ ม.323 (เปิดเผยความลับ)!"
+    },
+    {
+      "id": 27,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "27. INTERPOL DVI: 3 Primary Identifiers & ฟอร์ม AM (เหลือง) vs PM (ชมพู)",
+      "nl_tag": "Q#1908 · DVI",
+      "left_key": "lw_c7_dvi",
+      "left_cap": "Q#1908: ศพจมน้ำเปื่อยยุ่ยใช้ลายนิ้วมือไม่ได้ -> ใช้ Dental + DNA!",
+      "left_arrows": [
+        [
+          25,
+          48,
+          50,
+          14,
+          "#4ade80",
+          "ONLY 3 Primary IDs!"
+        ]
+      ],
+      "right_key": "lw_c7_form",
+      "right_cap": "สีแบบฟอร์ม INTERPOL: AM (ก่อนตาย) = เหลือง (Yellow) · PM (หลังตาย) = ชมพู (Pink)",
+      "right_arrows": [],
+      "key_l": "INTERPOL Primary Identifiers มี 3 อย่างเท่านั้น: 1) Fingerprint 2) Dental 3) DNA (Q#1908 ศพจมน้ำ -> Dental + Pulp DNA!).",
+      "key_r": "สีแบบฟอร์ม: AM (Antemortem) = สีเหลือง · PM (Postmortem) = สีชมพู (ห้ามสลับสีเด็ดขาด!).",
+      "trap": "รอยสัก/เสื้อผ้า/แหวนแต่งงาน เป็นแค่ Secondary Identifiers — ใช้ยืนยันเอกลักษณ์คนตายเพียงอย่างเดียว ไม่ได้!"
+    },
+    {
+      "id": 28,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "28. ข้อห้ามล้างกะโหลกด้วย Bleach/NaOCl (Q#2246) & Biological Profile (Q#2247)",
+      "nl_tag": "Q#2246 · Q#2247",
+      "left_key": "lw_c7_bl",
+      "left_cap": "Q#2246: ห้ามใช้ Bleach (NaOCl) ล้างกะโหลกศพเด็ดขาด -> ทำลาย DNA!",
+      "left_arrows": [
+        [
+          50,
+          26,
+          72,
+          62,
+          "#f87171",
+          "NEVER use Bleach!"
+        ]
+      ],
+      "right_key": "lw_c7_bio",
+      "right_cap": "Q#2247: โครงกระดูกบอก 'สัญชาติ (Nationality)' ไม่ได้!",
+      "right_arrows": [],
+      "key_l": "Q#2246: ห้ามล้างกะโหลกด้วย Bleach / NaOCl เพราะ ทำลาย DNA และกัดกระดูก/ฟัน!",
+      "key_r": "Q#2247: Biological Profile บอกได้ = เพศ, อายุ, บรรพบุรุษ (Ancestry), ส่วนสูง (บอก Nationality สัญชาติไม่ได้!).",
+      "trap": "แยก Ancestry (สายพันธุ์บรรพบุรุษ = บอกได้) ออกจาก Nationality (สัญชาติทางกฎหมาย = บอกไม่ได้)!"
+    },
+    {
+      "id": 29,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "29. การประเมินอายุ (Age Estimation): เด็ก -> วัยรุ่น 18-25 ปี -> ผู้ใหญ่ Gustafson!",
+      "nl_tag": "Q#1905 · Q#1906 · Q#1913",
+      "left_key": "lw_c7_age",
+      "left_cap": "เลือกวิธีตามช่วงวัย: Demirjian/OPG (เด็ก) · Clavicle (18-25y) · Gustafson (ผู้ใหญ่)",
+      "left_arrows": [
+        [
+          50,
+          74,
+          72,
+          86,
+          "#c084fc",
+          "Root transparency = BEST!"
+        ]
+      ],
+      "right_key": "lw_c7_gust",
+      "right_cap": "Gustafson 6 เกณฑ์: A·P·S·C·R·T (แม่นสุด T = Transparency!) + AAR",
+      "right_arrows": [],
+      "key_l": "เด็ก/วัยรุ่น: OPG / Demirjian (Q#1906) + Radius (Q#2282) · 18-25y (Q#1905) = Medial Clavicle!",
+      "key_r": "ผู้ใหญ่: Gustafson (T = Root dentin transparency แม่นที่สุด! Q#1913) + AAR (Q#1907)!",
+      "trap": "ข้อสอบ Q#1905: ช่วง 18-25 ปี ต้องดู กระดูกไหปลาร้า (Medial clavicle) ไม่ใช่ข้อมือ (ปิดหมดตอน ~18y แล้ว)!"
+    },
+    {
+      "id": 30,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "30. Pink Teeth (Q#1914) · Bite-mark (ABFO #2) · Palatal Rugoscopy & สรุปจบ 11/11!",
+      "nl_tag": "Q#1914 · Suite 10 Done!",
+      "left_key": "lw_c7_pink",
+      "left_cap": "Q#1914: Pink Teeth พบในศพจมน้ำ/ชื้นเน่าเปื่อย (RBC แตกซึม dentinal tubules)",
+      "left_arrows": [
+        [
+          50,
+          26,
+          72,
+          62,
+          "#f87171",
+          "Hb in dentinal tubules!"
+        ]
+      ],
+      "right_key": "lw_c7_sum",
+      "right_cap": "สรุปตัวเลขทองคำกฎหมาย & ฉลองครบ 11/11 สาขา NL 2 + 13/13 ค้างออก 2570!",
+      "right_arrows": [],
+      "key_l": "Q#1914: Pink Teeth เกิดจากเม็ดเลือดแดงแตกในโพรงประสาทซึมเข้า dentinal tubules (ศพจมน้ำ/ชื้น; ไม่จำเพาะสาเหตุตาย!).",
+      "key_r": "Bite mark: Swab DNA ก่อนพิมพ์ปาก + ไม้บรรทัด ABFO #2! | จบ ครบ 11/11 สาขา NL 2 (Suites 0–10)!",
+      "trap": "อย่าสรุปว่า Pink teeth = ถูกบีบคอตายเท่านั้น — เป็นแค่ Postmortem finding ไม่จำเพาะสาเหตุการตาย!"
+    }
+  ],
+  "triage_cases": [
+    {
+      "id": 1,
+      "title": "Case 1: CDE Expired >1 Year With 80 Prior Credits (Q#1921 / Q#2265)",
+      "chief": "ทพ.เอ ได้รับใบอนุญาต 12/4/2566 ปล่อยหมดอายุไป 2 ปี และเคยเก็บ CDE ก่อนหน้าไว้ 80 หน่วยกิจกรรม ถามวันหมดอายุ & หน่วยที่ต้องเก็บเพิ่ม",
+      "maneuvers": [
+        {
+          "label": "คำนวณวันหมดอายุใบอนุญาต (ม.31)",
+          "result": "นับ 5 ปีบริบูรณ์จากวันออก = 11/4/2571 (ไม่ใช่วันสิ้นปีปฏิทิน!)"
+        },
+        {
+          "label": "เช็กกฎ CDE ขาดอายุ >1 ปี (ข้อบังคับ 2560)",
+          "result": "ต้องเก็บกิจกรรม 'หลังจากใบอนุญาตหมดอายุ' >= 200 หน่วยใหม่ทั้งหมด! (ไม่นำ 80 เดิมมาหักลบ!)"
+        }
+      ],
+      "options": [
+        "หมด 31 ธ.ค. 2571 / เก็บเพิ่มอีก 20",
+        "หมด 11/4/2571 / ต้องเก็บใหม่หลังหมดอายุ >= 200 หน่วย!",
+        "เก็บเพิ่มอีก 120 หน่วย",
+        "ไม่ต้องเก็บเพิ่ม"
+      ],
+      "ans": 1,
+      "explain": "Q#1921 + Q#2265: ใบอนุญาต ทพ. 5 ปีนับวันชนวัน (11/4/2571) · ขาดอายุ >1 ปี ต้องเก็บใหม่ 200 หน่วยหลังวันหมดอายุ (ห้ามนำ 80 มาหักลบ)!"
+    },
+    {
+      "id": 2,
+      "title": "Case 2: Sanatorium 10-Yr Calendar Expiry vs License 5-Yr (Q#2311 / Q#2275)",
+      "chief": "เจ้าของคลินิกได้ใบประกอบกิจการสถานพยาบาล 25 ธ.ค. 2565 และแต่งตั้ง ทพ.ข เป็นผู้ดำเนินการสถานพยาบาล",
+      "maneuvers": [
+        {
+          "label": "นับอายุใบประกอบกิจการ (ม.19)",
+          "result": "อายุ 10 ปี สิ้นสุด 31 ธ.ค. ของปีที่ 10 (2565=ปีที่ 1 -> ปีที่ 10 คือ 2574 -> หมด 31 ธ.ค. 2574!)"
+        },
+        {
+          "label": "นับอายุใบผู้ดำเนินการ (ม.28)",
+          "result": "อายุ 2 ปี สิ้นสุด 31 ธ.ค. ของปีที่ 2!"
+        }
+      ],
+      "options": [
+        "หมด 24 ธ.ค. 2575 / ผู้ดำเนินการ 5 ปี",
+        "ประกอบกิจการหมด 31 ธ.ค. 2574 (ปีออก+9) / ผู้ดำเนินการ 2 ปี (31 ธ.ค.)!",
+        "ทั้งคู่หมด 31 ธ.ค. 2575",
+        "ทั้งคู่ตลอดชีพ"
+      ],
+      "ans": 1,
+      "explain": "Q#2311 + Q#2275: พ.ร.บ.สถานพยาบาลนับวันสิ้นปีปฏิทิน (ปีออก = ปีที่ 1 -> 2565+9 = 31 ธ.ค. 2574!) ส่วนผู้ดำเนินการ = 2 ปี!"
+    },
+    {
+      "id": 3,
+      "title": "Case 3: Dental Assistant Changing Ortho O-Rings & Scaling (Q#2231 / Q#1936)",
+      "chief": "ทพ. A สอนผู้ช่วยทันตแพทย์ C ขูดหินปูน และให้เปลี่ยนยางจัดฟันภายใต้สายตาของ ทพ. A",
+      "maneuvers": [
+        {
+          "label": "สถานะการเปลี่ยนยางจัดฟัน/ขูดหินปูน",
+          "result": "เป็น 'การประกอบวิชาชีพทันตกรรม' ผู้ช่วยทำไม่ได้แม้ ทพ. ยืนคุม!"
+        },
+        {
+          "label": "ความผิดของผู้ช่วยและผู้ดำเนินการ",
+          "result": "ผู้ช่วยผิด ม.28/ม.50 (3 ปี / 30,000฿) · ผู้ดำเนินการผิด พ.ร.บ.สถานพยาบาล ม.34 + วิชาชีพ + จรรยาบรรณ!"
+        }
+      ],
+      "options": [
+        "ทำได้ถ้ามี ทพ. ยืนคุม",
+        "ผิดกฎหมายทั้งผู้ช่วย (ม.28/ม.50: 3 ปี/30,000฿) และผู้ดำเนินการ (ม.34)!",
+        "ผิดเฉพาะผู้ช่วย",
+        "ทำได้เฉพาะขูดหินปูน"
+      ],
+      "ans": 1,
+      "explain": "Q#1936 + Q#2231: ผู้ช่วยห้ามทำหัตถการในช่องปากทุกชนิด แม้ ทพ. ควบคุมใกล้ชิด — โดนทั้งผู้ช่วยและผู้ดำเนินการคลินิก!"
+    },
+    {
+      "id": 4,
+      "title": "Case 4: Suspected Child Abuse — Parent Invokes PDPA to Delete Photos (Q#2395)",
+      "chief": "เด็กหญิง 6 ขวบมีรอยฝ่ามือบนแก้มและแผลบุหรี่จี้ ผู้ปกครองอ้าง PDPA สั่งลบเวชระเบียนและรูปถ่ายบาดแผล",
+      "maneuvers": [
+        {
+          "label": "เช็กข้อยกเว้น PDPA ม.26 & ม.33",
+          "result": "การรักษา + Legal Obligation (พ.ร.บ.สถานพยาบาลเก็บเวชระเบียน >=5 ปี) เป็นข้อยกเว้น!"
+        },
+        {
+          "label": "เช็กหน้าที่ตาม พ.ร.บ.คุ้มครองเด็ก 2546",
+          "result": "ห้ามลบหลักฐานเด็ดขาด! บันทึก/ถ่ายรูปละเอียด และแจ้งคุ้มครองเด็ก (พม. 1300)!"
+        }
+      ],
+      "options": [
+        "ลบข้อมูลทันทีตาม PDPA",
+        "ปฏิเสธการลบ (ข้อยกเว้น Legal Obligation >=5 ปี) + เก็บหลักฐานแจ้งคุ้มครองเด็ก!",
+        "ลบเฉพาะรูปถ่าย",
+        "ส่งรูปให้ผู้ปกครองทำลาย"
+      ],
+      "ans": 1,
+      "explain": "Q#2395: สิทธิขอลบข้อมูลตาม PDPA (ม.33) ใช้หักล้าง Legal Obligation เก็บเวชระเบียน >=5 ปี และการคุ้มครองเด็กไม่ได้!"
+    },
+    {
+      "id": 5,
+      "title": "Case 5: Adult Daughter Phones for Mother's OAC Extraction Record (Q#2416)",
+      "chief": "นาง I ถอนซี่ 26 แล้วรากหลุดเข้า Maxillary sinus สัปดาห์ต่อมาบุตรสาวโทรมาขอรายละเอียดการรักษา",
+      "maneuvers": [
+        {
+          "label": "เช็กกฎหมายความลับผู้ป่วย",
+          "result": "พ.ร.บ.สุขภาพฯ ม.7 + ป.อ. ม.323: ห้ามเปิดเผยข้อมูลโดยไม่ได้รับความยินยอมจากผู้ป่วย!"
+        },
+        {
+          "label": "ตรวจว่าบุตรสาวมีสิทธิอัตโนมัติไหม",
+          "result": "ไม่มี! ผู้ป่วยเป็นผู้ใหญ่รู้สติ ต้องให้ข้อมูลเมื่อนาง I ยินยอม หรือตามคำสั่งศาล/กฎหมายเท่านั้น"
+        }
+      ],
+      "options": [
+        "แจ้งทางโทรศัพท์ได้เพราะเป็นลูก",
+        "ยังไม่เปิดเผย — ให้ข้อมูลเมื่อนาง I ยินยอม หรือตามกฎหมาย/หน้าที่เท่านั้น!",
+        "ส่งไฟล์ PDF เข้า LINE ลูก",
+        "โพสต์ถามเพื่อนในกลุ่มสาธารณะ"
+      ],
+      "ans": 1,
+      "explain": "Q#2416: ความลับผู้ป่วย (ม.7 / ป.อ. ม.323) ห้ามเปิดเผยแม้บุตรโทรถาม เว้นผู้ป่วยยินยอมหรือปฏิบัติตามกฎหมาย!"
+    },
+    {
+      "id": 6,
+      "title": "Case 6: Facebook 'Share for 20% Off' + Dentist-Coat Toothpaste Ad (Q#2289 / Q#1928)",
+      "chief": "คลินิกโพสต์ลด 20% นาน 10 เดือนแลกแชร์ Facebook และ ทพ. สวมชุดกาวน์ใช้ชื่อวิชาชีพรับรองยาสีฟันขาย",
+      "maneuvers": [
+        {
+          "label": "เช็ก พ.ร.บ.สถานพยาบาล ม.38",
+          "result": "ลด 20% แลกแชร์ = โฆษณาส่งเสริมการขาย ต้องขออนุมัติ สบส./สสจ. ก่อน (ไม่ขอ = ผิด ม.38!)"
+        },
+        {
+          "label": "เช็กข้อบังคับจรรยาบรรณ (Q#1928)",
+          "result": "ห้าม ทพ. ใช้ชื่อ/ตำแหน่ง/ชุดวิชาชีพโฆษณารับรองผลิตภัณฑ์เพื่อการค้า!"
+        }
+      ],
+      "options": [
+        "ทำได้ทั้งคู่เพราะเป็นเพจส่วนตัว",
+        "ผิดทั้ง ม.38 (โฆษณาโปรโมชันไม่ขออนุมัติ) และจรรยาบรรณ (ใช้ชุด/ชื่อ ทพ. รับรองสินค้า)!",
+        "ผิดเฉพาะยาสีฟัน",
+        "ขออนุญาตทันตแพทยสภาอย่างเดียว"
+      ],
+      "ans": 1,
+      "explain": "Q#2289 + Q#1928: โปรโมชันโซเชียลอยู่ในขอบเขต ม.38 (สบส./สสจ.) และห้ามใช้ชุดกาวน์/คำนำหน้า ทพ. ขายสินค้า!"
+    },
+    {
+      "id": 7,
+      "title": "Case 7: Decomposed Drowned Corpse — Pink Teeth & Root Transparency (Q#1908 / Q#1913 / Q#1914)",
+      "chief": "ศพจมน้ำเน่าเปื่อย ลายนิ้วมือใช้ไม่ได้ พบฟันแท้ขึ้นครบ รากซี่ 8 ปิดสมบูรณ์ และตัวฟันติดสีชมพู",
+      "maneuvers": [
+        {
+          "label": "เลือก Primary Identifier ที่ใช้ได้",
+          "result": "Dental (ข้อมูลฟัน) + DNA จากโพรงประสาทฟัน/กระดูก!"
+        },
+        {
+          "label": "อธิบาย Pink Teeth & เลือกวิธีประเมินอายุ",
+          "result": "Pink teeth = RBC แตกซึม dentinal tubules (ไม่จำเพาะสาเหตุตาย) · ผู้ใหญ่ใช้ Gustafson (Root transparency แม่นสุด!)"
+        }
+      ],
+      "options": [
+        "ใช้เสื้อผ้าอย่างเดียว",
+        "Dental + Pulp DNA · Gustafson (Root dentin transparency!) · Pink teeth = Hb ใน tubules!",
+        "สรุปว่าถูกบีบคอตายจาก Pink teeth",
+        "ใช้ Demirjian อย่างเดียว"
+      ],
+      "ans": 1,
+      "explain": "Q#1908 + Q#1913 + Q#1914: ศพจมน้ำใช้ Dental + DNA · ผู้ใหญ่รากปิดครบใช้ Root transparency · Pink teeth ไม่จำเพาะสาเหตุตาย!"
+    },
+    {
+      "id": 8,
+      "title": "Case 8: 18–25yo Unknown Remains — Cleaning Trap & Biological Profile (Q#1905 / Q#2246 / Q#2247)",
+      "chief": "พบโครงกระดูกวัยรุ่น-ผู้ใหญ่ตอนต้น (~18–25 ปี) เจ้าหน้าที่ถามว่าจะล้างกะโหลกด้วย Bleach หรือไม่ และบอกสัญชาติได้ไหม",
+      "maneuvers": [
+        {
+          "label": "เช็กข้อห้ามล้างกะโหลก (Q#2246)",
+          "result": "ห้ามใช้ Bleach/NaOCl เด็ดขาด! (ทำลาย DNA + กัดกร่อนกระดูก/ฟัน!)"
+        },
+        {
+          "label": "เช็กตัวชี้วัดอายุ 18–25y & Nationality",
+          "result": "ดู Medial clavicular epiphyseal fusion (Q#1905) · โครงกระดูกบอกสัญชาติ (Nationality) ไม่ได้!"
+        }
+      ],
+      "options": [
+        "ล้าง Bleach และระบุสัญชาติได้",
+        "ห้าม Bleach! · ดู Medial Clavicle (18–25y) · บอก Nationality ไม่ได้!",
+        "ดูข้อมือ Radius อย่างเดียว",
+        "ใช้รอยสักเป็น Primary ID"
+      ],
+      "ans": 1,
+      "explain": "Q#1905 + Q#2246 + Q#2247: ช่วง 18–25y ใช้ Medial clavicle · ห้าม Bleach/NaOCl · บอกสัญชาติจากโครงกระดูกไม่ได้!"
+    }
+  ],
+  "quiz": [
+    {
+      "id": 1,
+      "level": "NL2",
+      "q": "ทันตแพทย์ที่ได้รับใบอนุญาตก่อน พ.ร.บ.วิชาชีพทันตกรรม (ฉบับที่ 2) พ.ศ. 2559 มีอายุใบอนุญาตอย่างไร?",
+      "opts": [
+        "5 ปี",
+        "ตลอดชีพ (บทเฉพาะกาล ม.6)!",
+        "2 ปี",
+        "10 ปี"
+      ],
+      "ans": 1,
+      "why": "Q#2321: บทเฉพาะกาล ม.6 คุ้มครองผู้ได้ใบก่อน พ.ร.บ. 2559 เป็นตลอดชีพ!"
+    },
+    {
+      "id": 2,
+      "level": "NL2",
+      "q": "ได้รับใบอนุญาตวันที่ 12 เม.ย. 2566 (หลัง พ.ร.บ. 2559) จะหมดอายุวันใดและต้องยื่นต่อล่วงหน้ากี่วัน?",
+      "opts": [
+        "31 ธ.ค. 2571 / 30 วัน",
+        "11 เม.ย. 2571 (5 ปีบริบูรณ์) / ยื่นล่วงหน้า >=90 วัน!",
+        "12 เม.ย. 2571 / 15 วัน",
+        "11 เม.ย. 2570 / 60 วัน"
+      ],
+      "ans": 1,
+      "why": "Q#1921 + Q#1932: ใบอนุญาตบุคคลนับ 5 ปีบริบูรณ์ชนวัน (ไม่ใช่วันสิ้นปีปฏิทิน!) และยื่นล่วงหน้า >=90 วัน!"
+    },
+    {
+      "id": 3,
+      "level": "NL2",
+      "q": "ทพ. A เก็บ CDE ได้ 200 หน่วยในรอบ 5 ปี สามารถใช้ต่ออายุใบอนุญาตได้กี่รอบ?",
+      "opts": [
+        "2 รอบ (10 ปี)",
+        "1 รอบ (5 ปี) เท่านั้น! (No Carry-over ส่วนเกินตัดทิ้ง)",
+        "4 รอบ",
+        "ตลอดชีพ"
+      ],
+      "ans": 1,
+      "why": "Q#2235: Strictly No Carry-over! ใช้ 100 หน่วยต่อ 1 รอบ ส่วนเกิน 100 หน่วยถูกตัดทิ้ง!"
+    },
+    {
+      "id": 4,
+      "level": "NL2",
+      "q": "ใบอนุญาตหมดอายุไปแล้ว 2 ปี (มีเดิม 80 หน่วย) ต้องเก็บ CDE กี่หน่วยจึงขอต่อได้?",
+      "opts": [
+        "อีก 20 หน่วย",
+        "อีก 120 หน่วย",
+        "อย่างน้อย 200 หน่วยใหม่ที่เข้าร่วมหลังวันหมดอายุ!",
+        "ไม่ต้องเก็บ"
+      ],
+      "ans": 2,
+      "why": "Q#2265: ขาดอายุ >1 ปี ต้องเก็บ CDE หลังวันหมดอายุ >=200 หน่วย (นับใหม่ ห้ามนำ 80 เดิมมาหักลบ!)."
+    },
+    {
+      "id": 5,
+      "level": "NL2",
+      "q": "ใบอนุญาตหมดอายุไม่เกิน 1 ปี (เดิมมี 90 หน่วย) ต้องเก็บ CDE หลังหมดอายุอย่างน้อยกี่หน่วย?",
+      "opts": [
+        "10 หน่วย (ส่วนที่ขาดจาก 100)!",
+        "200 หน่วย",
+        "100 หน่วย",
+        "0 หน่วย"
+      ],
+      "ans": 0,
+      "why": "Q#2402: หมดอายุ <=1 ปี ต้องเก็บหลังวันหมดอายุไม่น้อยกว่าจำนวนที่ขาด (100 − 90 = 10 หน่วย!)."
+    },
+    {
+      "id": 6,
+      "level": "NL2",
+      "q": "จบ ท.บ. สอบผ่าน NL แล้วแต่ยังไม่ได้รับเลข ท. ทำหัตถการในคลินิกได้หรือไม่?",
+      "opts": [
+        "ได้ เพราะจบแล้ว",
+        "ไม่ได้! ถือว่าไม่มีใบอนุญาต (ผิด ม.28/ม.50)",
+        "ได้ถ้ามีเพื่อนเซ็นแทน",
+        "ได้เฉพาะขูดหินปูน"
+      ],
+      "ans": 1,
+      "why": "Q#2225: ต้องขึ้นทะเบียนรับเลข ท. ก่อน จึงมีสิทธิประกอบวิชาชีพตามกฎหมาย!"
+    },
+    {
+      "id": 7,
+      "level": "NL2",
+      "q": "บุคคลภายนอกไม่ใช่ทันตแพทย์ แอบอ้างเป็นทันตแพทย์โฆษณายาสีฟัน ผิดกฎหมายใด?",
+      "opts": [
+        "พ.ร.บ.วิชาชีพฯ (ม.27/28) อย่างเดียว! (ไม่ผิดจรรยาบรรณสภา)",
+        "ผิดจรรยาบรรณสภาอย่างเดียว",
+        "ไม่ผิดเลย",
+        "ผิด ป.อ. ม.269 เท่านั้น"
+      ],
+      "ans": 0,
+      "why": "Q#1927: คนนอกไม่ได้เป็นสมาชิกทันตแพทยสภา จึงไม่ผิดข้อบังคับจรรยาบรรณฯ!"
+    },
+    {
+      "id": 8,
+      "level": "NL2",
+      "q": "โทษทางวินัยสูงสุดของทันตแพทยสภาตาม ม.42 คือข้อใด และขอใบใหม่ได้เมื่อใด?",
+      "opts": [
+        "จำคุก 3 ปี",
+        "เพิกถอนใบอนุญาต! (ยื่นขอใหม่ได้เมื่อพ้น 2 ปี!)",
+        "ปรับ 100,000 บาท",
+        "ตัดสิทธิตลอดชีวิต"
+      ],
+      "ans": 1,
+      "why": "Q#672 + Q#2258: 4 ระดับโทษ: ตักเตือน -> ภาคทัณฑ์ -> พักใช้ <=2 ปี -> เพิกถอน (ขอใหม่พ้น 2 ปี!)."
+    },
+    {
+      "id": 9,
+      "level": "NL2",
+      "q": "อายุความการร้องเรียนจรรยาบรรณต่อทันตแพทยสภาตาม ม.34 คือข้อใด?",
+      "opts": [
+        "1 ปีนับแต่รู้เรื่องและรู้ตัว แต่ไม่เกิน 3 ปีนับแต่วันทำผิด!",
+        "6 เดือน / 1 ปี",
+        "5 ปี / 10 ปี",
+        "ไม่มีอายุความ"
+      ],
+      "ans": 0,
+      "why": "Q#1929 + Q#2417: ผู้เสียหาย='กล่าวหา', บุคคลอื่น='กล่าวโทษ' · 1 ปีรู้เรื่อง/ไม่เกิน 3 ปีวันทำผิด!"
+    },
+    {
+      "id": 10,
+      "level": "NL2",
+      "q": "สภานายกพิเศษของทันตแพทยสภาคือใคร และมีอำนาจยับยั้งมติภายในกี่วัน?",
+      "opts": [
+        "นายกรัฐมนตรี / 30 วัน",
+        "รัฐมนตรีว่าการกระทรวงสาธารณสุข / 15 วัน!",
+        "อธิบดีกรมการแพทย์ / 7 วัน",
+        "ปลัด สธ. / 90 วัน"
+      ],
+      "ans": 1,
+      "why": "รมว.สธ. เป็นสภานายกพิเศษ ยับยั้งมติได้ภายใน 15 วัน (สภาต้องลงมติ 2/3 เพื่อยืนยัน!)."
+    },
+    {
+      "id": 11,
+      "level": "NL2",
+      "q": "โทษอาญาของผู้ประกอบวิชาชีพทันตกรรมโดยไร้ใบอนุญาต (ม.28 ประกอบ ม.50) คือ?",
+      "opts": [
+        "จำคุกไม่เกิน 3 ปี หรือปรับไม่เกิน 30,000 บาท (หรือทั้งจำทั้งปรับ)!",
+        "จำคุกไม่เกิน 5 ปี / 100,000 บาท",
+        "ปรับอย่างเดียว 5,000 บาท",
+        "จำคุกตลอดชีวิต"
+      ],
+      "ans": 0,
+      "why": "จำคู่กัน: หมอเถื่อน ม.50 = 3 ปี/30,000฿ · คลินิกเถื่อน พ.ร.บ.สถานพยาบาล = 5 ปี/100,000฿!"
+    },
+    {
+      "id": 12,
+      "level": "NL2",
+      "q": "พบหมอเถื่อนกำลังทำฟัน ต้องไปแจ้งความ/ร้องเรียนที่ใด?",
+      "opts": [
+        "ตำรวจ (อาญาแผ่นดิน แจ้งได้ทันทีไม่ต้องเป็นผู้เสียหาย!)",
+        "ทันตแพทยสภาเท่านั้น",
+        "ผู้ใหญ่บ้านเท่านั้น",
+        "รอผู้ป่วยตายก่อน"
+      ],
+      "ans": 0,
+      "why": "Q#2222: อาญาแผ่นดิน บุคคลใดพบเห็นก็แจ้งพนักงานสอบสวน (ตำรวจ) ได้ทันที!"
+    },
+    {
+      "id": 13,
+      "level": "NL2",
+      "q": "ใบอนุญาตประกอบกิจการสถานพยาบาล (เจ้าของ) vs ใบอนุญาตดำเนินการ (ผู้คุม) มีอายุกี่ปี?",
+      "opts": [
+        "10 ปี vs 2 ปี! (สิ้นสุด 31 ธ.ค. ทั้งคู่!)",
+        "5 ปี vs 5 ปี",
+        "2 ปี vs 10 ปี",
+        "ตลอดชีพ vs 5 ปี"
+      ],
+      "ans": 0,
+      "why": "Q#2275 + Q#2242: ม.19 ประกอบกิจการ = 10 ปี · ม.28 ดำเนินการ = 2 ปี (สิ้นปีปฏิทิน!)."
+    },
+    {
+      "id": 14,
+      "level": "NL2",
+      "q": "ได้ใบอนุญาตให้ประกอบกิจการสถานพยาบาลวันที่ 25 ธ.ค. 2565 จะหมดอายุวันใด?",
+      "opts": [
+        "24 ธ.ค. 2575",
+        "31 ธ.ค. 2575",
+        "31 ธ.ค. 2574! (ปีที่ออกนับเป็นปีที่ 1!)",
+        "25 ธ.ค. 2574"
+      ],
+      "ans": 2,
+      "why": "Q#2311: ปี 2565=ปีที่ 1 -> ปีที่ 10 คือ 2574 -> หมด 31 ธ.ค. 2574! (สูตร: ปีออก + 9)."
+    },
+    {
+      "id": 15,
+      "level": "NL2",
+      "q": "การขออนุญาตเปิดคลินิกเอกชนใน กทม. vs ต่างจังหวัด ต้องยื่นที่ใด?",
+      "opts": [
+        "กทม. = สบส. · ตจว. = สสจ.!",
+        "ทั้งประเทศ = ทันตแพทยสภา",
+        "กทม. = กทม. · ตจว. = อำเภอ",
+        "ที่ศาลากลางเท่านั้น"
+      ],
+      "ans": 0,
+      "why": "Q#1931: กทม. = กรมสนับสนุนบริการสุขภาพ (สบส.) · ตจว. = สำนักงานสาธารณสุขจังหวัด (สสจ.)!"
+    },
+    {
+      "id": 16,
+      "level": "NL2",
+      "q": "คลินิกไม่ติดป้ายอัตราค่ารักษาพยาบาล ผิดกฎหมายฉบับใดโดยตรง?",
+      "opts": [
+        "พ.ร.บ.สถานพยาบาล พ.ศ. 2541!",
+        "พ.ร.บ.จราจร",
+        "ประมวลกฎหมายอาญา",
+        "PDPA เท่านั้น"
+      ],
+      "ans": 0,
+      "why": "Q#2241: ต้องติดป้ายชื่อ ใบอนุญาต รายชื่อผู้รักษา และอัตราค่ารักษาพยาบาลเปิดเผยชัดเจน!"
+    },
+    {
+      "id": 17,
+      "level": "NL2",
+      "q": "ข้อใด 'ทำได้' ตามกฎหมายโฆษณาสถานพยาบาล (ม.38)?",
+      "opts": [
+        "ลด 20% แลกแชร์เพจ (ไม่ขออนุมัติ)",
+        "สวมชุดกาวน์ใช้ชื่อ ทพ. รับรองยาสีฟัน",
+        "ระบุ 'โดยทันตแพทย์ผู้เชี่ยวชาญ' ตามวุฒิบัตร/อนุมัติบัตรจริง!",
+        "รับรองผล 100% ไม่เจ็บแน่นอน"
+      ],
+      "ans": 2,
+      "why": "Q#2336 vs Q#2289/Q#1928: ระบุเฉพาะทางจริงได้ แต่ห้ามโปรโมชันไม่ขออนุมัติหรือรับรองสินค้าการค้า!"
+    },
+    {
+      "id": 18,
+      "level": "NL2",
+      "q": "พ.ร.บ.สถานพยาบาลกำหนดให้เก็บเวชระเบียนผู้ป่วยไว้อย่างน้อยกี่ปี?",
+      "opts": [
+        "1 ปี",
+        "2 ปี",
+        "5 ปี!",
+        "20 ปี"
+      ],
+      "ans": 2,
+      "why": "เก็บอย่างน้อย 5 ปีนับแต่วันบันทึกล่าสุด (ใช้เป็น Legal Obligation ยกเว้นการลบตาม PDPA!)."
+    },
+    {
+      "id": 19,
+      "level": "NL2",
+      "q": "ทันตาภิบาลปฏิบัติงานทันตกรรมป้องกัน/พื้นฐานภายใต้การควบคุม ทพ. ได้ที่ใดตาม ม.28(4)?",
+      "opts": [
+        "คลินิกเอกชนทุกแห่ง",
+        "หน่วยงานรัฐ / รพ.สต. / เยี่ยมบ้านผู้ป่วยติดเตียง!",
+        "ร้านขายยา",
+        "บ้านตนเอง"
+      ],
+      "ans": 1,
+      "why": "Q#267 + Q#545 + Q#2263: ข้อยกเว้น ม.28(4) ใช้เฉพาะหน่วยงานรัฐ! ในคลินิกเอกชนห้ามทำหัตถการ!"
+    },
+    {
+      "id": 20,
+      "level": "NL2",
+      "q": "ผู้ช่วยทันตแพทย์เปลี่ยนยางจัดฟันหรือขูดหินปูนภายใต้สายตาทันตแพทย์ A ทำได้หรือไม่?",
+      "opts": [
+        "ทำได้ถ้า ทพ. ยืนคุม",
+        "ไม่ได้เด็ดขาด! ผิด ม.28/ม.50 (ผู้ดำเนินการผิด ม.34 ด้วย!)",
+        "ทำได้เฉพาะคนไข้ประจำ",
+        "ทำได้ถ้าผู้ป่วยยินยอม"
+      ],
+      "ans": 1,
+      "why": "Q#1936 + Q#2231: หัตถการในช่องปากสงวนไว้สำหรับผู้มีใบอนุญาตเท่านั้น!"
+    },
+    {
+      "id": 21,
+      "level": "NL2",
+      "q": "ทพ. ปฏิเสธจัดฟันให้คนไข้ที่ฟันเรียงตัวปกติไม่มีข้อบ่งชี้ อาศัยหลักจริยธรรมข้อใด?",
+      "opts": [
+        "Non-maleficence (ไม่ก่ออันตราย) & มาตรฐานวิชาชีพ!",
+        "Autonomy",
+        "Justice",
+        "ผิดจรรยาบรรณ"
+      ],
+      "ans": 0,
+      "why": "Q#288: ปฏิเสธหัตถการที่ไร้ข้อบ่งชี้และเสี่ยงอันตราย = Non-maleficence!"
+    },
+    {
+      "id": 22,
+      "level": "NL2",
+      "q": "ลงมือขูดหินปูนทั้งที่คนไข้ขอเลื่อนและยังไม่แจ้งค่ารักษาก่อน ผิดเรื่องใด?",
+      "opts": [
+        "Lack of Informed Consent (ผิดจรรยาบรรณ!)",
+        "ไม่ผิดเพราะหวังดี",
+        "ผิด ม.269",
+        "ผิด ม.291"
+      ],
+      "ans": 0,
+      "why": "Q#151 + Q#2240: ต้องแจ้งแผน ทางเลือก ความเสี่ยง และประมาณการค่าใช้จ่ายก่อนเริ่มเสมอ!"
+    },
+    {
+      "id": 23,
+      "level": "NL2",
+      "q": "นโยบายคลินิกบังคับว่าคนไข้จะเปลี่ยนหมอได้ก็ต่อเมื่อหมอเดิมอนุญาต ขัดต่อหลักใด?",
+      "opts": [
+        "ถูกมารยาทวิชาชีพ",
+        "ขัด พ.ร.บ.สถานพยาบาล, สิทธิผู้ป่วย, พ.ร.บ.วิชาชีพฯ และจรรยาบรรณ!",
+        "ถูกกฎหมายแรงงาน",
+        "ทำได้เฉพาะจัดฟัน"
+      ],
+      "ans": 1,
+      "why": "Q#323: ผู้ป่วยมีสิทธิเลือก/เปลี่ยนผู้รักษาและขอ Second Opinion ได้อิสระ!"
+    },
+    {
+      "id": 24,
+      "level": "NL2",
+      "q": "กล่าวร้ายเพื่อนร่วมวิชาชีพว่า 'หมอเอไม่เก่ง หลอกลวงคนไข้' ผิดหมวดใด?",
+      "opts": [
+        "การปฏิบัติต่อผู้ร่วมวิชาชีพ!",
+        "การโฆษณา ม.269",
+        "ความลับผู้ป่วย",
+        "ไม่ผิด"
+      ],
+      "ans": 0,
+      "why": "Q#673 + Q#1926: ห้ามทับถมให้ร้ายเพื่อนร่วมวิชาชีพ ต้องให้ข้อมูลเป็นกลางตามข้อเท็จจริง!"
+    },
+    {
+      "id": 25,
+      "level": "NL2",
+      "q": "ผู้ปกครองอ้าง PDPA สั่งลบเวชระเบียนและรูปบาดแผลเด็กถูกทำร้าย (Child Abuse) ทพ. ควรทำอย่างไร?",
+      "opts": [
+        "ลบทันที",
+        "ปฏิเสธการลบ! เก็บหลักฐาน (>=5 ปี Legal Obligation) + แจ้งคุ้มครองเด็ก!",
+        "ลบเฉพาะรูปถ่าย",
+        "ส่งข้อมูลให้ญาติทำลาย"
+      ],
+      "ans": 1,
+      "why": "Q#2395: ข้อยกเว้น PDPA ม.26/ม.33 เพื่อการรักษา ปฏิบัติตามกฎหมาย และคุ้มครองเด็ก!"
+    },
+    {
+      "id": 26,
+      "level": "NL2",
+      "q": "พ.ร.บ.สุขภาพแห่งชาติ พ.ศ. 2550 มาตราใดคุ้มครองหนังสือแสดงเจตนาไม่รับยื้อชีวิต (Living Will)?",
+      "opts": [
+        "มาตรา 7",
+        "มาตรา 8",
+        "มาตรา 12!",
+        "มาตรา 420"
+      ],
+      "ans": 2,
+      "why": "ม.7 = ความลับ · ม.8 = แจ้งข้อมูล · ม.12 = Living Will (ปฏิเสธยื้อชีวิตวาระสุดท้าย ไม่ใช่การุณยฆาต!)."
+    },
+    {
+      "id": 27,
+      "level": "NL2",
+      "q": "ผู้ป่วยฟ้องเรียกค่ารักษา + ค่าขาดรายได้จากคลินิกเอกชน อ้างฐานความผิดใด และใบรับรองแพทย์เท็จผิดมาตราใด?",
+      "opts": [
+        "แพ่ง ม.420 (ละเมิด) · ใบรับรองเท็จ ป.อ. ม.269!",
+        "ทั้งคู่ ม.323",
+        "ม.291 / ม.300",
+        "พ.ร.บ.สถานพยาบาล ม.19"
+      ],
+      "ans": 0,
+      "why": "Q#2561: ละเมิด = ป.พ.พ. ม.420 · ใบรับรองเท็จ = ป.อ. ม.269 · ความลับ = ป.อ. ม.323!"
+    },
+    {
+      "id": 28,
+      "level": "NL2",
+      "q": "INTERPOL DVI Primary Identifiers 3 อย่างคือข้อใด และสีแบบฟอร์ม AM vs PM คือ?",
+      "opts": [
+        "Fingerprint · Dental · DNA! / AM เหลือง · PM ชมพู!",
+        "ภาพถ่าย · เสื้อผ้า · รอยสัก / AM แดง · PM เขียว",
+        "DNA · เสื้อผ้า · รอยแผล",
+        "ฟัน · ลายเท้า · ฟอร์มขาว"
+      ],
+      "ans": 0,
+      "why": "Q#1908: 3 Primary เท่านั้น! AM (Antemortem) = Yellow · PM (Postmortem) = Pink!"
+    },
+    {
+      "id": 29,
+      "level": "NL2",
+      "q": "ข้อใด 'ห้ามทำอย่างยิ่ง' กับกะโหลกศพ และข้อมูลใดที่โครงกระดูก 'บอกไม่ได้'?",
+      "opts": [
+        "ห้ามล้าง Bleach/NaOCl! · บอก 'สัญชาติ (Nationality)' ไม่ได้!",
+        "ห้ามถ่ายรูป · บอกเพศไม่ได้",
+        "ห้ามใช้แปรงนุ่ม · บอกอายุไม่ได้",
+        "ห้ามตรวจ DNA"
+      ],
+      "ans": 0,
+      "why": "Q#2246 + Q#2247: Bleach ทำลาย DNA & กระดูก · โครงกระดูกบอก Ancestry ได้ แต่บอก Nationality ไม่ได้!"
+    },
+    {
+      "id": 30,
+      "level": "NL2",
+      "q": "ประเมินอายุ 18–25 ปี vs ผู้ใหญ่รากซี่ 8 ปิดครบ และสาเหตุ Pink Teeth คือ?",
+      "opts": [
+        "18–25y = Medial clavicle · ผู้ใหญ่ = Gustafson (Root transparency!) · Pink teeth = Hb ใน dentinal tubules!",
+        "ทั้งคู่ใช้ Demirjian",
+        "18–25y = ข้อมืออย่างเดียว",
+        "Pink teeth = พิสูจน์ว่าถูกบีบคอตาย"
+      ],
+      "ans": 0,
+      "why": "Q#1905 + Q#1913 + Q#1914: 18–25y ดูไหปลาร้า · ผู้ใหญ่ดูความโปร่งแสงรากฟัน · Pink teeth ไม่จำเพาะสาเหตุตาย!"
+    }
+  ],
+  "glossary": [
+    {
+      "term": "พ.ร.บ.วิชาชีพทันตกรรม 2537 / (ฉบับที่ 2) 2559 & CDE",
+      "note": "ม.6 บทเฉพาะกาล (ก่อน 2559 = ตลอดชีพ) · ม.31 (ตั้งแต่ 2559 = 5 ปีบริบูรณ์นับแต่วันออก เช่น 12/4/2566 -> 11/4/2571, ยื่นล่วงหน้า >=90 วัน). ข้อบังคับทันตแพทยสภา 2560: CDE ปกติ >=100 หน่วย (No Carry-over); หมดอายุ <=1 ปี เก็บส่วนที่ขาดหลังวันหมดอายุ (เช่น 90 -> 10); หมดอายุ >1 ปี เก็บใหม่ >=200 หน่วยหลังวันหมดอายุ (ไม่หัก 80 เดิม!). หมอเถื่อน ม.28/ม.50 (3 ปี / 30,000 THB); ม.27 แอบอ้าง; วินัย ม.42: ตักเตือน -> ภาคทัณฑ์ -> พักใช้ <=2 ปี -> เพิกถอน (ขอใหม่พ้น 2 ปี). ม.34: กล่าวหา/กล่าวโทษ 1 ปีรู้เรื่อง/ไม่เกิน 3 ปีวันผิด. สภานายกพิเศษ = รมว.สาธารณสุข (15 วัน)."
+    },
+    {
+      "term": "พ.ร.บ.สถานพยาบาล 2541 & ทันตาภิบาล ม.28(4)",
+      "note": "กทม.=สบส., ตจว.=สสจ. ประกอบกิจการ (ม.19) = 10 ปี สิ้น 31 ธ.ค. ของปีที่ 10 (2565 -> 31 ธ.ค. 2574); ดำเนินการ (ม.28) = 2 ปี สิ้น 31 ธ.ค. เปิดคลินิกเถื่อน = 5 ปี / 100,000 THB. โฆษณา ม.38 ขออนุมัติก่อน (ลด 20% แลกแชร์ผิด / ระบุผู้เชี่ยวชาญตามวุฒิบัตรจริงได้ / ห้ามใช้ชุดกาวน์ขายสินค้า). เวชระเบียนเก็บ >=5 ปี. ทันตาภิบาล ม.28(4) + ระเบียบ สธ. 2539/2559 เฉพาะรัฐ/รพ.สต.; คลินิกเอกชนและผู้ช่วยทันตแพทย์ (ขูดหินปูน/เปลี่ยนยางจัดฟัน) ห้ามทำหัตถการในปากเด็ดขาด!"
+    },
+    {
+      "term": "จรรยาบรรณ · PDPA 2562 · สุขภาพแห่งชาติ 2550 · แพ่ง/อาญา",
+      "note": "4 Principles: Autonomy (Informed Consent, Q#151/Q#2240/Q#323 Second Opinion), Beneficence (ฉุกเฉินหมดสติใช้ Implied Consent ช่วยชีวิต!), Non-maleficence (Q#288/Q#802 Latex/Rubber dam), Justice (HIV Standard Precautions). PDPA 2562 ม.26 (Sensitive Data) / ม.33 (ขอลบข้อมูลหักล้าง Legal Obligation >=5 ปีไม่ได้! Q#2395 Child Abuse + พ.ร.บ.คุ้มครองเด็ก 2546). สุขภาพแห่งชาติ 2550: ม.7 ความลับ, ม.8 แจ้งข้อมูล, ม.12 Living Will (ไม่ใช่การุณยฆาต). ป.พ.พ. ม.420 (ละเมิด); ป.อ. ม.269 (ใบรับรองเท็จ), ม.291 (ประมาทตาย), ม.300 (ประมาทสาหัส), ม.323 (ความลับ)."
+    },
+    {
+      "term": "Forensic Odontology & INTERPOL DVI",
+      "note": "Primary 3: Fingerprint, Dental, DNA (Pulp DNA). Secondary: ภาพถ่าย/เสื้อผ้า/รอยสัก. AM = Yellow (เหลือง) · PM = Pink (ชมพู). ห้าม Bleach/NaOCl (Q#2246). Biological Profile บอก Ancestry ได้ แต่บอก Nationality ไม่ได้ (Q#2247). เด็ก: OPG/Demirjian (Q#1906/Q#2248 root formation) + Radius; 18–25 ปี: Medial clavicular fusion (Q#1905); ผู้ใหญ่: Gustafson 6 เกณฑ์ (Root transparency แม่นสุด! Q#1913) + AAR (Q#1907). Pink teeth (Q#1914) = Hb in dentinal tubules (non-specific). Bite mark: Swab DNA + ABFO #2; Palatal Rugoscopy."
+    }
+  ],
+  "references": [
+    {
+      "id": "DPA2537",
+      "cite": "พระราชบัญญัติวิชาชีพทันตกรรม พ.ศ. 2537 และที่แก้ไขเพิ่มเติม (ฉบับที่ 2) พ.ศ. 2559 (ม.4, ม.27, ม.28, ม.31, ม.34, ม.41, ม.42, ม.50) & ข้อบังคับทันตแพทยสภาว่าด้วยการศึกษาต่อเนื่อง พ.ศ. 2560."
+    },
+    {
+      "id": "SAN2541",
+      "cite": "พระราชบัญญัติสถานพยาบาล พ.ศ. 2541 และที่แก้ไขเพิ่มเติม (ฉบับที่ 4) พ.ศ. 2559 (ม.16, ม.19, ม.24, ม.28, ม.34, ม.38)."
+    },
+    {
+      "id": "PDPA",
+      "cite": "พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (ม.26, ม.33) · พ.ร.บ.สุขภาพแห่งชาติ พ.ศ. 2550 (ม.7, ม.8, ม.12) · พ.ร.บ.คุ้มครองเด็ก พ.ศ. 2546 · ป.พ.พ. ม.420 · ป.อ. ม.269/291/300/323."
+    },
+    {
+      "id": "PMC9816290",
+      "cite": "The rights of migrants to the identification of their dead: an attempt at an identification strategy from Italy. (2023) PMC9816290 · DOI: 10.1007/s00414-022-02778-1"
+    },
+    {
+      "id": "PMC9857883",
+      "cite": "Multidisciplinary Forensic Approach in \"<i>Complex</i>\" Bodies: Systematic Review and Procedural Proposal. (2023) PMC9857883 · DOI: 10.3390/diagnostics13020310"
+    },
+    {
+      "id": "PMC10247592",
+      "cite": "A systematic overview of dental methods for age assessment in living individuals: from traditional to artificial intelligence-based approaches. (2023) PMC10247592 · DOI: 10.1007/s00414-023-02960-z"
+    },
+    {
+      "id": "PMC11276057",
+      "cite": "Dental Age Assessment Based on Developmental Stages and Maturity Index of Third Molars for Medico-Legal Purposes. (2024) PMC11276057 · DOI: 10.3390/diagnostics14141559"
+    },
+    {
+      "id": "PMC10301994",
+      "cite": "A Review of the Role of Artificial Intelligence in Healthcare. (2023) PMC10301994 · DOI: 10.3390/jpm13060951"
+    },
+    {
+      "id": "PMC10764412",
+      "cite": "Fairness of artificial intelligence in healthcare: review and recommendations. (2024) PMC10764412 · DOI: 10.1007/s11604-023-01474-3"
+    },
+    {
+      "id": "PMC10523676",
+      "cite": "Impact of teaching, learning, and assessment of medical law on cognitive, affective and psychomotor skills of medical students: a systematic review. (2023) PMC10523676 · DOI: 10.1186/s12909-023-04695-2"
+    },
+    {
+      "id": "PMC10094659",
+      "cite": "Collateral Victims of Defensive Medical Practice. (2023) PMC10094659 · DOI: 10.3390/healthcare11071007"
+    },
+    {
+      "id": "PMC10519166",
+      "cite": "Preventive care recommendations to promote health equity. (2023) PMC10519166 · DOI: 10.1503/cmaj.230237"
+    },
+    {
+      "id": "PMC11123286",
+      "cite": "Status of Healthy Choices, Attitudes and Health Education of Children and Young People in Romania-A Literature Review. (2024) PMC11123286 · DOI: 10.3390/medicina60050725"
+    }
+  ]
+};
+    const IMG_DIR = 'law_assets/';
+
+    function makeCam(yaw, pitch, zoom, dist) { return { yaw, pitch, zoom, dist }; }
+    function rot3(p, yaw, pitch) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const x1 = p[0] * cy - p[2] * sy;
+      const z1 = p[0] * sy + p[2] * cy;
+      const y2 = p[1] * cp - z1 * sp;
+      const z2 = p[1] * sp + z1 * cp;
+      return [x1, y2, z2];
+    }
+    function proj3(p, cam, cx, cy, sc) {
+      const [x, y, z] = rot3(p, cam.yaw, cam.pitch);
+      const f = (cam.dist * cam.zoom) / (cam.dist + z * sc);
+      return [cx + x * sc * f, cy - y * sc * f, z, f];
+    }
+    function getThemeColors() {
+      return {
+        bg: '#0f172a', text: '#f8fafc', muted: '#cbd5e1',
+        primary: '#38bdf8', success: '#4ade80', warn: '#fbbf24', danger: '#f87171', purple: '#c084fc',
+      };
+    }
+    function attachOrbit(canvas, cam, redraw) {
+      let dragging = false, lx = 0, ly = 0;
+      canvas.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        cam.yaw += (e.clientX - lx) * 0.011;
+        cam.pitch = Math.max(-1.15, Math.min(1.15, cam.pitch + (e.clientY - ly) * 0.011));
+        lx = e.clientX; ly = e.clientY; redraw();
+      });
+      const stop = () => { dragging = false; };
+      canvas.addEventListener('pointerup', stop); canvas.addEventListener('pointercancel', stop);
+      canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = Math.max(0.65, Math.min(1.65, cam.zoom * (e.deltaY > 0 ? 0.93 : 1.07))); redraw(); }, { passive: false });
+    }
+    function fitCanvas(canvas, cssHeight) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(260, canvas.clientWidth || canvas.parentElement.clientWidth || 520);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(cssHeight * dpr);
+      canvas.style.height = cssHeight + 'px';
+      const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssHeight };
+    }
+    function drawPoly3(ctx, pts, cam, cx, cy, scale, fill, stroke, lw = 1.5) {
+      const pp = pts.map(p => proj3(p, cam, cx, cy, scale));
+      ctx.beginPath(); ctx.moveTo(pp[0][0], pp[0][1]);
+      for (let i = 1; i < pp.length; i++) ctx.lineTo(pp[i][0], pp[i][1]);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+    function drawSphere3(ctx, p, r, cam, cx, cy, scale, colMain, colHi) {
+      const [sx, sy, , f] = proj3(p, cam, cx, cy, scale);
+      const sr = Math.max(2.5, r * f);
+      const g = ctx.createRadialGradient(sx - sr*0.3, sy - sr*0.3, sr*0.1, sx, sy, sr);
+      g.addColorStop(0, colHi || '#fff'); g.addColorStop(1, colMain);
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    }
+    function drawLine3(ctx, a, b, cam, cx, cy, sc, col, lw = 3, dash = []) {
+      const pa = proj3(a, cam, cx, cy, sc), pb = proj3(b, cam, cx, cy, sc);
+      ctx.save(); ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke(); ctx.restore();
+    }
+    function drawLabelPill(ctx, text, x, y, color, align = 'center') {
+      ctx.save(); ctx.font = '700 12px sans-serif';
+      const tw = ctx.measureText(text).width;
+      const padX = 6, boxW = tw + padX * 2, boxH = 20;
+      let bx = x - boxW / 2;
+      if (align === 'left') bx = x - padX;
+      else if (align === 'right') bx = x - boxW + padX;
+      const cw = (ctx.canvas && ctx.canvas.clientWidth) ? ctx.canvas.clientWidth : 320;
+      bx = Math.max(6, Math.min(cw - boxW - 6, bx));
+      const by = Math.max(4, y - 14);
+      ctx.fillStyle = 'rgba(15,23,42,0.92)'; ctx.strokeStyle = color; ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 5); else ctx.rect(bx, by, boxW, boxH);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.fillText(text, bx + padX, by + 14); ctx.restore();
+    }
+    function drawBox3(ctx, x0, x1, y0, y1, z0, z1, cam, cx, cy, sc, fills, stroke, lw = 1.2) {
+      const faces = [
+        { pts: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], f: fills.front || fills.all },
+        { pts: [[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]], f: fills.back || fills.all },
+        { pts: [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]], f: fills.left || fills.all },
+        { pts: [[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]], f: fills.right || fills.all },
+        { pts: [[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]], f: fills.top || fills.all },
+        { pts: [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], f: fills.bot || fills.all },
+      ];
+      faces.forEach(fc => { fc.z = fc.pts.reduce((acc, p) => acc + rot3(p, cam.yaw, cam.pitch)[2], 0) / 4; });
+      faces.sort((a, b) => b.z - a.z);
+      faces.forEach(fc => drawPoly3(ctx, fc.pts, cam, cx, cy, sc, fc.f, stroke, lw));
+    }
+
+    const state = {
+      tab: 'lab3d',
+      activeLab: 1,
+      scope: 'all', cluster: 'all', search: '',
+      arrowsOn: true, maskOn: false,
+      // Lab 1: License 5-Yr & CDE 100 / <=1y / 200 Calculator
+      l1Pre: false, // Pre-2559 lifetime vs Post-2559 5yr
+      l1ExpMode: 'gt1', // active | le1 | gt1
+      l1Cde: 80, // 0..220
+      // Lab 2: Sanatorium 10y vs 2y & Penalties
+      l2Year: 2565, // 2560..2570
+      l2Bkk: true,
+      l2Viol: 'ads', // ok | unlic | asst | ads | fee | rec
+      // Lab 3: Discipline Ladder · PDPA · M.420 Scenarios
+      l3Scen: 'abuse', // abuse | phone | consent | cert
+      // Lab 4: 3D Forensic Odontology · INTERPOL DVI & Age Estimation
+      l4Cond: 'drowned', // intact | drowned | burned
+      l4Age: 42, // 6..65
+      l4Cam: makeCam(-0.30, 0.16, 1.0, 440),
+      // Triage & Quiz
+      triageIdx: 0, triageRevealed: {}, triageAnswers: {},
+      quizAnswers: {}, quizFilter: 'all',
+    };
+
+    const badgeStyle = 'style="background:rgba(15,23,42,0.90);color:#f8fafc;border-color:rgba(148,163,184,0.45);"';
+    function arrowSvgMarkup(arrList) {
+      if (!arrList || !arrList.length) return '';
+      const defs = arrList.map((a, i) => `<marker id="ah-${i}-${a[4].slice(1)}" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="${a[4]}" /></marker>`).join('');
+      const body = arrList.map((a, i) => {
+        const [tx, ty, bx, by, col, lbl] = a;
+        const x1 = bx*6.4, y1 = by*4.4, x2 = tx*6.4, y2 = ty*4.4;
+        const cl = String(lbl).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+        const tw = Math.min(220, cl.length * 7.4 + 18);
+        const rx = Math.max(4, Math.min(636 - tw, x1 - tw/2));
+        const ry = Math.max(4, Math.min(412, y1 - 12));
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="5" stroke-opacity="0.7" />
+                <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2.6" marker-end="url(#ah-${i}-${col.slice(1)})" />
+                <rect x="${rx}" y="${ry}" width="${tw}" height="22" rx="6" fill="rgba(10,14,24,0.9)" stroke="${col}" stroke-width="1.6" />
+                <text x="${rx+tw/2}" y="${ry+15}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">${cl}</text>`;
+      }).join('');
+      return `<defs>${defs}</defs>${body}`;
+    }
+    function rk(t) { return `<span class="recall-key" tabindex="0">${t}</span>`; }
+    function updateRecallBar() {
+      const bar = document.getElementById('recallBar');
+      if (!state.maskOn) { bar.classList.add('hidden'); bar.classList.remove('flex'); return; }
+      bar.classList.remove('hidden'); bar.classList.add('flex');
+      document.getElementById('recallStats').textContent = `โหมดฝึกจำเปิดอยู่ · เฉลยแล้ว ${document.querySelectorAll('.recall-key.revealed').length} / ${document.querySelectorAll('.recall-key').length} จุด`;
+    }
+    function wIsMobile() { return window.innerWidth < 640; }
+
+    function renderLab3D() {
+      const pills = [
+        [1, 'Lab 1: License 5-Yr & CDE 100 / 200'],
+        [2, 'Lab 2: Sanatorium 10y vs 2y & Penalties'],
+        [3, 'Lab 3: Discipline Ladder · PDPA · M.420'],
+        [4, 'Lab 4: 3D Forensic DVI · Root Transparency'],
+      ].map(([id, l]) => `<button data-lab="${id}" type="button" class="lab-pill px-3 py-1.5 rounded-xl text-xs font-bold border shrink-0 ${state.activeLab===id?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('');
+
+      let inner = '';
+      if (state.activeLab === 1) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvLw1" class="stage3d"></canvas>
+              <div id="lw1Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] text-xs min-w-0">
+              <span class="font-bold shrink-0">CDE สะสมเดิม:</span>
+              <input id="lw1Cde" type="range" min="0" max="220" step="10" value="${state.l1Cde}" class="flex-1 min-w-0" />
+              <span id="lw1CdeVal" class="font-bold shrink-0">${state.l1Cde} หน่วย</span>
+            </label>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">ประเภทใบอนุญาต &amp; สถานะขาดอายุ</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="lw1PreBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l1Pre?'border-[var(--success)] bg-[var(--success)] text-[#0f172a]':'border-[var(--border)] bg-[var(--card)]'}">${state.l1Pre?'ก่อน 2559 (ตลอดชีพ ม.6)':'ตั้งแต่ 2559 (5 ปี ม.31)'}</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[['active','ยังไม่หมดอายุ'],['le1','ขาด <=1 ปี (Q#2402)'],['gt1','ขาด >1 ปี (Q#2265)']].map(([k,l])=>`<button data-lw1e="${k}" type="button" class="px-2 py-1.5 rounded-lg text-xs font-bold border ${state.l1ExpMode===k?'border-[var(--warning)] bg-[var(--warning)] text-[#0f172a]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`).join('')}
+              </div>
+            </div>
+            <div id="lw1Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>`;
+      else if (state.activeLab === 2) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvLw2" class="stage3d"></canvas>
+              <div id="lw2Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] text-xs min-w-0">
+              <span class="font-bold shrink-0">ปี พ.ศ. ที่ออกใบ:</span>
+              <input id="lw2Yr" type="range" min="2560" max="2570" step="1" value="${state.l2Year}" class="flex-1 min-w-0" />
+              <span id="lw2YrVal" class="font-bold shrink-0">${state.l2Year}</span>
+            </label>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="flex flex-wrap gap-1.5">
+                <button id="lw2AreaBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--primary)] text-[var(--primary)] bg-[var(--card)]">${state.l2Bkk?'กทม. -> สบส.':'ตจว. -> สสจ.'}</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[['ok','ปกติ'],['unlic','คลินิกเถื่อน'],['asst','ผู้ช่วยทำในปาก'],['ads','ลด 20% แลกแชร์'],['fee','ไม่มีป้ายราคา'],['rec','ลบเวชระเบียน <5y']].map(([k,l])=>`<button data-lw2v="${k}" type="button" class="px-2 py-1 rounded-lg text-xs font-bold border ${state.l2Viol===k?'border-[var(--error)] bg-[var(--error)] text-white':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`).join('')}
+              </div>
+            </div>
+            <div id="lw2Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>`;
+      else if (state.activeLab === 3) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvLw3" class="stage3d"></canvas>
+              <div id="lw3Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${[['abuse','Child Abuse + PDPA (Q#2395)'],['phone','ลูกโทรถามอาการแม่ (Q#2416)'],['consent','ไม่แจ้งราคา/ทำเลย (Q#151)'],['cert','ใบรับรองแพทย์เท็จ (ม.269)']].map(([k,l])=>`<button data-lw3s="${k}" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l3Scen===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div id="lw3Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-2"></div>
+          </div>
+        </div>`;
+      else inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvLw4" class="stage3d"></canvas>
+              <div id="lw4Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] text-xs min-w-0">
+              <span class="font-bold shrink-0">อายุโดยประมาณ:</span>
+              <input id="lw4Age" type="range" min="6" max="65" step="1" value="${state.l4Age}" class="flex-1 min-w-0" />
+              <span id="lw4AgeVal" class="font-bold shrink-0">${state.l4Age} ปี</span>
+            </label>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">สภาพศพ &amp; INTERPOL DVI</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[['intact','สภาพสมบูรณ์'],['drowned','จมน้ำเน่าเปื่อย (Pink Teeth)'],['burned','เผาไหม้/โครงกระดูก']].map(([k,l])=>`<button data-lw4c="${k}" type="button" class="px-2 py-1.5 rounded-lg text-xs font-bold border ${state.l4Cond===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`).join('')}
+                <button id="lw4Reset" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">รีเซ็ต 3D</button>
+              </div>
+            </div>
+            <div id="lw4Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>`;
+
+      return `<section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-3 min-w-0">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">${pills}</div>
+        ${inner}
+      </section>`;
+    }
+
+    function drawLw1() {
+      const cv = document.getElementById('cvLw1'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 260 : 310);
+      const th = getThemeColors();
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const pre = state.l1Pre, mode = state.l1ExpMode, cde = state.l1Cde;
+      let need = 100, status = '', scol = th.success;
+      if (pre) {
+        need = 0; status = 'ตลอดชีพ (บทเฉพาะกาล ม.6) · ไม่ต้องเก็บ CDE ต่ออายุ!'; scol = th.success;
+      } else if (mode === 'active') {
+        need = Math.max(0, 100 - cde);
+        status = cde >= 100 ? `ต่ออายุได้! (No Carry-over: ส่วนเกิน ${cde - 100} ตัดทิ้ง!)` : `ขาดอีก ${need} หน่วย (ยื่นล่วงหน้า >=90 วัน!)`;
+        scol = cde >= 100 ? th.success : th.warn;
+      } else if (mode === 'le1') {
+        need = Math.max(0, 100 - cde);
+        status = `ขาดอายุ <=1 ปี (Q#2402): ต้องเก็บหลังหมดอายุ >=${need} หน่วย!`; scol = th.warn;
+      } else {
+        need = 200;
+        status = 'ขาดอายุ >1 ปี (Q#2265): ต้องเก็บใหม่ >=200 หน่วยหลังหมดอายุ! (ไม่หักของเดิม!)'; scol = th.danger;
+      }
+
+      const target = (!pre && mode === 'gt1') ? 200 : 100;
+      const shownOld = (!pre && mode === 'gt1') ? 0 : Math.min(cde, target);
+      const bars = [
+        [w < 520 ? `CDE เดิมที่ใช้ได้: ${shownOld}` : `CDE เดิมที่ใช้ได้ = ${shownOld} หน่วย`, shownOld / 200, shownOld >= target ? th.success : th.primary, pre ? 'Exempt' : (mode === 'gt1' ? 'RESET = 0!' : `${shownOld}/${target}`)],
+        [w < 520 ? `ต้องเก็บเพิ่ม: ${need} หน่วย` : `ต้องเก็บเพิ่มหลังหมดอายุ / ก่อนยื่น = ${need} หน่วย`, need / 200, need === 0 ? th.success : (mode === 'gt1' ? th.danger : th.warn), need === 0 ? 'OK!' : `Need ${need} NEW`],
+        [w < 520 ? `อายุใบอนุญาต (ม.31)` : 'อายุใบอนุญาต (Q#1921: 12/4/2566 -> 11/4/2571)', pre ? 1 : 0.75, th.purple, pre ? 'Lifetime' : (w < 520 ? '5 yr exact!' : '5 yr exact (NOT Dec 31!)')],
+      ];
+      bars.forEach((b, i) => {
+        const y = 72 + i * 68;
+        ctx.fillStyle = th.text; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(b[0], 18, y - 8);
+        ctx.textAlign = 'right'; ctx.fillStyle = b[2]; ctx.fillText(b[3], w - 18, y - 8);
+        ctx.fillStyle = 'rgba(148,163,184,0.22)'; ctx.fillRect(18, y, w - 36, 22);
+        ctx.fillStyle = b[2]; ctx.fillRect(18, y, (w - 36) * b[1], 22);
+      });
+
+      document.getElementById('lw1Badge').textContent = pre ? 'Pre-2559: Lifetime' : `${mode==='active'?'Active':mode==='le1'?'Exp <=1y':'Exp >1y!'} · Need ${need} CDE`;
+      document.getElementById('lw1Readout').innerHTML = `<div class="font-bold text-sm">คำนวณ CDE &amp; สิทธิต่ออายุ</div>
+        <div class="font-bold" style="color:${scol}">${status}</div>
+        ${(!pre && mode !== 'active') ? '<div class="p-2 rounded-lg border border-[var(--error)] bg-[var(--error)]/15 text-[var(--error)] font-bold">ห้ามรักษาผู้ป่วยขณะขาดอายุ! ผิด ม.28/ม.50 (จำคุก <=3 ปี / ปรับ <=30,000 บาท)!</div>' : ''}
+        <div class="pt-1 border-t border-[var(--border)]"><strong>Q#2235:</strong> เก็บ 200 ในรอบ 5 ปี ใช้ได้แค่ 1 รอบ (<strong>Strictly No Carry-over!</strong>)</div>`;
+    }
+
+    function drawLw2() {
+      const cv = document.getElementById('cvLw2'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 260 : 310);
+      const th = getThemeColors();
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const yr = state.l2Year;
+      const expOp = yr + 9;  // 10 years, issue year = year 1 -> Dec 31 of yr+9!
+      const expDir = yr + 1; // 2 years, issue year = year 1 -> Dec 31 of yr+1!
+      const violMap = {
+        ok: ['ปฏิบัติถูกต้องตาม พ.ร.บ.สถานพยาบาล 2541', th.success, 'No penalty'],
+        unlic: ['เปิดคลินิกเถื่อนไร้ใบอนุญาต!', th.danger, 'คุก <=5 ปี / ปรับ <=100,000 THB'],
+        asst: ['ผู้ช่วยทำหัตถการในปาก (Q#1936/2231)', th.danger, 'ผู้ช่วย ม.50 (3y/30k) + ผู้คุม ม.34!'],
+        ads: ['ลด 20% แลกแชร์ Facebook ไม่ขออนุมัติ (Q#2289)', th.warn, 'ผิด ม.38! ต้องขออนุมัติ สบส./สสจ.'],
+        fee: ['ไม่ติดป้ายอัตราค่ารักษา (Q#2241)', th.warn, 'ผิด พ.ร.บ.สถานพยาบาล ม.32!'],
+        rec: ['ลบเวชระเบียนก่อนครบ 5 ปี', th.danger, 'ผิดกฎกระทรวงฯ (บังคับเก็บ >=5 ปี!)'],
+      };
+      const [vtxt, vcol, vpen] = violMap[state.l2Viol];
+
+      const bars = [
+        [w < 520 ? `กิจการ (ม.19): หมด 31 ธ.ค. ${expOp}` : `ผู้ประกอบกิจการ (เจ้าของ · ม.19): ออก ${yr} -> หมด 31 ธ.ค. ${expOp}`, 0.90, th.success, w < 520 ? '10 ปี' : '10 ปี (ปีออก+9)'],
+        [w < 520 ? `ดำเนินการ (ม.28): หมด 31 ธ.ค. ${expDir}` : `ผู้ดำเนินการ (หมอคุม · ม.28): ออก ${yr} -> หมด 31 ธ.ค. ${expDir}`, 0.28, th.primary, w < 520 ? '2 ปี' : '2 ปี (สิ้นปีปฏิทิน!)'],
+        [w < 520 ? `สถานะ: ${state.l2Viol.toUpperCase()}` : `สถานะการปฏิบัติ: ${vtxt}`, state.l2Viol === 'ok' ? 0.15 : 0.95, vcol, w < 520 ? (state.l2Viol === 'ok' ? 'OK' : 'VIOLATION') : vpen],
+      ];
+      bars.forEach((b, i) => {
+        const y = 72 + i * 68;
+        ctx.fillStyle = th.text; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(b[0], 18, y - 8);
+        ctx.textAlign = 'right'; ctx.fillStyle = b[2]; ctx.fillText(b[3], w - 18, y - 8);
+        ctx.fillStyle = 'rgba(148,163,184,0.22)'; ctx.fillRect(18, y, w - 36, 22);
+        ctx.fillStyle = b[2]; ctx.fillRect(18, y, (w - 36) * b[1], 22);
+      });
+
+      document.getElementById('lw2Badge').textContent = `${state.l2Bkk?'สบส.':'สสจ.'} · กิจการหมด 31 ธ.ค. ${expOp} · คุมหมด 31 ธ.ค. ${expDir}`;
+      document.getElementById('lw2Readout').innerHTML = `<div class="font-bold text-sm">พ.ร.บ.สถานพยาบาล พ.ศ. 2541</div>
+        <div><strong>หน่วยงานอนุญาต:</strong> ${state.l2Bkk?'<strong>กทม. -> กรมสนับสนุนบริการสุขภาพ (สบส.)</strong>':'<strong>ตจว. -> สำนักงานสาธารณสุขจังหวัด (สสจ.)</strong>'}</div>
+        <div><strong>Q#2311 Formula:</strong> ปีที่ออก (${yr}) = ปีที่ 1 -> หมด <strong>31 ธ.ค. ${expOp}</strong> (10 ปี)!</div>
+        <div class="pt-1 border-t border-[var(--border)] font-bold" style="color:${vcol}">${vtxt}: ${vpen}</div>`;
+    }
+
+    function drawLw3() {
+      const cv = document.getElementById('cvLw3'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 260 : 310);
+      const th = getThemeColors();
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const rungs = [
+        ['1. ว่ากล่าวตักเตือน', 0.25, th.primary, 'เบาสุด'],
+        ['2. ภาคทัณฑ์', 0.45, th.success, 'ลายลักษณ์อักษร'],
+        ['3. พักใช้ใบอนุญาต', 0.70, th.warn, '<= 2 ปี!'],
+        ['4. เพิกถอนใบอนุญาต (สูงสุด ม.42!)', 0.96, th.danger, 'ขอใหม่พ้น 2 ปี!'],
+      ];
+      rungs.forEach((b, i) => {
+        const y = 60 + i * 56;
+        ctx.fillStyle = th.text; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(b[0], 24, y - 6);
+        ctx.textAlign = 'right'; ctx.fillStyle = b[2]; ctx.fillText(b[3], w - 24, y - 6);
+        ctx.fillStyle = 'rgba(148,163,184,0.22)'; ctx.fillRect(24, y, w - 48, 20);
+        ctx.fillStyle = b[2]; ctx.fillRect(24, y, (w - 48) * b[1], 20);
+      });
+      drawLabelPill(ctx, w < 520 ? 'ม.34: 1y/3y · สภานายกฯ 15 วัน' : 'ม.34 อายุความ: 1 ปีนับแต่รู้เรื่อง / ไม่เกิน 3 ปีวันผิด · สภานายกพิเศษ = รมว.สธ. (15 วัน)', w / 2, h - 18, th.purple, 'center');
+
+      const map = {
+        abuse: ['Child Abuse + PDPA (Q#2395)', 'ห้ามลบเวชระเบียน/รูปบาดแผลเด็ดขาด! เป็น <strong>Legal Obligation (>=5 ปี)</strong> และข้อยกเว้น PDPA ม.26/ม.33 -> แจ้งคุ้มครองเด็ก พ.ร.บ. 2546 (พม. 1300)!'],
+        phone: ['บุตรสาวโทรถามอาการแม่ (Q#2416)', '<strong>ห้ามเปิดเผย!</strong> เว้นนาง I ยินยอม หรือตามคำสั่งกฎหมาย (ฝ่าฝืนผิด พ.ร.บ.สุขภาพฯ ม.7 + <strong>ป.อ. ม.323</strong> คุก <=6 ด. / ปรับ <=10,000฿)!'],
+        consent: ['ไม่แจ้งราคา/ลงมือทำเลย (Q#151)', 'ผิดจรรยาบรรณฐาน <strong>Lack of Informed Consent</strong> (Autonomy) · หากเกิดความเสียหายผู้ป่วยฟ้องแพ่ง <strong>ป.พ.พ. ม.420</strong> + คดีผู้บริโภค!'],
+        cert: ['ใบรับรองแพทย์เท็จ (ป.อ. ม.269)', 'ลงวันที่ย้อนหลัง/เขียนป่วยเกินจริง -> ผิด <strong>ป.อ. ม.269</strong> (คุก <=2 ปี / ปรับ <=40,000฿) + โทษวินัยสภา!'],
+      };
+      const [t, desc] = map[state.l3Scen];
+      document.getElementById('lw3Badge').textContent = t;
+      document.getElementById('lw3Readout').innerHTML = `<div class="font-bold text-sm">${t}</div><div>${desc}</div>
+        <div class="pt-1 border-t border-[var(--border)] text-[var(--muted-foreground)]">อาญาอื่น: <strong>ม.291</strong> ประมาทตาย (10y) · <strong>ม.300</strong> ประมาทสาหัส (3y) · <strong>ม.12</strong> Living Will (ไม่ใช่การุณยฆาต!)</div>`;
+    }
+
+    function drawLw4() {
+      const cv = document.getElementById('cvLw4'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 270 : 340);
+      const th = getThemeColors(), cam = state.l4Cam, cx = w/2, cy = h*0.54, sc = Math.min(w, h) * 0.27;
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const age = state.l4Age;
+      const isPink = state.l4Cond === 'drowned';
+      const transFrac = age <= 20 ? 0.08 : Math.min(0.82, (age - 20) / 55);
+      // Crown (pink if drowned postmortem!)
+      drawBox3(ctx, -0.36, 0.36, 0.15, 0.85, -0.28, 0.28, cam, cx, cy, sc,
+        { all: isPink ? 'rgba(244,114,182,0.72)' : 'rgba(248,250,252,0.85)' }, isPink ? '#f472b6' : '#cbd5e1', 1.4);
+      // Upper opaque dentin root
+      const splitY = -0.95 + transFrac * 1.10;
+      drawBox3(ctx, -0.24, 0.24, splitY, 0.15, -0.20, 0.20, cam, cx, cy, sc,
+        { all: isPink ? 'rgba(251,113,133,0.62)' : 'rgba(253,224,71,0.58)' }, th.warn, 1.3);
+      // Lower translucent apical dentin zone (Gustafson T!)
+      drawBox3(ctx, -0.18, 0.18, -0.98, splitY, -0.16, 0.16, cam, cx, cy, sc,
+        { all: 'rgba(56,189,248,0.28)' }, th.primary, 1.5);
+      // Pulp DNA core sphere
+      drawSphere3(ctx, [0, 0.05, 0.26], 0.11, cam, cx, cy, sc, th.success, '#bbf7d0');
+
+      const [lx1, ly1] = proj3([0.38, 0.65, 0.2], cam, cx, cy, sc);
+      drawLabelPill(ctx, isPink ? 'Pink Teeth (Q#1914)' : 'AM Yellow / PM Pink', lx1, ly1, isPink ? '#f472b6' : th.warn, 'left');
+      const [lx2, ly2] = proj3([0.32, -0.68, 0.2], cam, cx, cy, sc);
+      drawLabelPill(ctx, `Root Transp. ${Math.round(transFrac*100)}%`, lx2, ly2, th.primary, 'left');
+      const [lx3, ly3] = proj3([-0.36, 0.02, 0.26], cam, cx, cy, sc);
+      drawLabelPill(ctx, 'NO Bleach! (DNA)', lx3, ly3, th.danger, 'right');
+
+      let method = 'OPG / Demirjian (สร้างรากฟัน) + Radius ข้อมือ (Q#1906/2248/2282)';
+      if (age >= 18 && age <= 25) method = 'ฟันคุดซี่ 8 + Medial Clavicular Fusion (Q#1905)!';
+      else if (age > 25) method = 'Gustafson: Root Dentin Transparency (Q#1913) + AAR (Q#1907)!';
+
+      document.getElementById('lw4Badge').textContent = `Age ~${age}y · ${state.l4Cond==='drowned'?'Drowned (Pink Teeth)':'DVI Primary: Dental+DNA'}`;
+      document.getElementById('lw4Readout').innerHTML = `<div class="font-bold text-sm">Forensic DVI &amp; Age Estimation</div>
+        <div><strong>วิธีประเมินอายุ (${age} ปี):</strong> ${method}</div>
+        <div><strong>Primary IDs (3 อย่าง):</strong> 1) Fingerprint 2) <strong>Dental</strong> 3) <strong>DNA (Pulp!)</strong></div>
+        <div class="pt-1 border-t border-[var(--border)]"><strong>AM Form = เหลือง · PM Form = ชมพู</strong> · <strong>ห้ามล้าง Bleach/NaOCl (Q#2246)!</strong></div>
+        <div class="text-[var(--muted-foreground)]">โครงกระดูกบอก <strong>Nationality (สัญชาติ)</strong> ไม่ได้! (Q#2247)</div>`;
+    }
+
+    function drawCurrentLab() {
+      if (state.tab !== 'lab3d') return;
+      if (state.activeLab === 1) drawLw1();
+      else if (state.activeLab === 2) drawLw2();
+      else if (state.activeLab === 3) drawLw3();
+      else drawLw4();
+    }
+
+    function wireLabEvents() {
+      document.querySelectorAll('[data-lab]').forEach(b => b.addEventListener('click', () => { state.activeLab = Number(b.dataset.lab); render(); }));
+      if (state.activeLab === 1) {
+        document.getElementById('lw1Cde').addEventListener('input', (e) => { state.l1Cde = Number(e.target.value); document.getElementById('lw1CdeVal').textContent = state.l1Cde + ' หน่วย'; drawLw1(); });
+        document.getElementById('lw1PreBtn').addEventListener('click', () => { state.l1Pre = !state.l1Pre; render(); });
+        document.querySelectorAll('[data-lw1e]').forEach(b => b.addEventListener('click', () => { state.l1ExpMode = b.dataset.lw1e; render(); }));
+        drawLw1();
+      } else if (state.activeLab === 2) {
+        document.getElementById('lw2Yr').addEventListener('input', (e) => { state.l2Year = Number(e.target.value); document.getElementById('lw2YrVal').textContent = state.l2Year; drawLw2(); });
+        document.getElementById('lw2AreaBtn').addEventListener('click', () => { state.l2Bkk = !state.l2Bkk; render(); });
+        document.querySelectorAll('[data-lw2v]').forEach(b => b.addEventListener('click', () => { state.l2Viol = b.dataset.lw2v; render(); }));
+        drawLw2();
+      } else if (state.activeLab === 3) {
+        document.querySelectorAll('[data-lw3s]').forEach(b => b.addEventListener('click', () => { state.l3Scen = b.dataset.lw3s; render(); }));
+        drawLw3();
+      } else {
+        attachOrbit(document.getElementById('cvLw4'), state.l4Cam, drawLw4);
+        document.getElementById('lw4Age').addEventListener('input', (e) => { state.l4Age = Number(e.target.value); document.getElementById('lw4AgeVal').textContent = state.l4Age + ' ปี'; drawLw4(); });
+        document.querySelectorAll('[data-lw4c]').forEach(b => b.addEventListener('click', () => { state.l4Cond = b.dataset.lw4c; render(); }));
+        document.getElementById('lw4Reset').addEventListener('click', () => { state.l4Cam = makeCam(-0.30, 0.16, 1.0, 440); drawLw4(); });
+        drawLw4();
+      }
+    }
+
+    function renderMatrix() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = ATLAS_DATA.rows.filter(r => {
+        if (state.scope !== 'all' && r.scope !== 'both' && r.scope !== state.scope) return false;
+        if (state.cluster !== 'all' && r.cluster !== state.cluster) return false;
+        if (!q) return true;
+        return [r.title, r.nl_tag, r.left_cap, r.right_cap, r.key_l, r.key_r, r.trap].join(' ').toLowerCase().includes(q);
+      });
+      const pills = [['all', 'ทั้งหมด (30)'], ...ATLAS_DATA.clusters.map(c => [c.id, c.label])].map(([id, l]) =>
+        `<button data-cl="${id}" type="button" class="px-2.5 py-1 rounded-full text-xs font-bold border shrink-0 ${state.cluster===id?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('');
+      const rowsHtml = filtered.map(r => `
+        <article class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold leading-snug">${r.title}</h3>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border border-[var(--primary)] text-[var(--primary)] shrink-0">${r.nl_tag}</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 min-w-0">
+            <div class="space-y-1.5 min-w-0">
+              <div class="plate-box" data-zoom="${r.left_key}" data-ztitle="${r.title} — ${r.left_cap}">
+                <img src="${IMG_DIR}norm_${r.left_key}.jpg" alt="${r.left_cap}" loading="lazy" class="w-full h-full object-contain bg-[var(--background)]" />
+                <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${arrowSvgMarkup(r.left_arrows)}</svg>
+              </div>
+              <div class="text-xs font-semibold text-[var(--muted-foreground)] leading-snug">${r.left_cap}</div>
+              <div class="text-xs leading-relaxed p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">${rk(r.key_l)}</div>
+            </div>
+            <div class="space-y-1.5 min-w-0">
+              <div class="plate-box" data-zoom="${r.right_key}" data-ztitle="${r.title} — ${r.right_cap}">
+                <img src="${IMG_DIR}norm_${r.right_key}.jpg" alt="${r.right_cap}" loading="lazy" class="w-full h-full object-contain bg-[var(--background)]" />
+                <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${arrowSvgMarkup(r.right_arrows)}</svg>
+              </div>
+              <div class="text-xs font-semibold text-[var(--muted-foreground)] leading-snug">${r.right_cap}</div>
+              <div class="text-xs leading-relaxed p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">${rk(r.key_r)}</div>
+            </div>
+          </div>
+          <div class="text-xs leading-relaxed px-3 py-2 rounded-xl border border-[var(--warning)] bg-[var(--warning)]/10"><strong>กับดักข้อสอบ:</strong> ${rk(r.trap)}</div>
+        </article>`).join('');
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="matrixSearch" type="search" value="${state.search.replace(/"/g,'&quot;')}" placeholder="ค้นหา CDE / 200 / ม.50 / ม.34 / ม.38 / 10 ปี / ทันตาภิบาล / PDPA / ม.420 / DVI / Gustafson / Bleach..."
+              class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">${pills}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">แสดง <strong>${filtered.length}</strong> / 30 แถว · คลิกที่ภาพเพื่อขยายเต็มจอ Lightbox</div>
+        </section>
+        <div class="space-y-3">${rowsHtml || '<div class="p-6 text-center text-xs text-[var(--muted-foreground)] bg-[var(--card)] rounded-2xl border border-[var(--border)]">ไม่พบรายการที่ตรงกับคำค้นหา</div>'}</div>`;
+    }
+
+    function renderBoards() {
+      return `<section class="grid grid-cols-1 lg:grid-cols-2 gap-3 min-w-0">${ATLAS_DATA.clusters.map(c => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2 min-w-0">
+          <div class="flex items-center justify-between gap-2"><h2 class="text-sm font-bold">${c.label}</h2><span class="text-xs font-bold text-[var(--muted-foreground)] shrink-0">${c.count} คู่ · 1600px</span></div>
+          <div class="rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] cursor-zoom-in" data-zboard="${c.board}" data-ztitle="${c.label}">
+            <img src="${IMG_DIR}${c.board}" alt="${c.label}" loading="lazy" class="w-full h-auto block" />
+          </div>
+        </div>`).join('')}</section>`;
+    }
+
+    function renderTriage() {
+      const tc = ATLAS_DATA.triage_cases[state.triageIdx];
+      const rev = state.triageRevealed[tc.id] || {};
+      const chosen = state.triageAnswers[tc.id];
+      return `<section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+          ${ATLAS_DATA.triage_cases.map((c, i) => `<button data-tidx="${i}" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${i===state.triageIdx?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':state.triageAnswers[c.id]===c.ans?'border-[var(--success)] text-[var(--success)] bg-[var(--background)]':'border-[var(--border)] bg-[var(--background)]'}">เคส ${i+1}</button>`).join('')}
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5"><h2 class="text-sm font-bold">${tc.title}</h2><p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${tc.chief}</p></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${tc.maneuvers.map((m, mi) => `<button data-tman="${mi}" type="button" class="text-left p-3 rounded-xl border ${rev[mi]?'border-[var(--primary)] bg-[var(--background)]':'border-[var(--border)] bg-[var(--card)]'}"><div class="text-xs font-bold text-[var(--primary)]">${m.label}</div><div class="text-xs mt-1 leading-relaxed ${rev[mi]?'text-[var(--foreground)]':'text-[var(--muted-foreground)]'}">${rev[mi]?m.result:'คลิกเพื่อตรวจหลักกฎหมายข้อนี้'}</div></button>`).join('')}</div>
+        <div class="space-y-1.5">
+          ${tc.options.map((opt, oi) => {
+            let cls = 'border-[var(--border)] bg-[var(--background)]';
+            if (chosen !== undefined) { if (oi === tc.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15'; else if (oi === chosen) cls = 'border-[var(--error)] bg-[var(--error)]/15'; }
+            return `<button data-tans="${oi}" type="button" class="w-full text-left p-3 rounded-xl border text-xs font-semibold ${cls}">${opt}</button>`;
+          }).join('')}
+          ${chosen !== undefined ? `<div class="p-3 rounded-xl border text-xs leading-relaxed ${chosen===tc.ans?'border-[var(--success)] bg-[var(--success)]/10':'border-[var(--error)] bg-[var(--error)]/10'}"><strong>${chosen===tc.ans?'ถูกต้อง!':'ยังไม่ตรง — คำอธิบาย:'}</strong> ${tc.explain}</div>` : ''}
+        </div>
+      </section>`;
+    }
+
+    function renderQuiz() {
+      const qs = ATLAS_DATA.quiz.filter(q => state.quizFilter === 'all' || q.level.toLowerCase() === state.quizFilter);
+      const answered = Object.keys(state.quizAnswers).length;
+      const correct = ATLAS_DATA.quiz.filter(q => state.quizAnswers[q.id] === q.ans).length;
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-bold">Spotter &amp; Statutory Trap Quiz (30 ข้อ · NL 2)</div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] font-bold">คะแนน: ${correct} / ${answered}</span>
+            </div>
+          </div>
+          <div class="space-y-2.5">${qs.map(q => {
+            const c = state.quizAnswers[q.id];
+            return `<div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="flex items-start justify-between gap-2 text-xs font-bold leading-snug"><span>${q.id}. ${q.q}</span><span class="px-2 py-0.5 rounded-full border border-[var(--border)] shrink-0">${q.level}</span></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${q.opts.map((o, oi) => {
+                let cls = 'border-[var(--border)] bg-[var(--card)]';
+                if (c !== undefined) { if (oi === q.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15 font-bold'; else if (oi === c) cls = 'border-[var(--error)] bg-[var(--error)]/15'; }
+                return `<button data-qid="${q.id}" data-qoi="${oi}" type="button" class="text-left px-3 py-2 rounded-lg border text-xs ${cls}">${o}</button>`;
+              }).join('')}</div>
+              ${c !== undefined ? `<div class="text-xs leading-relaxed text-[var(--muted-foreground)] border-t border-[var(--border)] pt-1.5"><strong class="text-[var(--foreground)]">เฉลย:</strong> ${q.why}</div>` : ''}
+            </div>`;
+          }).join('')}</div>
+        </section>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 min-w-0">
+          <h2 class="text-sm font-bold">Cross-Reference Glossary (ครบ ${ATLAS_DATA.meta.canonical_terms_total}/${ATLAS_DATA.meta.canonical_terms_total} คำสำคัญในตัวเลือกข้อสอบจริง)</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${ATLAS_DATA.glossary.map(g => `<div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed"><div class="font-bold text-[var(--primary)]">${g.term}</div><div class="text-[var(--muted-foreground)] mt-0.5">${g.note}</div></div>`).join('')}</div>
+        </section>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2 min-w-0">
+          <h2 class="text-sm font-bold">กฎหมายอ้างอิง &amp; Open-Access Citations (DOI / PMCID)</h2>
+          <ul class="space-y-1 text-xs text-[var(--muted-foreground)] leading-relaxed list-disc pl-5">${ATLAS_DATA.references.map(r => `<li><strong class="text-[var(--foreground)]">[${r.id}]</strong> ${r.cite}</li>`).join('')}</ul>
+        </section>`;
+    }
+
+    function openLightbox(src, title, sub, arrowsKey) {
+      const lb = document.getElementById('lightbox');
+      document.getElementById('lbTitle').textContent = title;
+      document.getElementById('lbSub').textContent = sub || '';
+      document.getElementById('lbImg').src = src;
+      const svg = document.getElementById('lbSvg');
+      const arr = arrowsKey ? ATLAS_DATA.arrows[arrowsKey] : null;
+      svg.innerHTML = arr ? arrowSvgMarkup(arr) : '';
+      svg.style.display = (arr && state.arrowsOn) ? 'block' : 'none';
+      const btn = document.getElementById('lbArrowBtn');
+      btn.style.display = arr ? 'inline-flex' : 'none';
+      btn.textContent = state.arrowsOn ? 'ซ่อนลูกศร' : 'เปิดลูกศร';
+      document.getElementById('lbLegend').innerHTML = arr ? arr.map(a => `<span class="px-2 py-0.5 rounded-full border text-xs font-semibold" style="border-color:${a[4]};color:#f8fafc;">${a[5]}</span>`).join('') : '';
+      lb.classList.remove('hidden'); lb.classList.add('flex');
+    }
+
+    function render() {
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.setAttribute('aria-selected', String(active));
+        btn.className = `main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${active?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'}`;
+      });
+      const area = document.getElementById('contentArea');
+      if (state.tab === 'lab3d') { area.innerHTML = renderLab3D(); wireLabEvents(); }
+      else if (state.tab === 'matrix') {
+        area.innerHTML = renderMatrix();
+        const s = document.getElementById('matrixSearch');
+        if (s) s.addEventListener('input', () => { state.search = s.value; const pos = s.selectionStart; render(); const ns = document.getElementById('matrixSearch'); if (ns) { ns.focus(); ns.setSelectionRange(pos, pos); } });
+        document.querySelectorAll('[data-cl]').forEach(b => b.addEventListener('click', () => { state.cluster = b.dataset.cl; render(); }));
+        document.querySelectorAll('[data-zoom]').forEach(el => el.addEventListener('click', () => openLightbox(`${IMG_DIR}norm_${el.dataset.zoom}.jpg`, el.dataset.ztitle, 'คลิก "ซ่อนลูกศร" เพื่อฝึกจำภาพเปล่า', el.dataset.zoom)));
+      } else if (state.tab === 'boards') {
+        area.innerHTML = renderBoards();
+        document.querySelectorAll('[data-zboard]').forEach(el => el.addEventListener('click', () => openLightbox(`${IMG_DIR}${el.dataset.zboard}`, el.dataset.ztitle, 'บอร์ดสรุปความละเอียดสูง 1600px PNG', null)));
+      } else if (state.tab === 'triage') {
+        area.innerHTML = renderTriage();
+        document.querySelectorAll('[data-tidx]').forEach(b => b.addEventListener('click', () => { state.triageIdx = Number(b.dataset.tidx); render(); }));
+        const tc = ATLAS_DATA.triage_cases[state.triageIdx];
+        document.querySelectorAll('[data-tman]').forEach(b => b.addEventListener('click', () => { state.triageRevealed[tc.id] = state.triageRevealed[tc.id] || {}; state.triageRevealed[tc.id][b.dataset.tman] = true; render(); }));
+        document.querySelectorAll('[data-tans]').forEach(b => b.addEventListener('click', () => { state.triageAnswers[tc.id] = Number(b.dataset.tans); render(); }));
+      } else {
+        area.innerHTML = renderQuiz();
+        document.querySelectorAll('[data-qid]').forEach(b => b.addEventListener('click', () => { state.quizAnswers[Number(b.dataset.qid)] = Number(b.dataset.qoi); render(); }));
+      }
+      updateRecallBar();
+    }
+
+    document.getElementById('hdrTermCount').textContent = `${ATLAS_DATA.meta.canonical_terms_total}/${ATLAS_DATA.meta.canonical_terms_total} ตัวเลือกสำคัญ`;
+    document.querySelectorAll('.main-tab').forEach(btn => btn.addEventListener('click', () => { state.tab = btn.dataset.tab; render(); }));
+    document.getElementById('toggleArrowBtn').addEventListener('click', () => {
+      state.arrowsOn = !state.arrowsOn;
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrowsOn);
+      document.getElementById('toggleArrowBtn').textContent = state.arrowsOn ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+      document.getElementById('toggleArrowBtn').setAttribute('aria-pressed', String(state.arrowsOn));
+    });
+    document.getElementById('toggleMaskBtn').addEventListener('click', () => {
+      state.maskOn = !state.maskOn;
+      document.getElementById('appRoot').classList.toggle('mask-active', state.maskOn);
+      document.getElementById('toggleMaskBtn').textContent = state.maskOn ? 'Active Recall: เปิด' : 'Active Recall: ปิด';
+      document.getElementById('toggleMaskBtn').setAttribute('aria-pressed', String(state.maskOn));
+      updateRecallBar();
+    });
+    document.getElementById('recallResetBtn').addEventListener('click', () => { document.querySelectorAll('.recall-key.revealed').forEach(el => el.classList.remove('revealed')); updateRecallBar(); });
+    document.addEventListener('click', (e) => { if (state.maskOn && e.target.classList && e.target.classList.contains('recall-key')) { e.target.classList.toggle('revealed'); updateRecallBar(); } });
+    document.getElementById('lbClose').addEventListener('click', () => { const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex'); });
+    document.getElementById('lbArrowBtn').addEventListener('click', () => {
+      state.arrowsOn = !state.arrowsOn;
+      document.getElementById('lbSvg').style.display = state.arrowsOn ? 'block' : 'none';
+      document.getElementById('lbArrowBtn').textContent = state.arrowsOn ? 'ซ่อนลูกศร' : 'เปิดลูกศร';
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrowsOn);
+      document.getElementById('toggleArrowBtn').textContent = state.arrowsOn ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex'); } });
+    window.addEventListener('resize', drawCurrentLab);
+    window.addEventListener('themechange', drawCurrentLab);
+
+    render();
+  </script>
+<script id="oa-bridge">
+(function () {
+  const SLUG = "law";
+  function applyTheme(t) {
+    const next = (t === 'dark') ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.classList.toggle('dark', next === 'dark');
+    document.documentElement.classList.toggle('light', next === 'light');
+    try { window.dispatchEvent(new Event('themechange')); } catch (_) {}
+  }
+  let initTheme = 'light';
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    initTheme = sp.get('theme') || window.localStorage.getItem('nl_theme_pref') || 'light';
+  } catch (_) {}
+  applyTheme(initTheme);
+
+  let lastH = 0;
+  function postHeight() {
+    try {
+      if (window.parent === window) return;
+      const root = document.getElementById('appRoot') || document.body;
+      const rectH = Math.ceil(root.getBoundingClientRect().height);
+      const scrollH = Math.ceil(Math.max(root.scrollHeight, rectH));
+      const h = Math.max(760, scrollH + 24);
+      if (Math.abs(h - lastH) > 4) {
+        lastH = h;
+        window.parent.postMessage({ type: 'oa-atlas-height', slug: SLUG, height: h }, '*');
+      }
+    } catch (_) {}
+  }
+  window.addEventListener('message', function (e) {
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'oa-set-theme') {
+      applyTheme(d.theme);
+    } else if (d.type === 'oa-atlas-search') {
+      const mBtn = document.querySelector('[data-tab="matrix"]');
+      if (mBtn && mBtn.getAttribute('aria-selected') !== 'true') mBtn.click();
+      setTimeout(function () {
+        const inp = document.getElementById('matrixSearch');
+        if (inp) {
+          inp.value = String(d.query || '');
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          postHeight();
+        }
+      }, 80);
+    } else if (d.type === 'oa-ping-height') {
+      lastH = 0;
+      postHeight();
+    }
+  });
+  window.addEventListener('load', function () {
+    postHeight();
+    setTimeout(postHeight, 250);
+    setTimeout(postHeight, 900);
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(function () { postHeight(); });
+    ro.observe(document.documentElement);
+    const root = document.getElementById('appRoot');
+    if (root) ro.observe(root);
+  }
+  document.addEventListener('click', function () { setTimeout(postHeight, 160); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2972 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Periodontics — 3D Motion & Visual Decision Atlas (ค้างออก 2570 #9)</title>
+  <script src="./tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow-x: hidden; background: var(--background); color: var(--foreground); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Thonburi", "Sukhumvit Set", sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .stage3d { display: block; width: 100%; touch-action: none; cursor: grab; background: #0f172a; }
+    .stage3d:active { cursor: grabbing; }
+    .plate-box { position: relative; aspect-ratio: 640 / 440; overflow: hidden; border-radius: 12px; border: 1px solid var(--border); background: #0f172a; cursor: zoom-in; }
+    .hide-arrows .arrow-overlay { opacity: 0; pointer-events: none; }
+    .arrow-overlay { transition: opacity 150ms ease; }
+    .mask-active .recall-key { filter: blur(6px); background: var(--muted); color: transparent; border-radius: 5px; cursor: pointer; user-select: none; padding: 0 3px; transition: filter 150ms ease; }
+    .mask-active .recall-key.revealed { filter: none; background: transparent; color: inherit; }
+  </style>
+<style id="oa-web-theme">
+:root, :root[data-theme="light"], :root.light {
+  color-scheme: light;
+  --background: #f8fafc;
+  --content: #ffffff;
+  --card: #ffffff;
+  --sidebar: #f1f5f9;
+  --card-border: #e2e8f0;
+  --border: #cbd5e1;
+  --foreground: #0f172a;
+  --muted: #e2e8f0;
+  --muted-foreground: #475569;
+  --placeholder: #94a3b8;
+  --code-foreground: #0f172a;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --accent: #0ea5e9;
+  --link: #0284c7;
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+}
+:root[data-theme="dark"], :root.dark {
+  color-scheme: dark;
+  --background: #09090b;
+  --content: #111827;
+  --card: #111827;
+  --sidebar: #0f172a;
+  --card-border: #1e293b;
+  --border: #334155;
+  --foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --placeholder: #64748b;
+  --code-foreground: #e2e8f0;
+  --primary: #38bdf8;
+  --primary-foreground: #09090b;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --accent: #38bdf8;
+  --link: #38bdf8;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --error: #f87171;
+}
+html, body { background: var(--background); color: var(--foreground); margin: 0; padding: 0; overflow-x: hidden; }
+</style>
+</head>
+<body class="min-h-screen antialiased">
+  <div id="appRoot" class="max-w-7xl mx-auto p-2.5 sm:p-4 space-y-3 min-w-0">
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 min-w-0">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+        <div class="space-y-0.5 min-w-0">
+          <h1 class="text-base sm:text-xl font-extrabold leading-tight">Periodontics — ห้องทดลอง 3D Motion &amp; Visual Decision Atlas (ค้างออก 2570 #9)</h1>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            ครบ <strong>512 ข้อสอบจริง</strong> (NL 2 = <strong>291</strong> รวมหมวดปริทันตวิทยา 232 · NL 1 = <strong>221</strong>) · <strong id="hdrTermCount">154/154 ตัวเลือกสำคัญ</strong> · <strong>4 ห้องทดลอง 3D</strong> · 30 คู่ภาพเทียบ (60 ภาพ) · 7 บอร์ด PNG · 8 เคสจริง · 30 ข้อ Spotter Quiz
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold border border-[var(--success)] text-[var(--success)]">Official Atlas · ครบทุกช้อยข้อสอบจริง</span>
+          <button id="toggleArrowBtn" type="button" aria-pressed="true" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">ลูกศรชี้จุด: เปิด</button>
+          <button id="toggleMaskBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">Active Recall: ปิด</button>
+        </div>
+      </div>
+      <nav role="tablist" aria-label="หมวดหมู่ Periodontics 3D Atlas" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+        <button role="tab" data-tab="lab3d" class="main-tab">1. ห้องทดลอง 3D Perio (4 Labs)</button>
+        <button role="tab" data-tab="matrix" class="main-tab">2. ตารางเทียบภาพชี้ลูกศร (30)</button>
+        <button role="tab" data-tab="boards" class="main-tab">3. บอร์ด PNG 7 หมวด</button>
+        <button role="tab" data-tab="triage" class="main-tab">4. จำลองเคส &amp; ฉุกเฉิน (8)</button>
+        <button role="tab" data-tab="quiz" class="main-tab">5. Quiz (30) &amp; Glossary/DOI</button>
+      </nav>
+      <div id="recallBar" class="hidden items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+        <span id="recallStats" class="font-semibold"></span>
+        <button id="recallResetBtn" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] font-bold">ซ่อนคำตอบทั้งหมดอีกครั้ง</button>
+      </div>
+    </header>
+
+    <main id="contentArea" class="space-y-3 min-w-0"></main>
+  </div>
+
+  <div id="lightbox" class="hidden fixed inset-0 z-50 bg-black/85 items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-5xl w-full max-h-[94vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between gap-2 p-3 border-b border-[var(--border)]">
+        <div class="min-w-0"><div id="lbTitle" class="text-sm font-bold truncate"></div><div id="lbSub" class="text-xs text-[var(--muted-foreground)] truncate"></div></div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="lbArrowBtn" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">ซ่อนลูกศร</button>
+          <button id="lbClose" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">ปิด</button>
+        </div>
+      </div>
+      <div class="p-3 overflow-auto flex-1 flex flex-col items-center gap-2 bg-[#0f172a]">
+        <div class="relative w-full max-w-4xl">
+          <img id="lbImg" alt="Zoomed plate" class="w-full h-auto block rounded-xl" />
+          <svg id="lbSvg" viewBox="0 0 640 440" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
+        </div>
+        <div id="lbLegend" class="flex flex-wrap justify-center gap-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ATLAS_DATA = {
+  "meta": {
+    "title": "Periodontics — 3D Motion & Visual Decision Atlas (ค้างออก 2570 #9)",
+    "version": "v1-review",
+    "exam_questions_covered": 512,
+    "nl2_count": 291,
+    "nl2_perio_cat": 232,
+    "nl1_count": 221,
+    "overdue_2570_topics": 1,
+    "rows_count": 30,
+    "plates_count": 60,
+    "boards_count": 7,
+    "canonical_terms_total": 154,
+    "canonical_terms_missing": []
+  },
+  "clusters": [
+    {
+      "id": "c1",
+      "label": "1. Anatomy, Histology, Socransky & Calculus",
+      "board": "perio_board_1_anatomy_patho.webp",
+      "count": 4
+    },
+    {
+      "id": "c2",
+      "label": "2. AAP/EFP 2018 & TAP 2025 Prognosis",
+      "board": "perio_board_2_aap2018_tap2025.webp",
+      "count": 5
+    },
+    {
+      "id": "c3",
+      "label": "3. NUG, Abscess & Drug-Induced Enlargement",
+      "board": "perio_board_3_acute_enlargement.webp",
+      "count": 4
+    },
+    {
+      "id": "c4",
+      "label": "4. Phase I, Gracey (11/12 M · 13/14 D) & CHX",
+      "board": "perio_board_4_scrp_gracey.webp",
+      "count": 4
+    },
+    {
+      "id": "c5",
+      "label": "5. STA 2.04 mm (CLP), Flaps & Healing",
+      "board": "perio_board_5_flaps_bw.webp",
+      "count": 4
+    },
+    {
+      "id": "c6",
+      "label": "6. Intrabony, Furcation, GTR & [ค้าง 2570 #9] Cairo/CTG",
+      "board": "perio_board_6_gtr_mucogingival.webp",
+      "count": 5
+    },
+    {
+      "id": "c7",
+      "label": "7. Peri-Implantitis, Systemic Links & SPT",
+      "board": "perio_board_7_periimplant_spt.webp",
+      "count": 4
+    }
+  ],
+  "arrows": {
+    "pe_c1_anat": [
+      [
+        36,
+        22,
+        16,
+        82,
+        "#34d399",
+        "MGJ boundary!"
+      ],
+      [
+        48,
+        42,
+        82,
+        82,
+        "#fbbf24",
+        "Attached gingiva (keratinized)"
+      ]
+    ],
+    "pe_c1_ker": [],
+    "pe_c1_hist": [
+      [
+        34,
+        48,
+        18,
+        82,
+        "#c084fc",
+        "Cementum + Sharpey's"
+      ],
+      [
+        66,
+        48,
+        82,
+        20,
+        "#34d399",
+        "PDL principal fibers"
+      ]
+    ],
+    "pe_c1_pdl": [],
+    "pe_c1_soc": [],
+    "pe_c1_5115": [
+      [
+        50,
+        58,
+        18,
+        82,
+        "#f87171",
+        "Subgingival Red Complex"
+      ],
+      [
+        30,
+        52,
+        82,
+        20,
+        "#fbbf24",
+        "Deep pocket anaerobes"
+      ]
+    ],
+    "pe_c1_4244": [
+      [
+        50,
+        46,
+        18,
+        82,
+        "#fbbf24",
+        "Wharton's duct saliva!"
+      ],
+      [
+        62,
+        36,
+        82,
+        20,
+        "#34d399",
+        "Brushite / Hydroxyapatite"
+      ]
+    ],
+    "pe_c1_calc": [],
+    "pe_c2_ging": [],
+    "pe_c2_5120": [
+      [
+        42,
+        62,
+        18,
+        82,
+        "#f87171",
+        "Bleeding / papilla edema"
+      ],
+      [
+        62,
+        58,
+        82,
+        20,
+        "#fbbf24",
+        "Check BOP % & CAL!"
+      ]
+    ],
+    "pe_c2_stg": [],
+    "pe_c2_4082": [
+      [
+        52,
+        48,
+        18,
+        18,
+        "#f87171",
+        "Furcation involvement!"
+      ],
+      [
+        74,
+        52,
+        82,
+        82,
+        "#fbbf24",
+        "Deep vertical / RBL >33%"
+      ]
+    ],
+    "pe_c2_grd": [],
+    "pe_c2_3992": [
+      [
+        52,
+        58,
+        18,
+        82,
+        "#f87171",
+        "Severe BL at age 20!"
+      ],
+      [
+        50,
+        34,
+        82,
+        20,
+        "#fbbf24",
+        "%BL/Age > 1.0 = Grade C"
+      ]
+    ],
+    "pe_c2_exc": [],
+    "pe_c2_4978": [
+      [
+        42,
+        42,
+        18,
+        82,
+        "#fbbf24",
+        "Traumatic recession/wear!"
+      ],
+      [
+        66,
+        40,
+        82,
+        20,
+        "#34d399",
+        "NOT Periodontitis!"
+      ]
+    ],
+    "pe_c2_tap": [],
+    "pe_c2_1784": [
+      [
+        52,
+        52,
+        18,
+        82,
+        "#fbbf24",
+        "PD 5-6 mm + BOP distal!"
+      ],
+      [
+        72,
+        34,
+        82,
+        20,
+        "#34d399",
+        "Check BL% + DM/Smoke!"
+      ]
+    ],
+    "pe_c3_nug": [],
+    "pe_c3_4157": [
+      [
+        52,
+        56,
+        18,
+        82,
+        "#f87171",
+        "Severe bone loss!"
+      ],
+      [
+        30,
+        42,
+        82,
+        20,
+        "#fbbf24",
+        "Check HIV / DM / smoke"
+      ]
+    ],
+    "pe_c3_abs": [],
+    "pe_c3_1717": [
+      [
+        54,
+        48,
+        18,
+        82,
+        "#fbbf24",
+        "Interproximal foreign body!"
+      ],
+      [
+        58,
+        60,
+        82,
+        20,
+        "#34d399",
+        "Remove factor + drain!"
+      ]
+    ],
+    "pe_c3_201": [
+      [
+        44,
+        28,
+        18,
+        18,
+        "#f87171",
+        "Bulbous papillae (anterior)"
+      ],
+      [
+        52,
+        74,
+        82,
+        82,
+        "#fbbf24",
+        "Rx: OHI + Switch drug!"
+      ]
+    ],
+    "pe_c3_3814": [
+      [
+        46,
+        26,
+        18,
+        18,
+        "#c084fc",
+        "3 Drugs: Phen / Cyclo / CCB"
+      ],
+      [
+        54,
+        72,
+        82,
+        82,
+        "#34d399",
+        "Gingivectomy after Ph.1!"
+      ]
+    ],
+    "pe_c3_665": [
+      [
+        46,
+        56,
+        18,
+        82,
+        "#f87171",
+        "Vascular reactive lesion!"
+      ],
+      [
+        54,
+        42,
+        82,
+        20,
+        "#34d399",
+        "1st: Remove calculus!"
+      ]
+    ],
+    "pe_c3_2746": [
+      [
+        50,
+        26,
+        18,
+        18,
+        "#34d399",
+        "Symmetric melanin (benign)"
+      ],
+      [
+        50,
+        74,
+        82,
+        82,
+        "#fbbf24",
+        "NO biopsy needed!"
+      ]
+    ],
+    "pe_c4_seq": [],
+    "pe_c4_4591": [
+      [
+        52,
+        56,
+        18,
+        82,
+        "#34d399",
+        "Heavy plaque -> OHI + SRP!"
+      ],
+      [
+        48,
+        36,
+        82,
+        20,
+        "#fbbf24",
+        "Re-eval at 4-6 weeks!"
+      ]
+    ],
+    "pe_c4_grc": [],
+    "pe_c4_ang": [],
+    "pe_c4_adj": [],
+    "pe_c4_ul": [],
+    "pe_c4_occ": [],
+    "pe_c4_3561": [
+      [
+        56,
+        58,
+        18,
+        82,
+        "#34d399",
+        "Check PDL width / crest"
+      ],
+      [
+        66,
+        36,
+        82,
+        20,
+        "#fbbf24",
+        "4-6 wk re-eval rule!"
+      ]
+    ],
+    "pe_c5_bw": [],
+    "pe_c5_cl": [],
+    "pe_c5_flp": [],
+    "pe_c5_inc": [],
+    "pe_c5_oss": [],
+    "pe_c5_heal": [],
+    "pe_c5_tim": [],
+    "pe_c5_sut": [],
+    "pe_c6_wal": [],
+    "pe_c6_def": [
+      [
+        56,
+        48,
+        18,
+        82,
+        "#34d399",
+        "Narrow deep vertical defect"
+      ],
+      [
+        68,
+        36,
+        82,
+        20,
+        "#fbbf24",
+        "Count remaining walls!"
+      ]
+    ],
+    "pe_c6_frc": [],
+    "pe_c6_fxr": [
+      [
+        52,
+        46,
+        18,
+        18,
+        "#f87171",
+        "Mandibular Furcation!"
+      ],
+      [
+        30,
+        62,
+        82,
+        82,
+        "#34d399",
+        "Class II -> GTR!"
+      ]
+    ],
+    "pe_c6_gtr": [],
+    "pe_c6_mem": [],
+    "pe_c6_cai": [],
+    "pe_c6_4800": [
+      [
+        44,
+        38,
+        22,
+        82,
+        "#34d399",
+        "Measure recession & KTW!"
+      ],
+      [
+        54,
+        62,
+        82,
+        82,
+        "#fbbf24",
+        "Check aberrant frenum!"
+      ]
+    ],
+    "pe_c6_ctg": [],
+    "pe_c6_3323": [
+      [
+        56,
+        28,
+        20,
+        82,
+        "#34d399",
+        "RT1 (no black tri) -> CTG"
+      ],
+      [
+        48,
+        62,
+        82,
+        82,
+        "#f87171",
+        "Black tri (RT2/3) = partial!"
+      ]
+    ],
+    "pe_c7_imp": [],
+    "pe_c7_1316": [
+      [
+        46,
+        46,
+        18,
+        82,
+        "#f87171",
+        "Check bone loss / cement!"
+      ],
+      [
+        66,
+        44,
+        82,
+        20,
+        "#fbbf24",
+        "Check adjacent endo!"
+      ]
+    ],
+    "pe_c7_sys": [],
+    "pe_c7_3022": [
+      [
+        50,
+        32,
+        18,
+        18,
+        "#c084fc",
+        "Check CCB / DM / meds!"
+      ],
+      [
+        50,
+        72,
+        82,
+        82,
+        "#34d399",
+        "Screen HbA1c & smoking!"
+      ]
+    ],
+    "pe_c7_spt": [],
+    "pe_c7_3471": [
+      [
+        50,
+        56,
+        18,
+        82,
+        "#34d399",
+        "Implant SPT q3-6 mo!"
+      ],
+      [
+        52,
+        34,
+        82,
+        20,
+        "#fbbf24",
+        "Monitor BOP + X-ray!"
+      ]
+    ],
+    "pe_c7_gold": [],
+    "pe_c7_ok": [
+      [
+        50,
+        32,
+        18,
+        18,
+        "#fbbf24",
+        "Drug? Plaque? Systemic?"
+      ],
+      [
+        50,
+        74,
+        82,
+        82,
+        "#34d399",
+        "Phase I -> Re-eval 4-6 wk"
+      ]
+    ]
+  },
+  "rows": [
+    {
+      "id": 1,
+      "cluster": "c1",
+      "scope": "both",
+      "title": "1. กายวิภาคเหงือก (Attached Gingiva · MGJ · Alveolar Mucosa) (Q#3179)",
+      "nl_tag": "NL 1 Q#3179 / NL 2 KTW",
+      "left_key": "pe_c1_anat",
+      "left_cap": "ภาพจริง NL 1 2567 Q#3179: ขอบเขต MGJ, Attached Gingiva & Interdental Papilla",
+      "left_arrows": [
+        [
+          36,
+          22,
+          16,
+          82,
+          "#34d399",
+          "MGJ boundary!"
+        ],
+        [
+          48,
+          42,
+          82,
+          82,
+          "#fbbf24",
+          "Attached gingiva (keratinized)"
+        ]
+      ],
+      "right_key": "pe_c1_ker",
+      "right_cap": "เทียบ Keratinized Gingiva (KTW = Marginal + Attached) vs Alveolar Mucosa",
+      "right_arrows": [],
+      "key_l": "Attached gingiva = เยื่อบุชนิดมี Keratin ยึดแน่น มีผิวส้ม (Stippling), Alveolar mucosa = แดง เคลื่อนได้ ไม่มี keratin!",
+      "key_r": "KTW (Width of Keratinized Tissue) = จากขอบเหงือกถึง MGJ · บน เพดานแข็งไม่มี MGJ!",
+      "trap": "ถ้าวัด Attached gingiva ต้องเอา KTW - Probing depth (ระวังสับสนกับ KTW เฉยๆ!)"
+    },
+    {
+      "id": 2,
+      "cluster": "c1",
+      "scope": "both",
+      "title": "2. Histology: Junctional Epithelium, Cementum & PDL Principal Fibers (Q#4833)",
+      "nl_tag": "NL 1 Q#4833 (Cementum/PDL)",
+      "left_key": "pe_c1_hist",
+      "left_cap": "ภาพจริง NL 1 2562 Q#4833: Histology ของ Cementum & PDL Fibers",
+      "left_arrows": [
+        [
+          34,
+          48,
+          18,
+          82,
+          "#c084fc",
+          "Cementum + Sharpey's"
+        ],
+        [
+          66,
+          48,
+          82,
+          20,
+          "#34d399",
+          "PDL principal fibers"
+        ]
+      ],
+      "right_key": "pe_c1_pdl",
+      "right_cap": "โครงสร้างหลัก PDL 5 กลุ่ม & Junctional Epithelium (Hemidesmosome!)",
+      "right_arrows": [],
+      "key_l": "Junctional epithelium (JE) ยึดกับผิวฟันด้วย Hemidesmosomes + Internal basal lamina (ผลัดตัวเร็ว 4–6 วัน)",
+      "key_r": "Oblique fibers มีมากสุด (~80%) รับแรงบดเคี้ยวแนวดิ่ง · Transseptal fibers เชื่อมข้ามสันกระดูก (ทำให้ฟันบิดคืนรูปหลังจัดฟัน!)",
+      "trap": "ไฟเบอร์ที่เกาะระหว่างฟันซี่ข้างเคียง Transseptal ยังคงสร้างใหม่ได้แม้มีกระดูกสลายตัว!"
+    },
+    {
+      "id": 3,
+      "cluster": "c1",
+      "scope": "both",
+      "title": "3. Socransky Microbial Complexes (Red Complex · Aa · P. intermedia) (Q#5115)",
+      "nl_tag": "NL 1 Q#5115 / NL 2 Patho",
+      "left_key": "pe_c1_soc",
+      "left_cap": "พีระมิด Socransky: Red Complex (3 เชื้อ) vs A. actinomycetemcomitans (Aa)",
+      "left_arrows": [],
+      "right_key": "pe_c1_5115",
+      "right_cap": "ภาพจริง NL 1 2561 Q#5115: หินปูน/ร่องลึก -> ตรวจเชื้อ Red Complex",
+      "right_arrows": [
+        [
+          50,
+          58,
+          18,
+          82,
+          "#f87171",
+          "Subgingival Red Complex"
+        ],
+        [
+          30,
+          52,
+          82,
+          20,
+          "#fbbf24",
+          "Deep pocket anaerobes"
+        ]
+      ],
+      "key_l": "Red Complex (3 เชื้อรุนแรง): P. gingivalis (Gingipain) + T. forsythia + T. denticola · สะพานเชื่อม = F. nucleatum (Orange)!",
+      "key_r": "Aa (Leukotoxin) = Molar-Incisor pattern (วัยรุ่น Vertical defect -> Amox + Metronidazole!) · P. intermedia = เหงือกอักเสบตั้งครรภ์!",
+      "trap": "เชื้อเริ่มต้นเกาะคราบพลัค (Early colonizers) เป็น Gram(+) facultative (เช่น S. sanguinis), ไม่ใช่ Red Complex!"
+    },
+    {
+      "id": 4,
+      "cluster": "c1",
+      "scope": "both",
+      "title": "4. Supragingival vs Subgingival Calculus & Plaque Biofilm (Q#4244 / Q#4591)",
+      "nl_tag": "NL 1 Q#4244 / Q#4591",
+      "left_key": "pe_c1_4244",
+      "left_cap": "ภาพจริง NL 1 2564 Q#4244: Supragingival Calculus ด้าน Lingual ฟันหน้าล่าง",
+      "left_arrows": [
+        [
+          50,
+          46,
+          18,
+          82,
+          "#fbbf24",
+          "Wharton's duct saliva!"
+        ],
+        [
+          62,
+          36,
+          82,
+          20,
+          "#34d399",
+          "Brushite / Hydroxyapatite"
+        ]
+      ],
+      "right_key": "pe_c1_calc",
+      "right_cap": "เทียบที่มาแร่ธาตุ ผลึก & ตำแหน่งที่พบบ่อย: Supra vs Subgingival Calculus",
+      "right_arrows": [],
+      "key_l": "Supragingival = แร่ธาตุจาก น้ำลาย พบบ่อย Buccal #16/#26 (Stensen's) & Lingual #31–#41 (Wharton's)",
+      "key_r": "Subgingival = สีดำแข็ง (เลือด/Hemosiderin) แร่ธาตุจาก GCF มีผลึก Whitlockite สูง!",
+      "trap": "หินปูนไม่ได้ทำให้เหงือกอักเสบโดยตรง แต่ Plaque Biofilm มีชีวิตที่เกาะบนผิวขรุขระของหินปูนต่างหากที่เป็นตัวการ!"
+    },
+    {
+      "id": 5,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "5. AAP/EFP 2018: Health vs Gingivitis (BOP >=10%!) & Healthy Baseline",
+      "nl_tag": "AAP 2018 · BOP >=10%",
+      "left_key": "pe_c2_ging",
+      "left_cap": "เกณฑ์แยก Health (<10% BOP) vs Localized (10–30%) vs Generalized (>30%)",
+      "left_arrows": [],
+      "right_key": "pe_c2_5120",
+      "right_cap": "ภาพจริง NL 1 2561 Q#5120: เลือดออกตามไรฟัน (BOP + อักเสบรุนแรง)",
+      "right_arrows": [
+        [
+          42,
+          62,
+          18,
+          82,
+          "#f87171",
+          "Bleeding / papilla edema"
+        ],
+        [
+          62,
+          58,
+          82,
+          20,
+          "#fbbf24",
+          "Check BOP % & CAL!"
+        ]
+      ],
+      "key_l": "BOP < 10% = สุขภาพเหงือกดี (Health) · BOP 10–30% = Localized Gingivitis · BOP > 30% = Generalized Gingivitis!",
+      "key_r": "แยกขอบเขต Periodontitis: <30% ของซี่ฟัน = Localized · >=30% = Generalized · หรือ Molar-Incisor pattern!",
+      "trap": "ถ้าเคยรักษา Periodontitis แล้วตอนนี้ BOP <10%, PD <=4 mm = Reduced but Stable (แต่ Stage ยังคงเดิมตลอดชีวิต!)"
+    },
+    {
+      "id": 6,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "6. AAP/EFP 2018 Staging (I–IV: Fixed ตลอดชีวิต!) + Complexity Modifiers",
+      "nl_tag": "NL 2 Core · Stage I-IV",
+      "left_key": "pe_c2_stg",
+      "left_cap": "ตาราง Stage I–IV: CAL · RBL% · Tooth Loss · Vertical >=3 · Furcation II–III",
+      "left_arrows": [],
+      "right_key": "pe_c2_4082",
+      "right_cap": "ภาพจริง NL 1 2564 Q#4082: ผู้ป่วย DM + PD 8–10 mm + Furcation (Stage III/IV!)",
+      "right_arrows": [
+        [
+          52,
+          48,
+          18,
+          18,
+          "#f87171",
+          "Furcation involvement!"
+        ],
+        [
+          74,
+          52,
+          82,
+          82,
+          "#fbbf24",
+          "Deep vertical / RBL >33%"
+        ]
+      ],
+      "key_l": "Stage I (CAL 1–2, RBL <15%) · II (3–4, 15–33%) · III (>=5, <=4 ซี่เสีย, Vert >=3, Furc II–III) · IV (>=5 ซี่เสีย, <20 ซี่/<10 คู่สบ)!",
+      "key_r": "จุดอัปเกรด Stage II -> III: แค่พบ PD >=6 mm, Vertical >=3 mm, หรือ Furcation II/III ข้อใดข้อหนึ่ง ก็อัปขั้นทันที!",
+      "trap": "Stage กำหนดครั้งเดียวและคงเดิมตลอดชีวิต (Fixed) ไม่ลดขั้นแม้หลังทำ GTR ได้กระดูกคืน!"
+    },
+    {
+      "id": 7,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "7. AAP/EFP 2018 Grading (A / B / C: Dynamic! · %BL/Age · DM · Smoke)",
+      "nl_tag": "NL 2 · HbA1c >=7% / Smoke >=10",
+      "left_key": "pe_c2_grd",
+      "left_cap": "ตาราง Grade A/B/C: สูตร %BL/Age + Grade Modifiers (สูบบุหรี่ & เบาหวาน!)",
+      "left_arrows": [],
+      "right_key": "pe_c2_3992",
+      "right_cap": "ภาพจริง NL 1 2565 Q#3992: ชาย 20 ปี ละลายกระดูก #32–#33 (%BL/Age > 1.0 -> Grade C!)",
+      "right_arrows": [
+        [
+          52,
+          58,
+          18,
+          82,
+          "#f87171",
+          "Severe BL at age 20!"
+        ],
+        [
+          50,
+          34,
+          82,
+          20,
+          "#fbbf24",
+          "%BL/Age > 1.0 = Grade C"
+        ]
+      ],
+      "key_l": "เริ่มทุกเคสที่ Grade B เสมอ · คำนวณ %BL / Age: <0.25 = A · 0.25–1.0 = B · >1.0 = C!",
+      "key_r": "ตัวเปลี่ยนขั้นเป็น Grade C ทันที: สูบบุหรี่ >=10 มวน/วัน หรือ เบาหวาน HbA1c >= 7.0%!",
+      "trap": "Grade เปลี่ยนแปลงได้ (Dynamic) — ถ้าคุมน้ำตาล <7% หรือเลิกบุหรี่ได้ สามารถลด Grade ลงได้!"
+    },
+    {
+      "id": 8,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "8. 5 Non-Periodontitis CAL Exceptions (ห้ามวินิจฉัยเป็น Periodontitis!)",
+      "nl_tag": "NL 2 Trap (5 Exceptions!)",
+      "left_key": "pe_c2_exc",
+      "left_cap": "ข้อยกเว้น 5 ข้อที่พบ CAL >=1–2 mm แต่ 'ไม่ใช่' โรคปริทันต์อักเสบ!",
+      "left_arrows": [],
+      "right_key": "pe_c2_4978",
+      "right_cap": "ภาพจริง NL 1 2561 Q#4978: คอฟันสึก + เหงือกร่น Buccal (Non-perio CAL!)",
+      "right_arrows": [
+        [
+          42,
+          42,
+          18,
+          82,
+          "#fbbf24",
+          "Traumatic recession/wear!"
+        ],
+        [
+          66,
+          40,
+          82,
+          20,
+          "#34d399",
+          "NOT Periodontitis!"
+        ]
+      ],
+      "key_l": "จำ 5 ข้อยกเว้น: 1. เหงือกร่นจากแปรงฟัน, 2. ฟันผุคอฟัน, 3. Distal M2 จากฟันคุด M3, 4. ฝีปลายรากทะลุ PDL, 5. รากแตก VRF!",
+      "key_r": "จะวินิจฉัย Periodontitis ต้องพบ Interproximal CAL >=2 ซี่ที่ไม่ติดกัน (หรือ Buccal/Lingual >=3 mm พร้อม PD >3 mm >=2 ซี่)!",
+      "trap": "ข้อสอบหลอกบ่อยสุด: ร่องลึกด้าน Distal ของ #37/#47 จาก #38/#48 คุด = ห้ามตอบ Periodontitis!"
+    },
+    {
+      "id": 9,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "9. TAP Guideline 2025 Prognosis (Q#1784 · Tooth 4 Tiers & Patient 3 Tiers)",
+      "nl_tag": "TAP 2025 · NL 2 Q#1784",
+      "left_key": "pe_c2_tap",
+      "left_cap": "พยากรณ์โรค TAP 2025: ระดับซี่ฟัน (4 ขั้น) + ระดับผู้ป่วย (3 ขั้น + 4 Shifters)",
+      "left_arrows": [],
+      "right_key": "pe_c2_1784",
+      "right_cap": "ภาพจริง NL 2 2568 Q#1784: ซี่ #36 PD 5–6 mm ด้าน Distal + BOP (Prognosis)",
+      "right_arrows": [
+        [
+          52,
+          52,
+          18,
+          82,
+          "#fbbf24",
+          "PD 5-6 mm + BOP distal!"
+        ],
+        [
+          72,
+          34,
+          82,
+          20,
+          "#34d399",
+          "Check BL% + DM/Smoke!"
+        ]
+      ],
+      "key_l": "TAP 2025 Tooth (4 ระดับ): Favorable (BL <33%) · Questionable (33–66%, PD >=6, Furc II) · Unfavorable (>66%, Furc III) · Hopeless (ถึงปลายราก/ซ่อมไม่ได้)!",
+      "key_r": "Patient (3 ระดับ): Good (Health/Stage I–II) · Fair (Stage III) · Poor (Stage IV) · 4 ตัวกดลดขั้น: HbA1c >=7%, สูบ >=10/วัน, Plaque แย่, ขาดวินัย!",
+      "trap": "ข้อสอบ Q#1784: ซี่ที่เพิ่งเห็น PD 5–6 mm + BOP ถ้า HbA1c >=7% หรือสูบ >=10/วัน -> ลดจาก Questionable เป็น Unfavorable!"
+    },
+    {
+      "id": 10,
+      "cluster": "c3",
+      "scope": "both",
+      "title": "10. NUG (Punched-Out Papillae · Spirochetes) vs Primary Herpetic Gingivostomatitis",
+      "nl_tag": "NL 1 & NL 2 (Acute Pain!)",
+      "left_key": "pe_c3_nug",
+      "left_cap": "เทียบ NUG (Punched-out, ปวด, กลิ่นเหม็น, เชื้อ Spirochetes) vs Herpes",
+      "left_arrows": [],
+      "right_key": "pe_c3_4157",
+      "right_cap": "ภาพจริง NL 1 2564 Q#4157: โรคปริทันต์รุนแรง (ประเมินภูมิคุ้มกัน & systemic)",
+      "right_arrows": [
+        [
+          52,
+          56,
+          18,
+          82,
+          "#f87171",
+          "Severe bone loss!"
+        ],
+        [
+          30,
+          42,
+          82,
+          20,
+          "#fbbf24",
+          "Check HIV / DM / smoke"
+        ]
+      ],
+      "key_l": "NUG 3 ลักษณะเด่น: 1. Punched-out papillae · 2. ปวด + เลือดออกเอง · 3. แผ่นเทา (Pseudomembrane) + กลิ่นเหม็น!",
+      "key_r": "เชื้อ NUG: Spirochetes + Fusobacterium + P. intermedia · รักษา: ล้างออกเบาๆ + H2O2 / 0.12% CHX + Metronidazole (ถ้ามีไข้/ต่อมน้ำเหลืองโต!)",
+      "trap": "NUG มักไม่หายขาดจาก ATB อย่างเดียว ต้องกำจัด Plaque/หินปูน และจัดการความเครียด/สูบบุหรี่/ตรวจ HIV!"
+    },
+    {
+      "id": 11,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "11. Periodontal Abscess vs Endodontic Abscess (Vitality Test First!)",
+      "nl_tag": "NL 2 Emergency Triage",
+      "left_key": "pe_c3_abs",
+      "left_cap": "เทียบฝีปริทันต์ (ฟันมีชีวิต! ขอบข้าง!) vs ฝีปลายราก (ฟันตาย!)",
+      "left_arrows": [],
+      "right_key": "pe_c3_1717",
+      "right_cap": "ภาพจริง NL 2 Q#1715: ตรวจภาพรังสีแยกสิ่งแปลกปลอม/ขอบบูรณะซี่ข้างเคียง",
+      "right_arrows": [
+        [
+          54,
+          48,
+          18,
+          82,
+          "#fbbf24",
+          "Interproximal foreign body!"
+        ],
+        [
+          58,
+          60,
+          82,
+          20,
+          "#34d399",
+          "Remove factor + drain!"
+        ]
+      ],
+      "key_l": "ขั้นแรกแยก Perio vs Endo: ตรวจ Pulp Vitality! · Perio Abscess = ฟัน มีชีวิต (Vital+), บวมข้างเหงือก, เจ็บเคาะด้านข้าง -> ระบายหนองทางร่องเหงือก!",
+      "key_r": "True Combined Endo-Perio: ทำ RCT ให้เสร็จก่อนเสมอ แล้วรอ 2–3 เดือน ประเมินร่องเหงือกซ้ำก่อนผ่าตัดปริทันต์!",
+      "trap": "ฝีปริทันต์เฉียบพลันเฉพาะที่: ห้ามจ่ายแค่ Antibiotics อย่างเดียวโดยไม่ขูด/ระบายหนอง!"
+    },
+    {
+      "id": 12,
+      "cluster": "c3",
+      "scope": "both",
+      "title": "12. Drug-Induced Gingival Enlargement: 3 ยาหลัก (Q#201 · Q#1340 · Q#2006 · Q#3814)",
+      "nl_tag": "NL 1 & NL 2 (6x Photos!)",
+      "left_key": "pe_c3_201",
+      "left_cap": "ภาพจริง NL 2 2563 Q#201: ปลูกถ่ายไต (Cyclosporine!) เหงือกโตบวมหน้า",
+      "left_arrows": [
+        [
+          44,
+          28,
+          18,
+          18,
+          "#f87171",
+          "Bulbous papillae (anterior)"
+        ],
+        [
+          52,
+          74,
+          82,
+          82,
+          "#fbbf24",
+          "Rx: OHI + Switch drug!"
+        ]
+      ],
+      "right_key": "pe_c3_3814",
+      "right_cap": "ภาพจริง NL 1 2565 Q#3814: วัยรุ่น 15 ปี เหงือกโตแข็ง (Phenytoin!) & 3 ยาหลัก",
+      "right_arrows": [
+        [
+          46,
+          26,
+          18,
+          18,
+          "#c084fc",
+          "3 Drugs: Phen / Cyclo / CCB"
+        ],
+        [
+          54,
+          72,
+          82,
+          82,
+          "#34d399",
+          "Gingivectomy after Ph.1!"
+        ]
+      ],
+      "key_l": "จำ 3 กลุ่มยาตัวแม่: 1. Phenytoin (กันชัก ~50%!) · 2. Cyclosporine (ปลูกถ่ายไต Q#201/#4127 -> เปลี่ยน Tacrolimus!) · 3. Nifedipine / Amlodipine (CCB -> เปลี่ยน ACEi/ARB!)",
+      "key_r": "กลไก + Patho (Q#1340): Fibroblast เพิ่ม Collagen + ลด Collagenase (MMP), Rete ridges ยาวเป็นแท่ง, เกิด Pseudo-pocket!",
+      "trap": "การรักษาตามลำดับ: 1. OHI + SRP (Phase I) -> 2. ปรึกษาแพทย์เปลี่ยนยา (ห้ามสั่งหยุดเอง!) -> 3. Gingivectomy (ถ้ายังไม่ยุบ!)"
+    },
+    {
+      "id": 13,
+      "cluster": "c3",
+      "scope": "both",
+      "title": "13. Pyogenic Granuloma (Epulis) · Management Q#665 & Pigmentation Q#2746",
+      "nl_tag": "NL 1 Q#4034 / NL 2 Q#665",
+      "left_key": "pe_c3_665",
+      "left_cap": "ภาพจริง NL 2 Q#665: ก้อนเหงือกบวมแดงเลือดออกง่าย (Pyogenic Granuloma)",
+      "left_arrows": [
+        [
+          46,
+          56,
+          18,
+          82,
+          "#f87171",
+          "Vascular reactive lesion!"
+        ],
+        [
+          54,
+          42,
+          82,
+          20,
+          "#34d399",
+          "1st: Remove calculus!"
+        ]
+      ],
+      "right_key": "pe_c3_2746",
+      "right_cap": "ภาพจริง NL 1 2569 Q#2746: Physiologic Melanin Pigmentation (ปกติ ไม่ต้องรักษา!)",
+      "right_arrows": [
+        [
+          50,
+          26,
+          18,
+          18,
+          "#34d399",
+          "Symmetric melanin (benign)"
+        ],
+        [
+          50,
+          74,
+          82,
+          82,
+          "#fbbf24",
+          "NO biopsy needed!"
+        ]
+      ],
+      "key_l": "Pyogenic Granuloma (Q#665/#4034): ก้อนแดงเลือดออกง่าย (ตั้งครรภ์ = Pregnancy tumor) -> ขั้น 1: OHI + SRP กำจัดหินปูนก่อน แล้วจึง ตัดออก + Excisional biopsy!",
+      "key_r": "Physiologic Pigmentation (Q#2746): สีน้ำตาลสมมาตรบน Attached gingiva -> ปกติ ไม่ต้องตัดชิ้นเนื้อ/รักษา!",
+      "trap": "ถ้าผู้ป่วยตั้งครรภ์มี Pregnancy tumor เล็กและไม่รบกวนการเคี้ยว -> รอคลอดก่อน (มักยุบเองได้); ถ้าตัดต้อง ขูดถึง PDL/Periosteum กันเป็นซ้ำ!"
+    },
+    {
+      "id": 14,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "14. ลำดับการรักษาโรคปริทันต์ (Phase 0 -> I -> Re-eval -> II -> III -> IV SPT)",
+      "nl_tag": "NL 2 Core Sequence",
+      "left_key": "pe_c4_seq",
+      "left_cap": "ผัง 5 ระยะการรักษาปริทันต์ (เร่งด่วน -> Phase I -> Re-eval 4–6 wk -> II -> IV)",
+      "left_arrows": [],
+      "right_key": "pe_c4_4591",
+      "right_cap": "ภาพจริง NL 1 2563 Q#4591: Plaque & หินปูนหนาแน่น -> ต้อง Phase I (OHI+SRP) ก่อน!",
+      "right_arrows": [
+        [
+          52,
+          56,
+          18,
+          82,
+          "#34d399",
+          "Heavy plaque -> OHI + SRP!"
+        ],
+        [
+          48,
+          36,
+          82,
+          20,
+          "#fbbf24",
+          "Re-eval at 4-6 weeks!"
+        ]
+      ],
+      "key_l": "กฎเหล็ก: Emergency -> Phase I (OHI + SRP) -> Re-evaluation 4–6 สัปดาห์ -> Phase II (ผ่าตัด) -> Phase III (บูรณะ) -> Phase IV (SPT)!",
+      "key_r": "แปรงฟันผู้ป่วยปริทันต์ = Modified Bass (ขนแปรง 45° ชี้เข้า Sulcus, สั่นสั้นๆ แล้วปัด) · ซอกฟันใหญ่/Furcation = Interdental brush!",
+      "trap": "การทำ CTG / FGG ปลูกเหงือก จัดอยู่ใน Phase II (Corrective / Surgical Phase)!"
+    },
+    {
+      "id": 15,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "15. Gracey Curettes (70° Offset! · คม 1 ด้าน): 11/12 M vs 13/14 D!",
+      "nl_tag": "NL 2 HIGH-YIELD!",
+      "left_key": "pe_c4_grc",
+      "left_cap": "รหัส Gracey 1/2 ถึง 13/14 (+ 15/16 · 17/18) vs Universal Curette (90°!)",
+      "left_arrows": [],
+      "right_key": "pe_c4_ang",
+      "right_cap": "มุมทำงาน 45–90° (ดีสุด 70°) · <45° ลื่นไม่กินหินปูน · >90° บาดเนื้อเยื่อ!",
+      "right_arrows": [],
+      "key_l": "ท่องขึ้นใจ: 11/12 = Posterior Mesial · 13/14 = Posterior Distal (15/16 = M ปรับมุม, 17/18 = D ปรับมุม)! · 7/8 & 9/10 = Buccal/Lingual!",
+      "key_r": "Gracey มีคม 1 ด้าน (ด้านล่าง), เอียง 70° (ต่างจาก Universal ที่มีคม 2 ด้าน ตั้งฉาก 90°!) · สอด 0°, ขูด 60–70°!",
+      "trap": "ถ้าขูดด้วยมุม <45° จะเกิด Burnished calculus (หินปูนผิวเรียบแต่ยังค้างอยู่!) · ถ้า >90° จะฉีกผนังเหงือก!"
+    },
+    {
+      "id": 16,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "16. 0.12% CHX · Local Delivery & Systemic Antibiotics (Amox + Metronidazole!)",
+      "nl_tag": "NL 2 Adjunct Pharma",
+      "left_key": "pe_c4_adj",
+      "left_cap": "ยาเสริมปริทันต์: 0.12% CHX (Substantivity!) · Amox+Metro · Sub-antimic. Doxy",
+      "left_arrows": [],
+      "right_key": "pe_c4_ul",
+      "right_cap": "เทียบ Ultrasonic Scaler vs Hand Curette (ข้อห้าม Cardiac Pacemaker เก่า!)",
+      "right_arrows": [],
+      "key_l": "0.12% CHX ออกฤทธิ์นาน 12 ชม. (Substantivity) — เว้นหลังแปรงฟัน 30 นาที (กัน SLS ในยาสีฟันทำลายฤทธิ์!) · สูตร ATB เสริมดีสุด (Grade C / Aa) = Amoxicillin + Metronidazole (หลัง SRP!)",
+      "key_r": "Doxycycline 20 mg (SDD) = ลด MMP โฮสต์ (ไม่ฆ่าเชื้อ) · Ultrasonic: ปลายสึก 2 mm ประสิทธิภาพหาย 50%!",
+      "trap": "ข้อสอบ Pacemaker: เครื่อง Magnetostrictive รุ่นเก่าควรเลี่ยง (ใช้ Hand scaler หรือ Piezoelectric แทน!)"
+    },
+    {
+      "id": 17,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "17. Re-Evaluation (4–6 Weeks!) & Primary vs Secondary Occlusal Trauma",
+      "nl_tag": "NL 2 · 4-6 wk Re-eval!",
+      "left_key": "pe_c4_occ",
+      "left_cap": "เทียบ Primary vs Secondary Occlusal Trauma (Fremitus · Widened PDL!)",
+      "left_arrows": [],
+      "right_key": "pe_c4_3561",
+      "right_cap": "ภาพจริง NL 1 2566 Q#3561: ภาพรังสีติดตามหลังรักษาปริทันต์ (ตรวจ Lamina Dura)",
+      "right_arrows": [
+        [
+          56,
+          58,
+          18,
+          82,
+          "#34d399",
+          "Check PDL width / crest"
+        ],
+        [
+          66,
+          36,
+          82,
+          20,
+          "#fbbf24",
+          "4-6 wk re-eval rule!"
+        ]
+      ],
+      "key_l": "Primary trauma = แรงสูง บนกระดูก ปกติ · Secondary trauma = แรงปกติ บนกระดูก ที่ลดลงแล้ว (ข้อสอบชอบสลับ!)",
+      "key_r": "ตรวจ Re-evaluation หลัง SRP ที่ 4–6 สัปดาห์: ถ้า PD <=4 mm, BOP(-) -> SPT · ถ้า PD >=5 mm + BOP(+) -> Phase II Surgery!",
+      "trap": "แรงสบฟันกระแทกอย่างเดียว (Occlusal trauma) ไม่ทำให้เกิด Pocket หรือ CAL (เกิดแค่ PDL กว้าง + โยก!)"
+    },
+    {
+      "id": 18,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "18. Biologic Width / STA = 2.04 mm (JE 0.97 + CT 1.07) -> Crown Lengthening!",
+      "nl_tag": "NL 2 · STA 2.04 mm (>=3)",
+      "left_key": "pe_c5_bw",
+      "left_cap": "องค์ประกอบ Supracrestal Tissue Attachment (2.04 mm!) & ระยะถึงสันกระดูก >=3 mm",
+      "left_arrows": [],
+      "right_key": "pe_c5_cl",
+      "right_cap": "เลือกวิธี Crown Lengthening: Gingivectomy vs Apically Positioned Flap + Ostectomy",
+      "right_arrows": [],
+      "key_l": "STA / Biologic Width = 2.04 mm (JE 0.97 mm + CT attachment 1.07 mm) · ขอบครอบฟันถึงสันกระดูกต้อง >= 3.0 mm!",
+      "key_r": "ถ้ากระดูกห่างขอบครอบ <3 mm: ห้ามตัดแค่เหงือก (Gingivectomy)! ต้องเปิดแผ่นเหงือกกรอกระดูก (APF + Ostectomy) · รอก่อนพิมพ์ครอบหน้า 3–6 เดือน!",
+      "trap": "ถ้าเป็น ฟันหน้าซี่เดียว (#11/#21) อยากเก็บกระดูก/Papilla ซี่ข้าง -> พิจารณา Orthodontic extrusion!"
+    },
+    {
+      "id": 19,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "19. Periodontal Flaps: Modified Widman (MWF) vs APF vs Undisplaced Flap",
+      "nl_tag": "NL 2 Surgical Flaps",
+      "left_key": "pe_c5_flp",
+      "left_cap": "เทียบ 3 Flap หลัก: เป้าหมาย (เข้าถึงราก vs ลด Pocket vs เก็บ KTW) & Healing",
+      "left_arrows": [],
+      "right_key": "pe_c5_inc",
+      "right_cap": "3 รอยกรีดหลักของ Periodontal Flap (Internal Bevel · Crevicular · Interdental)",
+      "right_arrows": [],
+      "key_l": "MWF = เปิดเข้าไปขูดหินปูนรากลึก เก็บ Papilla/ความงามสูงสุด · APF = เลื่อนลงปลายราก กำจัด Pocket + เก็บ KTW!",
+      "key_r": "3 รอยกรีดเรียงลำดับ: 1. Internal bevel (เฉียงเข้าสันกระดูก) -> 2. Crevicular -> 3. Interdental!",
+      "trap": "การผ่าตัด MWF ให้การหายของแผลแบบ Long Junctional Epithelium (Repair), ไม่ใช่ True Regeneration!"
+    },
+    {
+      "id": 20,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "20. Osseous Surgery (Osteoplasty vs Ostectomy) & Gingivectomy (45° External Bevel)",
+      "nl_tag": "NL 2 Osseous Rules",
+      "left_key": "pe_c5_oss",
+      "left_cap": "เทียบ Osteoplasty (ไม่เอากระดูกยึดฟันออก) vs Ostectomy (กรอกระดูกยึดฟัน!)",
+      "left_arrows": [],
+      "right_key": "pe_c5_heal",
+      "right_cap": "ตารางเปรียบเทียบการหาย: Repair (Long JE) vs New Attachment vs True Regeneration",
+      "right_arrows": [],
+      "key_l": "Osteoplasty = แต่งกระดูกที่ ไม่ได้ยึดฟัน (Tori/Ledges) · Ostectomy = กรอกระดูกที่ มี PDL ยึดฟัน (เพื่อ Positive architecture / CLP)!",
+      "key_r": "Gingivectomy: กรีด External bevel 45° ชี้ขึ้นปลายฟัน — ห้ามทำใน ร่องกระดูกใต้สัน (Infrabony) หรือ KTW แคบ!",
+      "trap": "นิยาม True Regeneration ต้องมีครบ 3 อย่าง: New Cementum + New PDL + New Alveolar Bone!"
+    },
+    {
+      "id": 21,
+      "cluster": "c5",
+      "scope": "both",
+      "title": "21. Healing Timeline หลังผ่าตัด & Suturing / Periodontal Dressing (Coe-Pak)",
+      "nl_tag": "NL 2 Post-Op & Suture",
+      "left_key": "pe_c5_tim",
+      "left_cap": "Timeline การหายของแผลเหงือก: Epithelium 1–2 wk · CT 4 wk · Bone 6–12 mo",
+      "left_arrows": [],
+      "right_key": "pe_c5_sut",
+      "right_cap": "ชนิดไหมเย็บ & Periodontal Dressing (Coe-Pak — ไม่มี Eugenol!)",
+      "right_arrows": [],
+      "key_l": "ห้าม Probe หลัง SRP ก่อน 4–6 สัปดาห์ · หลัง GTR ห้าม Probe อย่างน้อย 6 เดือน (ตัดไหมปกติ 7–10 วัน)!",
+      "key_r": "Coe-Pak = แผ่นปิดแผล ไร้ Eugenol (ไม่ระคายเคืองเนื้อเยื่อ) — ไม่ได้เร่งแผลหาย, แค่ป้องกันการกระแทก!",
+      "trap": "ในเคส GTR / CTG เลือกใช้ไหม Monofilament (Nylon/PTFE) เพื่อลด Wicking (แบคทีเรียซึมตามเกลียวไหม)!"
+    },
+    {
+      "id": 22,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "22. Intrabony Defects (1 / 2 / 3-Wall) — ผนัง 3 ด้านพยากรณ์ GTR ดีที่สุด!",
+      "nl_tag": "NL 2 Defect Walls!",
+      "left_key": "pe_c6_wal",
+      "left_cap": "เทียบ Intrabony 3-Wall (ดีสุด!) vs 2-Wall (Crater) vs 1-Wall (Hemiseptal)",
+      "left_arrows": [],
+      "right_key": "pe_c6_def",
+      "right_cap": "ภาพจริง NL 2 2568 Q#1784: ตัวอย่าง Intrabony Angular Defect ข้างรากฟัน",
+      "right_arrows": [
+        [
+          56,
+          48,
+          18,
+          82,
+          "#34d399",
+          "Narrow deep vertical defect"
+        ],
+        [
+          68,
+          36,
+          82,
+          20,
+          "#fbbf24",
+          "Count remaining walls!"
+        ]
+      ],
+      "key_l": "3-Wall defect = ดีที่สุดสำหรับ GTR / EMD (เลือดเลี้ยงดี ยึดลิ่มเลือด/กราฟต์อยู่!) · 2-Wall (Interdental crater) = พบบ่อยที่สุด!",
+      "key_r": "1-Wall (Hemiseptal) = ยากสุดสำหรับ GTR · มุมกระดูกแคบ (<37°) และลึก (>=3 mm) ฟื้นตัวดีกว่ามุมกว้างตื้น!",
+      "trap": "ถ้า Horizontal bone loss -> ไม่เหมาะทำ GTR (ใช้ Phase I / Resective / SPT)!"
+    },
+    {
+      "id": 23,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "23. Furcation Involvement (Glickman I–IV · Hamp I–III) & การรักษาตามระดับ!",
+      "nl_tag": "NL 2 · Furcation Dx/Rx",
+      "left_key": "pe_c6_frc",
+      "left_cap": "เทียบ Hamp Degree I–III (Nabers Probe!) & การรักษาแต่ละระดับ",
+      "left_arrows": [],
+      "right_key": "pe_c6_fxr",
+      "right_cap": "ภาพจริง NL 1 2564 Q#4082: Furcation Involvement บนภาพรังสีฟันกรามล่าง",
+      "right_arrows": [
+        [
+          52,
+          46,
+          18,
+          18,
+          "#f87171",
+          "Mandibular Furcation!"
+        ],
+        [
+          30,
+          62,
+          82,
+          82,
+          "#34d399",
+          "Class II -> GTR!"
+        ]
+      ],
+      "key_l": "เครื่องมือตรวจ = Nabers probe (โค้ง!) · Class II กรามล่าง (Buccal) = ได้ผล GTR ดีที่สุด! · Class III = ทะลุ 2 ด้าน (คลุมเหงือก), IV = มองเห็นทะลุด้วยตา!",
+      "key_r": "ฟันกรามบนมี 3 Furcations (M, D, B — M อยู่ใกล้ Palatal!) · ฟันกรามล่างมี 2 (B, L) · ก่อน Root resection / Hemisection ต้องทำ RCT ก่อน!",
+      "trap": "Class I มักไม่เห็นเงาดำใน X-ray! ต้องคลำด้วย Nabers probe เสมอ!"
+    },
+    {
+      "id": 24,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "24. GTR Membranes (Resorbable vs e-PTFE) · Bone Grafts & EMD (Emdogain)",
+      "nl_tag": "NL 2 · True Regeneration",
+      "left_key": "pe_c6_gtr",
+      "left_cap": "กลไก 4 Cell Types (PDL ชนะ!) · ชนิดกราฟต์กระดูก 4 แบบ (Autograft = Gold Std!)",
+      "left_arrows": [],
+      "right_key": "pe_c6_mem",
+      "right_cap": "หลักเลือก Membrane: Collagen (สลายเอง) vs d-PTFE (ไม่สลาย ต้องผ่าออก!)",
+      "right_arrows": [],
+      "key_l": "Melcher's Hypothesis: กั้น Epithelium (โตเร็ว) และ Gingival CT ออก เพื่อให้ PDL cells สร้าง Cementum + PDL + Bone!",
+      "key_r": "Autograft = ครบ 3 คุณสมบัติ (Osteogenic + Inductive + Conductive!) · DFDBA = Inductive (BMP) · FDBA / Xenograft (Bio-Oss) / Alloplast = Conductive อย่างเดียว!",
+      "trap": "ข้อห้าม/ลดสำเร็จ GTR สูงสุด = สูบบุหรี่ และ Membrane exposure (ติดเชื้อ)!"
+    },
+    {
+      "id": 25,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "25. [ค้าง 2570 #9] Cairo RT1 / RT2 / RT3 & การตรวจก่อนผ่าตัดซี่ #44 (KTW + Frenum)",
+      "nl_tag": "ค้าง 2570 #9 · Cairo RT1-3!",
+      "left_key": "pe_c6_cai",
+      "left_cap": "ตาราง Cairo 2011 (RT1 = ปิดได้ 100%!) vs Miller I–IV & ข้อมูลที่ต้องตรวจเพิ่ม!",
+      "left_arrows": [],
+      "right_key": "pe_c6_4800",
+      "right_cap": "ภาพจริง NL 1 2562 Q#4800: เหงือกร่นฟันหน้าล่าง (ตรวจ Cairo RT + KTW + Frenum!)",
+      "right_arrows": [
+        [
+          44,
+          38,
+          22,
+          82,
+          "#34d399",
+          "Measure recession & KTW!"
+        ],
+        [
+          54,
+          62,
+          82,
+          82,
+          "#fbbf24",
+          "Check aberrant frenum!"
+        ]
+      ],
+      "key_l": "ค้างออก 2570 #9 — ตรวจเพิ่มก่อนรักษา #44: Cairo Recession Type (RT1–RT3) + KTW (Width of Keratinized Tissue) (+ Gingival phenotype / Frenum!)",
+      "key_r": "Cairo RT1 (ไม่มี Interproximal CAL) = ปิดรากได้ 100%! · RT2 (Interprox <= Buccal) = บางส่วน · RT3 (Interprox > Buccal) = ทำนายไม่ได้!",
+      "trap": "เทียบ Miller (1985): Class I/II ≈ RT1, Class III ≈ RT2, Class IV ≈ RT3 — Cairo ใช้ Interproximal CAL ตัดสิน!"
+    },
+    {
+      "id": 26,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "26. [ค้าง 2570 #9] CTG + CAF (ปิดรากสวยงาม!) vs FGG (เพิ่ม KTW!) & Cleft Pre-Op",
+      "nl_tag": "ค้าง 2570 #9 · CTG vs FGG!",
+      "left_key": "pe_c6_ctg",
+      "left_cap": "เทียบ CTG + CAF (Gold Std ปิดราก! แผลเพดานแคบ!) vs FGG (เพิ่ม KTW กว้าง)",
+      "left_arrows": [],
+      "right_key": "pe_c6_3323",
+      "right_cap": "ภาพจริง NL 1 2567 Q#3323: เหงือกร่นกว้าง + Black triangles (RT2/RT3 เทียบ RT1!)",
+      "right_arrows": [
+        [
+          56,
+          28,
+          20,
+          82,
+          "#34d399",
+          "RT1 (no black tri) -> CTG"
+        ],
+        [
+          48,
+          62,
+          82,
+          82,
+          "#f87171",
+          "Black tri (RT2/3) = partial!"
+        ]
+      ],
+      "key_l": "CTG + CAF = Gold Standard ปิดรากสวยงาม! (เลือดเลี้ยง 2 ทาง + แผลเพดานแคบ ปลอดภัยกว่าในผู้ป่วยตับแข็ง/เกล็ดเลือดต่ำ!) · FGG = เพิ่มความกว้าง KTW + ลึก Vestibule!",
+      "key_r": "Greater Palatine Artery บนเพดาน: อยู่ห่างขอบเหงือก 7 mm (ตื้น) / 12 mm (กลาง) / 17 mm (สูง) — หลีกเลี่ยงตัดลึกช่วง Premolar–Molar!",
+      "trap": "ข้อสอบ ซี่ #31 (CTG vs FGG): ถ้าต้องการ ปิดราก + แผลแคบสวยงาม -> CTG · ถ้าต้องการ เพิ่ม KTW / กันเหงือกร่นต่อ -> FGG!"
+    },
+    {
+      "id": 27,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "27. Peri-Implant Health vs Mucositis (ไม่สลายกระดูก!) vs Peri-Implantitis",
+      "nl_tag": "NL 2 · Q#1316 Implant!",
+      "left_key": "pe_c7_imp",
+      "left_cap": "เทียบ Peri-Implant Mucositis (BOP+ ไม่มี BL!) vs Peri-Implantitis (สลายกระดูก!)",
+      "left_arrows": [],
+      "right_key": "pe_c7_1316",
+      "right_cap": "ภาพจริง NL 2 Q#1316: ภาพรังสีรอยโรครอบรากเทียมซี่ #45 (ตรวจ Cement/Endo!)",
+      "right_arrows": [
+        [
+          46,
+          46,
+          18,
+          82,
+          "#f87171",
+          "Check bone loss / cement!"
+        ],
+        [
+          66,
+          44,
+          82,
+          20,
+          "#fbbf24",
+          "Check adjacent endo!"
+        ]
+      ],
+      "key_l": "Mucositis = BOP(+), ไม่สลายกระดูก (รักษาหายได้!) · Peri-Implantitis = BOP(+)/หนอง + กระดูกสลาย (>=3 mm หากไม่มี Baseline!)",
+      "key_r": "Q#1316 ปัจจัยเสี่ยงสำคัญ: ประวัติ Periodontitis, แปรงไม่สะอาด, ซีเมนต์ครอบล้น (Excess cement), และ การติดเชื้อจากรากฟันข้างเคียง!",
+      "trap": "การขูดรอบ Titanium Implant: ห้ามใช้หัวขูดสแตนเลสแข็ง (ขูดเป็นรอยคราบพลัคติด!) -> ใช้ Plastic / Titanium / Carbon-fiber curette!"
+    },
+    {
+      "id": 28,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "28. โรคทางระบบกับการเกิดโรคปริทันต์ (DM Bidirectional · Smoke · Pregnancy · CVD)",
+      "nl_tag": "NL 2 Systemic Links",
+      "left_key": "pe_c7_sys",
+      "left_cap": "ความสัมพันธ์สองทาง DM <-> Perio · บุหรี่ (กด BOP!) · ฮอร์โมนตั้งครรภ์",
+      "left_arrows": [],
+      "right_key": "pe_c7_3022",
+      "right_cap": "ภาพจริง NL 1 2568 Q#3022: หญิง 50 ปี เหงือกโต 10 เดือน (ซักประวัติยา/โรคระบบ!)",
+      "right_arrows": [
+        [
+          50,
+          32,
+          18,
+          18,
+          "#c084fc",
+          "Check CCB / DM / meds!"
+        ],
+        [
+          50,
+          72,
+          82,
+          82,
+          "#34d399",
+          "Screen HbA1c & smoking!"
+        ]
+      ],
+      "key_l": "DM <-> Perio (สองทาง!): รักษา SRP ช่วยลด HbA1c ลงได้ ~0.4% · คนสูบบุหรี่: เหงือกซีด BOP ต่ำปลอมๆ (Nicotine หดหลอดเลือด!) แต่กระดูกสลายเร็ว!",
+      "key_r": "หญิงตั้งครรภ์: ฮอร์โมนเลี้ยงเชื้อ P. intermedia -> ช่วงทำฟันปลอดภัยที่สุด = ไตรมาสที่ 2 (Weeks 14–27)!",
+      "trap": "ถ้าพบผู้ป่วยเหงือกโตผิดปกติ/เลือดออกมากไม่สมกับพลัค -> ซักประวัติ ยา CCB/Phenytoin/Cyclosporine + ตรวจ CBC (Leukemia!)!"
+    },
+    {
+      "id": 29,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "29. Supportive Periodontal Therapy (SPT · Merin Recall Intervals!)",
+      "nl_tag": "NL 2 · Phase IV Recall",
+      "left_key": "pe_c7_spt",
+      "left_cap": "ความถี่นัด SPT ตามความเสี่ยง (ทุก 3 เดือน!) & กิจกรรม 4 ขั้นในวัน Recall",
+      "left_arrows": [],
+      "right_key": "pe_c7_3471",
+      "right_cap": "ภาพจริง NL 1 2566 Q#3471: Severe Perio -> ถอนทั้งปาก & รากเทียม 4 ตัว (ต้อง SPT!)",
+      "right_arrows": [
+        [
+          50,
+          56,
+          18,
+          82,
+          "#34d399",
+          "Implant SPT q3-6 mo!"
+        ],
+        [
+          52,
+          34,
+          82,
+          20,
+          "#fbbf24",
+          "Monitor BOP + X-ray!"
+        ]
+      ],
+      "key_l": "ระยะเวลานัด SPT มาตรฐาน = ทุก 3 เดือน เพราะเชื้อก่อโรคปริทันต์งอกกลับมาเต็มร่องเหงือกใน 9–11 สัปดาห์!",
+      "key_r": "4 ขั้นตอน วัน SPT: 1. อัปเดตประวัติโรค/ยา -> 2. ตรวจ PD/BOP/Plaque/Mobility -> 3. OHI ซ้ำจุดอ่อน + SRP เฉพาะจุด -> 4. นัดครั้งถัดไป!",
+      "trap": "คนไข้ ปลูกรากเทียมหลังถอนฟันจาก Severe Periodontitis (Q#3471) มีความเสี่ยง Peri-implantitis สูงมาก -> ต้องนัด SPT เข้มทุก 3–4 เดือน!"
+    },
+    {
+      "id": 30,
+      "cluster": "c7",
+      "scope": "both",
+      "title": "30. สรุปจุดตัดทองคำ Periodontics หน้าห้องสอบ NL 1 & NL 2 (Quick Check)",
+      "nl_tag": "Golden Cutoffs Sheet",
+      "left_key": "pe_c7_gold",
+      "left_cap": "รวมตัวเลขออกซ้ำ 100%: BOP · STA · Re-eval · Cairo · HbA1c · Gracey",
+      "left_arrows": [],
+      "right_key": "pe_c7_ok",
+      "right_cap": "ภาพจริง NL 2 2569 Q#2006: เช็กลิสต์สาเหตุเหงือกโต & ประวัติยาก่อนตัดสินใจรักษา",
+      "right_arrows": [
+        [
+          50,
+          32,
+          18,
+          18,
+          "#fbbf24",
+          "Drug? Plaque? Systemic?"
+        ],
+        [
+          50,
+          74,
+          82,
+          82,
+          "#34d399",
+          "Phase I -> Re-eval 4-6 wk"
+        ]
+      ],
+      "key_l": "ท่อง 6 ตัวเลขจบ: BOP 10/30% · STA 2.04 mm (>=3) · Re-eval 4–6 wk · SPT 3 mo · HbA1c 7% / Smoke 10 · Gracey 11/12 M, 13/14 D!",
+      "key_r": "ค้าง 2570 #9: ตรวจ Cairo RT1–3 + KTW · RT1 = ปิด 100% · CTG = ปิดรากสวย (แผลแคบ) · FGG = เพิ่ม KTW!",
+      "trap": "อย่าลืม 5 ข้อยกเว้น Non-Perio CAL (โดยเฉพาะ Distal #37/#47 จากฟันคุด #38/#48) และ Stage คงเดิมตลอดชีวิต!"
+    }
+  ],
+  "triage_cases": [
+    {
+      "id": 1,
+      "title": "Case 1: 45yo Male · CAL 6 mm, 2 Teeth Lost, HbA1c 8.2% + Smokes 15/d",
+      "chief": "ผู้ป่วยชาย 45 ปี ฟันโยก สูญเสียฟันจากปริทันต์ 2 ซี่ (เหลือ 26 ซี่) พบ PD 7 mm และ CAL สูงสุด 6 mm",
+      "maneuvers": [
+        {
+          "label": "ตรวจ HbA1c & ประวัติสูบบุหรี่",
+          "result": "HbA1c = 8.2% (>=7.0%!) · สูบบุหรี่ 15 มวน/วัน (>=10/วัน!)"
+        },
+        {
+          "label": "ประเมิน Severity & Complexity",
+          "result": "CAL >=5 mm, RBL >33%, เสียฟัน <=4 ซี่, PD >=6 mm -> Stage III!"
+        }
+      ],
+      "options": [
+        "Stage II · Grade B",
+        "Stage III · Grade C (Questionable -> Unfavorable!)",
+        "Stage IV · Grade A",
+        "Gingivitis"
+      ],
+      "ans": 1,
+      "explain": "CAL >=5 + เสียฟัน <=4 ซี่ + PD >=6 = Stage III (Fixed ตลอดชีวิต!) · HbA1c >=7% หรือสูบ >=10 มวน/วัน -> Grade C และลด Questionable -> Unfavorable ใน TAP 2025!"
+    },
+    {
+      "id": 2,
+      "title": "Case 2: [ค้าง 2570 #9] Tooth #44 Facial Recession 4 mm, 0 Interprox. CAL",
+      "chief": "หญิง 32 ปี เสียวฟันซี่ #44 เหงือกด้าน Buccal ร่น 4 mm ต้องการปิดรากฟันให้สวยงามที่สุด",
+      "maneuvers": [
+        {
+          "label": "วัด Interproximal CAL (Cairo 2011)",
+          "result": "Interproximal CAL = 0 (Papilla สมบูรณ์ ไม่เห็น CEJ ด้านข้าง) -> Cairo RT1!"
+        },
+        {
+          "label": "ตรวจ KTW / Gingival Phenotype / Frenum",
+          "result": "KTW เหลือ 1.5 mm, Thin phenotype, ไม่มี aberrant frenum รบกวน"
+        }
+      ],
+      "options": [
+        "ตรวจ Caries risk อย่างเดียว",
+        "ตรวจ Cairo RT1 + KTW (+ Phenotype/Frenum) -> ปิดรากได้ 100% ด้วย CAF + CTG!",
+        "ถอนฟันซี่ #44",
+        "จ่ายยา Amoxicillin 7 วัน"
+      ],
+      "ans": 1,
+      "explain": "ค้างออก 2570 #9! ไม่มี Interproximal CAL = Cairo RT1 (=Miller I/II) พยากรณ์ปิดรากได้ 100% ด้วย Subepithelial Connective Tissue Graft (CTG) + Coronal Advancement Flap (CAF) ใน Phase II!"
+    },
+    {
+      "id": 3,
+      "title": "Case 3: [ค้าง 2570 #9] Tooth #31 Thin/No KTW in Cirrhosis (Low Platelets)",
+      "chief": "ชาย 56 ปี ตับแข็ง เกล็ดเลือดต่ำเล็กน้อย เหงือกซี่ #31 ร่นมาก ไม่มี KTW ต้องการเลือกกราฟต์เหงือก",
+      "maneuvers": [
+        {
+          "label": "เทียบแผลเพดานปาก (Donor Site)",
+          "result": "CTG = แผลปิด/แคบ (เลือดออกน้อย ปลอดภัยกว่า!) · FGG = แผลเปิดกว้าง (เสี่ยงเลือดออก!)"
+        },
+        {
+          "label": "เทียบเป้าหมายการรักษา",
+          "result": "CTG = ปิดรากสวยงามสูงสุด · FGG = เพิ่มความกว้าง KTW & ลึก Vestibule"
+        }
+      ],
+      "options": [
+        "CTG (แผลเพดานแคบ ปลอดภัยกว่า + ปิดรากสวย) เทียบ FGG (เพิ่ม KTW แผลเปิดกว้าง!)",
+        "FGG เท่านั้นในผู้ป่วยตับแข็ง",
+        "Gingivectomy",
+        "Laser bleaching"
+      ],
+      "ans": 0,
+      "explain": "CTG ให้แผลเพดานแบบปิด/แคบ ปลอดภัยกว่าในผู้ป่วยตับแข็ง/เกล็ดเลือดต่ำ และปิดรากสวยงามที่สุด ส่วน FGG เด่นเรื่องเพิ่มความกว้าง KTW และลึก Vestibule (ระวัง Greater Palatine Artery 7/12/17 mm)!"
+    },
+    {
+      "id": 4,
+      "title": "Case 4: Deep Subgingival Margin on #15 — Bone Sounding 1.5 mm!",
+      "chief": "เตรียมครอบฟันซี่ #15 หลัง RCT ขอบฟันหักอยู่ใต้เหงือก เหงือกขอบครอบซี่เดิมแดงบวมเรื้อรัง",
+      "maneuvers": [
+        {
+          "label": "Bone Sounding วัดระยะ Margin -> Crest",
+          "result": "วัดได้เพียง 1.5 mm (< 3.0 mm -> ละเมิด STA / Biologic Width 2.04 mm!)"
+        },
+        {
+          "label": "ตรวจความกว้าง KTW",
+          "result": "KTW = 4.0 mm (เพียงพอสำหรับเปิด APF ไม่ต้องทำ FGG เพิ่ม)"
+        }
+      ],
+      "options": [
+        "Gingivectomy อย่างเดียว",
+        "APF + Ostectomy (Crown Lengthening ให้ได้ Margin -> Crest >= 3.0 mm!)",
+        "พิมพ์ครอบทับลงไปเลย",
+        "ขัดหินปูนอย่างเดียว"
+      ],
+      "ans": 1,
+      "explain": "STA / Biologic Width = 2.04 mm (JE 0.97 + CT 1.07)! ถ้า Margin->Crest <3 mm ห้ามตัดแค่เหงือก (Tissue rebound & แดงเรื้อรัง!) ต้องเปิด APF + Ostectomy!"
+    },
+    {
+      "id": 5,
+      "title": "Case 5: Isolated 9 mm Pocket on Distal of #47 Next to Impacted #48",
+      "chief": "ชาย 26 ปี ตรวจฟันทั่วไป ไม่มีอาการปวด แต่พบร่องลึก 9 mm เฉพาะด้าน Distal ของ #47",
+      "maneuvers": [
+        {
+          "label": "ตรวจ BOP% และฟันซี่อื่นทั่วปาก",
+          "result": "BOP ทั่วปาก = 8% (<10%) ไม่มีกระดูกสลายในซี่อื่นเลย"
+        },
+        {
+          "label": "ถ่าย Panoramic / Periapical #47–#48",
+          "result": "พบ #48 นอนขวางเบียดติดราก Distal #47 ชัดเจน!"
+        }
+      ],
+      "options": [
+        "Localized Stage III Periodontitis",
+        "NON-Periodontitis CAL Exception (Distal M2 from M3!) — จัดการฟันคุด #48!",
+        "Generalized Stage IV",
+        "NUP"
+      ],
+      "ans": 1,
+      "explain": "1 ใน 5 ข้อยกเว้น Non-Perio CAL Exceptions! ร่องลึกด้าน Distal ของฟันกรามซี่ที่ 2 จากฟันคุดซี่ที่ 3 ห้ามวินิจฉัยเป็น Periodontitis!"
+    },
+    {
+      "id": 6,
+      "title": "Case 6: Kidney Transplant 30yo (Q#201) — Bulbous Anterior Gingiva",
+      "chief": "หญิง 30 ปี ปลูกถ่ายไต 1 ปี เหงือกหน้าโตแข็งเป็นตุ่ม บวมแดง มี Pseudo-pocket 5–6 mm",
+      "maneuvers": [
+        {
+          "label": "ซักประวัติยาประจำตัว",
+          "result": "รับประทาน Cyclosporine หลังปลูกถ่ายไต (+ Amlodipine ควบคุมความดัน!)"
+        },
+        {
+          "label": "ตรวจปริมาณ Plaque / Calculus",
+          "result": "มี Plaque & หินปูนสะสมร่วมด้วย -> ยิ่งกระตุ้น Fibroblast!"
+        }
+      ],
+      "options": [
+        "ผ่าตัด Gingivectomy ทันทีโดยไม่คุยแพทย์",
+        "สั่งหยุด Cyclosporine เอง",
+        "1. Phase I (OHI + SRP) -> 2. ปรึกษาแพทย์เปลี่ยนยา (เช่น Tacrolimus) -> 3. Gingivectomy หากยังไม่ยุบ!",
+        "จ่ายยา Metronidazole"
+      ],
+      "ans": 2,
+      "explain": "Drug-induced gingival enlargement (Phenytoin / Cyclosporine / Nifedipine-Amlodipine): ห้ามหยุดยาเอง! ทำ Phase I ก่อน + ปรึกษาแพทย์เปลี่ยนยา + ผ่าตัด Gingivectomy หากยังค้าง!"
+    },
+    {
+      "id": 7,
+      "title": "Case 7: 20yo Male · Molar-Incisor Deep Vertical Defects + Pus",
+      "chief": "ชาย 20 ปี สุขภาพแข็งแรง คราบพลัคน้อยมาก แต่กระดูกซี่ #32–#33 และ #36 ละลายลึกมาก (Q#3992)",
+      "maneuvers": [
+        {
+          "label": "คำนวณ %BL / Age (Grade)",
+          "result": "RBL ~50% / อายุ 20 = 2.5 (> 1.0 -> Grade C ทันที!)"
+        },
+        {
+          "label": "พิจารณาเชื้อก่อโรคเด่น",
+          "result": "Molar-Incisor pattern = A. actinomycetemcomitans (Aa, Leukotoxin!)"
+        }
+      ],
+      "options": [
+        "S. mutans + Fluorides",
+        "A. actinomycetemcomitans (Aa, Leukotoxin!) -> Amoxicillin + Metronidazole หลัง SRP!",
+        "Candida + Nystatin",
+        "HSV-1 + Acyclovir"
+      ],
+      "ans": 1,
+      "explain": "Molar-Incisor pattern (วัยรุ่นกระดูกสลายเร็ว Grade C) เด่นเชื้อ Aa (สร้าง Leukotoxin ฆ่า PMN!) -> สูตร ATB เสริมดีสุดคือ Amoxicillin + Metronidazole (หลัง SRP เท่านั้น)!"
+    },
+    {
+      "id": 8,
+      "title": "Case 8: Implant #45 (Q#1316) — BOP+, Pus & 4 mm Bone Loss",
+      "chief": "ผู้ป่วยปูรากเทียม #45 มา 3 ปี มีเลือดออกและหนองซึมเวลา Probe รอบครอบรากเทียม",
+      "maneuvers": [
+        {
+          "label": "ถ่าย Periapical #45 (Q#1316)",
+          "result": "กระดูกสลายรูปชาม ~4 mm รอบคอ Implant + พบเงา Excess cement ใต้ขอบครอบ!"
+        },
+        {
+          "label": "ตรวจเครื่องมือที่จะใช้ขูดทำความสะอาด",
+          "result": "ผิว Implant เป็น Titanium -> ห้ามใช้ Stainless steel scaler!"
+        }
+      ],
+      "options": [
+        "Peri-implant Mucositis / ใช้ Plastic curette",
+        "Peri-implantitis / ห้ามใช้ Stainless steel scaler (ใช้ Titanium / Plastic / Carbon!)",
+        "Periodontal health / ใช้ Ultrasonic ปกติ",
+        "Dry socket / ล้าง Alvogyl"
+      ],
+      "ans": 1,
+      "explain": "BOP+ หนอง + กระดูกสลาย (>=3 mm หากไม่มี baseline) = Peri-implantitis! ห้ามขูด Titanium ด้วยเหล็กสแตนเลสแข็ง (เกิดรอยขีดข่วนสะสมพลัค)!"
+    }
+  ],
+  "quiz": [
+    {
+      "id": 1,
+      "level": "NL1",
+      "q": "บริเวณใดในช่องปากที่ 'ไม่มี' Mucogingival Junction (MGJ) และ Alveolar mucosa?",
+      "opts": [
+        "Mandibular facial",
+        "Hard palate (เพดานแข็ง!)",
+        "Maxillary facial",
+        "Mandibular lingual"
+      ],
+      "ans": 1,
+      "why": "เพดานแข็งเป็นเยื่อบุ masticatory mucosa ทั้งหมด ไม่มี alveolar mucosa และไม่มี MGJ!"
+    },
+    {
+      "id": 2,
+      "level": "NL1",
+      "q": "สูตรการคำนวณความกว้างของ Attached Gingiva ที่ถูกต้องคือ?",
+      "opts": [
+        "KTW + PD",
+        "KTW - Probing depth (PD)",
+        "CEJ + MGJ",
+        "PD - BOP"
+      ],
+      "ans": 1,
+      "why": "Attached gingiva = Keratinized tissue width (KTW) ลบด้วย Probing depth (PD)!"
+    },
+    {
+      "id": 3,
+      "level": "NL1",
+      "q": "Junctional epithelium (JE) ยึดติดกับผิวฟันด้วยโครงสร้างใด?",
+      "opts": [
+        "Desmosomes",
+        "Hemidesmosomes + Internal basal lamina",
+        "Gap junctions",
+        "Sharpey's fibers"
+      ],
+      "ans": 1,
+      "why": "JE ยึดกับฟันด้วย Hemidesmosomes และ Internal basal lamina (ผลัดตัวเร็ว 4–6 วัน)!"
+    },
+    {
+      "id": 4,
+      "level": "NL1",
+      "q": "กลุ่มเส้นใย PDL หลักที่มีมากที่สุด (~80%) และรับแรงบดเคี้ยวแนวดิ่ง (Intrusive) คือ?",
+      "opts": [
+        "Horizontal",
+        "Oblique fibers",
+        "Apical",
+        "Transseptal"
+      ],
+      "ans": 1,
+      "why": "Oblique fibers (~80%) ต้านแรงกดแนวดิ่ง ส่วน Transseptal เชื่อมข้ามฟันทำให้ฟันบิดคืนรูปหลังจัดฟัน!"
+    },
+    {
+      "id": 5,
+      "level": "NL1",
+      "q": "เชื้อ 3 ตัวใน Red Complex ของ Socransky คือข้อใด?",
+      "opts": [
+        "S. mutans, Lactobacillus, Candida",
+        "P. gingivalis, T. forsythia, T. denticola",
+        "F. nucleatum, P. intermedia, S. sanguinis",
+        "Aa, E. faecalis, Actinomyces"
+      ],
+      "ans": 1,
+      "why": "Red Complex = P. gingivalis + T. forsythia + T. denticola (late colonizers ในร่องลึก)!"
+    },
+    {
+      "id": 6,
+      "level": "NL1",
+      "q": "เชื้อเด่นที่สร้าง Leukotoxin ทำลาย PMN ในโรคปริทันต์รูปแบบ Molar-Incisor ในวัยรุ่นคือ?",
+      "opts": [
+        "P. intermedia",
+        "A. actinomycetemcomitans (Aa)",
+        "T. denticola",
+        "S. oralis"
+      ],
+      "ans": 1,
+      "why": "Aa สร้าง Leukotoxin ฆ่า neutrophils พบเด่นใน Molar-Incisor pattern (Grade C)!"
+    },
+    {
+      "id": 7,
+      "level": "NL1",
+      "q": "แร่ธาตุของ Subgingival calculus มาจากแหล่งใด และมีผลึกชนิดใดเด่น?",
+      "opts": [
+        "น้ำลาย / Brushite",
+        "Gingival Crevicular Fluid (GCF) / Whitlockite",
+        "เลือดล้วน / Oxalate",
+        "น้ำดื่ม / Fluoride"
+      ],
+      "ans": 1,
+      "why": "Subgingival calculus ได้แร่ธาตุจาก GCF (serum) สีดำจากเลือด และเด่นผลึก Whitlockite (Mg)!"
+    },
+    {
+      "id": 8,
+      "level": "NL2",
+      "q": "เกณฑ์ BOP% สำหรับวินิจฉัย Health vs Localized vs Generalized Gingivitis (AAP 2018) คือ?",
+      "opts": [
+        "<5 / 5-20 / >20%",
+        "<10% = Health · 10–30% = Loc · >30% = Gen",
+        "<20 / 20-50 / >50%",
+        "<30 / 30-60 / >60%"
+      ],
+      "ans": 1,
+      "why": "AAP/EFP 2018: BOP <10% Health, 10–30% Localized gingivitis, >30% Generalized gingivitis!"
+    },
+    {
+      "id": 9,
+      "level": "NL2",
+      "q": "Stage ใดที่กำหนดว่าสูญเสียฟันจากโรคปริทันต์ >=5 ซี่ หรือเหลือฟัน <20 ซี่ (<10 คู่สบ)?",
+      "opts": [
+        "Stage I",
+        "Stage II",
+        "Stage III",
+        "Stage IV"
+      ],
+      "ans": 3,
+      "why": "Stage IV = Severe + Masticatory dysfunction / tooth loss >=5 ซี่ หรือเหลือ <20 ซี่!"
+    },
+    {
+      "id": 10,
+      "level": "NL2",
+      "q": "ข้อใดถูกต้องเกี่ยวกับ Stage และ Grade ตาม AAP/EFP 2018?",
+      "opts": [
+        "Stage เปลี่ยนได้, Grade คงเดิม",
+        "Stage คงเดิมตลอดชีวิต (Fixed) · Grade ปรับเปลี่ยนได้ (Dynamic)",
+        "ทั้งคู่คงเดิมตลอดชีวิต",
+        "ทั้งคู่ลดขั้นได้หลัง SRP"
+      ],
+      "ans": 1,
+      "why": "Stage = Fixed ตลอดชีวิต | Grade = Dynamic ปรับตาม HbA1c / การสูบบุหรี่ได้!"
+    },
+    {
+      "id": 11,
+      "level": "NL2",
+      "q": "Grade Modifier ใดที่อัปขั้นผู้ป่วยเป็น Grade C ทันที?",
+      "opts": [
+        "HbA1c 6.2%",
+        "สูบบุหรี่ 5 มวน/วัน",
+        "HbA1c >= 7.0% หรือ สูบบุหรี่ >= 10 มวน/วัน",
+        "%BL/Age = 0.5"
+      ],
+      "ans": 2,
+      "why": "Grade C Triggers: %BL/Age >1.0, สูบ >=10 มวน/วัน, หรือ DM HbA1c >=7.0%!"
+    },
+    {
+      "id": 12,
+      "level": "NL2",
+      "q": "ข้อใด 'ไม่ใช่' 1 ใน 5 ข้อยกเว้น Non-Periodontitis CAL Exceptions?",
+      "opts": [
+        "เหงือกร่นจากแปรงฟัน",
+        "Distal ของฟันกรามซี่ 2 จากฟันคุดซี่ 3",
+        "Vertical root fracture (VRF)",
+        "Interproximal CAL >=5 mm บนฟันกราม 3 ซี่ที่ไม่ติดกัน"
+      ],
+      "ans": 3,
+      "why": "Interproximal CAL >=2 ซี่ไม่ติดกัน = Periodontitis จริง! ส่วน 5 ข้อยกเว้นคือ Recession, Cervical caries, Distal M2, Endo sinus, VRF!"
+    },
+    {
+      "id": 13,
+      "level": "NL2",
+      "q": "ตาม TAP Guideline 2025 หากผู้ป่วยมี HbA1c >=7% หรือสูบ >=10/วัน พยากรณ์ซี่ใดจะถูกปรับลดลง?",
+      "opts": [
+        "Hopeless -> Favorable",
+        "Questionable -> Unfavorable",
+        "Good -> Hopeless",
+        "ไม่มีผลต่อ Prognosis"
+      ],
+      "ans": 1,
+      "why": "4 Shifters ใน TAP 2025 (HbA1c >=7%, สูบ >=10/วัน, plaque แย่, ขาดวินัย) ปรับ Questionable -> Unfavorable!"
+    },
+    {
+      "id": 14,
+      "level": "NL2",
+      "q": "ลักษณะคลาสสิก 'Punched-out interdental papillae + แผ่นเทา + กลิ่นเหม็น + ปวดมาก' คือโรคใด?",
+      "opts": [
+        "Primary herpetic gingivostomatitis",
+        "NUG (Necrotizing Ulcerative Gingivitis)",
+        "Desquamative gingivitis",
+        "Physiologic pigmentation"
+      ],
+      "ans": 1,
+      "why": "NUG เด่น Punched-out papillae, Pseudomembrane เทา, กลิ่นเหม็น, เชื้อ Fusospirochetal!"
+    },
+    {
+      "id": 15,
+      "level": "NL2",
+      "q": "ข้อใดแยก Periodontal Abscess ออกจาก Endodontic Abscess ได้แม่นยำที่สุด?",
+      "opts": [
+        "สีของเหงือก",
+        "Pulp Vitality Test (Perio = Vital+ / Endo = Non-vital!)",
+        "อายุผู้ป่วย",
+        "ขนาดริมฝีปาก"
+      ],
+      "ans": 1,
+      "why": "Perio abscess ฟันมีชีวิต (Vital+) บวมขอบข้าง ร่องกว้าง · Endo abscess ฟันตาย (Non-vital)!"
+    },
+    {
+      "id": 16,
+      "level": "NL2",
+      "q": "ใน True Combined Endo-Perio Lesion ควรรักษาส่วนใดเป็น 'อันดับแรก'?",
+      "opts": [
+        "ทำ GTR ทันที",
+        "ทำ RCT ให้เสร็จก่อน แล้วรอ 2–3 เดือนประเมินซ้ำ!",
+        "ถอนฟันทันที",
+        "ตัดเหงือก Gingivectomy"
+      ],
+      "ans": 1,
+      "why": "Endo-Perio combined ต้องทำ RCT ก่อนเสมอ แล้ว Re-eval 2–3 เดือนก่อนพิจารณา Perio surgery!"
+    },
+    {
+      "id": 17,
+      "level": "NL1",
+      "q": "3 กลุ่มยาหลักที่ทำให้เกิด Drug-Induced Gingival Enlargement คือ?",
+      "opts": [
+        "Amox, Ibuprofen, Paracetamol",
+        "Phenytoin, Cyclosporine, Nifedipine/Amlodipine (CCB)",
+        "Warfarin, Aspirin, Clopidogrel",
+        "Metformin, Statin, Omeprazole"
+      ],
+      "ans": 1,
+      "why": "Phenytoin (กันชัก), Cyclosporine (ปลูกถ่ายไต Q#201), Nifedipine/Amlodipine (CCB)!"
+    },
+    {
+      "id": 18,
+      "level": "NL2",
+      "q": "การแปรงฟันที่แนะนำมากที่สุดสำหรับผู้ป่วยโรคปริทันต์คือเทคนิคใด?",
+      "opts": [
+        "Horizontal scrub",
+        "Modified Bass (45 deg เข้า sulcus)",
+        "Fones circular",
+        "Stillman roll อย่างเดียว"
+      ],
+      "ans": 1,
+      "why": "Modified Bass ขนแปรง 45° เข้า sulcus กำจัด subgingival plaque ได้ดีที่สุด!"
+    },
+    {
+      "id": 19,
+      "level": "NL2",
+      "q": "Gracey curette คู่ใดใช้ขูดด้าน 'Mesial' และ 'Distal' ของฟันหลังตามลำดับ?",
+      "opts": [
+        "1/2 และ 3/4",
+        "7/8 และ 9/10",
+        "11/12 (Mesial) และ 13/14 (Distal)",
+        "13/14 (Mesial) และ 11/12 (Distal)"
+      ],
+      "ans": 2,
+      "why": "Gracey 11/12 = Posterior Mesial · 13/14 = Posterior Distal (70° offset, คม 1 ด้านล่าง)!"
+    },
+    {
+      "id": 20,
+      "level": "NL2",
+      "q": "มุมทำงานที่เหมาะสม (Optimal working angulation) ของ Curette และผลถ้ามุม <45° คือ?",
+      "opts": [
+        "30° / ตัดเนื้อเยื่อ",
+        "60–70° / <45° จะ Burnish หินปูน (ลื่นไม่หลุด!)",
+        "95° / ขูดสะอาดสุด",
+        "0° / ขูดแรงสุด"
+      ],
+      "ans": 1,
+      "why": "สอดที่ 0°, ขูดที่ 60–70° (<45° Burnish หินปูน · >90° ฉีกผนังเหงือก)!"
+    },
+    {
+      "id": 21,
+      "level": "NL2",
+      "q": "เหตุใดจึงต้องรอ 30 นาทีหลังแปรงฟันก่อนบ้วนน้ำยา 0.12% Chlorhexidine (CHX)?",
+      "opts": [
+        "ให้ฟันแห้ง",
+        "ป้องกัน SLS ในยาสีฟันยับยั้งฤทธิ์ CHX!",
+        "เพิ่มคราบสีน้ำตาล",
+        "ลดฟลูออไรด์ในกระดูก"
+      ],
+      "ans": 1,
+      "why": "Sodium Lauryl Sulfate (SLS) เป็นประจุลบ จะจับกับ CHX ประจุบวกทำให้หมดฤทธิ์!"
+    },
+    {
+      "id": 22,
+      "level": "NL2",
+      "q": "ควรนัดตรวจ Re-evaluation หลังทำ SRP ในช่วงเวลาใด?",
+      "opts": [
+        "3 วัน",
+        "4–6 สัปดาห์!",
+        "6 เดือน",
+        "1 ปี"
+      ],
+      "ans": 1,
+      "why": "หลัง SRP รอเนื้อเยื่อ CT หาย 4–6 สัปดาห์ จึง Probe ประเมินซ้ำเพื่อตัดสิน SPT vs Phase II!"
+    },
+    {
+      "id": 23,
+      "level": "NL2",
+      "q": "Supracrestal Tissue Attachment (Biologic Width) มีค่าเฉลี่ยเท่าใด และขอบครอบต้องห่างสันกระดูกอย่างน้อยกี่ mm?",
+      "opts": [
+        "1.0 mm / >=1.5 mm",
+        "2.04 mm (JE 0.97 + CT 1.07) / >= 3.0 mm!",
+        "4.0 mm / >=5.0 mm",
+        "0.5 mm / >=1.0 mm"
+      ],
+      "ans": 1,
+      "why": "STA = JE 0.97 + CT 1.07 = 2.04 mm · ขอบครอบถึงสันกระดูกต้อง >=3.0 mm!"
+    },
+    {
+      "id": 24,
+      "level": "NL2",
+      "q": "ข้อใดคือความต่างระหว่าง Osteoplasty กับ Ostectomy?",
+      "opts": [
+        "เหมือนกัน",
+        "Osteoplasty ไม่กรอกระดูกยึดฟัน · Ostectomy กรอกระดูกที่มี PDL ยึดฟัน!",
+        "Osteoplasty ทำเฉพาะในฟันหน้า",
+        "Ostectomy ไม่แตะต้องกระดูกเลย"
+      ],
+      "ans": 1,
+      "why": "Osteoplasty แต่ง ledges/tori (no support loss) · Ostectomy กรอกระดูกยึดฟัน (CLP / positive arch)!"
+    },
+    {
+      "id": 25,
+      "level": "NL2",
+      "q": "การหายของแผลแบบใดที่ถือว่าเป็น 'True Regeneration' อย่างแท้จริง?",
+      "opts": [
+        "Long junctional epithelium",
+        "New Cementum + New PDL + New Alveolar Bone ครบ 3 อย่าง!",
+        "Ankylosis",
+        "Scar collagen"
+      ],
+      "ans": 1,
+      "why": "MWF/SRP มักหายแบบ Long JE (Repair) · True Regeneration (GTR/EMD) ต้องได้ Cementum+PDL+Bone ใหม่!"
+    },
+    {
+      "id": 26,
+      "level": "NL2",
+      "q": "Intrabony defect แบบใดและ Furcation ระดับใดที่ตอบสนองต่อ GTR ได้ดีที่สุด?",
+      "opts": [
+        "1-Wall / Class III",
+        "3-Wall Defect + Mandibular Class II Furcation!",
+        "Horizontal BL / Class IV",
+        "0-Wall / Class I"
+      ],
+      "ans": 1,
+      "why": "3-Wall defect (เลือดเลี้ยงดี/คงพื้นที่) และ Mandibular buccal Class II furcation ได้ผล GTR สูงสุด!"
+    },
+    {
+      "id": 27,
+      "level": "NL2",
+      "q": "กระดูกปลูกถ่าย (Bone graft) ชนิดใดมีครบทั้ง Osteogenic + Osteoinductive + Osteoconductive?",
+      "opts": [
+        "Xenograft (Bio-Oss)",
+        "Autograft (กระดูกผู้ป่วยเอง!)",
+        "FDBA",
+        "Alloplast (HA/beta-TCP)"
+      ],
+      "ans": 1,
+      "why": "มีเพียง Autograft เท่านั้นที่มีเซลล์มีชีวิต (Osteogenic)! DFDBA = Inductive (BMP); Bio-Oss = Conductive!"
+    },
+    {
+      "id": 28,
+      "level": "NL2",
+      "q": "[ค้าง 2570 #9] Cairo RT ใดที่พยากรณ์ Complete Root Coverage ได้ 100%?",
+      "opts": [
+        "Cairo RT1 (ไม่มี Interproximal CAL!)",
+        "Cairo RT2",
+        "Cairo RT3",
+        "Miller Class IV"
+      ],
+      "ans": 0,
+      "why": "Cairo RT1 (Interproximal CAL = 0) = ปิดรากได้ 100% ด้วย CAF + CTG!"
+    },
+    {
+      "id": 29,
+      "level": "NL2",
+      "q": "หากเปรียบเทียบ CTG กับ FGG ในผู้ป่วยที่ต้องการปิดรากสวยงาม vs เพิ่มความกว้าง KTW?",
+      "opts": [
+        "FGG ปิดรากสวย, CTG เพิ่ม KTW",
+        "CTG ปิดรากสวย+แผลเพดานแคบ · FGG เพิ่ม KTW + ลึก vestibule!",
+        "เหมือนกันทุกด้าน",
+        "ทั้งคู่อยู่ใน Phase I"
+      ],
+      "ans": 1,
+      "why": "ค้าง 2570 #9! ทั้งคู่อยู่ใน Phase II (Corrective) · CTG = ปิดราก/แผลแคบ · FGG = เพิ่ม KTW!"
+    },
+    {
+      "id": 30,
+      "level": "NL2",
+      "q": "ระยะเวลานัด Supportive Periodontal Therapy (SPT) มาตรฐานสำหรับผู้ป่วย Periodontitis คือ?",
+      "opts": [
+        "ทุก 3 เดือน (เชื้อกลับมาใน 9–11 สัปดาห์!)",
+        "ทุก 2 ปี",
+        "ทุก 5 ปี",
+        "ไม่ต้องนัดอีกหลังผ่าตัด"
+      ],
+      "ans": 0,
+      "why": "Subgingival pathogens งอกกลับมาเต็มร่องใน 9–11 สัปดาห์ -> มาตรฐาน SPT คือทุก 3 เดือน!"
+    }
+  ],
+  "glossary": [
+    {
+      "term": "AAP/EFP 2018 & TAP 2025 Core (BOP / Stage / Grade / 5 Exceptions)",
+      "note": "BOP <10% Health | 10-30% Localized Gingivitis | >30% Generalized Gingivitis. Stage I-IV Fixed for life (Stage IV: >=5 teeth lost / <20 teeth). Grade A-C Dynamic (%BL/Age >1.0, HbA1c >=7%, Smoke >=10/d -> Grade C). 5 Non-Perio CAL exceptions incl. Distal M2 from M3 & VRF. TAP 2025: Favorable / Questionable / Unfavorable / Hopeless."
+    },
+    {
+      "term": "Instrumentation & Adjuncts (Gracey 70° · CHX · SDD · Ultrasonic)",
+      "note": "Gracey 11/12 (15/16) Mesial · 13/14 (17/18) Distal · 70° offset, 1 cutting edge (lower) vs Universal 90° (2 edges). Insert 0°, work 60-70° (<45° burnished calculus!). 0.12% CHX substantivity 12h (wait 30 min after SLS!). Doxycycline 20 mg (SDD anti-MMP). Check unshielded Pacemaker for Magnetostrictive scaler."
+    },
+    {
+      "term": "STA 2.04 mm (Biologic Width) · Flaps · Healing & Suturing",
+      "note": "STA = JE 0.97 + CT 1.07 = 2.04 mm (crown margin->crest >=3.0 mm!). Attached + Marginal gingiva = KTW. Flaps: MWF (access/esthetics, Long Junctional Epithelium) vs APF (pocket reduction/preserves KTW) vs Undisplaced. 3 incisions: Internal bevel -> Crevicular -> Interdental. Osteoplasty vs Ostectomy. Coe-Pak (non-eugenol). Sling suture (APF) & Vertical mattress (GTR/evert); Monofilament reduces wicking!"
+    },
+    {
+      "term": "Intrabony · Furcation · GTR · [ค้าง 2570 #9] Cairo RT1–3 & CTG vs FGG",
+      "note": "3-Wall defect & Mandibular Class II furcation (Nabers probe!) best for GTR (Melcher). Autograft = Osteogenic+Inductive+Conductive; DFDBA = Inductive; FDBA/Bio-Oss/Alloplast = Conductive; EMD = amelogenin. Overdue #9: Cairo RT1 (100% CRC, Miller I/II) -> CTG+CAF (small palate wound, Greater Palatine Artery 7/12/17 mm!); FGG -> increase KTW; Cleft pre-op gingivitis+frenum."
+    },
+    {
+      "term": "Microbiology · Acute · Drug-Induced · Systemic · Peri-Implant & SPT",
+      "note": "Red Complex (P. gingivalis, T. forsythia, T. denticola) + Aa (Leukotoxin -> Amoxicillin+Metronidazole) + P. intermedia (pregnancy). Supra (Stensen/Wharton, Brushite) vs Sub (GCF, Whitlockite). NUG (punched-out, pseudomembrane, spirochetes) vs NUP (HIV). Drugs: Phenytoin, Cyclosporine (->Tacrolimus), Nifedipine/Amlodipine. Diabetes (bidirectional, SRP lowers HbA1c ~0.4%). Peri-implantitis (excess cement, Titanium/plastic curette). SPT q3 mo (9-11 wk rebound)."
+    }
+  ],
+  "references": [
+    {
+      "id": "AAP2018",
+      "cite": "Tonetti MS, Greenwell H, Kornman KS. Staging and grading of periodontitis: Framework and proposal of a new classification and case definition (AAP/EFP 2018). J Periodontol. 2018;89(Suppl 1):S159-S172."
+    },
+    {
+      "id": "Cairo2011",
+      "cite": "Cairo F, Nieri M, Cincinelli S, Mervelt J, Pagliaro U. The interproximal clinical attachment level to classify gingival recessions and predict root coverage outcomes. J Clin Periodontol. 2011;38(7):661-666."
+    },
+    {
+      "id": "TAP2025",
+      "cite": "Thai Association of Periodontology (TAP) Clinical Guideline 2025 — Prognosis (Tooth 4-Tier / Patient 3-Tier & 4 Risk Shifters)."
+    },
+    {
+      "id": "Carranza13",
+      "cite": "Newman MG, Takei HH, Klokkevold PR, Carranza FA. Newman and Carranza's Clinical Periodontology. 13th ed. Elsevier; 2019."
+    },
+    {
+      "id": "PMC11579835",
+      "cite": "Inflammation indices in association with periodontitis and cancer. (2024) PMC11579835 · DOI: 10.1111/prd.12612"
+    },
+    {
+      "id": "PMC11371653",
+      "cite": "Spatial mapping of mobile genetic elements and their bacterial hosts in complex microbiomes. (2024) PMC11371653 · DOI: 10.1038/s41564-024-01735-5"
+    },
+    {
+      "id": "PMC10665588",
+      "cite": "Biomaterial scaffolds in maxillofacial bone tissue engineering: A review of recent advances. (2024) PMC10665588 · DOI: 10.1016/j.bioactmat.2023.10.031"
+    },
+    {
+      "id": "PMC11277074",
+      "cite": "Developments in Alloplastic Bone Grafts and Barrier Membrane Biomaterials for Periodontal Guided Tissue and Bone Regeneration Therapy. (2024) PMC11277074 · DOI: 10.3390/ijms25147746"
+    },
+    {
+      "id": "PMC12428962",
+      "cite": "Molecular and Immunomodulatory Mechanisms of Statins in Inflammation and Cancer Therapeutics with Emphasis on the NF-κB, NLRP3 Inflammasome, and Cytokine Regulatory Axes. (2025) PMC12428962 · DOI: 10.3390/ijms26178429"
+    },
+    {
+      "id": "PMC11175961",
+      "cite": "Dependable approaches to hypertension management: A review. (2024) PMC11175961 · DOI: 10.1097/md.0000000000038560"
+    },
+    {
+      "id": "PMC10925018",
+      "cite": "Treatment of excessive gingival display using conventional esthetic crown lengthening versus computer guided esthetic crown lengthening: (a randomized clinical trial). (2024) PMC10925018 · DOI: 10.1186/s12903-024-04080-5"
+    },
+    {
+      "id": "PMC11089581",
+      "cite": "Identification, Evaluation, and Correction of Supracrestal Tissue Attachment (Previously Biologic Width) Violation: A Case Presentation With Literature Review. (2024) PMC11089581 · DOI: 10.7759/cureus.58128"
+    }
+  ]
+};
+    const IMG_DIR = 'perio_assets/';
+
+    function makeCam(yaw, pitch, zoom, dist) { return { yaw, pitch, zoom, dist }; }
+    function rot3(p, yaw, pitch) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const x1 = p[0] * cy - p[2] * sy;
+      const z1 = p[0] * sy + p[2] * cy;
+      const y2 = p[1] * cp - z1 * sp;
+      const z2 = p[1] * sp + z1 * cp;
+      return [x1, y2, z2];
+    }
+    function proj3(p, cam, cx, cy, sc) {
+      const [x, y, z] = rot3(p, cam.yaw, cam.pitch);
+      const f = (cam.dist * cam.zoom) / (cam.dist + z * sc);
+      return [cx + x * sc * f, cy - y * sc * f, z, f];
+    }
+    function getThemeColors() {
+      return {
+        bg: '#0f172a', text: '#f8fafc', muted: '#cbd5e1',
+        border: 'rgba(148,163,184,0.35)', primary: '#34d399', sky: '#38bdf8',
+        warn: '#fbbf24', danger: '#f87171', purple: '#c084fc',
+      };
+    }
+    function attachOrbit(canvas, cam, redraw) {
+      let dragging = false, lx = 0, ly = 0;
+      canvas.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        cam.yaw += (e.clientX - lx) * 0.011;
+        cam.pitch = Math.max(-1.15, Math.min(1.15, cam.pitch + (e.clientY - ly) * 0.011));
+        lx = e.clientX; ly = e.clientY; redraw();
+      });
+      const stop = () => { dragging = false; };
+      canvas.addEventListener('pointerup', stop); canvas.addEventListener('pointercancel', stop);
+      canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = Math.max(0.65, Math.min(1.65, cam.zoom * (e.deltaY > 0 ? 0.93 : 1.07))); redraw(); }, { passive: false });
+    }
+    function fitCanvas(canvas, cssHeight) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(260, canvas.clientWidth || canvas.parentElement.clientWidth || 520);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(cssHeight * dpr);
+      canvas.style.height = cssHeight + 'px';
+      const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssHeight };
+    }
+    function drawPoly3(ctx, pts, cam, cx, cy, scale, fill, stroke, lw = 1.5) {
+      const pp = pts.map(p => proj3(p, cam, cx, cy, scale));
+      ctx.beginPath(); ctx.moveTo(pp[0][0], pp[0][1]);
+      for (let i = 1; i < pp.length; i++) ctx.lineTo(pp[i][0], pp[i][1]);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+    function drawSphere3(ctx, p, r, cam, cx, cy, scale, colMain, colHi) {
+      const [sx, sy, , f] = proj3(p, cam, cx, cy, scale);
+      const sr = Math.max(2.5, r * f);
+      const g = ctx.createRadialGradient(sx - sr*0.3, sy - sr*0.3, sr*0.1, sx, sy, sr);
+      g.addColorStop(0, colHi || '#fff'); g.addColorStop(1, colMain);
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    }
+    function drawLine3(ctx, a, b, cam, cx, cy, sc, col, lw = 3, dash = []) {
+      const pa = proj3(a, cam, cx, cy, sc), pb = proj3(b, cam, cx, cy, sc);
+      ctx.save(); ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke(); ctx.restore();
+    }
+    function drawLabelPill(ctx, text, x, y, color, align = 'center') {
+      ctx.save(); ctx.font = '700 12px sans-serif';
+      const tw = ctx.measureText(text).width;
+      const padX = 6, boxW = tw + padX * 2, boxH = 20;
+      let bx = x - boxW / 2;
+      if (align === 'left') bx = x - padX;
+      else if (align === 'right') bx = x - boxW + padX;
+      const cw = (ctx.canvas && ctx.canvas.clientWidth) ? ctx.canvas.clientWidth : 320;
+      bx = Math.max(6, Math.min(cw - boxW - 6, bx));
+      const by = y - 14;
+      ctx.fillStyle = 'rgba(15,23,42,0.92)'; ctx.strokeStyle = color; ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 5); else ctx.rect(bx, by, boxW, boxH);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.fillText(text, bx + padX, y); ctx.restore();
+    }
+    function drawBox3(ctx, x0, x1, y0, y1, z0, z1, cam, cx, cy, sc, fills, stroke, lw = 1.2) {
+      const faces = [
+        { pts: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], f: fills.front || fills.all },
+        { pts: [[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]], f: fills.back || fills.all },
+        { pts: [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]], f: fills.left || fills.all },
+        { pts: [[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]], f: fills.right || fills.all },
+        { pts: [[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]], f: fills.top || fills.all },
+        { pts: [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], f: fills.bot || fills.all },
+      ];
+      faces.forEach(fc => { fc.z = fc.pts.reduce((acc, p) => acc + rot3(p, cam.yaw, cam.pitch)[2], 0) / 4; });
+      faces.sort((a, b) => b.z - a.z);
+      faces.forEach(fc => drawPoly3(ctx, fc.pts, cam, cx, cy, sc, fc.f, stroke, lw));
+    }
+
+    const state = {
+      tab: 'lab3d',
+      activeLab: 1,
+      scope: 'all', cluster: 'all', search: '',
+      arrowsOn: true, maskOn: false,
+      // Lab 1: STA 2.04mm / CLP
+      l1Dist: 1.6, // 0.5..4.5 mm margin->crest
+      l1Ktw: 4.0,  // 1..5 mm
+      l1Esth: false,
+      l1Cam: makeCam(-0.26, 0.16, 1.0, 440),
+      // Lab 2: Intrabony 1/2/3-Wall & Furcation + GTR
+      l2Mode: '3wall', // 3wall | 2wall | 1wall | furc2 | furc3
+      l2Membrane: true,
+      l2Cam: makeCam(-0.34, 0.24, 1.0, 440),
+      // Lab 3: [OVERDUE #9] Cairo RT1-3 & CTG vs FGG
+      l3Cairo: 'RT1', // RT1 | RT2 | RT3
+      l3Graft: 'ctg', // ctg | fgg
+      l3Cirrh: false,
+      l3Cam: makeCam(-0.22, 0.15, 1.0, 440),
+      // Lab 4: AAP 2018 / TAP 2025 / Gracey 70 deg angle
+      l4Hba1c: 6.4,
+      l4Smoke: 0,
+      l4Angle: 70,
+      l4Bop: 22,
+      // Triage & Quiz
+      triageIdx: 0, triageRevealed: {}, triageAnswers: {},
+      quizAnswers: {}, quizFilter: 'all',
+    };
+
+    const badgeStyle = 'style="background:rgba(15,23,42,0.90);color:#f8fafc;border-color:rgba(148,163,184,0.45);"';
+    function arrowSvgMarkup(arrList) {
+      if (!arrList || !arrList.length) return '';
+      const defs = arrList.map((a, i) => `<marker id="ah-${i}-${a[4].slice(1)}" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="${a[4]}" /></marker>`).join('');
+      const body = arrList.map((a, i) => {
+        const [tx, ty, bx, by, col, lbl] = a;
+        const x1 = bx*6.4, y1 = by*4.4, x2 = tx*6.4, y2 = ty*4.4;
+        const cl = String(lbl).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+        const tw = Math.min(220, cl.length * 7.4 + 18);
+        const rx = Math.max(4, Math.min(636 - tw, x1 - tw/2));
+        const ry = Math.max(4, Math.min(412, y1 - 12));
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="5" stroke-opacity="0.7" />
+                <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2.6" marker-end="url(#ah-${i}-${col.slice(1)})" />
+                <rect x="${rx}" y="${ry}" width="${tw}" height="22" rx="6" fill="rgba(10,14,24,0.9)" stroke="${col}" stroke-width="1.6" />
+                <text x="${rx+tw/2}" y="${ry+15}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">${cl}</text>`;
+      }).join('');
+      return `<defs>${defs}</defs>${body}`;
+    }
+    function rk(t) { return `<span class="recall-key" tabindex="0">${t}</span>`; }
+    function updateRecallBar() {
+      const bar = document.getElementById('recallBar');
+      if (!state.maskOn) { bar.classList.add('hidden'); bar.classList.remove('flex'); return; }
+      bar.classList.remove('hidden'); bar.classList.add('flex');
+      document.getElementById('recallStats').textContent = `โหมดฝึกจำเปิดอยู่ · เฉลยแล้ว ${document.querySelectorAll('.recall-key.revealed').length} / ${document.querySelectorAll('.recall-key').length} จุด`;
+    }
+    function wIsMobile() { return window.innerWidth < 640; }
+
+    function renderLab3D() {
+      const pills = [
+        [1, 'Lab 1: STA 2.04mm & Crown Lengthening'],
+        [2, 'Lab 2: Intrabony 1/2/3-Wall & Furc + GTR'],
+        [3, 'Lab 3: [ค้าง #9] Cairo RT1–3 & CTG vs FGG'],
+        [4, 'Lab 4: AAP 2018 · TAP 2025 · Gracey 70°'],
+      ].map(([id, l]) => `<button data-lab="${id}" type="button" class="lab-pill px-3 py-1.5 rounded-xl text-xs font-bold border shrink-0 ${state.activeLab===id?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('');
+
+      let inner = '';
+      if (state.activeLab === 1) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvP1" class="stage3d"></canvas>
+              <div id="p1Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">Margin->Crest:</span>
+                <input id="p1Dist" type="range" min="0.5" max="4.5" step="0.5" value="${state.l1Dist}" class="flex-1 min-w-0" />
+                <span id="p1DistVal" class="font-bold shrink-0">${state.l1Dist.toFixed(1)}mm</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">KTW:</span>
+                <input id="p1Ktw" type="range" min="1" max="5" step="0.5" value="${state.l1Ktw}" class="flex-1 min-w-0" />
+                <span id="p1KtwVal" class="font-bold shrink-0">${state.l1Ktw.toFixed(1)}mm</span>
+              </label>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">ตัวเลือกคลินิก (STA = 2.04 mm)</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="p1EsthBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l1Esth?'border-[var(--warning)] bg-[var(--warning)] text-[#0f172a]':'border-[var(--border)] bg-[var(--card)]'}">Esthetic Zone #11–#21: ${state.l1Esth?'เปิด':'ปิด'}</button>
+                <button id="p1Reset" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">รีเซ็ตมุม 3D</button>
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                <strong>JE = 0.97 mm</strong> + <strong>CT = 1.07 mm</strong> = <strong>STA 2.04 mm</strong><br/>ต้องเว้น Margin -> Bone Crest <strong>&gt;= 3.0 mm</strong>!
+              </div>
+            </div>
+            <div id="p1Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>`;
+      else if (state.activeLab === 2) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvP2" class="stage3d"></canvas>
+              <div id="p2Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">เลือกชนิดร่องกระดูก / Furcation</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[['3wall','3-Wall (ดีสุด GTR!)'],['2wall','2-Wall (Crater)'],['1wall','1-Wall (Hemiseptal)'],['furc2','Furcation Class II'],['furc3','Furcation Class III']].map(([k,l])=>`<button data-p2m="${k}" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l2Mode===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`).join('')}
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="p2MemBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l2Membrane?'border-[var(--success)] bg-[var(--success)] text-[#0f172a]':'border-[var(--border)] bg-[var(--card)]'}">GTR Membrane: ${state.l2Membrane?'ใส่ (กัน Epith!)':'ไม่ใส่ (Long JE)'}</button>
+                <button id="p2Reset" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">รีเซ็ตมุม 3D</button>
+              </div>
+            </div>
+            <div id="p2Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>`;
+      else if (state.activeLab === 3) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvP3" class="stage3d"></canvas>
+              <div id="p3Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">[ค้าง 2570 #9] Cairo 2011 &amp; กราฟต์เหงือก</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[['RT1','RT1 (100%!)'],['RT2','RT2 (บางส่วน)'],['RT3','RT3 (ทำนายไม่ได้)']].map(([k,l])=>`<button data-p3c="${k}" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l3Cairo===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`).join('')}
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[['ctg','CTG + CAF (ปิดราก!)'],['fgg','FGG (เพิ่ม KTW!)']].map(([k,l])=>`<button data-p3g="${k}" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l3Graft===k?'border-[var(--warning)] bg-[var(--warning)] text-[#0f172a]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`).join('')}
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="p3CirBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l3Cirrh?'border-[var(--error)] bg-[var(--error)] text-white':'border-[var(--border)] bg-[var(--card)]'}">ผู้ป่วยตับแข็ง/เกล็ดเลือดต่ำ: ${state.l3Cirrh?'ใช่':'ไม่'}</button>
+                <button id="p3Reset" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">รีเซ็ตมุม 3D</button>
+              </div>
+            </div>
+            <div id="p3Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>`;
+      else inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvP4" class="stage3d"></canvas>
+              <div id="p4Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <label class="flex items-center gap-1.5 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">HbA1c:</span>
+                <input id="p4Hba" type="range" min="5" max="10" step="0.5" value="${state.l4Hba1c}" class="flex-1 min-w-0" />
+                <span id="p4HbaVal" class="font-bold shrink-0">${state.l4Hba1c.toFixed(1)}%</span>
+              </label>
+              <label class="flex items-center gap-1.5 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">Smoke:</span>
+                <input id="p4Smk" type="range" min="0" max="20" step="5" value="${state.l4Smoke}" class="flex-1 min-w-0" />
+                <span id="p4SmkVal" class="font-bold shrink-0">${state.l4Smoke}/d</span>
+              </label>
+              <label class="flex items-center gap-1.5 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">Gracey°:</span>
+                <input id="p4Ang" type="range" min="0" max="105" step="15" value="${state.l4Angle}" class="flex-1 min-w-0" />
+                <span id="p4AngVal" class="font-bold shrink-0">${state.l4Angle}°</span>
+              </label>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div id="p4Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-2"></div>
+          </div>
+        </div>`;
+
+      return `<section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-3 min-w-0">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">${pills}</div>
+        ${inner}
+      </section>`;
+    }
+
+    function drawP1() {
+      const cv = document.getElementById('cvP1'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 270 : 340);
+      const th = getThemeColors(), cam = state.l1Cam, cx = w/2, cy = h*0.54, sc = Math.min(w, h) * 0.28;
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const d = state.l1Dist; // margin->crest
+      const crestY = -0.35;
+      const marginY = crestY + d * 0.28;
+      const violated = d < 3.0;
+      const needFgg = state.l1Ktw < 2.0;
+
+      // Alveolar bone crest block
+      drawBox3(ctx, -1.25, 1.25, -1.05, crestY, -0.55, 0.55, cam, cx, cy, sc, { all: 'rgba(226,232,240,0.22)' }, '#94a3b8', 1.2);
+      // Root & Crown
+      drawBox3(ctx, -0.45, 0.45, -0.95, 0.95, -0.35, 0.35, cam, cx, cy, sc, { all: 'rgba(248,250,252,0.78)' }, '#cbd5e1', 1.3);
+      // STA biologic width zone (2.04 mm above crest)
+      drawBox3(ctx, -0.68, 0.68, crestY, crestY + 2.04 * 0.28, -0.44, 0.44, cam, cx, cy, sc,
+        { all: violated ? 'rgba(248,113,113,0.42)' : 'rgba(52,211,153,0.34)' }, violated ? th.danger : th.primary, 1.6);
+      // Crown margin ring
+      drawLine3(ctx, [-0.52, marginY, 0.38], [0.52, marginY, 0.38], cam, cx, cy, sc, violated ? th.danger : th.sky, 4);
+
+      const [lx1, ly1] = proj3([0.92, marginY + 0.12, 0.4], cam, cx, cy, sc);
+      drawLabelPill(ctx, `Margin->Crest ${d.toFixed(1)}mm`, lx1, ly1, violated ? th.danger : th.primary, 'left');
+      const [lx2, ly2] = proj3([-0.92, crestY + 0.28, 0.4], cam, cx, cy, sc);
+      drawLabelPill(ctx, 'STA = 2.04mm', lx2, ly2, th.warn, 'right');
+      const [lx3, ly3] = proj3([0, -0.78, 0.5], cam, cx, cy, sc);
+      drawLabelPill(ctx, 'Alveolar Crest', lx3, ly3, th.sky, 'center');
+
+      ctx.textAlign = 'left'; ctx.fillStyle = th.muted; ctx.font = '600 12px sans-serif';
+      ctx.fillText(`ลากหมุน 3D · KTW ${state.l1Ktw.toFixed(1)}mm`, 12, h - 12);
+
+      const txPlan = violated
+        ? (state.l1Esth ? 'Orthodontic Extrusion (Forced Eruption) หรือ APF+Ostectomy รอ 3–6 เดือน!' : 'APF + Ostectomy (Crown Lengthening กรอกระดูกให้ได้ >=3.0 mm!)')
+        : (state.l1Ktw >= 3.0 ? 'Gingivectomy ONLY (ไม่ต้องกรอกระดูก เพราะ Margin->Crest >=3 mm!)' : 'พอเพียงด้าน STA — เก็บ KTW ด้วย APF ไม่ตัดเหงือกทิ้ง!');
+      document.getElementById('p1Badge').textContent = violated ? `VIOLATION (<3 mm): ${d.toFixed(1)} mm!` : `SAFE STA (>=3 mm): ${d.toFixed(1)} mm`;
+      document.getElementById('p1Readout').innerHTML = `<div class="font-bold text-sm">แผนจัดการขอบครอบ &amp; STA</div>
+        <div><strong>สถานะ:</strong> ${violated?'<span class="text-[var(--error)] font-bold">ละเมิด Biologic Width (2.04 mm)!</span>':'<span class="text-[var(--success)] font-bold">ปลอดภัย (ไม่ละเมิด STA)</span>'}</div>
+        <div><strong>แนวทางแนะนำ:</strong> ${txPlan}</div>
+        <div><strong>KTW (${state.l1Ktw.toFixed(1)} mm):</strong> ${needFgg?'<span class="text-[var(--warning)] font-bold">แคบ (&lt;2 mm) ควรหลีกเลี่ยง Gingivectomy!</span>':'เพียงพอ'}</div>
+        <div class="pt-1 border-t border-[var(--border)]"><strong>รอก่อนพิมพ์ครอบ:</strong> ${state.l1Esth?'Esthetic Zone = <strong>3–6 เดือน</strong>':'ฟันหลัง = <strong>6–8 สัปดาห์</strong>'}</div>`;
+    }
+
+    function drawP2() {
+      const cv = document.getElementById('cvP2'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 270 : 340);
+      const th = getThemeColors(), cam = state.l2Cam, cx = w/2, cy = h*0.56, sc = Math.min(w, h) * 0.27;
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      // Root pillar
+      drawBox3(ctx, -0.35, 0.35, -0.95, 0.85, -0.35, 0.35, cam, cx, cy, sc, { all: 'rgba(248,250,252,0.75)' }, '#cbd5e1', 1.3);
+      const m = state.l2Mode;
+      // Draw bone walls depending on defect type
+      const wallCol = 'rgba(251,191,36,0.34)';
+      drawBox3(ctx, -1.05, 1.05, -1.05, -0.55, -0.75, 0.75, cam, cx, cy, sc, { all: wallCol }, '#fbbf24', 1.2); // base
+      if (m === '3wall' || m === '2wall' || m === '1wall') {
+        drawBox3(ctx, 0.45, 1.05, -0.55, 0.28, -0.75, 0.75, cam, cx, cy, sc, { all: wallCol }, '#fbbf24', 1.2); // distal wall
+      }
+      if (m === '3wall' || m === '2wall') {
+        drawBox3(ctx, -0.45, 0.45, -0.55, 0.28, -0.82, -0.46, cam, cx, cy, sc, { all: wallCol }, '#fbbf24', 1.2); // lingual wall
+      }
+      if (m === '3wall') {
+        drawBox3(ctx, -1.05, -0.45, -0.55, 0.28, -0.75, 0.75, cam, cx, cy, sc, { all: wallCol }, '#fbbf24', 1.2); // mesial wall
+      }
+      if (m === 'furc2' || m === 'furc3') {
+        // second root + furcation tunnel gap
+        drawBox3(ctx, 0.52, 0.96, -0.95, 0.35, -0.35, 0.35, cam, cx, cy, sc, { all: 'rgba(248,250,252,0.65)' }, '#cbd5e1', 1.2);
+        drawSphere3(ctx, [0.43, -0.15, 0.0], 0.16, cam, cx, cy, sc, th.danger, '#fecaca');
+      }
+      if (state.l2Membrane) {
+        drawPoly3(ctx, [[-0.9, 0.34, -0.6], [0.95, 0.34, -0.6], [0.95, 0.34, 0.6], [-0.9, 0.34, 0.6]], cam, cx, cy, sc, 'rgba(52,211,153,0.34)', th.primary, 2);
+      }
+
+      const [lx1, ly1] = proj3([0, 0.95, 0], cam, cx, cy, sc);
+      drawLabelPill(ctx, state.l2Membrane ? 'GTR Barrier (Blocks Epith!)' : 'No Barrier -> Long JE!', lx1, ly1, state.l2Membrane ? th.primary : th.danger, 'center');
+      const lbl = { '3wall': '3-Wall Defect', '2wall': '2-Wall (Crater)', '1wall': '1-Wall (Hemiseptal)', furc2: 'Furcation Class II', furc3: 'Furcation Class III' }[m];
+      document.getElementById('p2Badge').textContent = `${lbl} · ${state.l2Membrane ? 'GTR ON' : 'No Membrane'}`;
+      const info = {
+        '3wall': 'พยากรณ์ <strong>GTR/EMD ดีที่สุด!</strong> เลือดเลี้ยงจากกระดูก 3 ด้าน ยึดกราฟต์/ลิ่มเลือดมั่นคง',
+        '2wall': 'พบ <strong>บ่อยที่สุด (Interdental crater)</strong> -> GTR + Bone graft หรือ resective',
+        '1wall': 'พยากรณ์ GTR <strong>ต่ำสุด</strong> (เลือดเลี้ยงน้อย ยึดกราฟต์ยาก) -> Resective / Ortho',
+        furc2: 'ตรวจด้วย <strong>Nabers probe</strong> (>=3 mm ไม่ทะลุ) -> <strong>Mandibular Buccal ได้ผล GTR ดีสุด!</strong>',
+        furc3: 'ทะลุ 2 ด้าน (คลุมเหงือก) -> <strong>Tunneling / Hemisection (RCT ก่อน!) / Extract</strong>',
+      }[m];
+      document.getElementById('p2Readout').innerHTML = `<div class="font-bold text-sm">${lbl}</div>
+        <div>${info}</div>
+        <div class="pt-1 border-t border-[var(--border)]"><strong>ผลลัพธ์การหาย:</strong> ${state.l2Membrane?'<span class="text-[var(--success)] font-bold">True Regeneration</span> (Cementum + PDL + Bone ใหม่!)':'<span class="text-[var(--warning)] font-bold">Repair (Long Junctional Epithelium)</span>'}</div>
+        <div><strong>Bone Graft #1:</strong> <strong>Autograft</strong> (ครบ 3 คุณสมบัติ!) · <strong>DFDBA</strong> = Inductive (BMP)</div>`;
+    }
+
+    function drawP3() {
+      const cv = document.getElementById('cvP3'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 270 : 340);
+      const th = getThemeColors(), cam = state.l3Cam, cx = w/2, cy = h*0.54, sc = Math.min(w, h) * 0.28;
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      // Crown & exposed root
+      drawBox3(ctx, -0.45, 0.45, 0.22, 0.96, -0.30, 0.30, cam, cx, cy, sc, { all: 'rgba(248,250,252,0.86)' }, '#e2e8f0', 1.3);
+      drawBox3(ctx, -0.36, 0.36, -0.65, 0.22, -0.26, 0.26, cam, cx, cy, sc, { all: 'rgba(253,224,71,0.55)' }, '#fbbf24', 1.2);
+      // Interproximal papillae height by Cairo RT1/RT2/RT3
+      const papY = state.l3Cairo === 'RT1' ? 0.26 : (state.l3Cairo === 'RT2' ? -0.10 : -0.45);
+      drawBox3(ctx, -1.10, -0.40, -0.75, papY, -0.34, 0.34, cam, cx, cy, sc, { all: 'rgba(244,114,182,0.55)' }, '#f472b6', 1.2);
+      drawBox3(ctx, 0.40, 1.10, -0.75, papY, -0.34, 0.34, cam, cx, cy, sc, { all: 'rgba(244,114,182,0.55)' }, '#f472b6', 1.2);
+      // Graft patch over exposed root
+      const gTop = state.l3Graft === 'ctg' ? Math.min(0.24, papY) : -0.12;
+      drawBox3(ctx, -0.44, 0.44, -0.65, gTop, 0.27, 0.38, cam, cx, cy, sc,
+        { all: state.l3Graft === 'ctg' ? 'rgba(52,211,153,0.68)' : 'rgba(251,191,36,0.68)' }, state.l3Graft === 'ctg' ? th.primary : th.warn, 1.8);
+
+      const [lx1, ly1] = proj3([0, 0.56, 0.35], cam, cx, cy, sc);
+      drawLabelPill(ctx, state.l3Graft === 'ctg' ? 'CTG + CAF (100% if RT1)' : 'FGG (Increases KTW)', lx1, ly1, state.l3Graft === 'ctg' ? th.primary : th.warn, 'center');
+      const [lx2, ly2] = proj3([-0.82, papY - 0.18, 0.35], cam, cx, cy, sc);
+      drawLabelPill(ctx, state.l3Cairo, lx2, ly2, state.l3Cairo === 'RT1' ? th.primary : (state.l3Cairo === 'RT2' ? th.warn : th.danger), 'right');
+
+      const crc = { RT1: '100% (CRC Predictable!)', RT2: 'บางส่วน (Partial)', RT3: 'ทำนายไม่ได้ (Unpredictable)' }[state.l3Cairo];
+      document.getElementById('p3Badge').textContent = `ค้าง #9 · Cairo ${state.l3Cairo} · ${state.l3Graft.toUpperCase()}`;
+      const warnCir = (state.l3Cirrh && state.l3Graft === 'fgg')
+        ? '<div class="p-2 rounded-lg border border-[var(--error)] bg-[var(--error)]/15 text-[var(--error)] font-bold">ระวัง! ผู้ป่วยตับแข็ง/เกล็ดเลือดต่ำ -> FGG แผลเพดานเปิดกว้างเสี่ยงเลือดออก! เลือก CTG แทน!</div>'
+        : (state.l3Cirrh ? '<div class="text-[var(--success)] font-bold">เหมาะ! CTG แผลเพดานปิดแคบ ปลอดภัยกว่าในผู้ป่วยตับแข็ง/เกล็ดเลือดต่ำ!</div>' : '');
+      document.getElementById('p3Readout').innerHTML = `<div class="font-bold text-sm">Cairo ${state.l3Cairo} (= ${state.l3Cairo==='RT1'?'Miller I/II':state.l3Cairo==='RT2'?'Miller III':'Miller IV'})</div>
+        <div><strong>พยากรณ์ปิดราก:</strong> ${crc}</div>
+        <div><strong>ตรวจเพิ่มก่อนรักษา (#44):</strong> Cairo Type + <strong>KTW</strong> + Phenotype / Frenum</div>
+        <div><strong>Greater Palatine Artery:</strong> ห่าง CEJ <strong>7 / 12 / 17 mm</strong> (ตื้น/กลาง/สูง)</div>
+        ${warnCir}`;
+    }
+
+    function drawP4() {
+      const cv = document.getElementById('cvP4'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 250 : 310);
+      const th = getThemeColors();
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const isGrC = state.l4Hba1c >= 7.0 || state.l4Smoke >= 10;
+      const grade = isGrC ? 'Grade C' : (state.l4Hba1c < 6.5 && state.l4Smoke === 0 ? 'Grade A/B' : 'Grade B');
+      const ang = state.l4Angle;
+      const angState = ang === 0 ? ['INSERTION ONLY (0°)', th.sky]
+        : (ang < 45 ? ['BURNISHED CALCULUS (<45°)!', th.warn]
+        : (ang <= 90 ? ['OPTIMAL WORKING (60–70°)!', th.primary] : ['LACERATES GINGIVA (>90°)!', th.danger]));
+
+      // Visual Gracey angle diagram on left
+      const ox = w * 0.28, oy = h * 0.62, r = Math.min(w, h) * 0.30;
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(ox, oy - r); ctx.lineTo(ox, oy + r * 0.55); ctx.stroke();
+      const rad = (ang * Math.PI) / 180;
+      ctx.strokeStyle = angState[1]; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.sin(rad) * r, oy - Math.cos(rad) * r); ctx.stroke();
+      drawLabelPill(ctx, `Gracey ${ang}°`, ox + 10, oy + r * 0.72, angState[1], 'center');
+
+      // Right meters: HbA1c, Smoking, Grade
+      const mx = w * 0.50, mw = w * 0.44;
+      const bars = [
+        ['HbA1c (Grade C >= 7.0%)', Math.min(1, state.l4Hba1c / 10), state.l4Hba1c >= 7 ? th.danger : th.primary, `${state.l4Hba1c.toFixed(1)}%`],
+        ['Smoking (Grade C >= 10/d)', Math.min(1, state.l4Smoke / 20), state.l4Smoke >= 10 ? th.danger : th.primary, `${state.l4Smoke}/d`],
+        ['TAP 2025 Questionable Shift', isGrC ? 0.95 : 0.35, isGrC ? th.danger : th.primary, isGrC ? '-> Unfavorable!' : 'Stays Questionable'],
+      ];
+      bars.forEach((b, i) => {
+        const y = 62 + i * 68;
+        ctx.fillStyle = th.text; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(b[0], mx, y - 6);
+        ctx.textAlign = 'right'; ctx.fillStyle = b[2]; ctx.fillText(b[3], mx + mw, y - 6);
+        ctx.fillStyle = 'rgba(148,163,184,0.22)'; ctx.fillRect(mx, y, mw, 18);
+        ctx.fillStyle = b[2]; ctx.fillRect(mx, y, mw * b[1], 18);
+      });
+
+      document.getElementById('p4Badge').textContent = `${grade} · Gracey ${ang}°`;
+      document.getElementById('p4Readout').innerHTML = `<div class="font-bold text-sm">AAP/EFP 2018 &amp; Gracey 70°</div>
+        <div><strong>Grade:</strong> <span class="font-bold" style="color:${isGrC?'#f87171':'#34d399'}">${grade}</span> (Dynamic — ปรับลงได้!)</div>
+        <div><strong>TAP 2025:</strong> ${isGrC?'<span class="text-[var(--error)] font-bold">Questionable -> Unfavorable!</span>':'ไม่โดนกดลดขั้นจาก DM/บุหรี่'}</div>
+        <div class="pt-1 border-t border-[var(--border)]"><strong>มุมขูด ${ang}°:</strong> <span class="font-bold" style="color:${angState[1]}">${angState[0]}</span></div>
+        <div class="text-[var(--muted-foreground)]">จำขึ้นใจ: <strong>Gracey 11/12 = Mesial · 13/14 = Distal</strong> (คม 1 ด้านล่าง) · <strong>Re-eval 4–6 wk · SPT q3 mo</strong></div>`;
+    }
+
+    function drawCurrentLab() {
+      if (state.tab !== 'lab3d') return;
+      if (state.activeLab === 1) drawP1();
+      else if (state.activeLab === 2) drawP2();
+      else if (state.activeLab === 3) drawP3();
+      else drawP4();
+    }
+
+    function wireLabEvents() {
+      document.querySelectorAll('[data-lab]').forEach(b => b.addEventListener('click', () => { state.activeLab = Number(b.dataset.lab); render(); }));
+      if (state.activeLab === 1) {
+        attachOrbit(document.getElementById('cvP1'), state.l1Cam, drawP1);
+        document.getElementById('p1Dist').addEventListener('input', (e) => { state.l1Dist = Number(e.target.value); document.getElementById('p1DistVal').textContent = state.l1Dist.toFixed(1)+'mm'; drawP1(); });
+        document.getElementById('p1Ktw').addEventListener('input', (e) => { state.l1Ktw = Number(e.target.value); document.getElementById('p1KtwVal').textContent = state.l1Ktw.toFixed(1)+'mm'; drawP1(); });
+        document.getElementById('p1EsthBtn').addEventListener('click', () => { state.l1Esth = !state.l1Esth; render(); });
+        document.getElementById('p1Reset').addEventListener('click', () => { state.l1Cam = makeCam(-0.26, 0.16, 1.0, 440); drawP1(); });
+        drawP1();
+      } else if (state.activeLab === 2) {
+        attachOrbit(document.getElementById('cvP2'), state.l2Cam, drawP2);
+        document.querySelectorAll('[data-p2m]').forEach(b => b.addEventListener('click', () => { state.l2Mode = b.dataset.p2m; render(); }));
+        document.getElementById('p2MemBtn').addEventListener('click', () => { state.l2Membrane = !state.l2Membrane; render(); });
+        document.getElementById('p2Reset').addEventListener('click', () => { state.l2Cam = makeCam(-0.34, 0.24, 1.0, 440); drawP2(); });
+        drawP2();
+      } else if (state.activeLab === 3) {
+        attachOrbit(document.getElementById('cvP3'), state.l3Cam, drawP3);
+        document.querySelectorAll('[data-p3c]').forEach(b => b.addEventListener('click', () => { state.l3Cairo = b.dataset.p3c; render(); }));
+        document.querySelectorAll('[data-p3g]').forEach(b => b.addEventListener('click', () => { state.l3Graft = b.dataset.p3g; render(); }));
+        document.getElementById('p3CirBtn').addEventListener('click', () => { state.l3Cirrh = !state.l3Cirrh; render(); });
+        document.getElementById('p3Reset').addEventListener('click', () => { state.l3Cam = makeCam(-0.22, 0.15, 1.0, 440); drawP3(); });
+        drawP3();
+      } else {
+        document.getElementById('p4Hba').addEventListener('input', (e) => { state.l4Hba1c = Number(e.target.value); document.getElementById('p4HbaVal').textContent = state.l4Hba1c.toFixed(1)+'%'; drawP4(); });
+        document.getElementById('p4Smk').addEventListener('input', (e) => { state.l4Smoke = Number(e.target.value); document.getElementById('p4SmkVal').textContent = state.l4Smoke+'/d'; drawP4(); });
+        document.getElementById('p4Ang').addEventListener('input', (e) => { state.l4Angle = Number(e.target.value); document.getElementById('p4AngVal').textContent = state.l4Angle+'°'; drawP4(); });
+        drawP4();
+      }
+    }
+
+    function renderMatrix() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = ATLAS_DATA.rows.filter(r => {
+        if (state.scope !== 'all' && r.scope !== 'both' && r.scope !== state.scope) return false;
+        if (state.cluster !== 'all' && r.cluster !== state.cluster) return false;
+        if (!q) return true;
+        return [r.title, r.nl_tag, r.left_cap, r.right_cap, r.key_l, r.key_r, r.trap].join(' ').toLowerCase().includes(q);
+      });
+      const pills = [['all', 'ทั้งหมด (30)'], ...ATLAS_DATA.clusters.map(c => [c.id, c.label])].map(([id, l]) =>
+        `<button data-cl="${id}" type="button" class="px-2.5 py-1 rounded-full text-xs font-bold border shrink-0 ${state.cluster===id?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('');
+      const rowsHtml = filtered.map(r => `
+        <article class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold leading-snug">${r.title}</h3>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border border-[var(--primary)] text-[var(--primary)] shrink-0">${r.nl_tag}</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 min-w-0">
+            <div class="space-y-1.5 min-w-0">
+              <div class="plate-box" data-zoom="${r.left_key}" data-ztitle="${r.title} — ${r.left_cap}">
+                <img src="${IMG_DIR}norm_${r.left_key}.jpg" alt="${r.left_cap}" loading="lazy" class="w-full h-full object-contain bg-[var(--background)]" />
+                <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${arrowSvgMarkup(r.left_arrows)}</svg>
+              </div>
+              <div class="text-xs font-semibold text-[var(--muted-foreground)] leading-snug">${r.left_cap}</div>
+              <div class="text-xs leading-relaxed p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">${rk(r.key_l)}</div>
+            </div>
+            <div class="space-y-1.5 min-w-0">
+              <div class="plate-box" data-zoom="${r.right_key}" data-ztitle="${r.title} — ${r.right_cap}">
+                <img src="${IMG_DIR}norm_${r.right_key}.jpg" alt="${r.right_cap}" loading="lazy" class="w-full h-full object-contain bg-[var(--background)]" />
+                <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${arrowSvgMarkup(r.right_arrows)}</svg>
+              </div>
+              <div class="text-xs font-semibold text-[var(--muted-foreground)] leading-snug">${r.right_cap}</div>
+              <div class="text-xs leading-relaxed p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">${rk(r.key_r)}</div>
+            </div>
+          </div>
+          <div class="text-xs leading-relaxed px-3 py-2 rounded-xl border border-[var(--warning)] bg-[var(--warning)]/10"><strong>กับดักข้อสอบ:</strong> ${rk(r.trap)}</div>
+        </article>`).join('');
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="matrixSearch" type="search" value="${state.search.replace(/"/g,'&quot;')}" placeholder="ค้นหา Gracey / 11/12 / STA / Cairo / CTG / FGG / NUG / Cyclosporine / SPT / Peri-implant..."
+              class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+            <div class="flex flex-wrap gap-1">${[['all','ทั้งหมด (30)'],['nl2','เน้น NL 2'],['nl1','พื้นฐาน NL 1']].map(([k,l])=>`<button data-scope="${k}" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border ${state.scope===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}</div>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">${pills}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">แสดง <strong>${filtered.length}</strong> / 30 แถว · คลิกที่ภาพเพื่อขยายเต็มจอ Lightbox</div>
+        </section>
+        <div class="space-y-3">${rowsHtml || '<div class="p-6 text-center text-xs text-[var(--muted-foreground)] bg-[var(--card)] rounded-2xl border border-[var(--border)]">ไม่พบรายการที่ตรงกับคำค้นหา</div>'}</div>`;
+    }
+
+    function renderBoards() {
+      return `<section class="grid grid-cols-1 lg:grid-cols-2 gap-3 min-w-0">${ATLAS_DATA.clusters.map(c => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2 min-w-0">
+          <div class="flex items-center justify-between gap-2"><h2 class="text-sm font-bold">${c.label}</h2><span class="text-xs font-bold text-[var(--muted-foreground)] shrink-0">${c.count} คู่ · 1600px</span></div>
+          <div class="rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] cursor-zoom-in" data-zboard="${c.board}" data-ztitle="${c.label}">
+            <img src="${IMG_DIR}${c.board}" alt="${c.label}" loading="lazy" class="w-full h-auto block" />
+          </div>
+        </div>`).join('')}</section>`;
+    }
+
+    function renderTriage() {
+      const tc = ATLAS_DATA.triage_cases[state.triageIdx];
+      const rev = state.triageRevealed[tc.id] || {};
+      const chosen = state.triageAnswers[tc.id];
+      return `<section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+          ${ATLAS_DATA.triage_cases.map((c, i) => `<button data-tidx="${i}" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${i===state.triageIdx?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':state.triageAnswers[c.id]===c.ans?'border-[var(--success)] text-[var(--success)] bg-[var(--background)]':'border-[var(--border)] bg-[var(--background)]'}">เคส ${i+1}</button>`).join('')}
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5"><h2 class="text-sm font-bold">${tc.title}</h2><p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${tc.chief}</p></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${tc.maneuvers.map((m, mi) => `<button data-tman="${mi}" type="button" class="text-left p-3 rounded-xl border ${rev[mi]?'border-[var(--primary)] bg-[var(--background)]':'border-[var(--border)] bg-[var(--card)]'}"><div class="text-xs font-bold text-[var(--primary)]">${m.label}</div><div class="text-xs mt-1 leading-relaxed ${rev[mi]?'text-[var(--foreground)]':'text-[var(--muted-foreground)]'}">${rev[mi]?m.result:'คลิกเพื่อทำการตรวจข้อนี้'}</div></button>`).join('')}</div>
+        <div class="space-y-1.5">
+          ${tc.options.map((opt, oi) => {
+            let cls = 'border-[var(--border)] bg-[var(--background)]';
+            if (chosen !== undefined) { if (oi === tc.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15'; else if (oi === chosen) cls = 'border-[var(--error)] bg-[var(--error)]/15'; }
+            return `<button data-tans="${oi}" type="button" class="w-full text-left p-3 rounded-xl border text-xs font-semibold ${cls}">${opt}</button>`;
+          }).join('')}
+          ${chosen !== undefined ? `<div class="p-3 rounded-xl border text-xs leading-relaxed ${chosen===tc.ans?'border-[var(--success)] bg-[var(--success)]/10':'border-[var(--error)] bg-[var(--error)]/10'}"><strong>${chosen===tc.ans?'ถูกต้อง!':'ยังไม่ตรง — คำอธิบาย:'}</strong> ${tc.explain}</div>` : ''}
+        </div>
+      </section>`;
+    }
+
+    function renderQuiz() {
+      const qs = ATLAS_DATA.quiz.filter(q => state.quizFilter === 'all' || q.level.toLowerCase() === state.quizFilter);
+      const answered = Object.keys(state.quizAnswers).length;
+      const correct = ATLAS_DATA.quiz.filter(q => state.quizAnswers[q.id] === q.ans).length;
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-bold">Spotter &amp; Trap Quiz (30 ข้อ · NL 1 &amp; NL 2)</div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] font-bold">คะแนน: ${correct} / ${answered}</span>
+              ${[['all','ทั้งหมด'],['nl2','NL 2'],['nl1','NL 1']].map(([k,l])=>`<button data-qf="${k}" type="button" class="px-2.5 py-1 rounded-full border font-bold ${state.quizFilter===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}
+            </div>
+          </div>
+          <div class="space-y-2.5">${qs.map(q => {
+            const c = state.quizAnswers[q.id];
+            return `<div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="flex items-start justify-between gap-2 text-xs font-bold leading-snug"><span>${q.id}. ${q.q}</span><span class="px-2 py-0.5 rounded-full border border-[var(--border)] shrink-0">${q.level}</span></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${q.opts.map((o, oi) => {
+                let cls = 'border-[var(--border)] bg-[var(--card)]';
+                if (c !== undefined) { if (oi === q.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15 font-bold'; else if (oi === c) cls = 'border-[var(--error)] bg-[var(--error)]/15'; }
+                return `<button data-qid="${q.id}" data-qoi="${oi}" type="button" class="text-left px-3 py-2 rounded-lg border text-xs ${cls}">${o}</button>`;
+              }).join('')}</div>
+              ${c !== undefined ? `<div class="text-xs leading-relaxed text-[var(--muted-foreground)] border-t border-[var(--border)] pt-1.5"><strong class="text-[var(--foreground)]">เฉลย:</strong> ${q.why}</div>` : ''}
+            </div>`;
+          }).join('')}</div>
+        </section>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 min-w-0">
+          <h2 class="text-sm font-bold">Cross-Reference Glossary (ครบ ${ATLAS_DATA.meta.canonical_terms_total}/${ATLAS_DATA.meta.canonical_terms_total} คำสำคัญในตัวเลือกข้อสอบจริง)</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${ATLAS_DATA.glossary.map(g => `<div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed"><div class="font-bold text-[var(--primary)]">${g.term}</div><div class="text-[var(--muted-foreground)] mt-0.5">${g.note}</div></div>`).join('')}</div>
+        </section>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2 min-w-0">
+          <h2 class="text-sm font-bold">เอกสารอ้างอิงวิชาการ &amp; Open-Access Citations (DOI / PMCID)</h2>
+          <ul class="space-y-1 text-xs text-[var(--muted-foreground)] leading-relaxed list-disc pl-5">${ATLAS_DATA.references.map(r => `<li><strong class="text-[var(--foreground)]">[${r.id}]</strong> ${r.cite}</li>`).join('')}</ul>
+        </section>`;
+    }
+
+    function openLightbox(src, title, sub, arrowsKey) {
+      const lb = document.getElementById('lightbox');
+      document.getElementById('lbTitle').textContent = title;
+      document.getElementById('lbSub').textContent = sub || '';
+      document.getElementById('lbImg').src = src;
+      const svg = document.getElementById('lbSvg');
+      const arr = arrowsKey ? ATLAS_DATA.arrows[arrowsKey] : null;
+      svg.innerHTML = arr ? arrowSvgMarkup(arr) : '';
+      svg.style.display = (arr && state.arrowsOn) ? 'block' : 'none';
+      const btn = document.getElementById('lbArrowBtn');
+      btn.style.display = arr ? 'inline-flex' : 'none';
+      btn.textContent = state.arrowsOn ? 'ซ่อนลูกศร' : 'เปิดลูกศร';
+      document.getElementById('lbLegend').innerHTML = arr ? arr.map(a => `<span class="px-2 py-0.5 rounded-full border text-xs font-semibold" style="border-color:${a[4]};color:#f8fafc;">${a[5]}</span>`).join('') : '';
+      lb.classList.remove('hidden'); lb.classList.add('flex');
+    }
+
+    function render() {
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.setAttribute('aria-selected', String(active));
+        btn.className = `main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${active?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'}`;
+      });
+      const area = document.getElementById('contentArea');
+      if (state.tab === 'lab3d') { area.innerHTML = renderLab3D(); wireLabEvents(); }
+      else if (state.tab === 'matrix') {
+        area.innerHTML = renderMatrix();
+        const s = document.getElementById('matrixSearch');
+        if (s) s.addEventListener('input', () => { state.search = s.value; const pos = s.selectionStart; render(); const ns = document.getElementById('matrixSearch'); if (ns) { ns.focus(); ns.setSelectionRange(pos, pos); } });
+        document.querySelectorAll('[data-scope]').forEach(b => b.addEventListener('click', () => { state.scope = b.dataset.scope; render(); }));
+        document.querySelectorAll('[data-cl]').forEach(b => b.addEventListener('click', () => { state.cluster = b.dataset.cl; render(); }));
+        document.querySelectorAll('[data-zoom]').forEach(el => el.addEventListener('click', () => openLightbox(`${IMG_DIR}norm_${el.dataset.zoom}.jpg`, el.dataset.ztitle, 'คลิก "ซ่อนลูกศร" เพื่อฝึกจำภาพเปล่า', el.dataset.zoom)));
+      } else if (state.tab === 'boards') {
+        area.innerHTML = renderBoards();
+        document.querySelectorAll('[data-zboard]').forEach(el => el.addEventListener('click', () => openLightbox(`${IMG_DIR}${el.dataset.zboard}`, el.dataset.ztitle, 'บอร์ดสรุปความละเอียดสูง 1600px PNG', null)));
+      } else if (state.tab === 'triage') {
+        area.innerHTML = renderTriage();
+        document.querySelectorAll('[data-tidx]').forEach(b => b.addEventListener('click', () => { state.triageIdx = Number(b.dataset.tidx); render(); }));
+        const tc = ATLAS_DATA.triage_cases[state.triageIdx];
+        document.querySelectorAll('[data-tman]').forEach(b => b.addEventListener('click', () => { state.triageRevealed[tc.id] = state.triageRevealed[tc.id] || {}; state.triageRevealed[tc.id][b.dataset.tman] = true; render(); }));
+        document.querySelectorAll('[data-tans]').forEach(b => b.addEventListener('click', () => { state.triageAnswers[tc.id] = Number(b.dataset.tans); render(); }));
+      } else {
+        area.innerHTML = renderQuiz();
+        document.querySelectorAll('[data-qf]').forEach(b => b.addEventListener('click', () => { state.quizFilter = b.dataset.qf; render(); }));
+        document.querySelectorAll('[data-qid]').forEach(b => b.addEventListener('click', () => { state.quizAnswers[Number(b.dataset.qid)] = Number(b.dataset.qoi); render(); }));
+      }
+      updateRecallBar();
+    }
+
+    document.getElementById('hdrTermCount').textContent = `${ATLAS_DATA.meta.canonical_terms_total}/${ATLAS_DATA.meta.canonical_terms_total} ตัวเลือกสำคัญ`;
+    document.querySelectorAll('.main-tab').forEach(btn => btn.addEventListener('click', () => { state.tab = btn.dataset.tab; render(); }));
+    document.getElementById('toggleArrowBtn').addEventListener('click', () => {
+      state.arrowsOn = !state.arrowsOn;
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrowsOn);
+      document.getElementById('toggleArrowBtn').textContent = state.arrowsOn ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+      document.getElementById('toggleArrowBtn').setAttribute('aria-pressed', String(state.arrowsOn));
+    });
+    document.getElementById('toggleMaskBtn').addEventListener('click', () => {
+      state.maskOn = !state.maskOn;
+      document.getElementById('appRoot').classList.toggle('mask-active', state.maskOn);
+      document.getElementById('toggleMaskBtn').textContent = state.maskOn ? 'Active Recall: เปิด' : 'Active Recall: ปิด';
+      document.getElementById('toggleMaskBtn').setAttribute('aria-pressed', String(state.maskOn));
+      updateRecallBar();
+    });
+    document.getElementById('recallResetBtn').addEventListener('click', () => { document.querySelectorAll('.recall-key.revealed').forEach(el => el.classList.remove('revealed')); updateRecallBar(); });
+    document.addEventListener('click', (e) => { if (state.maskOn && e.target.classList && e.target.classList.contains('recall-key')) { e.target.classList.toggle('revealed'); updateRecallBar(); } });
+    document.getElementById('lbClose').addEventListener('click', () => { const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex'); });
+    document.getElementById('lbArrowBtn').addEventListener('click', () => {
+      state.arrowsOn = !state.arrowsOn;
+      document.getElementById('lbSvg').style.display = state.arrowsOn ? 'block' : 'none';
+      document.getElementById('lbArrowBtn').textContent = state.arrowsOn ? 'ซ่อนลูกศร' : 'เปิดลูกศร';
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrowsOn);
+      document.getElementById('toggleArrowBtn').textContent = state.arrowsOn ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex'); } });
+    window.addEventListener('resize', drawCurrentLab);
+    window.addEventListener('themechange', drawCurrentLab);
+
+    render();
+  </script>
+<script id="oa-bridge">
+(function () {
+  const SLUG = "perio";
+  function applyTheme(t) {
+    const next = (t === 'dark') ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.classList.toggle('dark', next === 'dark');
+    document.documentElement.classList.toggle('light', next === 'light');
+    try { window.dispatchEvent(new Event('themechange')); } catch (_) {}
+  }
+  let initTheme = 'light';
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    initTheme = sp.get('theme') || window.localStorage.getItem('nl_theme_pref') || 'light';
+  } catch (_) {}
+  applyTheme(initTheme);
+
+  let lastH = 0;
+  function postHeight() {
+    try {
+      if (window.parent === window) return;
+      const root = document.getElementById('appRoot') || document.body;
+      const rectH = Math.ceil(root.getBoundingClientRect().height);
+      const scrollH = Math.ceil(Math.max(root.scrollHeight, rectH));
+      const h = Math.max(760, scrollH + 24);
+      if (Math.abs(h - lastH) > 4) {
+        lastH = h;
+        window.parent.postMessage({ type: 'oa-atlas-height', slug: SLUG, height: h }, '*');
+      }
+    } catch (_) {}
+  }
+  window.addEventListener('message', function (e) {
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'oa-set-theme') {
+      applyTheme(d.theme);
+    } else if (d.type === 'oa-atlas-search') {
+      const mBtn = document.querySelector('[data-tab="matrix"]');
+      if (mBtn && mBtn.getAttribute('aria-selected') !== 'true') mBtn.click();
+      setTimeout(function () {
+        const inp = document.getElementById('matrixSearch');
+        if (inp) {
+          inp.value = String(d.query || '');
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          postHeight();
+        }
+      }, 80);
+    } else if (d.type === 'oa-ping-height') {
+      lastH = 0;
+      postHeight();
+    }
+  });
+  window.addEventListener('load', function () {
+    postHeight();
+    setTimeout(postHeight, 250);
+    setTimeout(postHeight, 900);
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(function () { postHeight(); });
+    ro.observe(document.documentElement);
+    const root = document.getElementById('appRoot');
+    if (root) ro.observe(root);
+  }
+  document.addEventListener('click', function () { setTimeout(postHeight, 160); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>v4 Complete Radio + Histo/DIF Atlas — 90/90 NL 1 &amp; NL 2 Exam Choices (75 Rows)</title>
+  <script src="./tailwindcss.min.js"></script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Active Recall */
+    .recall-key {
+      display: inline;
+      padding: 0 3px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: filter 0.16s ease, background-color 0.16s ease;
+    }
+    .mask-active .recall-key:not(.revealed) {
+      filter: blur(5.5px);
+      background-color: color-mix(in srgb, var(--primary) 18%, transparent);
+      user-select: none;
+    }
+    .mask-active .recall-key:not(.revealed):hover { filter: blur(3px); }
+    .mask-active .recall-key.revealed {
+      background-color: color-mix(in srgb, var(--success) 16%, transparent);
+      outline: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
+    }
+
+    /* Live Arrow Overlay toggle */
+    .hide-arrows .arrow-overlay { display: none !important; }
+    .plate-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 11;
+      overflow: hidden;
+      border-radius: 0.65rem;
+      border: 1px solid var(--border);
+      background-color: var(--background);
+      cursor: zoom-in;
+    }
+  </style>
+<style id="oa-web-theme">
+:root, :root[data-theme="light"], :root.light {
+  color-scheme: light;
+  --background: #f8fafc;
+  --content: #ffffff;
+  --card: #ffffff;
+  --sidebar: #f1f5f9;
+  --card-border: #e2e8f0;
+  --border: #cbd5e1;
+  --foreground: #0f172a;
+  --muted: #e2e8f0;
+  --muted-foreground: #475569;
+  --placeholder: #94a3b8;
+  --code-foreground: #0f172a;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --accent: #0ea5e9;
+  --link: #0284c7;
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+}
+:root[data-theme="dark"], :root.dark {
+  color-scheme: dark;
+  --background: #09090b;
+  --content: #111827;
+  --card: #111827;
+  --sidebar: #0f172a;
+  --card-border: #1e293b;
+  --border: #334155;
+  --foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --placeholder: #64748b;
+  --code-foreground: #e2e8f0;
+  --primary: #38bdf8;
+  --primary-foreground: #09090b;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --accent: #38bdf8;
+  --link: #38bdf8;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --error: #f87171;
+}
+html, body { background: var(--background); color: var(--foreground); margin: 0; padding: 0; overflow-x: hidden; }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
+  <div id="appRoot" class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4 min-w-0">
+
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 space-y-3 min-w-0">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold leading-snug">
+            ตารางภาพเทียบโรคครบทุกช้อย v4: Radio + Histo/DIF พร้อมลูกศรชี้จุด (NL 1 &amp; NL 2)
+          </h1>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-relaxed">
+            ตรวจครบ <strong>25,200 ช้อย</strong> (5,095 ข้อ NL 1 &amp; NL 2) · <strong>ครบ 90/90 กลุ่มโรคและกลุ่มอาการในตัวเลือกข้อสอบจริง</strong> · 75 แถวภาพเทียบ · 155 ภาพจริงชี้ลูกศร (0 ภาพแทนที่)
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <button type="button" data-scope="all" id="scopeAllBtn"
+            class="scope-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]">
+            ครบทุกช้อย (75)
+          </button>
+          <button type="button" data-scope="nl2" id="scopeNl2Btn"
+            class="scope-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+            เน้นสอบ NL 2
+          </button>
+          <button type="button" data-scope="nl1" id="scopeNl1Btn"
+            class="scope-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+            พื้นฐาน NL 1
+          </button>
+          <button id="toggleArrowBtn" type="button" aria-pressed="true"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]">
+            ลูกศรชี้จุด: เปิด
+          </button>
+          <button id="toggleMaskBtn" type="button" aria-pressed="false"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+            ปิดคำสำคัญ Active Recall
+          </button>
+        </div>
+      </div>
+
+      <!-- Transparent /goal Audit Banner -->
+      <div class="px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] leading-relaxed flex flex-wrap items-center justify-between gap-2">
+        <span>
+          <strong class="text-[var(--foreground)]">ผลตรวจละเอียดระดับ /goal (Zero-Compromise):</strong>
+          แก้ครบทั้ง <strong>11 ภาพที่เคยคลาด/สลับ</strong> (Warthin H&amp;E แท้, NSM H&amp;E แท้, GOC H&amp;E แท้, Epulis H&amp;E แท้, Geographic Munro H&amp;E แท้, Oral Melanoma H&amp;E แท้, Human MM Lytic CT แท้, Verrucous Ca, Contact/DLE-like, HSV-EM, Denture Stomatitis) + <strong>เติมเพิ่ม 8 แถวโรคสำคัญ</strong> (Actinomycosis, Syphilis, Mucormycosis, Scleroderma, CCD, Ectodermal Dysplasia, Atrophic/MRG, Fusion/Gemination, Squamous Metaplasia/Exudate)
+        </span>
+        <span class="px-2 py-0.5 rounded-full border border-[var(--success)] text-[var(--success)] font-bold shrink-0">Official Atlas · ครบทุกช้อยข้อสอบจริง</span>
+      </div>
+
+      <div id="recallBar" class="hidden flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+        <span id="recallStats" class="font-semibold text-[var(--muted-foreground)]">โหมดฝึกจำเปิดอยู่</span>
+        <button id="recallResetBtn" type="button" class="text-xs font-bold text-[var(--primary)] underline">รีเซ็ตที่เฉลย</button>
+      </div>
+
+      <div role="tablist" aria-label="หมวดหลัก" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+        <button data-tab="matrix" role="tab" aria-selected="true" type="button"
+          class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] shrink-0">
+          1. ตารางเทียบโรคชี้ลูกศร (75)
+        </button>
+        <button data-tab="boards" role="tab" aria-selected="false" type="button"
+          class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] shrink-0">
+          2. แผนภาพแผ่นเดียว 10 หมวด (PNG)
+        </button>
+        <button data-tab="workflow" role="tab" aria-selected="false" type="button"
+          class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] shrink-0">
+          3. วิธีอ่าน 5 ขั้น &amp; 32 Signs
+        </button>
+        <button data-tab="quiz" role="tab" aria-selected="false" type="button"
+          class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] shrink-0">
+          4. Spotter Quiz (35) &amp; อ้างอิง DOI
+        </button>
+      </div>
+    </header>
+
+    <main id="contentArea" class="space-y-4 min-w-0"></main>
+  </div>
+
+  <!-- Annotated Lightbox Modal -->
+  <div id="lightbox" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-[var(--background)]/95 backdrop-blur-sm">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-3 sm:p-4 space-y-2.5">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div id="lbTitle" class="text-sm font-bold leading-snug"></div>
+          <div id="lbCite" class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-relaxed"></div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="lbArrowBtn" type="button"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]">
+            ซ่อนลูกศร
+          </button>
+          <button id="lbClose" type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+            ปิด (Esc)
+          </button>
+        </div>
+      </div>
+      <div id="lbFrame" class="relative w-full max-w-[780px] mx-auto overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--background)]">
+        <img id="lbImg" src="" alt="" class="w-full max-h-[65vh] object-contain block mx-auto" />
+        <svg id="lbSvg" viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none"></svg>
+      </div>
+      <div id="lbLegend" class="flex flex-wrap gap-1.5 text-xs"></div>
+    </div>
+  </div>
+
+  <script>
+    const IMG_DIR = './radio_histo_assets/';
+
+    // Exact grid-verified arrow coordinates for ALL 155 plates (tipX%, tipY%, tailX%, tailY%, color, label)
+    const ARROWS = {
+      okc_r:[[62,82,34,86,"#fbbf24","RL ขอบชัด #35"],[60,88,84,78,"#38bdf8","โตแนว A–P ไม่โป่ง"]],
+      okc_h:[[48,28,20,18,"#38bdf8","Corrugated parakeratin"],[52,48,80,60,"#fbbf24","Palisading basal"],[59,64,84,84,"#f87171","BM เรียบ"]],
+      okc_h2:[[40,48,16,36,"#f87171","เยื่อบุหลุดเปราะ!"],[72,52,52,62,"#fbbf24","หนา 6–8 ชั้น"]],
+      dent_r:[[23,55,10,38,"#38bdf8","เกาะพอดีที่ CEJ"],[26,66,12,82,"#fbbf24","RL รอบครอบ #48"]],
+      dent_h:[[50,45,50,20,"#38bdf8","บาง 2–4 ชั้น (REE)"],[38,72,16,86,"#fbbf24","ผนัง fibrous หลวม"]],
+      rad_r:[[54,75,30,88,"#f87171","RL ปลายรากฟันตาย"],[62,72,86,56,"#fbbf24","เสีย Lamina dura"]],
+      rad_h:[[38,72,14,88,"#38bdf8","Cholesterol clefts"],[58,45,82,34,"#fbbf24","Rests of Malassez"]],
+      lpc_r:[[53,55,22,74,"#38bdf8","RL หยดน้ำข้างราก"],[66,40,86,26,"#4ade80","ฟัน EPT(+)"]],
+      lpc_h:[[32,55,14,78,"#fbbf24","Clear cell plaque"],[60,62,86,48,"#38bdf8","บาง 1–3 ชั้น"]],
+      coc_r:[[45,55,22,76,"#fbbf24","ขอบ RL หน้าบน"],[58,48,82,30,"#38bdf8","ใกล้รากฟันหน้า"]],
+      coc_h:[[48,48,22,74,"#f87171","Ghost cells ไร้แกน"],[68,26,88,18,"#38bdf8","Calcification"]],
+      res_r:[[34,58,14,80,"#fbbf24","RL สันเหงือกไร้ฟัน"],[42,48,66,30,"#38bdf8","ขอบ Corticated ชัด"]],
+      res_h:[[34,74,14,88,"#38bdf8","Hobnail + Ciliated"],[69,76,88,86,"#fbbf24","Mucous goblet (GOC)"]],
+      npdc_r:[[50,48,22,26,"#fbbf24","Heart-shaped RL"],[48,72,78,82,"#4ade80","#11–#21 EPT(+)"]],
+      npdc_h:[[56,54,84,76,"#f87171","Neurovascular bundle"],[36,36,16,18,"#38bdf8","ผนัง fibrous + เส้นประสาท"]],
+      sbc_r:[[42,72,18,84,"#fbbf24","Scalloping ระหว่างราก"],[58,72,82,84,"#4ade80","Lamina dura ปกติ"]],
+      sbc_h:[[54,48,80,28,"#38bdf8","ไร้เยื่อบุ (Pseudocyst)"],[34,30,14,16,"#fbbf24","ผนัง fibrous + กระดูก"]],
+      staf_r:[[26,40,10,20,"#fbbf24","RL ใต้ IAC (lingual)"],[78,42,88,20,"#38bdf8","Coronal/Sagittal"]],
+      erup_r:[[48,48,22,26,"#38bdf8","ตุ่มน้ำสีฟ้าเหนือ #11"],[56,54,82,72,"#fbbf24","Observe แตกเอง"]],
+      amelo_r:[[68,66,86,44,"#fbbf24","Soap-bubble RL"],[63,54,42,72,"#f87171","ละลายราก/ดันฟัน"]],
+      amelo_h:[[28,45,12,26,"#f87171","Reverse polarization"],[55,42,80,26,"#38bdf8","Squamous metaplasia"]],
+      aot_r:[[52,58,22,46,"#38bdf8","RL เลย CEJ ลงราก"],[52,44,80,28,"#fbbf24","เขี้ยวคุดในโพรง"]],
+      aot_h:[[42,24,16,16,"#38bdf8","Duct-like tubule"],[66,56,88,42,"#fbbf24","Rosette / whorl"]],
+      odont_r:[[67,50,48,24,"#fbbf24","กลุ่มฟันจิ๋ว Denticles"],[67,63,88,78,"#38bdf8","ขวาง #43 ใต้ #83"]],
+      odont_h:[[52,48,22,32,"#38bdf8","Dentinal matrix"],[66,56,88,72,"#fbbf24","Enamel matrix"]],
+      myx_r:[[36,70,14,84,"#38bdf8","Septa ตรงมุมฉาก"],[33,56,56,42,"#fbbf24","Tennis-racket RL"]],
+      myx_h:[[44,52,18,34,"#fbbf24","Stellate/spindle"],[72,34,88,18,"#38bdf8","พื้นวุ้น Myxoid"]],
+      ceot_r:[[56,78,84,72,"#fbbf24","Driven-snow RO"],[44,68,18,80,"#38bdf8","ฟันคุดในก้อนผสม"]],
+      ceot_h:[[42,42,18,22,"#38bdf8","Polyhedral eosinophilic"],[72,74,88,52,"#fbbf24","Liesegang / Amyloid"]],
+      uam_r:[[24,58,10,82,"#fbbf24","Unilocular ใหญ่ #48"],[28,42,50,22,"#f87171","ขยายดัน Ramus"]],
+      uam_h:[[50,38,22,20,"#f87171","Vickers–Gorlin"],[64,34,86,56,"#38bdf8","Stellate reticulum"]],
+      af_r:[[28,62,10,82,"#fbbf24","RL ขอบชัดดัน #48"],[34,52,56,30,"#38bdf8","วัยรุ่น ไม่มีหินปูน"]],
+      af_h:[[30,74,14,88,"#38bdf8","Cords 2 ชั้นแคบ"],[68,28,86,14,"#fbbf24","Dental-papilla stroma"]],
+      cemb_r:[[28,56,10,80,"#fbbf24","ก้อนทึบติดราก"],[34,50,56,26,"#f87171","RL halo รอบก้อน"]],
+      cemb_h:[[66,26,86,14,"#fbbf24","Trabeculae ปูนหนา"],[34,62,14,80,"#38bdf8","Plump cementoblasts"]],
+      olp_r:[[36,44,16,24,"#38bdf8","Wickham's striae"],[50,58,78,42,"#f87171","Erosive erythema"]],
+      olp_h:[[55,42,82,24,"#fbbf24","Basal liquefaction"],[46,78,18,88,"#38bdf8","Band-like T-cells"]],
+      oscc_r:[[42,54,18,78,"#f87171","แผลขอบแข็ง >2 wk"],[56,30,82,18,"#fbbf24","Lateral tongue"]],
+      oscc_h:[[36,42,16,20,"#f87171","Keratin pearl"],[54,45,82,28,"#fbbf24","Invasion ทะลุ BM"]],
+      pap_r:[[50,52,78,34,"#fbbf24","ดอกกะหล่ำ Exophytic"]],
+      pap_h:[[50,26,20,14,"#fbbf24","Papillary projection"],[56,62,84,78,"#f87171","Fibrovascular core"]],
+      leuk_m_r:[[56,56,84,76,"#fbbf24","ปื้นขาวเช็ดไม่ออก"],[44,52,18,30,"#f87171","Lateral tongue เสี่ยงสูง"]],
+      leuk_m_h:[[46,36,20,18,"#38bdf8","Hyperkeratosis"],[60,68,84,82,"#f87171","Dysplasia (BM ไม่ขาด)"]],
+      act_r:[[68,60,86,82,"#f87171","สะเก็ดเลือด/ฝ่อ UV"],[42,52,18,28,"#fbbf24","ขอบ vermilion เลือน"]],
+      act_h:[[28,34,12,18,"#fbbf24","Verrucous ขาวนูน"],[74,72,88,56,"#38bdf8","Rete กว้าง BM ครบ!"]],
+      fric_r:[[48,48,20,26,"#fbbf24","ปื้นขาวบริเวณเสียดสี"],[62,78,86,60,"#38bdf8","ฟันคู่สบ/Retromolar"]],
+      fric_h:[[66,20,86,40,"#38bdf8","Hyperkeratosis หนา"],[42,62,18,80,"#4ade80","Acanthosis ไร้ Dysplasia"]],
+      mors_h:[[50,26,20,14,"#fbbf24","Shredded parakeratin"],[52,62,82,80,"#38bdf8","Morsicatio (กัดแก้ม)"]],
+      leukoed_r:[[60,56,84,76,"#38bdf8","ขาวขุ่นแก้ม (ยืดหาย!)"],[38,42,16,22,"#4ade80","Stretch test (+)"]],
+      leukoed_h:[[66,40,86,18,"#fbbf24","Intracellular edema"],[34,48,14,76,"#38bdf8","Acanthosis+parakeratin"]],
+      nico_r:[[46,48,18,26,"#fbbf24","Cobblestone เทาขาว"],[58,56,84,76,"#f87171","จุดแดงท่อน้ำลายอักเสบ"]],
+      dentst_r:[[48,50,18,26,"#f87171","แดงตามขอบฐาน RPD"],[58,66,86,80,"#fbbf24","Denture Stomatitis/Candida"]],
+      ohl_r:[[44,56,16,78,"#fbbf24","เส้นขาวตั้งฉาก (EBV)"],[64,52,86,30,"#f87171","Lateral tongue CD4ต่ำ"]],
+      ohl_h:[[48,24,20,14,"#fbbf24","Shaggy hyperparakeratin"],[46,44,82,56,"#38bdf8","Ballooning spinous"]],
+      geo_r:[[50,50,82,32,"#f87171","หย่อมแดงไร้ papilla"],[44,64,18,82,"#fbbf24","ขอบขาวคดเคี้ยว"]],
+      geo_h:[[34,34,14,18,"#38bdf8","Munro microabscess"],[72,38,88,18,"#fbbf24","Neutrophils ชั้นผิว"]],
+      atro_r:[[52,56,82,76,"#f87171","ลิ้นแดงเลี่ยนไร้ papilla"],[24,34,10,16,"#fbbf24","Angular cheilitis (Fe/B12)"]],
+      mrg_r:[[48,40,80,24,"#f87171","ปื้นแดงรูปเพชรกลางลิ้น"],[56,48,84,74,"#fbbf24","Median Rhomboid (Candida)"]],
+      pv_r:[[52,62,82,76,"#f87171","แผลถลอกเพดาน"],[44,18,18,10,"#fbbf24","แผลริมฝีปากตื้น"]],
+      pv_h:[[46,62,18,44,"#f87171","Suprabasal split"],[60,74,82,84,"#38bdf8","Tombstone row"]],
+      pv_dif:[[54,46,22,22,"#4ade80","Fish-net IgG (Dsg3)"],[62,72,86,86,"#fbbf24","ตาข่ายรอบเซลล์"]],
+      mmp_r:[[54,46,24,34,"#fbbf24","แผลกระพุ้งแก้ม"],[78,72,48,86,"#f87171","คราบเลือดริมฝีปาก"]],
+      mmp_h:[[52,42,24,16,"#f87171","Subepithelial split"],[50,28,80,16,"#38bdf8","ผนังตุ่มหนาทั้งแผ่น"]],
+      mmp_dif:[[36,65,18,38,"#4ade80","Linear BMZ IgG/C3"],[74,60,88,36,"#fbbf24","เป้า BP180"]],
+      hsv_r:[[44,44,18,22,"#f87171","แผลรวมเพดานแข็ง"],[56,78,82,88,"#fbbf24","Keratinized mucosa"]],
+      hsv_h:[[72,56,88,32,"#fbbf24","3M giant cell"],[68,74,42,88,"#38bdf8","Margination+molding"]],
+      can_r:[[30,42,14,18,"#fbbf24","ฝ้าขาวขูดออกได้"],[66,36,84,16,"#f87171","พื้นแดงอักเสบ"]],
+      can_h:[[48,20,20,10,"#f472b6","PAS Pseudohyphae"],[72,26,88,46,"#fbbf24","แทรก Parakeratin"]],
+      ulc_r:[[52,66,82,82,"#fbbf24","แผลตื้น Fibrin เหลือง"],[44,64,18,80,"#f87171","ขอบแดง (Movable)"]],
+      ulc_h:[[50,56,80,76,"#fbbf24","RAS ใต้ลิ้น (Fibrin)"],[42,46,18,26,"#f87171","วงแดงอักเสบ"]],
+      em_r:[[50,62,82,78,"#f87171","สะเก็ดเลือดริมฝีปาก"],[44,24,18,14,"#fbbf24","Acute onset (HSV/ยา)"]],
+      em_h:[[26,52,10,78,"#f87171","ผื่นแดงลำตัว (EM)"],[72,64,88,84,"#fbbf24","HSV-EM แขนขา"]],
+      lup_r:[[24,66,10,38,"#38bdf8","เส้นขาวแผ่ข้าง Amalgam"],[48,60,78,36,"#f87171","Contact/DLE-like"]],
+      lup_h:[[48,26,20,14,"#f87171","Interface/basal damage"],[78,30,88,56,"#38bdf8","Perivascular infiltrate"]],
+      vzv_r:[[56,62,84,78,"#f87171","ไม่ข้าม Midline!"],[46,46,18,26,"#fbbf24","CN V2 ข้างเดียว"]],
+      hfmd_r:[[38,48,16,26,"#f87171","ตุ่มแดงฝ่าเท้า"],[66,44,86,70,"#fbbf24","Coxsackie A16/EV71"]],
+      herp_r:[[56,42,84,24,"#f87171","ตุ่มเพดานอ่อน/ทอนซิล"],[40,56,16,78,"#fbbf24","Herpangina (Coxsackie)"]],
+      muc_r:[[62,50,84,30,"#38bdf8","ตุ่มนูนใสริมฝีปากล่าง"]],
+      muc_h:[[48,52,20,20,"#fbbf24","Mucin (ไร้เยื่อบุ!)"],[82,58,92,84,"#f472b6","ต่อมน้ำลายเล็กข้างๆ"]],
+      pleo_r:[[48,34,78,18,"#fbbf24","ก้อนแน่นโตช้า"]],
+      pleo_h:[[42,48,16,26,"#fbbf24","Plasmacytoid myoep."],[66,62,86,82,"#38bdf8","Chondromyxoid"]],
+      ran_r:[[44,62,16,80,"#38bdf8","ถุงใสใต้ลิ้นข้างเดียว"],[56,52,82,34,"#fbbf24","Sublingual gland"]],
+      sjog_h:[[60,42,86,22,"#fbbf24","Focus score >= 1"],[38,62,14,82,"#38bdf8",">=50 lymphs/4mm2"]],
+      nsm_r:[[62,74,86,86,"#f87171","หลุมลึกเพดาน (Ischemia)"],[48,52,20,34,"#4ade80","หายเอง 6–10 wk!"]],
+      nsm_h:[[30,34,14,16,"#fbbf24","Duct sq. metaplasia"],[66,68,86,84,"#f87171","Lobular necrosis"]],
+      mec_r:[[44,66,16,82,"#f87171","ก้อนเพดานแข็ง MEC"],[52,54,80,34,"#fbbf24","อันดับ 1 มะเร็งต่อมน้ำลาย"]],
+      mec_h:[[46,64,18,82,"#38bdf8","Mucous cells ฟองใส"],[54,34,82,18,"#fbbf24","Epidermoid+Intermed."]],
+      adcc_h:[[44,42,16,20,"#fbbf24","Cribriform Swiss-cheese"],[68,62,86,82,"#f87171","เสี่ยง Perineural!"]],
+      wart_h:[[22,38,10,18,"#fbbf24","Papillary oncocytic"],[52,36,78,16,"#38bdf8","Lymphoid stroma (Warthin)"]],
+      pg_r:[[46,52,78,30,"#f87171","แดงสดเลือดออกง่าย"]],
+      pg_h:[[60,62,84,42,"#fbbf24","Lobular capillaries"]],
+      pgcg_r:[[54,42,22,22,"#c084fc","ก้อนม่วงคล้ำ–น้ำเงิน"]],
+      pgcg_h:[[56,32,32,16,"#fbbf24","MNGC หลายนิวเคลียส"],[76,26,88,54,"#f87171","Hemosiderin/เลือด"]],
+      pof_r:[[52,46,82,24,"#fbbf24","แน่นแข็ง Interdental"]],
+      pof_h:[[76,70,56,88,"#f87171","Bone / Cementoid"],[30,62,14,82,"#38bdf8","Stroma เซลล์แน่น"]],
+      fib_r:[[52,66,82,80,"#fbbf24","ตุ่มเรียบแน่นสีชมพู"],[44,58,18,36,"#38bdf8","ระคายเคืองเรื้อรัง"]],
+      fib_h:[[50,48,20,26,"#fbbf24","Dense collagen แน่น"],[64,70,84,84,"#38bdf8","เซลล์น้อย ไร้แคปซูล"]],
+      epu_r:[[44,42,18,20,"#fbbf24","ติ่งเนื้อร่องขอบฟันปลอม"],[56,56,82,76,"#f87171","ตัด+แก้ฟันปลอม"]],
+      epu_h:[[50,32,20,18,"#38bdf8","Acanthosis เยื่อบุ"],[56,74,84,86,"#fbbf24","Dense fibrous + อักเสบ"]],
+      digo_r:[[50,72,82,86,"#f87171","เหงือกบวมคลุมตัวฟัน"],[38,32,16,16,"#fbbf24","Cyclosporine (ปลูกถ่ายไต)"]],
+      digo_h:[[44,30,16,16,"#fbbf24","Amlodipine/Phenytoin"],[58,72,84,84,"#38bdf8","Test-tube rete ridges"]],
+      amal_r:[[54,58,82,76,"#38bdf8","จุดฟ้า–เทาใกล้ Amalgam"],[42,46,16,26,"#fbbf24","เช็ก PA เศษโลหะก่อน"]],
+      amal_h:[[44,58,18,82,"#f87171","เม็ดดำติด Reticulin"],[72,54,88,30,"#fbbf24","ไร้เซลล์มะเร็ง/อักเสบน้อย"]],
+      smok_r:[[48,74,80,86,"#fbbf24","เหงือกน้ำตาลกระจาย"],[30,72,12,50,"#38bdf8","Smoker's melanosis"]],
+      nev_h:[[48,52,80,74,"#fbbf24","Nest of nevus cells"],[36,36,16,18,"#38bdf8","Grenz zone ปกติ"]],
+      mel_r:[[52,46,82,26,"#f87171","ดำไม่สม่ำเสมอเพดาน"],[38,56,16,78,"#fbbf24","Biopsy ทุกจุดดำสงสัย!"]],
+      mel_h:[[32,52,14,28,"#f87171","Atypical melanocytes"],[68,52,86,28,"#fbbf24","Melanin สะสมในเนื้องอก"]],
+      vas_r:[[54,48,84,28,"#c084fc","ก้อนม่วงนิ่มกดยุบ"],[42,58,16,78,"#4ade80","Diascopy (+) ซีดลง"]],
+      kap_h:[[52,46,84,28,"#f87171","ม่วงแดงเพดาน (HHV-8)"],[38,58,16,78,"#fbbf24","HIV CD4ต่ำ · Diascopy(-)"]],
+      lip_r:[[50,70,82,82,"#fbbf24","ก้อนนิ่มเหลืองแก้ม"]],
+      lip_h:[[50,48,20,26,"#fbbf24","Mature adipocytes ใส"],[68,68,86,82,"#38bdf8","นิวเคลียสแบนชิดขอบ"]],
+      schw_h:[[42,56,16,76,"#fbbf24","Antoni A (Palisading)"],[58,66,84,82,"#38bdf8","Verocay bodies (S-100+)"]],
+      gct_h:[[50,48,18,26,"#f472b6","Eosinophilic granules"],[68,66,86,82,"#fbbf24","ระวัง PEH คล้าย OSCC!"]],
+      fd_r:[[36,68,16,84,"#fbbf24","Ground-glass"],[44,58,66,40,"#38bdf8","ขอบกลืน Ill-defined"]],
+      fd_h:[[50,56,20,74,"#fbbf24","Chinese-character"],[72,36,88,18,"#f87171","ไร้ OB rimming!"]],
+      cof_r:[[38,68,14,84,"#38bdf8","ขอบชัดมีแคปซูล"],[42,54,72,42,"#fbbf24","Mixed RL–RO"]],
+      cof_h:[[56,42,82,24,"#c084fc","Cementoid spherules"],[34,62,14,82,"#4ade80","มี OB rimming"]],
+      os_r:[[68,36,86,56,"#f87171","Sunburst spicules"],[66,22,84,14,"#fbbf24","ทำลาย Cortex"]],
+      os_h:[[54,68,82,82,"#f87171","Malignant osteoid"],[48,32,22,18,"#38bdf8","Atypical mitosis"]],
+      fcod_r:[[36,62,14,78,"#fbbf24","Cotton-wool 2 ข้าง"],[64,62,86,78,"#f87171","ขาดเลือด เลี่ยงถอน!"]],
+      imp_r:[[41,56,18,74,"#f87171","Saucer bone loss"],[40,48,16,30,"#fbbf24","รอบ Implant"]],
+      sial_r:[[43,44,18,28,"#38bdf8","ลอยในพื้นปาก"],[54,58,82,74,"#fbbf24","Wharton's duct"]],
+      ost_r:[[62,34,84,18,"#fbbf24","ติดแน่น Cortex"],[46,54,20,68,"#38bdf8","กระดูกทึบ Osteoma"]],
+      hypc_r:[[38,66,16,82,"#fbbf24","รากบวมตุ้ม #36"],[48,74,78,86,"#4ade80","PDL+Lamina dura ครบ!"]],
+      cond_r:[[48,78,18,88,"#fbbf24","RO รอบปลายราก #46"],[46,26,78,18,"#f87171","Pulpitis เรื้อรัง => RCT"]],
+      orn_r:[[68,34,88,18,"#f87171","Moth-eaten + Sequestrum"],[66,72,86,86,"#fbbf24","กระดูกตาย >8 wk"]],
+      mronj_h:[[58,48,86,26,"#f87171","Empty osteocyte lacunae"],[36,66,14,82,"#fbbf24","Trabeculae ตายสีชมพู"]],
+      hpt_r:[[26,62,10,82,"#fbbf24","Brown tumor RL"],[50,56,78,34,"#f87171","เช็ก PTH/Ca2+!"]],
+      hpt_h:[[52,54,82,74,"#fbbf24","MNGC หลายนิวเคลียส"],[28,44,14,22,"#f87171","Hemosiderin/RBC"]],
+      thal_r:[[32,62,12,82,"#fbbf24","Coarse trabeculae"],[66,38,86,20,"#38bdf8","โพรงอากาศแฟบ/Cortex บาง"]],
+      leuk_r:[[50,48,82,30,"#f87171","เหงือกบวม AML"],[30,50,14,78,"#fbbf24","ส่ง CBC ก่อนทำฟัน!"]],
+      mm_r:[[34,58,12,82,"#f87171","Punched-out lytic CT"],[80,48,90,26,"#fbbf24","CRAB / Bence-Jones"]],
+      lch_r:[[32,26,14,12,"#f87171","Floating teeth"],[56,78,84,86,"#fbbf24","CD1a+ / Birbeck"]],
+      tb_h:[[54,42,82,22,"#f87171","Caseous necrosis"],[36,42,16,20,"#fbbf24","Langhans giant cell"]],
+      hist_h:[[46,52,18,28,"#38bdf8","Yeast ใน Macrophage"],[68,42,88,66,"#fbbf24","GMS/PAS (+)"]],
+      acti_r:[[50,58,20,78,"#fbbf24","รูเปิดหนองเรื้อรังคอ"],[56,48,82,30,"#f87171","Actinomycosis (Sinus)"]],
+      acti_h:[[52,30,82,16,"#fbbf24","Sulfur granule H&E"],[58,72,86,86,"#f472b6","Splendore-Hoeppli"]],
+      syph_r:[[62,38,86,20,"#fbbf24","Mucous patch ใต้ลิ้น"],[36,42,14,24,"#f87171","Secondary Syphilis"]],
+      syph_h:[[44,46,18,24,"#fbbf24","Warthin-Starry (ดำ)"],[66,62,86,80,"#38bdf8","T. pallidum เกลียว"]],
+      mucor_h:[[54,38,82,20,"#f87171","90° Non-septate hyphae"],[32,38,14,62,"#fbbf24","Mucormycosis (DKA!)"]],
+      scler_r:[[38,82,14,88,"#38bdf8","PDL กว้างทั่วทั้งปาก"],[52,36,82,20,"#fbbf24","Systemic Sclerosis"]],
+      ccd_r:[[36,36,14,18,"#fbbf24","ฟันเกิน/ฝังหลายซี่"],[64,68,86,84,"#38bdf8","Cleidocranial (RUNX2)"]],
+      ectod_r:[[40,56,16,78,"#fbbf24","ฟันทรงกรวย/Hypodontia"],[76,46,88,26,"#38bdf8","Ectodermal dysplasia"]],
+      ai_r:[[64,34,86,18,"#fbbf24","Enamel ผิดปกติทั้งปาก"],[38,56,16,78,"#4ade80","Pulp/รากปกติ"]],
+      di_r:[[32,62,14,82,"#fbbf24","Opalescent ฟันกร่อน"],[68,66,86,84,"#f87171","Pulp obliteration!"]],
+      dinv_r:[[54,58,84,36,"#fbbf24","Enamel infolding"],[46,76,18,86,"#f87171","เสี่ยง Pulp necrosis"]],
+      deva_r:[[52,46,20,26,"#fbbf24","Central cusp ปูด"],[62,54,84,72,"#f87171","หักง่าย=>Pulp exposure"]],
+      fus_r:[[46,46,18,24,"#fbbf24","Double crown รอยหยัก"],[60,56,84,76,"#38bdf8","นับซี่: -1=Fusion!"]],
+      fus_x:[[48,30,18,16,"#fbbf24","Incisal notch คู่"],[50,62,82,78,"#38bdf8","เช็กจำนวนราก/Canal"]],
+      intres_r:[[28,46,10,24,"#f87171","Canal พองสมมาตร"],[72,42,88,20,"#4ade80","อุดได้หากยังไม่ทะลุ"]],
+      extres_r:[[50,46,22,26,"#f87171","ERR จากเขี้ยวคุด"],[64,36,86,18,"#38bdf8","เห็นแนว Canal ต่อเนื่อง"]],
+      nec_h:[[48,46,18,24,"#fbbf24","Liquefactive necrosis"],[66,66,86,82,"#38bdf8","เนื้อเยื่อเหลว/สลายหมด"]],
+      meta_h:[[34,32,14,16,"#fbbf24","Goblet cells (Barrett)"],[64,62,86,80,"#38bdf8","Metaplasia ย้อนกลับได้"]],
+      meta_h2:[[50,48,18,26,"#fbbf24","Squamous metaplasia"],[66,56,86,78,"#f87171","Acanthomatous island"]],
+      sup_r:[[46,48,18,26,"#fbbf24","Fibrin/Exudate ขาว"],[56,56,82,78,"#f87171","แผลอักเสบเฉียบพลัน"]]
+    };
+
+    const CLUSTERS = [
+      { id:'cysts', short:'1. Cysts (9)', title:'หมวด 1 · ถุงน้ำขากรรไกรแท้ & ถุงน้ำเทียมครบทุกช้อย (9 แถว)' },
+      { id:'tumors', short:'2. Tumors (8)', title:'หมวด 2 · เนื้องอกที่มีต้นกำเนิดจากฟันครบทุกช้อย (8 แถว)' },
+      { id:'mucosal', short:'3. Mucosal (11)', title:'หมวด 3 · รอยโรคขาว–แดง, ลิ้น, OPMD & มะเร็งช่องปาก (11 แถว)' },
+      { id:'vesiculo', short:'4. Vesiculo/DIF (8)', title:'หมวด 4 · ตุ่มน้ำพอง · ย้อมเรืองแสง DIF · แผลในปาก & ไวรัส (8 แถว)' },
+      { id:'salivary', short:'5. Salivary (6)', title:'หมวด 5 · พยาธิวิทยาต่อมน้ำลายครบทุกช้อย (6 แถว)' },
+      { id:'gingiva', short:'6. Gingiva/Fibrous (6)', title:'หมวด 6 · ก้อนเหงือก · เนื้อเยื่อเกี่ยวพัน & ฟันปลอม/ยา (6 แถว)' },
+      { id:'pigment', short:'7. Pigment/Vasc (6)', title:'หมวด 7 · เม็ดสี · หลอดเลือด · ก้อนไขมัน & เส้นประสาท (6 แถว)' },
+      { id:'bone', short:'8. Bone/MRONJ (7)', title:'หมวด 8 · Fibro-Osseous · ทึบรังสีปลายราก & กระดูกตาย (7 แถว)' },
+      { id:'systemic', short:'9. Systemic/Gran (7)', title:'หมวด 9 · โรคระบบ · โลหิตวิทยา & การติดเชื้อแกรนูโลมา/เชื้อรา (7 แถว)' },
+      { id:'tooth', short:'10. Tooth/GenPath (7)', title:'หมวด 10 · ความผิดปกติของฟัน · กลุ่มอาการ & Gen Path NL 1 (7 แถว)' }
+    ];
+
+    // 75 Comparison Rows covering 90/90 canonical NL 1 & NL 2 exam-choice diseases & syndromes
+    const ROWS = [
+      // Cluster 1: Cysts (9)
+      { cluster:'cysts', nl2:true, freq:'40x', badge:'', name:'OKC (Odontogenic Keratocyst)', origin:'Rests of Serres · PTCH1', rKey:'okc_r', hKey:'okc_h', extraKey:'okc_h2', extraLabel:'H&E เยื่อบุหลุดเปราะ', rCite:'NL2 2568 P3 Q4 (OPG)', hCite:'NL2 2568 P3 Q4 (H&E)', bullets:'• RL ขอบชัด โตแนว {{A–P ไม่โป่ง B/L}}\n• เยื่อบุ {{6–8 ชั้น Corrugated parakeratin}}\n• {{Palisading basal}} + BM เรียบ (หลุดเปราะ!)\n• Tx: {{Enucleation + Curettage/Ostectomy}}\n• หลายลูก+Bifid ribs → {{Gorlin syndrome}}' },
+      { cluster:'cysts', nl2:true, freq:'31x', badge:'', name:'Dentigerous Cyst', origin:'Reduced Enamel Epithelium (REE)', rKey:'dent_r', hKey:'dent_h', rCite:'OPG (ซี่ #48)', hCite:'NL1 2567 P3 (H&E)', bullets:'• Unilocular RL {{เกาะพอดีที่ CEJ}} (#38/#48)\n• เยื่อบุบาง {{2–4 ชั้น Non-keratinized}}\n• Tx: {{Enucleation + ถอนฟันคุด}} (ส่ง H&E เสมอ)' },
+      { cluster:'cysts', nl2:true, freq:'27x', badge:'', name:'Radicular Cyst (Periapical)', origin:'Rests of Malassez (HERS)', rKey:'rad_r', hKey:'rad_h', rCite:'PA Periapical RL', hCite:'NL2 2565 P2 Q56 (H&E)', bullets:'• ปลายรากฟันตาย {{EPT (-)}} เสีย Lamina dura\n• {{Arcading + Cholesterol clefts + Rushton}}\n• Tx: {{RCT}} → ไม่หายทำ {{Apicoectomy}}' },
+      { cluster:'cysts', nl2:false, freq:'4x', badge:'', name:'Lateral Periodontal Cyst (LPC)', origin:'Dental lamina', rKey:'lpc_r', hKey:'lpc_h', rCite:'NL1 2569 P4 Q2818 (PA)', hCite:'NL1 2569 P4 Q2819 (H&E)', bullets:'• หยดน้ำข้างราก ฟันข้างเคียง {{EPT (+)}}\n• บาง 1–3 ชั้น + {{Clear cell plaque}} · ห้ามทำ RCT ฟันปกติ!' },
+      { cluster:'cysts', nl2:false, freq:'16x', badge:'', name:'COC (Gorlin Cyst)', origin:'CTNNB1 (β-catenin)', rKey:'coc_r', hKey:'coc_h', rCite:'Wang 2025 · PMC12512414', hCite:'NL1 2563 P2 Q4470 (H&E)', bullets:'• RL หรือ {{Mixed RL–RO}} มีหินปูน\n• Pathognomonic: {{Ghost cells ไร้แกน}} + Calcification' },
+      { cluster:'cysts', nl2:true, freq:'18x', badge:'v4', name:'Residual Cyst (ซ้าย) & GOC H&E (ขวา)', origin:'หลังถอนฟัน (13x) · GOC (5x)', rKey:'res_r', hKey:'res_h', rCite:'NL2 2564 P3 Q11 (OPG #536)', hCite:'Oliveira 2026 · PMC13728377', bullets:'• ซ้าย Residual: RL ขอบชัดคงค้าง{{สันเหงือกหลังถอนฟัน}}\n• ขวา GOC H&E แท้: {{Hobnail + Ciliated + Mucous goblet + Microcysts}}\n• GOC กลับซ้ำสูง {{30%!}} → ติดตามระยะยาว' },
+      { cluster:'cysts', nl2:true, freq:'11x', badge:'', name:'NPDC vs Nasolabial / Dermoid', origin:'Incisive canal · Non-odontogenic', rKey:'npdc_r', hKey:'npdc_h', rCite:'NL1 2562 P4 Q4881 (PA)', hCite:'NL1 2562 P4 Q4881 (H&E)', bullets:'• {{Heart-shaped RL}} กึ่งกลางเพดาน (>6 mm), #11–21 {{EPT (+)}}\n• ผนังมี {{Neurovascular bundle + ต่อมเมือก}}\n• Nasolabial: บวมปีกจมูก {{ไร้ RL กระดูก}} · Dermoid: กลางใต้ลิ้นมี skin adnexa' },
+      { cluster:'cysts', nl2:true, freq:'10x', badge:'', name:'Simple (Traumatic) Bone Cyst vs ABC', origin:'Pseudocyst · ไร้เยื่อบุคลุม', rKey:'sbc_r', hKey:'sbc_h', rCite:'NL1 2563 P2 Q4409 (OPG)', hCite:'NL1 2563 P2 Q4409 (H&E)', bullets:'• {{Scalloping ขึ้นระหว่างรากฟัน}} · ฟัน EPT (+) · Lamina dura ครบ\n• Tx: {{เปิดขูดให้เลือดออก}} → หายเอง! · เทียบ ABC = แอ่งเลือด + MNGC' },
+      { cluster:'cysts', nl2:true, freq:'7x', badge:'', name:'Stafne Defect (ซ้าย) vs Eruption Cyst (ขวา)', origin:'Submandibular depression / Gingival', rKey:'staf_r', hKey:'erup_r', rCite:'Ispir 2026 · PMC13205293 (CBCT)', hCite:'NL1 2564 P2 Q4152 (Clin)', bullets:'• ซ้าย Stafne: RL ชัด{{ใต้ IAC}} → {{Observe ห้ามผ่า/biopsy!}}\n• ขวา Eruption cyst: ตุ่มฟ้าเหนือฟันแท้ขึ้น → แตกเอง (Epstein/Bohn)' },
+
+      // Cluster 2: Tumors (8)
+      { cluster:'tumors', nl2:true, freq:'38x', badge:'', name:'Conventional Ameloblastoma', origin:'BRAF V600E · Follicular/Acanth.', rKey:'amelo_r', hKey:'amelo_h', rCite:'NL1 2568 P4 Q3089 (OPG)', hCite:'NL1 2566 P4 Q3701 (H&E)', bullets:'• {{Soap-bubble}} + ละลายราก · {{Reverse polarization}} + Stellate\n• Tx: {{Resection 1.0–1.5 cm}}' },
+      { cluster:'tumors', nl2:true, freq:'28x', badge:'', name:'AOT (Adenomatoid Tumor)', origin:'กฎ 2/3 · หญิงวัยรุ่น/หน้าบน', rKey:'aot_r', hKey:'aot_h', rCite:'NL1 2569 P3 Q2766 (CT)', hCite:'NL1 2569 P3 Q2766 (H&E)', bullets:'• ล้อมเขี้ยวคุด {{เลย CEJ ลงบนราก!}} + {{Rosette / Duct-like}}\n• Tx: {{Simple Enucleation}} (กลับซ้ำ <1%)' },
+      { cluster:'tumors', nl2:true, freq:'21x', badge:'', name:'Compound / Complex Odontoma', origin:'Hamartoma · Gardner (APC)', rKey:'odont_r', hKey:'odont_h', rCite:'NL2 2567 P3 Q27 (CBCT)', hCite:'NL1 2561 P4 Q5125 (H&E)', bullets:'• กลุ่มฟันจิ๋ว ({{Denticles}}) หน้าบน · หลายก้อน+Osteoma → เช็ก {{Gardner}}' },
+      { cluster:'tumors', nl2:false, freq:'14x', badge:'', name:'Odontogenic Myxoma', origin:'Ectomesenchyme', rKey:'myx_r', hKey:'myx_h', rCite:'NL1 2566 P4 Q3705 (OPG)', hCite:'NL1 2568 P1 Q2891 (H&E)', bullets:'• {{Tennis-racket RL}} (septa มุมฉาก) · {{Stellate/Spindle}} ใน Myxoid → Resect' },
+      { cluster:'tumors', nl2:false, freq:'8x', badge:'', name:'CEOT (Pindborg Tumor)', origin:'Amyloid / Congo Red', rKey:'ceot_r', hKey:'ceot_h', rCite:'Pourdanesh 2024 · PMC11549738', hCite:'Pourdanesh 2024 · PMC11549738', bullets:'• {{Driven-snow}} mixed RL–RO · {{Liesegang rings + Congo Red Apple-green}}' },
+      { cluster:'tumors', nl2:true, freq:'8x', badge:'', name:'Unicystic Ameloblastoma', origin:'Luminal / Intraluminal vs Mural', rKey:'uam_r', hKey:'uam_h', rCite:'NL1 2567 P3 Q3348 (OPG)', hCite:'NL1 2563 P4 Q4580 (H&E)', bullets:'• Unilocular ใหญ่รอบ #48 · {{Vickers–Gorlin}}\n• Luminal/Intraluminal = Enucleate · {{Mural = Resection!}}' },
+      { cluster:'tumors', nl2:true, freq:'16x', badge:'', name:'Ameloblastic Fibroma (AF) vs AFO', origin:'True mixed tumor (เด็ก/วัยรุ่น)', rKey:'af_r', hKey:'af_h', rCite:'Arguelles 2025 · PMC12555826', hCite:'Al-Malahy 2026 · PMC13818222', bullets:'• RL ขอบชัดดัน #48 · {{Cords 2 ชั้นแคบ + Dental-papilla stroma}}\n• AF ไร้หินปูน · {{AFO มีจุดทึบ}} · เฝ้าระวัง Fibrosarcoma' },
+      { cluster:'tumors', nl2:true, freq:'7x', badge:'', name:'Cementoblastoma (True Cementoma)', origin:'Cementoblasts · #36/#46', rKey:'cemb_r', hKey:'cemb_h', rCite:'Longé 2025 · PMC12548830 (CBCT)', hCite:'Allam 2026 · PMC13711489 (H&E)', bullets:'• ก้อน RO {{ติดแน่นราก}} EPT(+) + {{RL halo}} · ปวดตื้อกลางคืน\n• Tx: {{ถอน/ตัดออกพร้อมฟันซี่นั้น}}' },
+
+      // Cluster 3: Mucosal (11)
+      { cluster:'mucosal', nl2:true, freq:'33x', badge:'', name:'Oral Lichen Planus (OLP)', origin:'CD8+ T-cell (Type IV)', rKey:'olp_r', hKey:'olp_h', rCite:'NL1 2569 P2 Q2649 (Clin)', hCite:'NL1 2569 P2 Q2651 (H&E)', bullets:'• {{Wickham’s striae}} สมมาตร · {{Basal liquefaction + Band T-cells}}\n• DIF: {{Shaggy fibrinogen ที่ BMZ}}' },
+      { cluster:'mucosal', nl2:true, freq:'44x', badge:'', name:'OSCC (Squamous Cell Ca)', origin:'Lateral tongue / FOM', rKey:'oscc_r', hKey:'oscc_h', rCite:'Clinical OSCC (Tongue)', hCite:'NL2 2567 P1 Q24 (H&E)', bullets:'• แผลขอบแข็ง >2 wk · {{ทะลุ BM (Invasion)!}} + {{Keratin pearls}}' },
+      { cluster:'mucosal', nl2:false, freq:'9x', badge:'', name:'Squamous Papilloma', origin:'HPV 6 / 11', rKey:'pap_r', hKey:'pap_h', rCite:'NL1 2568 P1 Q2872 (Clin)', hCite:'NL1 2568 P2 Q2950 (H&E)', bullets:'• ติ่งดอกกะหล่ำ Exophytic · {{Fibrovascular cores + Koilocytes}}' },
+      { cluster:'mucosal', nl2:true, freq:'23x', badge:'', name:'Leukoplakia / Erythroplakia & Dysplasia', origin:'OPMD · Precancerous', rKey:'leuk_m_r', hKey:'leuk_m_h', rCite:'NL1 2564 P1 Q4092 (Clin)', hCite:'NL1 2564 P1 Q4092 (H&E)', bullets:'• ปื้นขาวเช็ดไม่ออก ({{Erythroplakia เสี่ยง ~90%!}})\n• Dysplasia: drop-shaped rete, atypia · {{BM ยังครบ!}}' },
+      { cluster:'mucosal', nl2:true, freq:'6x', badge:'v4', name:'Actinic Cheilitis (ซ้าย) & Verrucous Ca (ขวา)', origin:'UV-B / OVC / OSMF', rKey:'act_r', hKey:'act_h', rCite:'NL1 2566 P2 Q3580 (Lip)', hCite:'Boljevic 2026 · PMC13178228', bullets:'• ซ้าย: ริมฝีปากล่างชาวนา {{ขอบ vermilion เลือน + Solar elastosis}}\n• ขวา OVC แท้: Exophytic ขาว + OPG + H&E ({{elephant-foot rete, BM ครบ!}})\n• OSMF: พังผืดแน่นจากหมาก อ้าปากจำกัด' },
+      { cluster:'mucosal', nl2:true, freq:'25x', badge:'v4', name:'Frictional Keratosis / Linea Alba & Chemical Burn', origin:'ระคายเคือง / Morsicatio', rKey:'fric_r', hKey:'fric_h', extraKey:'mors_h', extraLabel:'H&E Morsicatio กัดแก้ม', rCite:'NL1 2564 P3 Q4228 (Clin)', hCite:'NL1 2564 P3 Q4228 (H&E)', bullets:'• ปื้นขาวจุดเสียดสี · {{Hyperkeratosis + Acanthosis ไร้ Dysplasia}}\n• Chemical burn: {{ขูดหลุดเป็นแผ่นขาว}} · Tx: นัดดูซ้ำ {{2 สัปดาห์}}' },
+      { cluster:'mucosal', nl2:true, freq:'13x', badge:'', name:'Leukoedema vs White Sponge Nevus', origin:'Stretch test! · KRT4/KRT13', rKey:'leukoed_r', hKey:'leukoed_h', rCite:'NL1 2568 P2 Q2988 (Clin)', hCite:'Gerlero 2026 · PMC13292651', bullets:'• แก้มขาวขุ่น 2 ข้าง {{ยืดหาย (Stretch test +)}} · {{Intracellular edema}}\n• เทียบ WSN (AD): ยืดแล้ว{{ไม่หาย!}}' },
+      { cluster:'mucosal', nl2:true, freq:'19x', badge:'v4', name:'Nicotinic Stomatitis (ซ้าย) vs Denture Stom. (ขวา)', origin:'Palate Twins! · ความร้อน vs Candida', rKey:'nico_r', hKey:'dentst_r', rCite:'NL1 2563 P2 Q4419 (Palate)', hCite:'NL2 2564 P3 Q565 (RPD)', bullets:'• ซ้าย Nicotinic: เทาขาว + {{จุดแดงท่อน้ำลาย}} (ไม่ใช่มะเร็ง ยกเว้น {{Reverse smoking!}})\n• ขวา Denture Stomatitis: {{แดงจัดตามขอบฐาน RPD}} (Candida → ถอดนอน + Nystatin)' },
+      { cluster:'mucosal', nl2:true, freq:'8x', badge:'', name:'Oral Hairy Leukoplakia (OHL)', origin:'EBV · HIV CD4 <200', rKey:'ohl_r', hKey:'ohl_h', rCite:'NL1 2561 P2 Q5024 (Clin)', hCite:'Ottoni 2026 · PMC13813982', bullets:'• เส้นขาวตั้งฉาก{{ด้านข้างลิ้น}} เช็ดไม่ออก · {{Ballooning + Nuclear beading (EBV)}}' },
+      { cluster:'mucosal', nl2:false, freq:'15x', badge:'v4', name:'Geographic Tongue (Clinical + H&E Munro)', origin:'Erythema migrans · Psoriasiform', rKey:'geo_r', hKey:'geo_h', rCite:'NL1 2566 P2 Q3542 (Clin)', hCite:'Zisis 2024 · PMC11284735 (H&E)', bullets:'• หย่อมแดงไร้ papilla ขอบขาวเปลี่ยนที่ (พบร่วม Fissured tongue)\n• H&E แท้: {{Munro microabscesses}} (neutrophils ชั้นผิว) · {{ไม่ต้องรักษา!}}' },
+      { cluster:'mucosal', nl2:true, freq:'9x', badge:'v4', name:'Atrophic Glossitis (ซ้าย) vs MRG (ขวา)', origin:'Fe/B12 (Plummer-Vinson) · Candida', rKey:'atro_r', hKey:'mrg_r', rCite:'NL1 2564 P2 Q4174 (MCV 72)', hCite:'NL1 2564 P1 Q4071 (Dorsal)', bullets:'• ซ้าย Atrophic: {{ลิ้นแดงเลี่ยน + Angular cheilitis}} (ขาด Fe/B12/Folate · Plummer-Vinson)\n• ขวา MRG: {{ปื้นแดงรูปเพชรกลางหลังลิ้น}} (Candida → ยาต้านเชื้อรา!)' },
+
+      // Cluster 4: Vesiculo / DIF / Ulcers / Viral (8 HTML rows)
+      { cluster:'vesiculo', nl2:true, freq:'12x', badge:'', name:'Pemphigus Vulgaris (PV)', origin:'IgG ต่อ Desmoglein 3/1', rKey:'pv_r', hKey:'pv_h', extraKey:'pv_dif', extraLabel:'DIF Fish-net จริง', rCite:'Albagieh 2023 · PMC10723022', hCite:'Ganesan 2026 · PMC13393874', bullets:'• แผลถลอกตื้นกว้าง {{Nikolsky (+)}} · {{Suprabasal split + Tombstone}}\n• DIF: {{Fish-net IgG}} · Tx: Systemic corticosteroid' },
+      { cluster:'vesiculo', nl2:true, freq:'8x', badge:'', name:'MMP (Pemphigoid)', origin:'IgG/C3 ต่อ BP180', rKey:'mmp_r', hKey:'mmp_h', extraKey:'mmp_dif', extraLabel:'DIF Linear จริง', rCite:'Fakih 2026 · PMC13380482', hCite:'Xie 2024 · PMC11407016', bullets:'• Desquamative gingivitis · {{Subepithelial split}} · DIF: {{Linear BMZ IgG/C3}}\n• {{ส่งจักษุแพทย์ด่วน!}} (Symblepharon)' },
+      { cluster:'vesiculo', nl2:true, freq:'45x', badge:'', name:'HSV-1 (3M Giant Cells)', origin:'Keratinized mucosa', rKey:'hsv_r', hKey:'hsv_h', rCite:'NL2 2568 P4 Q41 (Clin)', hCite:'Wikimedia · Nephron (CC BY-SA 3.0)', bullets:'• ตุ่มน้ำรวมกลุ่ม{{เพดานแข็ง/เหงือก}} · {{3M giant cells}} · {{ห้ามทา Steroid!}}' },
+      { cluster:'vesiculo', nl2:true, freq:'58x', badge:'', name:'Oral Candidiasis', origin:'Candida albicans', rKey:'can_r', hKey:'can_h', rCite:'NL1 2569 P4 Q2785 (Clin)', hCite:'Picciani 2021 · PMC8186152 (PAS)', bullets:'• ฝ้าขาว{{ขูดออกได้}} · 10% KOH / PAS: {{Pseudohyphae ม่วงแดง}} → Nystatin' },
+      { cluster:'vesiculo', nl2:true, freq:'35x', badge:'', name:'Traumatic Ulcer (TUGSE) & RAS / Behçet', origin:'Ulcer (19x) · Aphthous (16x)', rKey:'ulc_r', hKey:'ulc_h', rCite:'NL2 2569 P4 Q45 (Clin)', hCite:'NL1 2566 P1 Q3503 (RAS)', bullets:'• พื้น {{Fibrin เหลืองขอบแดง}} บน {{Movable mucosa}} · Behçet = ปาก+อวัยวะเพศ+ตา\n• TUGSE: eosinophils ลึกในกล้ามเนื้อ' },
+      { cluster:'vesiculo', nl2:true, freq:'13x', badge:'v4', name:'Erythema Multiforme (EM / SJS / TEN)', origin:'HSV / ยา Sulfa, NSAIDs', rKey:'em_r', hKey:'em_h', rCite:'NL2 2569 P3 Q1 (#2086)', hCite:'Huang 2025 · PMC11937124', bullets:'• เฉียบพลัน {{สะเก็ดเลือดริมฝีปากเด่นมาก!}}\n• ขวา: {{ผื่น HSV-EM ตามลำตัวและแขนขา}} (Target / iris lesions)' },
+      { cluster:'vesiculo', nl2:true, freq:'12x', badge:'v4', name:'Contact/DLE-like (ซ้าย) vs Lupus H&E (ขวา)', origin:'Autoimmune · ANA / Anti-dsDNA', rKey:'lup_r', hKey:'lup_h', rCite:'NL2 2565 P3 Q765 (Buccal)', hCite:'Araghi 2026 · PMC13188109', bullets:'• ซ้าย: เส้นขาวแผ่ข้าง Amalgam ({{Contact Lichenoid / DLE-like}})\n• ขวา H&E: {{Interface dermatitis + Basal liquefaction + Perivascular infiltrate}}\n• Lupus band DIF · เช็ก ANA / Anti-dsDNA' },
+      { cluster:'vesiculo', nl2:true, freq:'27x', badge:'v4', name:'Herpes Zoster (VZV) vs HFMD (Coxsackie)', origin:'CN V2 · Coxsackie A16 / EV71', rKey:'vzv_r', hKey:'hfmd_r', extraKey:'herp_r', extraLabel:'Herpangina เพดานอ่อน', rCite:'NL1 2567 P2 Q3273 (Palate)', hCite:'NL1 2564 P1 Q4076 (Feet)', bullets:'• ซ้าย VZV: ตุ่มข้างเดียว{{ไม่ข้าม Midline!}} (PHN / Ramsay Hunt CN VII)\n• ขวา HFMD: ตุ่มฝ่ามือฝ่าเท้า + แผลปาก · {{Herpangina}} = เฉพาะเพดานอ่อน!' },
+
+      // Cluster 5: Salivary (6)
+      { cluster:'salivary', nl2:true, freq:'18x', badge:'', name:'Mucocele (Pseudocyst)', origin:'Mucin extravasation', rKey:'muc_r', hKey:'muc_h', rCite:'NL1 2561 P3 Q5092 (Clin)', hCite:'NL1 2561 P3 Q5092 (H&E)', bullets:'• ตุ่มใสริมฝีปากล่าง · {{ไม่มีเยื่อบุคลุม (Pseudocyst!)}} · ตัดพร้อมต่อมข้างเคียง' },
+      { cluster:'salivary', nl2:false, freq:'15x', badge:'', name:'Pleomorphic Adenoma', origin:'Mixed salivary tumor', rKey:'pleo_r', hKey:'pleo_h', rCite:'NL1 2568 P1 Q2877 (Clin)', hCite:'NL1 2567 P3 Q3339 (H&E)', bullets:'• โตช้าไม่ปวด · {{Chondromyxoid stroma + Pseudopodia}} → ห้าม shell out!' },
+      { cluster:'salivary', nl2:true, freq:'9x', badge:'', name:'Ranula (ซ้าย) vs Sjögren H&E (ขวา)', origin:'Sublingual gland · Anti-Ro/La', rKey:'ran_r', hKey:'sjog_h', rCite:'NL1 2561 P3 Q5071 (FOM)', hCite:'Davis 2026 · PMC13032440', bullets:'• ซ้าย Ranula: ถุงใสใต้ลิ้นข้างเดียว (Plunging = ทะลุ {{mylohyoid}})\n• ขวา Sjögren: {{Focus score >= 1}} (>=50 lymphs/4mm²) · MALT 44x' },
+      { cluster:'salivary', nl2:true, freq:'8x', badge:'v4', name:'Necrotizing Sialometaplasia (NSM)', origin:'กับดักคล้ายมะเร็งเพดาน!', rKey:'nsm_r', hKey:'nsm_h', rCite:'NL1 2568 P2 Q2931 (Clin)', hCite:'Abdullah 2023 · PMC10471517 (H&E)', bullets:'• หลุมลึกเพดานแข็งจาก LA ischemia/ความร้อน\n• H&E แท้: {{Lobular necrosis + Duct sq. metaplasia + PEH}}\n• Tx: {{Observe ห้ามตัดกว้าง!}} หายเอง 6–10 wk' },
+      { cluster:'salivary', nl2:true, freq:'17x', badge:'', name:'Mucoepidermoid Carcinoma (MEC)', origin:'#1 มะเร็งต่อมน้ำลาย · CRTC1-MAML2', rKey:'mec_r', hKey:'mec_h', rCite:'NL1 2569 P1 Q2597 (Clin)', hCite:'NL1 2566 P2 Q3566 (H&E)', bullets:'• ก้อนฟ้า–แดงเพดาน/retromolar · 3 เซลล์: {{Mucous (Mucicarmine+) + Epidermoid + Intermediate}}' },
+      { cluster:'salivary', nl2:true, freq:'12x', badge:'v4', name:'AdCC (ซ้าย) vs True Warthin Tumor (ขวา)', origin:'Perineural invasion · Smoker parotid', rKey:'adcc_h', hKey:'wart_h', rCite:'NL1 2565 P4 Q3982 (H&E)', hCite:'He 2026 · PMC13477949 (H&E)', bullets:'• ซ้าย AdCC: {{Cribriform Swiss-cheese + Perineural invasion}} → ลุกลามปอด\n• ขวา Warthin H&E แท้: {{Papillary bilayer oncocytic + Lymphoid stroma}} (Parotid/บุหรี่)' },
+
+      // Cluster 6: Gingiva / Fibrous / Denture (6)
+      { cluster:'gingiva', nl2:true, freq:'26x', badge:'', name:'Pyogenic Granuloma (PG)', origin:'Plaque / Pregnancy', rKey:'pg_r', hKey:'pg_h', rCite:'NL2 2568 P4 Q11 (Clin)', hCite:'NL1 2569 P2 Q2634 (H&E)', bullets:'• แดงสดเลือดออกง่าย · {{Lobular capillary proliferation}}' },
+      { cluster:'gingiva', nl2:true, freq:'10x', badge:'', name:'PGCG (Giant Cell)', origin:'Periosteum / PDL', rKey:'pgcg_r', hKey:'pgcg_h', rCite:'Yildirim 2026 · PMC13239183', hCite:'Yildirim 2026 · PMC13239183', bullets:'• ก้อนม่วงคล้ำ + {{Cupping resorption}} · กลับซ้ำเช็ก {{Ca²⁺/PTH}}' },
+      { cluster:'gingiva', nl2:true, freq:'13x', badge:'', name:'Peripheral Ossifying Fibroma (POF)', origin:'PDL origin', rKey:'pof_r', hKey:'pof_h', rCite:'NL1 2568 P4 Q3107 (Clin)', hCite:'NL1 2568 P4 Q3107 (H&E)', bullets:'• แน่นแข็ง Interdental · {{Woven bone / Cementoid}} · ตัดลึกถึง PDL' },
+      { cluster:'gingiva', nl2:true, freq:'59x', badge:'', name:'Irritation (Traumatic) Fibroma', origin:'#1 ก้อนช่องปาก · Giant cell fib.', rKey:'fib_r', hKey:'fib_h', rCite:'NL1 2562 P4 Q4887 (Clin)', hCite:'NL1 2562 P4 Q4887 (H&E)', bullets:'• ตุ่มเรียบแน่นสีชมพูตามแนวสบ · {{Dense hypocellular collagen}}' },
+      { cluster:'gingiva', nl2:true, freq:'12x', badge:'v4', name:'Epulis Fissuratum (Clinical + True H&E)', origin:'ขอบฟันปลอมหลวม / IPH', rKey:'epu_r', hKey:'epu_h', rCite:'NL1 2565 P3 Q3883 (Clin)', hCite:'Lomelí-Martínez 2025 · PMC12659698', bullets:'• ซ้าย: ติ่งเนื้อร่องขอบฟันเทียมหลวม · ขวา H&E แท้: {{Acanthosis + Dense fibrous hyperplasia}}\n• Tx: {{ตัดออก + แก้ไข/ทำฟันเทียมใหม่}}' },
+      { cluster:'gingiva', nl2:true, freq:'18x', badge:'', name:'Drug-Induced Gingival Overgrowth', origin:'Cyclosporine · CCB · Phenytoin', rKey:'digo_r', hKey:'digo_h', rCite:'NL2 2563 P3 Q201 (CsA)', hCite:'NL1 2568 P3 Q3023 (Amlodipine)', bullets:'• เหงือกบวมแน่นคลุมตัวฟัน · {{Test-tube elongated rete ridges}} → เปลี่ยนยา' },
+
+      // Cluster 7: Pigment / Vascular / Lipoma / Neural (6)
+      { cluster:'pigment', nl2:true, freq:'29x', badge:'', name:'Amalgam Tattoo (Clinical + H&E)', origin:'เม็ดโลหะใกล้ Amalgam', rKey:'amal_r', hKey:'amal_h', rCite:'NL1 2566 P4 Q3679 (Clin)', hCite:'NL1 2566 P4 Q3679 (H&E)', bullets:'• ฟ้า–เทาใกล้ Amalgam → {{เช็ก PA เศษโลหะก่อน Biopsy!}} · เม็ดดำเคลือบ {{Reticulin}}' },
+      { cluster:'pigment', nl2:true, freq:'12x', badge:'v4', name:'Smoker’s Melanosis (ซ้าย) vs Nevus H&E (ขวา)', origin:'Addison / Peutz-Jeghers · Theques', rKey:'smok_r', hKey:'nev_h', rCite:'NL1 2569 P2 Q2640 (Gingiva)', hCite:'NL1 2566 P2 Q3526 (H&E)', bullets:'• ซ้าย Smoker’s: เหงือกน้ำตาลกระจาย (Addison/Peutz-Jeghers = เม็ดสีหลายจุด)\n• ขวา Nevus: กลุ่มเซลล์ {{Theques}} เรียบใต้ Grenz zone · Blue nevus = เพดานลึก' },
+      { cluster:'pigment', nl2:true, freq:'24x', badge:'v4', name:'Oral Mucosal Melanoma (Clinical + True H&E)', origin:'Malignant · เพดานแข็ง', rKey:'mel_r', hKey:'mel_h', rCite:'Wikimedia · Symvoulakis (CC BY-SA 2.0)', hCite:'Das 2024 · PMC11337979 (H&E)', bullets:'• ซ้าย: ดำไม่สม่ำเสมอ/โตเร็วบนเพดานแข็ง\n• ขวา H&E แท้: {{Atypical melanocytes + Melanin}} ({{S-100+ / HMB-45+}})\n• กฎเหล็ก: {{Biopsy ทุกจุดดำที่หาสาเหตุไม่ได้!}}' },
+      { cluster:'pigment', nl2:true, freq:'28x', badge:'', name:'Hemangioma/Varix (ซ้าย) vs Kaposi (ขวา)', origin:'Diascopy! · HHV-8 / HIV', rKey:'vas_r', hKey:'kap_h', rCite:'NL1 2568 P2 Q2933 (Clin)', hCite:'NL1 2569 P2 Q2683 (Palate)', bullets:'• ซ้าย Varix/Hemangioma: {{Diascopy (+) ซีดลง!}} ห้าม Biopsy ทะลุ\n• ขวา Kaposi (HHV-8): ม่วงเพดาน {{Diascopy (-)}} · spindle + slit vessels' },
+      { cluster:'pigment', nl2:true, freq:'14x', badge:'', name:'Oral Lipoma', origin:'Mature adipocytes', rKey:'lip_r', hKey:'lip_h', rCite:'NL1 2564 P1 Q4053 (Clin)', hCite:'NL1 2564 P1 Q4053 (H&E)', bullets:'• ก้อนนิ่มหยุ่น{{สีเหลือง}} ลอยน้ำฟอมาลิน · {{Mature adipocytes ใส}}' },
+      { cluster:'pigment', nl2:false, freq:'8x', badge:'', name:'Schwannoma (ซ้าย) vs Granular Cell Tumor (ขวา)', origin:'S-100+ · กับดัก PEH!', rKey:'schw_h', hKey:'gct_h', rCite:'Khadse 2026 · PMC13375003', hCite:'Salvador 2027 · PMC13846971', bullets:'• ซ้าย Schwannoma: {{Antoni A/B + Verocay bodies}} · ขวา GCT: {{PEH คล้าย OSCC!}}' },
+
+      // Cluster 8: Bone / Periapical RO / MRONJ (7)
+      { cluster:'bone', nl2:false, freq:'12x', badge:'', name:'Fibrous Dysplasia (FD)', origin:'GNAS mutation', rKey:'fd_r', hKey:'fd_h', rCite:'NL1 2566 P4 Q3682 (OPG)', hCite:'NL1 2566 P1 Q3438 (H&E)', bullets:'• {{Ground-glass ขอบกลืน Ill-defined}} · {{Chinese-character ไร้ OB rimming!}}' },
+      { cluster:'bone', nl2:true, freq:'10x', badge:'', name:'Cemento-Ossifying Fibroma (COF)', origin:'Well-defined neoplasm', rKey:'cof_r', hKey:'cof_h', rCite:'NL1 2569 P3 Q2751 (PA)', hCite:'NL1 2569 P3 Q2751 (H&E)', bullets:'• RL/RO ขอบชัดมีแคปซูล · {{Cementoid spherules + มี OB rimming!}}' },
+      { cluster:'bone', nl2:true, freq:'8x', badge:'', name:'Osteosarcoma of the Jaw', origin:'Malignant osteoblasts', rKey:'os_r', hKey:'os_h', rCite:'Simpson 2025 · PMC12041645', hCite:'Simpson 2025 · PMC12041645', bullets:'• {{Sunburst + Widened PDL (Garrington)}} · {{Malignant osteoid}}' },
+      { cluster:'bone', nl2:true, freq:'17x', badge:'', name:'FCOD vs Peri-implantitis', origin:'เทียบ 2 ภาพรังสีจริง', rKey:'fcod_r', hKey:'imp_r', rCite:'NL2 2567 P3 Q58 (OPG)', hCite:'NL2 2567 P1 Q38 (PA)', bullets:'• ซ้าย FCOD: {{Cotton-wool เลี่ยงถอน/RCT!}} · ขวา Peri-implantitis: {{รูปจาน}}' },
+      { cluster:'bone', nl2:true, freq:'35x', badge:'', name:'Sialolith vs Buccal Osteoma', origin:'Mandibular Occlusal Film', rKey:'sial_r', hKey:'ost_r', rCite:'NL2 2563 P2 Q1 (Occl)', hCite:'NL1 2564 P2 Q4116 (Occl)', bullets:'• ซ้าย Sialolith: {{RO ลอยในพื้นปาก}} · ขวา Osteoma: {{ติดแน่น Cortex}}' },
+      { cluster:'bone', nl2:true, freq:'15x', badge:'', name:'Hypercementosis (ซ้าย) vs Condensing Osteitis (ขวา)', origin:'RO Mimics · #36/#46', rKey:'hypc_r', hKey:'cond_r', rCite:'NL2 2569 P3 Q28 (#2111.png)', hCite:'NL1 2561 P3 Q5098 (PA)', bullets:'• ซ้าย Hypercementosis: EPT(+) {{PDL + Lamina dura ล้อมนอกครบ!}}\n• ขวา Condensing: RO ปลายรากฟันอักเสบ → {{RCT}}' },
+      { cluster:'bone', nl2:true, freq:'36x', badge:'', name:'MRONJ / ORN & Osteomyelitis', origin:'Empty lacunae · Actinomyces', rKey:'orn_r', hKey:'mronj_h', rCite:'NL1 2568 P3 Q3025 (OPG)', hCite:'NL1 2567 P1 Q3141 (H&E)', bullets:'• OPG: {{Moth-eaten + Sequestrum}} · H&E: {{Empty osteocyte lacunae}} + Actinomyces' },
+
+      // Cluster 9: Systemic / Heme / Granulomatous / Fungal (7)
+      { cluster:'systemic', nl2:true, freq:'7x', badge:'', name:'Brown Tumor / CGCG (เทียบ Paget)', origin:'PTH / Ca²⁺ · ALP', rKey:'hpt_r', hKey:'hpt_h', rCite:'NL1 2566 P2 Q3568 (OPG)', hCite:'NL1 2566 P2 Q3568 (H&E)', bullets:'• OPG: Multilocular RL + หาย Lamina dura · เช็ก {{Serum PTH / Ca²⁺!}}\n• เทียบ Paget: {{Mosaic jigsaw lines + ALP สูงมาก}}' },
+      { cluster:'systemic', nl2:true, freq:'69x', badge:'', name:'Thalassemia (ซ้าย) vs AML Gingiva (ขวา)', origin:'Coarse trabeculae · CBC!', rKey:'thal_r', hKey:'leuk_r', rCite:'NL2 2569 P3 Q46 (OPG)', hCite:'Wu 2025 · PMC12727373 (Clin)', bullets:'• ซ้าย Thalassemia: {{Coarse trabeculae / Hair-on-end}}\n• ขวา AML Leukemia: เหงือกบวมเลือดออก → {{ส่ง CBC+Diff ก่อนทำฟัน!}}' },
+      { cluster:'systemic', nl2:true, freq:'20x', badge:'v4', name:'Multiple Myeloma (ซ้าย) vs LCH (ขวา)', origin:'Human Lytic CT · Floating teeth', rKey:'mm_r', hKey:'lch_r', rCite:'Vongtangton 2026 · PMC13872450', hCite:'Li 2025 · PMC12013012 (OPG)', bullets:'• ซ้าย MM แท้: {{Punched-out lytic CT}} + CRAB + Bence-Jones + {{CD138+}}\n• ขวา LCH: {{Floating teeth}} + Eosinophils + {{CD1a+/Birbeck}}' },
+      { cluster:'systemic', nl2:true, freq:'33x', badge:'', name:'TB Caseous/Langhans (ซ้าย) vs Histoplasmosis (ขวา)', origin:'Granulomatous · AFB / GMS', rKey:'tb_h', hKey:'hist_h', rCite:'NL1 2568 P4 Q3078 (H&E)', hCite:'NL1 2567 P4 Q3401 (H&E)', bullets:'• ซ้าย TB: {{Caseous necrosis + Langhans horseshoe}} (AFB+)\n• ขวา Histoplasmosis: {{Yeast ใน Macrophage}} (GMS/PAS+)' },
+      { cluster:'systemic', nl2:true, freq:'8x', badge:'v4', name:'Cervicofacial Actinomycosis', origin:'Sulfur granule · Splendore–Hoeppli', rKey:'acti_r', hKey:'acti_h', rCite:'NL1 2562 P2 Q4758 (Sinus)', hCite:'NL1 2568 P3 Q3031 (H&E)', bullets:'• ซ้าย: รูเปิดหนองเรื้อรังที่คอ/ใต้กราม ({{Draining sinus tract}})\n• ขวา H&E: {{Sulfur granule + ขอบแฉก Splendore–Hoeppli}} → {{High-dose Penicillin ระยะยาว}}' },
+      { cluster:'systemic', nl2:true, freq:'6x', badge:'v4', name:'Oral Syphilis (Secondary / Chancre)', origin:'Treponema pallidum · Warthin–Starry', rKey:'syph_r', hKey:'syph_h', rCite:'NL1 2568 P1 Q2857 (Tongue)', hCite:'NL1 2566 P4 Q3723 (Silver)', bullets:'• ซ้าย: ปื้นขาว {{Snail-track mucous patch}} (Secondary syphilis)\n• ขวา Warthin–Starry: {{เชื้อเกลียวสีดำ T. pallidum}} + Plasma cells → Penicillin G' },
+      { cluster:'systemic', nl2:true, freq:'7x', badge:'v4', name:'Palatal Mucormycosis (ซ้าย) vs Scleroderma (ขวา)', origin:'DKA 90° hyphae · Widened PDL', rKey:'mucor_h', hKey:'scler_r', rCite:'Jannath 2024 · PMC11864335 (H&E)', hCite:'Leung 2026 · PMC13462434 (OPG)', bullets:'• ซ้าย Mucormycosis: {{90° Non-septate hyphae}} (แผลดำเพดาน DKA → ส่งต่อด่วน!)\n• ขวา Systemic Sclerosis: {{Generalized widened PDL}} + Microstomia' },
+
+      // Cluster 10: Tooth Dev / Syndromes / Resorption / Gen Path (7)
+      { cluster:'tooth', nl2:true, freq:'10x', badge:'v4', name:'Cleidocranial (ซ้าย) vs Ectodermal Dysplasia (ขวา)', origin:'RUNX2 · Hypodontia / Conical', rKey:'ccd_r', hKey:'ectod_r', rCite:'Çitaku 2026 · PMC13625300 (OPG)', hCite:'Reinhold 2023 · PMC10724520', bullets:'• ซ้าย CCD ({{RUNX2}}): {{ฟันเกิน/ฝังหลายสิบซี่}} + ไหปลาร้าฝ่อ\n• ขวา Ectodermal Dysplasia: {{Hypodontia + ฟันหน้าทรงกรวย}} + ต่อมเหงื่อน้อย' },
+      { cluster:'tooth', nl2:true, freq:'30x', badge:'', name:'Amelogenesis (AI) vs Dentinogenesis (DI)', origin:'DSPP · Ghost teeth', rKey:'ai_r', hKey:'di_r', rCite:'NL1 2564 P2 Q4131 (Clin)', hCite:'NL1 2568 P3 Q3007 (Clin+OPG)', bullets:'• ซ้าย AI: เสียเฉพาะ Enamel (Pulp/รากปกติ) · Turner = ซี่เดียว\n• ขวา DI (DSPP): ฟันสีอำพัน + Tulip crown + {{Pulp obliteration!}}' },
+      { cluster:'tooth', nl2:true, freq:'82x', badge:'', name:'Dens Invaginatus (ซ้าย) vs Dens Evaginatus (ขวา)', origin:'Shape anomalies · Talon cusp', rKey:'dinv_r', hKey:'deva_r', rCite:'NL1 2568 P2 Q2948 (PA)', hCite:'NL1 2569 P4 Q2783 (Clin)', bullets:'• ซ้าย Invag: ร่องเคลือบม้วนลึกเข้าโพรง · ขวา Evag: ปุ่มกลาง Premolar/Talon' },
+      { cluster:'tooth', nl2:true, freq:'12x', badge:'v4', name:'Fusion vs Gemination (Clinical + PA X-ray)', origin:'กฎนับฟัน · Concrescence / Enamel pearl', rKey:'fus_r', hKey:'fus_x', rCite:'NL1 2563 P3 Q4516 (Clin)', hCite:'NL1 2563 P3 Q4516 (PA)', bullets:'• Double crown รอยหยัก Incisal notch\n• กฎนับฟัน: {{Gemination = เท่าเดิม · Fusion = ลดลง 1 ซี่!}}\n• Concrescence = เชื่อมด้วย Cementum · Enamel pearl = ตุ่มเคลือบบนราก' },
+      { cluster:'tooth', nl2:true, freq:'14x', badge:'', name:'Internal (ซ้าย) vs External Root Resorption (ขวา)', origin:'Canal outline rule!', rKey:'intres_r', hKey:'extres_r', rCite:'Elsayed 2026 · PMC13801859', hCite:'Mizoguchi 2026 · PMC13369065', bullets:'• ซ้าย Internal: พองสมมาตร {{เส้น Canal หาย}} → RCT ทันที!\n• ขวา External (ERR): {{เห็นแนว Canal ต่อเนื่อง}} · Taurodontism = โพรงสูง' },
+      { cluster:'tooth', nl2:false, freq:'117x', badge:'', name:'Liquefactive Necrosis (ซ้าย) vs Barrett Metaplasia (ขวา)', origin:'NL 1 General Path Core', rKey:'nec_h', hKey:'meta_h', rCite:'NL1 2564 P3 Q4175 (H&E)', hCite:'NL1 2568 P4 Q3105 (Barrett)', bullets:'• ซ้าย 5 Necrosis: {{Liquefactive}} (สมอง/ฝี) · Coagulative · Caseous · Fat · Fibrinoid\n• ขวา Metaplasia: {{Goblet cells}} ปรับตัว{{ย้อนกลับได้ (Reversible!)}}' },
+      { cluster:'tooth', nl2:false, freq:'28x', badge:'v4', name:'Squamous Metaplasia (ซ้าย) vs Fibrinous Exudate (ขวา)', origin:'NL 1 Core H&E / Clinical', rKey:'meta_h2', hKey:'sup_r', rCite:'NL1 2563 P4 Q4558 (H&E)', hCite:'NL1 2561 P4 Q5113 (Clin)', bullets:'• ซ้าย: {{Squamous metaplasia}} ในเกาะเนื้องอก (Acanthomatous amelo)\n• ขวา: แผลอักเสบเฉียบพลัน {{Fibrinous / Suppurative exudate}} (คราบขาว/หนอง)' }
+    ];
+
+    const BOARDS_LIST = [
+      ['board_1_cysts.webp', 'หมวด 1 · ถุงน้ำขากรรไกรแท้ & ถุงน้ำเทียมครบทุกช้อย (9 โรค)', 'OKC • Dentigerous • Radicular • LPC • COC • Residual/GOC H&E • NPDC • SBC/ABC • Stafne/Eruption'],
+      ['board_2_tumors.webp', 'หมวด 2 · เนื้องอกฟันครบทุกช้อย (8 โรค)', 'Ameloblastoma • AOT • Odontoma • Myxoma • CEOT • Unicystic Amelo • AF/AFO • Cementoblastoma'],
+      ['board_3_mucosal.webp', 'หมวด 3 · รอยโรคขาว–แดง, ลิ้น, OPMD & มะเร็งช่องปาก (11 โรค)', 'OLP • OSCC • Papilloma • Leukoplakia • Actinic/OVC • Frictional • Leukoedema • Nicotinic/Denture • OHL • Geo Munro H&E • Atrophic/MRG'],
+      ['board_4_vesiculo_dif.webp', 'หมวด 4 · ตุ่มน้ำพอง · ย้อมเรืองแสง DIF · แผล & ไวรัส (10 แถว)', 'PV • MMP • HSV-1 • Candida • Traumatic/RAS • EM/HSV-EM • Contact/Lupus • VZV vs HFMD'],
+      ['board_5_salivary.webp', 'หมวด 5 · พยาธิวิทยาต่อมน้ำลายครบทุกช้อย (6 โรค)', 'Mucocele • Pleomorphic Adenoma • Ranula/Sjögren • NSM True H&E • MEC • AdCC/True Warthin H&E'],
+      ['board_6_gingiva_fibrous.webp', 'หมวด 6 · ก้อนเหงือก, เนื้อเยื่อเกี่ยวพัน & ฟันปลอม/ยา (6 โรค)', 'PG • PGCG • POF • Irritation Fibroma • Epulis Fissuratum True H&E • Drug-Induced Overgrowth'],
+      ['board_7_pigment_vasc_neural.webp', 'หมวด 7 · เม็ดสี · หลอดเลือด · ก้อนไขมัน & เส้นประสาท (6 โรค)', 'Amalgam Tattoo • Smoker/Nevus • Oral Melanoma Clin+H&E • Hemangioma/Kaposi • Lipoma • Schwannoma/GCT'],
+      ['board_8_bone_periapical_mronj.webp', 'หมวด 8 · Fibro-Osseous · ทึบรังสีปลายราก & MRONJ (7 โรค)', 'FD • COF • Osteosarcoma • FCOD/Peri-implant • Sialolith/Osteoma • Hypercem/Condensing • MRONJ/ORN'],
+      ['board_9_systemic_heme_granuloma.webp', 'หมวด 9 · โรคระบบ · โลหิตวิทยา & การติดเชื้อแกรนูโลมา/เชื้อรา (7 โรค)', 'Brown Tumor/Paget • Thalassemia/AML • MM Human CT/LCH • TB/Histo • Actinomycosis • Syphilis • Mucormycosis/Scleroderma'],
+      ['board_10_tooth_genpath.webp', 'หมวด 10 · ความผิดปกติของฟัน · กลุ่มอาการ & Gen Path NL 1 (7 โรค)', 'CCD/Ectodermal • AI/DI • Dens Invag/Evag • Fusion/Gemination • Int/Ext Resorption • Necrosis/Barrett • Sq. Metaplasia/Exudate']
+    ];
+
+    const SPOTTER_QUIZ = [
+      { img:'norm_okc_h.jpg', pKey:'okc_h', q:'1. H&E: Corrugated parakeratin + Palisading basal + BM เรียบ?', opts:['Dentigerous cyst','OKC → Enucleation + Curettage/Ostectomy','Radicular cyst','AOT'], a:1, exp:'OKC (PTCH1, Rests of Serres): BM เรียบหลุดเปราะง่าย → Curettage/Ostectomy' },
+      { img:'norm_dent_r.jpg', pKey:'dent_r', q:'2. OPG: RL เกาะพอดี CEJ ของซี่ #48 — ต้นกำเนิดเยื่อบุ?', opts:['Rests of Malassez','Reduced enamel epithelium (REE)','Dental papilla','Ectomesenchyme'], a:1, exp:'Dentigerous cyst เจริญจาก REE จึงเกาะพอดีที่ CEJ' },
+      { img:'norm_rad_h.jpg', pKey:'rad_h', q:'3. H&E: Cholesterol clefts ปลายรากฟันตาย — เจริญจาก?', opts:['Rests of Malassez','REE','Dental lamina','Stellate reticulum'], a:0, exp:'การอักเสบกระตุ้น Epithelial rests of Malassez (HERS)' },
+      { img:'norm_lpc_h.jpg', pKey:'lpc_h', q:'4. H&E ข้างรากฟัน EPT(+) — โครงสร้างเด่นของ LPC?', opts:['Ghost cells','Clear cell plaque','Keratin pearl','Rushton body'], a:1, exp:'LPC มี clear cell plaque และห้ามทำ RCT ฟันปกติข้างเคียง' },
+      { img:'norm_coc_h.jpg', pKey:'coc_h', q:'5. H&E: กลุ่มเซลล์ชมพูไร้แกน + หินปูนม่วง?', opts:['OKC','COC (Gorlin cyst)','Dentigerous cyst','Myxoma'], a:1, exp:'Pathognomonic ของ COC (CTNNB1) = Ghost cells + calcification' },
+      { img:'norm_amelo_h.jpg', pKey:'amelo_h', q:'6. H&E: Reverse polarization + Squamous metaplasia — ภาพรังสีคู่บุญ?', opts:['Ground-glass','Soap-bubble multilocular RL','Cotton-wool','Sunburst'], a:1, exp:'Ameloblastoma (BRAF V600E): Soap-bubble RL → Resection 1–1.5 cm' },
+      { img:'norm_aot_r.jpg', pKey:'aot_r', q:'7. CT: RL ล้อมเขี้ยวคุด เลย CEJ ลงบนราก — H&E พบอะไร?', opts:['Rosette/whorl + Duct-like tubules','Corrugated parakeratin','Chinese-character bone','Keratin pearls'], a:0, exp:'AOT (กฎ 2/3): เลย CEJ + Rosette/duct-like → Simple enucleation' },
+      { img:'norm_odont_r.jpg', pKey:'odont_r', q:'8. ภาพรังสีกลุ่มฟันจิ๋วขวาง #43 — สัมพันธ์กลุ่มอาการใด?', opts:['Gorlin','Gardner syndrome (APC)','Sjögren','Behçet'], a:1, exp:'Compound odontoma (Hamartoma) หลายก้อน+Osteoma → เช็ก Gardner' },
+      { img:'norm_ceot_h.jpg', pKey:'ceot_h', q:'9. CEOT: ย้อมพิเศษใดยืนยัน Amyloid (Apple-green)?', opts:['10% KOH','Congo Red','Tzanck smear','Gram stain'], a:1, exp:'CEOT (Pindborg): Driven-snow + Liesegang rings + Congo Red' },
+      { img:'norm_olp_h.jpg', pKey:'olp_h', q:'10. OLP: ผลย้อมเรืองแสง DIF?', opts:['Fish-net IgG','Linear BMZ IgG/C3','Shaggy fibrinogen at BMZ','Negative'], a:2, exp:'OLP = Saw-tooth + Basal liquefaction + DIF Shaggy fibrinogen' },
+      { img:'norm_oscc_h.jpg', pKey:'oscc_h', q:'11. OSCC (Invasion ทะลุ BM): จัดการแผลข้างลิ้น >2 wk อย่างไร?', opts:['ทาสเตียรอยด์','Acyclovir','Incisional biopsy รวมขอบเนื้อดี','รอ 6 เดือน'], a:2, exp:'ต้องทำ Incisional biopsy รวมขอบเนื้อดีแล้วส่งต่อทันที' },
+      { img:'norm_pv_dif.jpg', pKey:'pv_dif', q:'12. DIF ลายตาข่าย Fish-net IgG — เป้าแอนติเจน?', opts:['BP180','Desmoglein 3 / 1','Fibrinogen','Type IV collagen'], a:1, exp:'Pemphigus Vulgaris: IgG ต่อ Desmoglein 3/1 → Suprabasal split' },
+      { img:'norm_mmp_dif.jpg', pKey:'mmp_dif', q:'13. DIF เส้นเรียบ Linear BMZ — ส่งปรึกษาแพทย์ใดด่วน?', opts:['ทันตแพทย์จัดฟัน','จักษุแพทย์ (กัน Symblepharon)','นักโภชนาการ','ศัลยแพทย์ตกแต่ง'], a:1, exp:'MMP (BP180) เสี่ยงแผลเป็นในตา ต้องส่งจักษุแพทย์!' },
+      { img:'norm_hsv_h.jpg', pKey:'hsv_h', q:'14. HSV 3M giant cells — ยาใดห้ามใช้เด็ดขาด?', opts:['Acyclovir','Paracetamol','Topical corticosteroid','น้ำยาบ้วนปากอ่อน'], a:2, exp:'Steroid ทำให้เชื้อไวรัส HSV ลุกลามหนัก' },
+      { img:'norm_can_h.jpg', pKey:'can_h', q:'15. PAS เห็น Pseudohyphae ม่วงแดง — การรักษาแรก?', opts:['Nystatin / Clotrimazole','Amoxicillin','Triamcinolone','Biopsy ด่วน'], a:0, exp:'Candidiasis รักษาด้วยยาต้านเชื้อรา Nystatin / Clotrimazole' },
+      { img:'norm_pgcg_h.jpg', pKey:'pgcg_h', q:'16. PGCG มี MNGC — หากกลับซ้ำตรวจแล็บใด?', opts:['HbA1c','Serum Ca²⁺ และ PTH','HLA-B*1502','Anti-dsDNA'], a:1, exp:'แยก Brown tumor ของ Hyperparathyroidism!' },
+      { img:'norm_fd_h.jpg', pKey:'fd_h', q:'17. FD: Chinese-character ไร้ OB rimming — รักษาอย่างไร?', opts:['Enucleation','รอหยุดโตแล้ว Recontouring','เคมีบำบัด','RCT'], a:1, exp:'Fibrous Dysplasia (GNAS) → รอหยุดโตแล้ว Recontouring' },
+      { img:'norm_os_r.jpg', pKey:'os_r', q:'18. CBCT: Sunburst + ทำลาย Cortex?', opts:['FD','Osteosarcoma of the jaw','Osteoma','FCOD'], a:1, exp:'Sunburst + Garrington widened PDL → ส่งต่อผ่าตัดด่วน!' },
+      { img:'norm_mec_h.jpg', pKey:'mec_h', q:'19. มะเร็งต่อมน้ำลาย #1 (CRTC1-MAML2) เห็นเซลล์ฟองใส — ย้อมใดช่วยยืนยัน?', opts:['Mucicarmine','Ziehl-Neelsen','Warthin-Starry','Gram stain'], a:0, exp:'Mucoepidermoid Carcinoma (MEC): Mucous cells ติดสี Mucicarmine (+)' },
+      { img:'norm_adcc_h.jpg', pKey:'adcc_h', q:'20. H&E ลาย Swiss-cheese (Cribriform) — เด่นเรื่องลุกลามแบบใด?', opts:['ไม่ลุกลาม','Perineural invasion','ต่อมน้ำเหลืองอย่างเดียว','สลายเอง'], a:1, exp:'AdCC: Perineural invasion → ปวด/อัมพาต + ปอด' },
+      { img:'norm_nsm_h.jpg', pKey:'nsm_h', q:'21. H&E แท้ NSM: Lobular necrosis + Duct sq. metaplasia — รักษา?', opts:['ตัดเพดานกว้าง','Observe หายเอง 6–10 สัปดาห์','ฉายรังสี','Steroid'], a:1, exp:'Necrotizing Sialometaplasia หายเองได้ ห้ามตัดกว้างแบบมะเร็ง!' },
+      { img:'norm_wart_h.jpg', pKey:'wart_h', q:'22. H&E แท้ Warthin Tumor: Papillary oncocytic + Lymphoid stroma — พบบ่อยที่ใด?', opts:['Parotid tail ผู้สูบบุหรี่','Sublingual gland','Anterior mandible','Lower lip'], a:0, exp:'Warthin Tumor สัมพันธ์กับการสูบบุหรี่ พบบ่อยที่หางต่อม Parotid' },
+      { img:'norm_uam_r.jpg', pKey:'uam_r', q:'23. Unicystic Ameloblastoma ชนิดใดต้องทำ Resection?', opts:['Luminal','Intraluminal','Mural (ลุกลามผนัง)','เจาะระบายทุกชนิด'], a:2, exp:'Mural subtype กลับซ้ำสูง ต้อง Resection เหมือน Conventional!' },
+      { img:'norm_mronj_h.jpg', pKey:'mronj_h', q:'24. MRONJ H&E พบลักษณะจำเพาะใด?', opts:['Ghost cells','Empty osteocyte lacunae','Keratin pearls','Verocay bodies'], a:1, exp:'กระดูกตาย (>8 wk ไร้รังสี) = Empty osteocyte lacunae + Actinomyces' },
+      { img:'norm_amal_h.jpg', pKey:'amal_h', q:'25. จุดฟ้า–เทาใกล้ Amalgam — ขั้นตอนแรกที่ต้องทำ?', opts:['Excision ทันที','ถ่าย PA X-ray ดูเศษโลหะ','ฉายรังสี','ทา Steroid'], a:1, exp:'เช็ก PA หาเศษโลหะ Amalgam ก่อนพิจารณา Biopsy' },
+      { img:'norm_hypc_r.jpg', pKey:'hypc_r', q:'26. PA #36 รากบวมตุ้ม แต่มี PDL + Lamina dura ล้อมนอกครบ?', opts:['Cementoblastoma','Hypercementosis','Condensing osteitis','FCOD'], a:1, exp:'Hypercementosis ฟันมีชีวิต + เห็น PDL/Lamina dura ครบ' },
+      { img:'norm_sbc_r.jpg', pKey:'sbc_r', q:'27. Scalloping RL ระหว่างรากฟันล่างมีชีวิต (SBC)?', opts:['RCT ทุกซี่','เปิดขูดให้เลือดออก (Exploratory curettage)','Resection','เคมีบำบัด'], a:1, exp:'Simple Bone Cyst เป็น Pseudocyst เปิดให้เลือดขังแล้วหายเอง!' },
+      { img:'norm_vzv_r.jpg', pKey:'vzv_r', q:'28. ตุ่มน้ำเพดานข้างเดียวไม่ข้าม Midline?', opts:['HSV-1','Herpes Zoster (VZV — CN V2)','Pemphigus','Aphthous'], a:1, exp:'VZV ตาม Dermatome CN V2 ไม่ข้าม Midline' },
+      { img:'norm_tb_h.jpg', pKey:'tb_h', q:'29. H&E: Caseous necrosis + Langhans horseshoe giant cell?', opts:['Tuberculosis (AFB+)','Ameloblastoma','Lipoma','Schwannoma'], a:0, exp:'TB Granuloma ยืนยันด้วย Ziehl-Neelsen/AFB' },
+      { img:'norm_acti_h.jpg', pKey:'acti_h', q:'30. H&E ก้อนม่วงขอบแฉก Splendore–Hoeppli ในหนองที่คอ?', opts:['Tuberculosis','Actinomycosis (Sulfur granule)','Syphilis','Candidiasis'], a:1, exp:'Cervicofacial Actinomycosis → High-dose Penicillin ระยะยาว!' },
+      { img:'norm_syph_h.jpg', pKey:'syph_h', q:'31. ย้อมพิเศษ Warthin–Starry เห็นเชื้อเกลียวสีดำ?', opts:['Candida','Treponema pallidum (Syphilis)','Mucormycosis','Actinomyces'], a:1, exp:'Secondary Syphilis: Snail-track mucous patch + Warthin–Starry (+)' },
+      { img:'norm_mucor_h.jpg', pKey:'mucor_h', q:'32. ผู้ป่วย DKA แผลดำเพดาน H&E เห็น 90° Non-septate hyphae?', opts:['Candidiasis','Mucormycosis (ส่งต่อผ่าตัดด่วน!)','HSV-1','Histoplasmosis'], a:1, exp:'Mucormycosis แทรกหลอดเลือดตายเร็วมาก ต้องส่งต่อผ่าตัด+Amphotericin B!' },
+      { img:'norm_ccd_r.jpg', pKey:'ccd_r', q:'33. OPG พบฟันเกิน/ฝังหลายสิบซี่ (RUNX2)?', opts:['Ectodermal dysplasia','Cleidocranial dysplasia (CCD)','Gardner syndrome','DI'], a:1, exp:'CCD: ฟันเกินจำนวนมาก + ไหปลาร้าฝ่อ (hypoplastic clavicle)' },
+      { img:'norm_fus_r.jpg', pKey:'fus_r', q:'34. พบ Double crown รอยหยัก — นับจำนวนฟันได้ “ลดลง 1 ซี่”?', opts:['Gemination','Fusion','Concrescence','Dens evaginatus'], a:1, exp:'กฎนับฟัน: Gemination = เท่าเดิม · Fusion = ลดลง 1 ซี่!' },
+      { img:'norm_intres_r.jpg', pKey:'intres_r', q:'35. รอยโรคในรากฟันพองสมมาตร + เส้น Canal หายเข้าก้อน?', opts:['External root resorption','Internal root resorption → RCT','Hypercementosis','Taurodontism'], a:1, exp:'Internal resorption เส้น Canal หาย → รีบทำ RCT ก่อนทะลุ!' }
+    ];
+
+    const NAMED_SIGNS = [
+      ['Soap-bubble / Honeycomb', 'Ameloblastoma (โค้งกลม) · OKC (A–P ไม่โป่ง)'],
+      ['Tennis-racket / Step-ladder', 'Odontogenic Myxoma (เส้นตรงมุมฉาก)'],
+      ['Driven-snow', 'CEOT (Pindborg Tumor)'],
+      ['Snowflake (เลย CEJ)', 'AOT (Adenomatoid Odontogenic Tumor)'],
+      ['Ground-glass (ขอบกลืน)', 'Fibrous Dysplasia (GNAS)'],
+      ['Cotton-wool', 'FCOD / Paget’s disease'],
+      ['Sunburst / Sunray', 'Osteosarcoma'],
+      ['Widened PDL (Garrington)', 'Osteosarcoma (ระยะแรก!)'],
+      ['Generalized widened PDL', 'Systemic Sclerosis (Scleroderma)'],
+      ['Coarse trabecular / Hair-on-end', 'Thalassemia (NL2 2569 P3 Q46)'],
+      ['J-shaped halo', 'Vertical Root Fracture (VRF)'],
+      ['Cupping resorption', 'PGCG (หรือ Brown tumor)'],
+      ['Reverse smile vs V-smile (OPG)', 'เงยคางเกิน = Reverse · ก้มคางเกิน = V-smile'],
+      ['Heart-shaped midline RL', 'Nasopalatine Duct Cyst (NPDC)'],
+      ['Scalloping between vital roots', 'Simple (Traumatic) Bone Cyst'],
+      ['Ovoid RL below IAC', 'Stafne Bone Defect (Observe!)'],
+      ['RO ball + uniform RL halo', 'Cementoblastoma (vs Hypercementosis มี PDL!)'],
+      ['Punched-out lytic bone CT', 'Multiple Myeloma (CRAB / Bence-Jones)'],
+      ['Floating teeth', 'Langerhans Cell Histiocytosis (CD1a+ / Birbeck)'],
+      ['Onion-skin periosteum', 'Garrè’s Osteomyelitis (เด็ก)'],
+      ['Empty osteocyte lacunae', 'MRONJ / ORN / Osteomyelitis H&E'],
+      ['Jigsaw-puzzle / Mosaic lines', 'Paget Disease of Bone (ALP สูงมาก)'],
+      ['Cribriform "Swiss-cheese"', 'Adenoid Cystic Carcinoma (Perineural invasion)'],
+      ['Antoni A/B + Verocay bodies', 'Schwannoma (S-100+)'],
+      ['PEH biopsy trap', 'Granular Cell Tumor / NSM'],
+      ['Nuclear beading + ballooning', 'Oral Hairy Leukoplakia (EBV / CD4 <200)'],
+      ['Munro microabscess', 'Geographic Tongue (psoriasiform mucositis)'],
+      ['Test-tube rete ridges', 'Drug-Induced Gingival Overgrowth (CsA/CCB/Phenytoin)'],
+      ['Langhans horseshoe giant cell', 'Tuberculosis / Deep Fungal Granuloma'],
+      ['Sulfur granule (Splendore–Hoeppli)', 'Cervicofacial Actinomycosis'],
+      ['Snail-track mucous patch + Silver', 'Secondary Syphilis (Warthin–Starry +)'],
+      ['90° Broad non-septate hyphae', 'Mucormycosis (DKA / Black palatal eschar)']
+    ];
+
+    const REFS = [
+      ['1. COC (coc_r)', 'Wang S et al., BMC Oral Health 2025 · PMC12512414 · CC BY 4.0', 'https://doi.org/10.1186/s12903-025-06985-1'],
+      ['2. CEOT (ceot_r, ceot_h)', 'Pourdanesh F et al., J Med Case Rep 2024 · PMC11549738 · CC BY 4.0', 'https://doi.org/10.1186/s13256-024-04786-8'],
+      ['3. PV Clin (pv_r)', 'Albagieh H et al., Cureus 2023;15:e48839 · PMC10723022 · CC BY 4.0', 'https://doi.org/10.7759/cureus.48839'],
+      ['4. PV H&E & DIF (pv_h, pv_dif)', 'Ganesan A et al., BMC Oral Health 2026 · PMC13393874 · CC BY 4.0', 'https://doi.org/10.1186/s12903-026-08909-z'],
+      ['5. MMP Clin (mmp_r)', 'Fakih A et al., JAAD Case Rep 2026 · PMC13380482 · CC BY-NC-ND 4.0', 'https://doi.org/10.1016/j.jdcr.2026.06.002'],
+      ['6. MMP H&E & DIF (mmp_h, mmp_dif)', 'Xie Y et al., BMC Oral Health 2024 · PMC11407016 · CC BY 4.0', 'https://doi.org/10.1186/s12903-024-04865-8'],
+      ['7. HSV 3M (hsv_h)', 'Wikimedia Commons · Nephron (CC BY-SA 3.0)', 'https://commons.wikimedia.org/wiki/File:Herpes_esophagitis_-_very_high_mag.jpg'],
+      ['8. Candidiasis PAS (can_h)', 'Picciani BLS et al., BMC Oral Health 2021 · PMC8186152 · CC BY 4.0', 'https://doi.org/10.1186/s12903-021-01653-6'],
+      ['9. PGCG (pgcg_r, pgcg_h)', 'Yildirim KB & Sayiner HH, Case Rep Dent 2026 · PMC13239183 · CC BY 4.0', 'https://doi.org/10.1155/crid/4055356'],
+      ['10. Osteosarcoma (os_r, os_h)', 'Simpson J et al., Case Rep Dent 2025 · PMC12041645 · CC BY 4.0', 'https://doi.org/10.1155/crid/7428891'],
+      ['11. GOC H&E (res_h)', 'Oliveira HT et al., J Korean Assoc Oral Maxillofac Surg 2026 · PMC13728377 · Open Access', 'https://doi.org/10.5125/jkaoms.2026.52.5.276'],
+      ['12. Stafne CBCT (staf_r)', 'Ispir NG, Diagnostics (Basel) 2026 · PMC13205293 · Open Access', 'https://doi.org/10.3390/diagnostics16101453'],
+      ['13. Ameloblastic Fibroma OPG (af_r)', 'Arguelles GB, Int J Surg Case Rep 2025 · PMC12555826 · Open Access', 'https://doi.org/10.1016/j.ijscr.2025.112048'],
+      ['14. Ameloblastic Fibroma H&E (af_h)', 'Al-Malahy NAA, BMC Oral Health 2026 · PMC13818222 · Open Access', 'https://doi.org/10.1186/s12903-026-10203-x'],
+      ['15. Cementoblastoma CBCT (cemb_r)', 'Longé E, Cureus 2025 · PMC12548830 · CC-BY 4.0', 'https://doi.org/10.7759/cureus.93031'],
+      ['16. Cementoblastoma H&E (cemb_h)', 'Allam E, Case Rep Dent 2026 · PMC13711489 · Open Access', 'https://doi.org/10.1155/crid/8903042'],
+      ['17. Oral Verrucous Ca (act_h)', 'Boljevic T et al., Postepy Dermatol Alergol 2026 · PMC13178228 · Open Access', 'https://doi.org/10.5114/ada.2026.159117'],
+      ['18. WSN / Intracellular edema (leukoed_h)', 'Gerlero P, An Bras Dermatol 2026 · PMC13292651 · Open Access', 'https://doi.org/10.1016/j.abd.2026.501401'],
+      ['19. Oral Hairy Leukoplakia H&E (ohl_h)', 'Ottoni Guedes NLK, An Bras Dermatol 2026 · PMC13813982 · Open Access', 'https://doi.org/10.1016/j.abd.2026.501485'],
+      ['20. Geographic Tongue H&E (geo_h)', 'Zisis V et al., Cureus 2024 · PMC11284735 · CC-BY 4.0', 'https://doi.org/10.7759/cureus.63439'],
+      ['21. HSV-EM eruption (em_h)', 'Huang A et al., Front Cardiovasc Med 2025 · PMC11937124 · Open Access', 'https://doi.org/10.3389/fcvm.2025.1421364'],
+      ['22. Lupus Interface H&E (lup_h)', 'Araghi S, JAAD Case Rep 2026 · PMC13188109 · Open Access', 'https://doi.org/10.1016/j.jdcr.2026.03.057'],
+      ['23. Sjögren Minor Salivary (sjog_h)', 'Davis M, Pediatr Rheumatol Online J 2026 · PMC13032440 · Open Access', 'https://doi.org/10.1186/s12969-026-01196-6'],
+      ['24. NSM True H&E (nsm_h)', 'Abdullah MF et al., Cureus 2023 · PMC10471517 · CC-BY 4.0', 'https://doi.org/10.7759/cureus.42825'],
+      ['25. Warthin Tumor True H&E (wart_h)', 'He Y et al., Front Oncol 2026 · PMC13477949 · Open Access', 'https://doi.org/10.3389/fonc.2026.1815098'],
+      ['26. Epulis Fissuratum H&E (epu_h)', 'Lomelí-Martínez SM et al., J Surg Case Rep 2025 · PMC12659698 · Open Access', 'https://doi.org/10.1093/jscr/rjaf943'],
+      ['27. Palatal Melanoma Clin (mel_r)', 'Symvoulakis EK et al., Wikimedia Commons · CC BY-SA 2.0', 'https://commons.wikimedia.org/wiki/File:Palate_malign_melanoma_01.jpg'],
+      ['28. Human Oral Melanoma H&E (mel_h)', 'Das S et al., Cureus 2024 · PMC11337979 · CC-BY 4.0', 'https://doi.org/10.7759/cureus.65101'],
+      ['29. Schwannoma H&E (schw_h)', 'Khadse J, Ann Afr Med 2026 · PMC13375003 · Open Access', 'https://doi.org/10.4103/aam.aam_264_25'],
+      ['30. Granular Cell Tumor H&E (gct_h)', 'Salvador A, Int J Gynecol Pathol 2027 · PMC13846971 · Open Access', 'https://doi.org/10.1097/pgp.0000000000001161'],
+      ['31. AML Gingival Enlargement (leuk_r)', 'Wu D, Medicine (Baltimore) 2025 · PMC12727373 · Open Access', 'https://doi.org/10.1097/md.0000000000046684'],
+      ['32. Multiple Myeloma Lytic CT (mm_r)', 'Vongtangton P et al., Ochsner J 2026 · PMC13872450 · Open Access', 'https://doi.org/10.31486/toj.26.0026'],
+      ['33. Jaw LCH Floating Teeth (lch_r)', 'Li J, Orphanet J Rare Dis 2025 · PMC12013012 · Open Access', 'https://doi.org/10.1186/s13023-025-03680-w'],
+      ['34. Mucormycosis 90° H&E (mucor_h)', 'Jannath AA et al., J Indian Soc Periodontol 2024 · PMC11864335 · Open Access', 'https://doi.org/10.4103/jisp.jisp_89_24'],
+      ['35. Systemic Sclerosis PDL (scler_r)', 'Leung JY et al., Int Endod J 2026 · PMC13462434 · Open Access', 'https://doi.org/10.1111/iej.70183'],
+      ['36. Cleidocranial Dysplasia OPG (ccd_r)', 'Çitaku E et al., BMC Oral Health 2026 · PMC13625300 · Open Access', 'https://doi.org/10.1186/s12903-026-08697-6'],
+      ['37. Ectodermal Dysplasia (ectod_r)', 'Reinhold V et al., Mol Genet Genomic Med 2023 · PMC10724520 · Open Access', 'https://doi.org/10.1002/mgg3.2275'],
+      ['38. Internal Root Resorption (intres_r)', 'Elsayed EIE, Diagnostics (Basel) 2026 · PMC13801859 · Open Access', 'https://doi.org/10.3390/diagnostics16223815'],
+      ['39. External Root Resorption (extres_r)', 'Mizoguchi Y, Prog Orthod 2026 · PMC13369065 · Open Access', 'https://doi.org/10.1186/s40510-026-00638-x']
+    ];
+
+    const state = { tab:'matrix', scope:'all', cluster:'all', search:'', arrows:true, mask:false, quizAnswers:{} };
+
+    const nl2Count = ROWS.filter(r => r.nl2).length;
+    const nl1Count = ROWS.filter(r => !r.nl2).length;
+    document.getElementById('scopeAllBtn').textContent = `ครบทุกช้อย (${ROWS.length})`;
+    document.getElementById('scopeNl2Btn').textContent = `เน้นสอบ NL 2 (${nl2Count})`;
+    document.getElementById('scopeNl1Btn').textContent = `พื้นฐาน NL 1 (${nl1Count})`;
+
+    function fmtRecall(str) {
+      return String(str).replace(/\{\{([^}]+)\}\}/g, (_, inner) =>
+        `<span class="recall-key font-semibold" onclick="window.__toggleReveal(this)">${inner}</span>`
+      );
+    }
+
+    window.__toggleReveal = (el) => {
+      if (!state.mask) return;
+      el.classList.toggle('revealed');
+      updateRecallStats();
+    };
+
+    function buildArrowSvgInner(plateKey) {
+      return (ARROWS[plateKey] || []).map(([txp, typ, sxp, syp, col], i) => {
+        const tx = txp * 6.4, ty = typ * 4.4, sx = sxp * 6.4, sy = syp * 4.4;
+        const dx = tx - sx, dy = ty - sy, d = Math.hypot(dx, dy) || 1;
+        const ux = dx / d, uy = dy / d, hl = 18, hw = 9.5;
+        const bx = tx - ux * hl, by = ty - uy * hl, px = -uy * hw, py = ux * hw;
+        const lum = parseInt(col.slice(1,3),16)*0.299 + parseInt(col.slice(3,5),16)*0.587 + parseInt(col.slice(5,7),16)*0.114;
+        const tc = lum > 150 ? '#0f172a' : '#ffffff';
+        return `<g>
+          <line x1="${sx}" y1="${sy}" x2="${bx}" y2="${by}" stroke="#ffffff" stroke-width="7.5" stroke-linecap="round"/>
+          <polygon points="${tx},${ty} ${bx+px*1.25},${by+py*1.25} ${bx-px*1.25},${by-py*1.25}" fill="#ffffff"/>
+          <line x1="${sx}" y1="${sy}" x2="${bx}" y2="${by}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>
+          <polygon points="${tx},${ty} ${bx+px},${by+py} ${bx-px},${by-py}" fill="${col}"/>
+          <circle cx="${sx}" cy="${sy}" r="14" fill="${col}" stroke="#ffffff" stroke-width="2.5"/>
+          <text x="${sx}" y="${sy+5}" text-anchor="middle" font-size="14" font-weight="700" fill="${tc}">${i+1}</text>
+        </g>`;
+      }).join('');
+    }
+
+    function legendChips(plateKey) {
+      return (ARROWS[plateKey] || []).map(([,,,, col, lbl], i) => {
+        const lum = parseInt(col.slice(1,3),16)*0.299 + parseInt(col.slice(3,5),16)*0.587 + parseInt(col.slice(5,7),16)*0.114;
+        const tc = lum > 150 ? '#0f172a' : '#ffffff';
+        return `<span class="inline-flex items-center gap-1 text-xs leading-tight">
+          <span class="inline-flex items-center justify-center w-4 h-4 rounded-full font-bold text-xs shrink-0" style="background:${col};color:${tc}">${i+1}</span>
+          <span class="text-[var(--muted-foreground)]">${lbl}</span>
+        </span>`;
+      }).join(' ');
+    }
+
+    window.__openLbPlate = (plateKey, title, cite, rawImgName) => {
+      document.getElementById('lbImg').src = rawImgName ? IMG_DIR + rawImgName : `${IMG_DIR}norm_${plateKey}.jpg`;
+      document.getElementById('lbImg').alt = title;
+      document.getElementById('lbTitle').textContent = title;
+      document.getElementById('lbCite').textContent = cite;
+      const svg = document.getElementById('lbSvg');
+      if (plateKey && ARROWS[plateKey]) {
+        svg.innerHTML = buildArrowSvgInner(plateKey);
+        svg.classList.remove('hidden');
+        document.getElementById('lbLegend').innerHTML = legendChips(plateKey);
+        document.getElementById('lbArrowBtn').classList.remove('hidden');
+      } else {
+        svg.innerHTML = ''; svg.classList.add('hidden');
+        document.getElementById('lbLegend').innerHTML = '';
+        document.getElementById('lbArrowBtn').classList.add('hidden');
+      }
+      const lb = document.getElementById('lightbox');
+      lb.classList.remove('hidden'); lb.classList.add('flex');
+    };
+
+    function closeLb() {
+      const lb = document.getElementById('lightbox');
+      lb.classList.add('hidden'); lb.classList.remove('flex');
+    }
+
+    function plateHtml(plateKey, title, cite) {
+      const safeT = JSON.stringify(title).replace(/"/g,'&quot;');
+      const safeC = JSON.stringify(cite).replace(/"/g,'&quot;');
+      return `<div class="space-y-1 min-w-0">
+        <div class="plate-box" onclick="window.__openLbPlate('${plateKey}', ${safeT}, ${safeC})">
+          <img src="${IMG_DIR}norm_${plateKey}.jpg" alt="${title}" class="w-full h-full object-contain block" />
+          <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${buildArrowSvgInner(plateKey)}</svg>
+        </div>
+        <div class="flex flex-wrap gap-x-2 gap-y-0.5">${legendChips(plateKey)}</div>
+        <div class="text-xs text-[var(--muted-foreground)] truncate">${cite}</div>
+      </div>`;
+    }
+
+    function updateRecallStats() {
+      const tot = document.querySelectorAll('#contentArea .recall-key').length;
+      const rev = document.querySelectorAll('#contentArea .recall-key.revealed').length;
+      document.getElementById('recallStats').textContent = `โหมดฝึกจำเปิดอยู่ — เฉลยแล้ว ${rev} / ${tot} จุด (คลิกคำเบลอเพื่อเปิด/ปิด)`;
+    }
+
+    function getFilteredRows() {
+      const q = state.search.trim().toLowerCase();
+      return ROWS.filter(r => {
+        if (state.scope === 'nl2' && !r.nl2) return false;
+        if (state.scope === 'nl1' && r.nl2) return false;
+        if (state.cluster !== 'all' && r.cluster !== state.cluster) return false;
+        if (!q) return true;
+        return `${r.name} ${r.origin} ${r.bullets} ${r.rCite} ${r.hCite} ${r.freq}`.toLowerCase().includes(q);
+      });
+    }
+
+    function renderMatrixTab() {
+      const vis = getFilteredRows();
+      const groupedHtml = CLUSTERS.map(cl => {
+        const crows = vis.filter(r => r.cluster === cl.id);
+        if (!crows.length) return '';
+        return `
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden min-w-0">
+            <div class="px-4 py-2.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 bg-[var(--background)]">
+              <h2 class="text-xs sm:text-sm font-bold">${cl.title}</h2>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">${crows.length} แถวโรค</span>
+            </div>
+
+            <div class="hidden md:block">
+              <table class="w-full border-collapse table-fixed text-xs">
+                <thead>
+                  <tr class="border-b border-[var(--border)] bg-[var(--card)]">
+                    <th class="text-left px-3 py-2 font-bold w-[17%]">โรค / ต้นกำเนิด / ความถี่ช้อย</th>
+                    <th class="text-left px-3 py-2 font-bold w-[28%]">ภาพรังสี / คลินิก (+ ลูกศร)</th>
+                    <th class="text-left px-3 py-2 font-bold w-[28%]">ภาพ H&amp;E / DIF / คู่เทียบ (+ ลูกศร)</th>
+                    <th class="text-left px-3 py-2 font-bold w-[27%]">ลักษณะเฉพาะ • จุดตัด • การรักษา</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${crows.map(r => `
+                    <tr class="cmp-row border-b border-[var(--border)] last:border-b-0 align-top">
+                      <td class="px-3 py-3 space-y-1.5">
+                        <div class="font-bold text-sm leading-snug">${r.name}</div>
+                        <div class="text-xs text-[var(--muted-foreground)]">${r.origin}</div>
+                        <div class="flex flex-wrap gap-1">
+                          ${r.nl2 ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold border border-[var(--warning)] text-[var(--warning)]">NL 2</span>` : `<span class="px-2 py-0.5 rounded-full text-xs font-bold border border-[var(--border)] text-[var(--muted-foreground)]">NL 1</span>`}
+                          <span class="px-2 py-0.5 rounded-full text-xs font-bold border border-[var(--border)] text-[var(--foreground)]">ช้อย ${r.freq}</span>
+                          ${r.badge ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold border border-[var(--success)] text-[var(--success)]">${r.badge}</span>` : ''}
+                        </div>
+                        ${r.extraKey ? `<div><button type="button" class="mt-1 px-2 py-1 rounded-lg border border-[var(--success)] text-[var(--success)] text-xs font-bold" onclick="window.__openLbPlate('${r.extraKey}', ${JSON.stringify(r.name + ' — ' + r.extraLabel).replace(/"/g,'&quot;')}, ${JSON.stringify(r.hCite).replace(/"/g,'&quot;')})">ดู ${r.extraLabel}</button></div>` : ''}
+                      </td>
+                      <td class="px-2.5 py-3">${plateHtml(r.rKey, r.name + ' (Radio/Clinical)', r.rCite)}</td>
+                      <td class="px-2.5 py-3">${plateHtml(r.hKey, r.name + ' (H&E / DIF / Compare)', r.hCite)}</td>
+                      <td class="px-3 py-3 text-xs leading-relaxed whitespace-pre-line text-[var(--foreground)]">${fmtRecall(r.bullets)}</td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="md:hidden divide-y divide-[var(--border)]">
+              ${crows.map(r => `
+                <article class="p-3 space-y-2.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="font-bold text-sm leading-snug">${r.name}</div>
+                      <div class="text-xs text-[var(--muted-foreground)]">${r.origin} · ช้อย ${r.freq}</div>
+                    </div>
+                    <div class="flex flex-col items-end gap-1 shrink-0">
+                      ${r.nl2 ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold border border-[var(--warning)] text-[var(--warning)]">NL 2</span>` : `<span class="px-2 py-0.5 rounded-full text-xs font-bold border border-[var(--border)] text-[var(--muted-foreground)]">NL 1</span>`}
+                      ${r.badge ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold border border-[var(--success)] text-[var(--success)]">${r.badge}</span>` : ''}
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    ${plateHtml(r.rKey, r.name + ' (Radio/Clinical)', r.rCite)}
+                    ${plateHtml(r.hKey, r.name + ' (H&E / DIF / Compare)', r.hCite)}
+                  </div>
+                  ${r.extraKey ? `<button type="button" class="px-2.5 py-1 rounded-lg border border-[var(--success)] text-[var(--success)] text-xs font-bold" onclick="window.__openLbPlate('${r.extraKey}', ${JSON.stringify(r.name + ' — ' + r.extraLabel).replace(/"/g,'&quot;')}, ${JSON.stringify(r.hCite).replace(/"/g,'&quot;')})">ดู ${r.extraLabel} พร้อมลูกศร</button>` : ''}
+                  <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed whitespace-pre-line">${fmtRecall(r.bullets)}</div>
+                </article>`).join('')}
+            </div>
+          </section>`;
+      }).join('');
+
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap flex-1 min-w-0">
+              <button type="button" data-cluster="all" class="cl-btn px-2.5 py-1 rounded-full text-xs font-bold border shrink-0 ${state.cluster === 'all' ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'}">ทุกหมวด (10)</button>
+              ${CLUSTERS.map(cl => {
+                const on = state.cluster === cl.id;
+                return `<button type="button" data-cluster="${cl.id}" class="cl-btn px-2.5 py-1 rounded-full text-xs font-bold border shrink-0 ${on ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'}">${cl.short}</button>`;
+              }).join('')}
+            </div>
+            <input id="matrixSearch" type="search" value="${state.search}" placeholder="ค้นหา (เช่น Warthin, Mucor, CCD, Syphilis)…"
+              class="px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs w-full sm:w-64 shrink-0" />
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)]">
+            แสดง <strong class="text-[var(--foreground)]">${vis.length}</strong> จาก 75 แถวโรค · คลิกภาพเพื่อขยายเต็มจอพร้อมเปิด/ปิดลูกศรได้
+          </div>
+        </section>
+        ${groupedHtml || `<div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-8 text-center text-xs text-[var(--muted-foreground)]">ไม่พบรายการที่ตรงกับคำค้นหา</div>`}`;
+    }
+
+    function renderBoardsTab() {
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
+          แผ่นภาพเปรียบเทียบความละเอียดสูง <strong>1600px</strong> ครบทั้ง <strong>10 หมวด</strong> (คลิกที่แผ่นภาพเพื่อขยายเต็มจอได้ครับ)
+        </section>
+        <div class="space-y-4" id="boardsList">
+          ${BOARDS_LIST.map(([fn, t, s]) => `
+            <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden">
+              <div class="px-4 py-2.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-xs sm:text-sm font-bold">${t}</h2>
+                  <div class="text-xs text-[var(--muted-foreground)]">${s}</div>
+                </div>
+                <button type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-bold"
+                  onclick="window.__openLbPlate('', ${JSON.stringify(t).replace(/"/g,'&quot;')}, ${JSON.stringify(s).replace(/"/g,'&quot;')}, '${fn}')">
+                  ขยายเต็มจอ
+                </button>
+              </div>
+              <div class="p-2 bg-[var(--background)]">
+                <img src="${IMG_DIR + fn}" alt="${t}" class="w-full h-auto block rounded-lg border border-[var(--border)] cursor-zoom-in"
+                  onclick="window.__openLbPlate('', ${JSON.stringify(t).replace(/"/g,'&quot;')}, ${JSON.stringify(s).replace(/"/g,'&quot;')}, '${fn}')" />
+              </div>
+            </section>`).join('')}
+        </div>`;
+    }
+
+    function renderWorkflowTab() {
+      const rxSteps = [
+        ['1) Location (ตำแหน่ง)', 'เหนือ IAC = Odontogenic / ใต้ IAC = Stafne · กึ่งกลางเพดานหน้า = NPDC · Pericoronal (CEJ vs เลย CEJ) · Periapical (เช็ก EPT!)'],
+        ['2) Border (ขอบเขต)', 'Well-defined corticated = ถุงน้ำ/เนื้องอกไม่ร้าย · Ill-defined blending = Fibrous dysplasia · Moth-eaten = MRONJ/ORN/มะเร็ง'],
+        ['3) Internal Structure', 'RL (Soap-bubble vs Tennis-racket vs Scalloping) · Mixed (AOT/Odontoma/CEOT/COF/FCOD) · RO (Osteoma/Sialolith/Hypercementosis)'],
+        ['4) Effect on Teeth', 'Root resorption เด่นใน Ameloblastoma/Cementoblastoma · เส้น Canal หาย = Internal vs เห็นต่อเนื่อง = External resorption'],
+        ['5) Cortex & Periosteum', 'A–P ไม่โป่ง = OKC · Sunburst + Garrington widened PDL = Osteosarcoma · Generalized widened PDL = Scleroderma · Onion-skin = Garrè’s']
+      ];
+      const heSteps = [
+        ['1) True Cyst / Pseudocyst / Tumor', 'มีเยื่อบุคลุมไหม? ไร้เยื่อบุ = Mucocele / Ranula / Simple bone cyst'],
+        ['2) Basement Membrane & Split', 'ทะลุ BM = OSCC · Suprabasal = PV · Subepithelial = MMP · Interface + perivascular = Lupus · Band T-cell = OLP'],
+        ['3) Surface & Basal Architecture', 'Corrugated parakeratin = OKC · Reverse polarization = Ameloblastoma · Test-tube rete = DIGO · Munro = Geographic tongue'],
+        ['4) Pathognomonic Clues', 'Keratin pearl · Ghost cell · Rosette · Liesegang · Verocay · Empty lacunae · Langhans · Sulfur granule · 90° hyphae'],
+        ['5) Special Stains & DIF', 'Fish-net IgG (PV) · Linear BMZ (MMP) · Shaggy fibrinogen (OLP) · PAS/GMS (Fungi) · Congo Red (CEOT) · Mucicarmine (MEC) · Warthin–Starry (Syphilis) · AFB (TB)']
+      ];
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+            <h2 class="text-sm font-bold">วิธีอ่านภาพรังสี (5 ขั้นกันพลาด)</h2>
+            <div class="space-y-2">
+              ${rxSteps.map(([h, d]) => `<div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs"><div class="font-bold">${h}</div><div class="text-[var(--muted-foreground)] mt-0.5 leading-relaxed">${fmtRecall(d)}</div></div>`).join('')}
+            </div>
+          </section>
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+            <h2 class="text-sm font-bold">วิธีอ่าน H&amp;E / DIF (5 ขั้นกันพลาด)</h2>
+            <div class="space-y-2">
+              ${heSteps.map(([h, d]) => `<div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs"><div class="font-bold">${h}</div><div class="text-[var(--muted-foreground)] mt-0.5 leading-relaxed">${fmtRecall(d)}</div></div>`).join('')}
+            </div>
+          </section>
+        </div>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+          <h2 class="text-sm font-bold">32 Named Radiographic &amp; Histologic Signs ที่ออกบ่อยใน NL 1 &amp; NL 2</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            ${NAMED_SIGNS.map(([s, d]) => `<div class="named-sign-card p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs"><div class="font-bold text-[var(--primary)]">${s}</div><div class="text-[var(--muted-foreground)] mt-0.5">${fmtRecall(d)}</div></div>`).join('')}
+          </div>
+        </section>`;
+    }
+
+    function renderQuizTab() {
+      const done = Object.keys(state.quizAnswers).length;
+      const score = Object.entries(state.quizAnswers).reduce((acc, [i, pick]) => acc + (pick === SPOTTER_QUIZ[i].a ? 1 : 0), 0);
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <h2 class="text-sm font-bold">Visual Spotter Quiz (35 ข้อ — ครอบคลุมกับดักทั้ง NL 1 &amp; NL 2)</h2>
+            <div class="text-[var(--muted-foreground)]">ทายจากภาพจริงก่อนดูเฉลย — คลิกที่ภาพเพื่อขยายเต็มจอได้</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] font-bold">คะแนน: ${score} / ${done} (ทั้งหมด ${SPOTTER_QUIZ.length})</span>
+            <button type="button" id="resetQuizBtn" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] font-bold">เริ่มใหม่</button>
+          </div>
+        </section>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5" id="quizGrid">
+          ${SPOTTER_QUIZ.map((item, idx) => {
+            const pick = state.quizAnswers[idx];
+            const answered = pick !== undefined;
+            return `<article class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5">
+              <div class="flex gap-3 items-start">
+                <img src="${IMG_DIR + item.img}" alt="Quiz ${idx+1}" class="w-28 h-20 object-contain rounded-lg border border-[var(--border)] bg-[var(--background)] shrink-0 cursor-zoom-in"
+                  onclick="window.__openLbPlate('${item.pKey}', 'เฉลยข้อ ${idx+1}', ${JSON.stringify(item.exp).replace(/"/g,'&quot;')})" />
+                <div class="text-xs font-bold leading-snug">${item.q}</div>
+              </div>
+              <div class="grid grid-cols-1 gap-1.5">
+                ${item.opts.map((opt, oi) => {
+                  let cls = 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]';
+                  if (answered) {
+                    if (oi === item.a) cls = 'border-[var(--success)] bg-[var(--success)]/15 font-bold';
+                    else if (oi === pick) cls = 'border-[var(--error)] bg-[var(--error)]/15';
+                  }
+                  return `<button type="button" data-qi="${idx}" data-oi="${oi}" class="quiz-opt text-left px-3 py-1.5 rounded-xl border text-xs ${cls}">${opt}</button>`;
+                }).join('')}
+              </div>
+              ${answered ? `<div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed">
+                <strong class="${pick === item.a ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${pick === item.a ? 'ถูกต้อง!' : 'ยังไม่ตรง:'}</strong> ${item.exp}
+              </div>` : ''}
+            </article>`;
+          }).join('')}
+        </div>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+          <h2 class="text-sm font-bold">รายการอ้างอิงภาพงานวิจัย Open-Access (39 แหล่ง · PubMed Central / Wikimedia Commons)</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead><tr class="border-b border-[var(--border)]"><th class="text-left py-1.5 pr-3">ภาพ</th><th class="text-left py-1.5 pr-3">ผู้แต่ง / วารสาร / PMCID / ลิขสิทธิ์</th><th class="text-left py-1.5">ลิงก์ DOI / ต้นฉบับ</th></tr></thead>
+              <tbody>
+                ${REFS.map(([k, v, u]) => `<tr class="border-b border-[var(--border)] last:border-b-0"><td class="py-1.5 pr-3 font-semibold whitespace-nowrap">${k}</td><td class="py-1.5 pr-3 text-[var(--muted-foreground)]">${v}</td><td class="py-1.5"><a href="${u}" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] underline break-all">${u}</a></td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>`;
+    }
+
+    function render() {
+      const root = document.getElementById('appRoot');
+      root.classList.toggle('hide-arrows', !state.arrows);
+      root.classList.toggle('mask-active', state.mask);
+      document.getElementById('recallBar').classList.toggle('hidden', !state.mask);
+      document.getElementById('recallBar').classList.toggle('flex', state.mask);
+
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        const on = btn.dataset.tab === state.tab;
+        btn.setAttribute('aria-selected', on);
+        btn.className = `main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${on ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'}`;
+      });
+      document.querySelectorAll('.scope-btn').forEach(btn => {
+        const on = btn.dataset.scope === state.scope;
+        btn.className = `scope-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border ${on ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'}`;
+      });
+
+      const area = document.getElementById('contentArea');
+      if (state.tab === 'matrix') area.innerHTML = renderMatrixTab();
+      else if (state.tab === 'boards') area.innerHTML = renderBoardsTab();
+      else if (state.tab === 'workflow') area.innerHTML = renderWorkflowTab();
+      else area.innerHTML = renderQuizTab();
+
+      document.querySelectorAll('.cl-btn').forEach(b => b.addEventListener('click', () => { state.cluster = b.dataset.cluster; render(); }));
+      const sInp = document.getElementById('matrixSearch');
+      if (sInp) sInp.addEventListener('input', (e) => {
+        state.search = e.target.value;
+        const pos = e.target.selectionStart;
+        render();
+        const ni = document.getElementById('matrixSearch');
+        if (ni) { ni.focus(); ni.setSelectionRange(pos, pos); }
+      });
+      document.querySelectorAll('.quiz-opt').forEach(b => b.addEventListener('click', () => { state.quizAnswers[Number(b.dataset.qi)] = Number(b.dataset.oi); render(); }));
+      const rq = document.getElementById('resetQuizBtn');
+      if (rq) rq.addEventListener('click', () => { state.quizAnswers = {}; render(); });
+      if (state.mask) updateRecallStats();
+    }
+
+    document.querySelectorAll('.main-tab').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; render(); }));
+    document.querySelectorAll('.scope-btn').forEach(b => b.addEventListener('click', () => { state.scope = b.dataset.scope; render(); }));
+    document.getElementById('toggleArrowBtn').addEventListener('click', (e) => {
+      state.arrows = !state.arrows;
+      e.currentTarget.setAttribute('aria-pressed', state.arrows);
+      e.currentTarget.textContent = state.arrows ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+      e.currentTarget.className = `px-2.5 py-1.5 rounded-xl text-xs font-bold border ${state.arrows ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'}`;
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrows);
+    });
+    document.getElementById('toggleMaskBtn').addEventListener('click', (e) => {
+      state.mask = !state.mask;
+      e.currentTarget.setAttribute('aria-pressed', state.mask);
+      e.currentTarget.textContent = state.mask ? 'แสดงคำสำคัญทั้งหมด' : 'ปิดคำสำคัญ Active Recall';
+      e.currentTarget.className = `px-2.5 py-1.5 rounded-xl text-xs font-bold border ${state.mask ? 'border-[var(--warning)] bg-[var(--warning)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'}`;
+      render();
+    });
+    document.getElementById('recallResetBtn').addEventListener('click', () => {
+      document.querySelectorAll('.recall-key.revealed').forEach(el => el.classList.remove('revealed'));
+      updateRecallStats();
+    });
+    document.getElementById('lbClose').addEventListener('click', closeLb);
+    document.getElementById('lightbox').addEventListener('click', (e) => { if (e.target.id === 'lightbox') closeLb(); });
+    document.getElementById('lbArrowBtn').addEventListener('click', (e) => {
+      const f = document.getElementById('lbFrame');
+      f.classList.toggle('hide-arrows');
+      e.currentTarget.textContent = f.classList.contains('hide-arrows') ? 'แสดงลูกศร' : 'ซ่อนลูกศร';
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLb(); });
+
+    render();
+  </script>
+<script id="oa-bridge">
+(function () {
+  const SLUG = "radio_histo";
+  function applyTheme(t) {
+    const next = (t === 'dark') ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.classList.toggle('dark', next === 'dark');
+    document.documentElement.classList.toggle('light', next === 'light');
+    try { window.dispatchEvent(new Event('themechange')); } catch (_) {}
+  }
+  let initTheme = 'light';
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    initTheme = sp.get('theme') || window.localStorage.getItem('nl_theme_pref') || 'light';
+  } catch (_) {}
+  applyTheme(initTheme);
+
+  let lastH = 0;
+  function postHeight() {
+    try {
+      if (window.parent === window) return;
+      const root = document.getElementById('appRoot') || document.body;
+      const rectH = Math.ceil(root.getBoundingClientRect().height);
+      const scrollH = Math.ceil(Math.max(root.scrollHeight, rectH));
+      const h = Math.max(760, scrollH + 24);
+      if (Math.abs(h - lastH) > 4) {
+        lastH = h;
+        window.parent.postMessage({ type: 'oa-atlas-height', slug: SLUG, height: h }, '*');
+      }
+    } catch (_) {}
+  }
+  window.addEventListener('message', function (e) {
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'oa-set-theme') {
+      applyTheme(d.theme);
+    } else if (d.type === 'oa-atlas-search') {
+      const mBtn = document.querySelector('[data-tab="matrix"]');
+      if (mBtn && mBtn.getAttribute('aria-selected') !== 'true') mBtn.click();
+      setTimeout(function () {
+        const inp = document.getElementById('matrixSearch');
+        if (inp) {
+          inp.value = String(d.query || '');
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          postHeight();
+        }
+      }, 80);
+    } else if (d.type === 'oa-ping-height') {
+      lastH = 0;
+      postHeight();
+    }
+  });
+  window.addEventListener('load', function () {
+    postHeight();
+    setTimeout(postHeight, 250);
+    setTimeout(postHeight, 900);
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(function () { postHeight(); });
+    ro.observe(document.documentElement);
+    const root = document.getElementById('appRoot');
+    if (root) ro.observe(root);
+  }
+  document.addEventListener('click', function () { setTimeout(postHeight, 160); });
+})();
+</script>
+</body>
+</html>

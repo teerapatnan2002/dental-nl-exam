@@ -1,0 +1,3252 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OMFS — 3D Motion &amp; Visual Decision Atlas (ค้างออก 2570 #7 &amp; #8)</title>
+  <script src="./tailwindcss.min.js"></script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .recall-key { display: inline; padding: 0 3px; border-radius: 5px; cursor: pointer; transition: filter 0.16s ease, background-color 0.16s ease; }
+    .mask-active .recall-key:not(.revealed) { filter: blur(5.5px); background-color: color-mix(in srgb, var(--primary) 18%, transparent); user-select: none; }
+    .mask-active .recall-key:not(.revealed):hover { filter: blur(3px); }
+    .mask-active .recall-key.revealed { background-color: color-mix(in srgb, var(--success) 16%, transparent); outline: 1px solid color-mix(in srgb, var(--success) 45%, transparent); }
+    .hide-arrows .arrow-overlay { display: none !important; }
+    .plate-box { position: relative; width: 100%; aspect-ratio: 16 / 11; overflow: hidden; border-radius: 0.7rem; border: 1px solid var(--border); background-color: var(--background); cursor: zoom-in; }
+    canvas.stage3d { touch-action: none; cursor: grab; display: block; width: 100%; }
+    canvas.stage3d:active { cursor: grabbing; }
+  </style>
+<style id="oa-web-theme">
+:root, :root[data-theme="light"], :root.light {
+  color-scheme: light;
+  --background: #f8fafc;
+  --content: #ffffff;
+  --card: #ffffff;
+  --sidebar: #f1f5f9;
+  --card-border: #e2e8f0;
+  --border: #cbd5e1;
+  --foreground: #0f172a;
+  --muted: #e2e8f0;
+  --muted-foreground: #475569;
+  --placeholder: #94a3b8;
+  --code-foreground: #0f172a;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --accent: #0ea5e9;
+  --link: #0284c7;
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+}
+:root[data-theme="dark"], :root.dark {
+  color-scheme: dark;
+  --background: #09090b;
+  --content: #111827;
+  --card: #111827;
+  --sidebar: #0f172a;
+  --card-border: #1e293b;
+  --border: #334155;
+  --foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --placeholder: #64748b;
+  --code-foreground: #e2e8f0;
+  --primary: #38bdf8;
+  --primary-foreground: #09090b;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --accent: #38bdf8;
+  --link: #38bdf8;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --error: #f87171;
+}
+html, body { background: var(--background); color: var(--foreground); margin: 0; padding: 0; overflow-x: hidden; }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
+  <div id="appRoot" class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4 min-w-0">
+
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 sm:p-4 space-y-3 min-w-0">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold leading-snug">
+            OMFS — ห้องทดลอง 3D Motion &amp; Visual Decision Atlas (ค้างออก 2570 #7 LA &amp; #8 Trauma)
+          </h1>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-relaxed">
+            ครบ <strong>348 ข้อสอบจริง</strong> (NL 2 = <strong>264</strong> · NL 1 = <strong>84</strong>) · <strong id="hdrTermCount">125/125 ตัวเลือกสำคัญ</strong> · <strong>4 ห้องทดลอง 3D</strong> · 30 คู่ภาพเทียบ (60 ภาพ) · 7 บอร์ด PNG · 8 เคสจริง · 30 ข้อ Spotter Quiz
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <span class="px-2.5 py-1 rounded-full border border-[var(--success)] text-[var(--success)] text-xs font-bold">
+            Official Atlas · ครบทุกช้อยข้อสอบจริง
+          </span>
+          <button id="toggleArrowBtn" type="button" aria-pressed="true"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]">
+            ลูกศรชี้จุด: เปิด
+          </button>
+          <button id="toggleMaskBtn" type="button" aria-pressed="false"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+            Active Recall: ปิด
+          </button>
+        </div>
+      </div>
+
+      <div id="recallBar" class="hidden flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+        <span id="recallStats" class="font-semibold text-[var(--muted-foreground)]">โหมดฝึกจำเปิดอยู่ — คลิกคำเบลอเพื่อเฉลยทีละจุด</span>
+        <button id="recallResetBtn" type="button" class="text-xs font-bold text-[var(--primary)] underline">รีเซ็ตที่เฉลย</button>
+      </div>
+
+      <div role="tablist" aria-label="หมวดหลัก" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+        <button data-tab="lab3d" role="tab" aria-selected="true" type="button" class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0">1. ห้องทดลอง 3D OMFS (4 Labs)</button>
+        <button data-tab="matrix" role="tab" aria-selected="false" type="button" class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0">2. ตารางเทียบภาพชี้ลูกศร (30)</button>
+        <button data-tab="boards" role="tab" aria-selected="false" type="button" class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0">3. บอร์ด PNG 7 หมวด</button>
+        <button data-tab="triage" role="tab" aria-selected="false" type="button" class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0">4. จำลองเคส &amp; ฉุกเฉิน (8)</button>
+        <button data-tab="quiz" role="tab" aria-selected="false" type="button" class="main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0">5. Quiz (30) &amp; Glossary/DOI</button>
+      </div>
+    </header>
+
+    <main id="contentArea" class="space-y-4 min-w-0"></main>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-[var(--background)]/95 backdrop-blur-sm">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-5xl w-full max-h-[92vh] overflow-y-auto p-3 sm:p-4 space-y-2.5">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div id="lbTitle" class="text-sm font-bold leading-snug"></div>
+          <div id="lbSub" class="text-xs text-[var(--muted-foreground)] mt-0.5"></div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="lbArrowBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]">ซ่อนลูกศร</button>
+          <button id="lbClose" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">ปิด (Esc)</button>
+        </div>
+      </div>
+      <div class="relative w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--background)]">
+        <img id="lbImg" alt="" class="w-full max-h-[68vh] object-contain block mx-auto" />
+        <svg id="lbSvg" viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none"></svg>
+      </div>
+      <div id="lbLegend" class="flex flex-wrap gap-1.5 text-xs"></div>
+    </div>
+  </div>
+
+  <script>
+    const ATLAS_DATA = {
+  "meta": {
+    "title": "OMFS — 3D Motion & Visual Decision Atlas (2 หัวข้อค้างออก 2570)",
+    "version": "v1-review",
+    "exam_questions_covered": 348,
+    "nl2_count": 264,
+    "nl1_count": 84,
+    "overdue_2570_topics": 2,
+    "rows_count": 30,
+    "plates_count": 60,
+    "boards_count": 7,
+    "canonical_terms_total": 124,
+    "canonical_terms_missing": []
+  },
+  "clusters": [
+    {
+      "id": "c1",
+      "label": "1. LA MRD (ค้าง #7), CN V/VII & Comp.",
+      "board": "omfs_board_1_la_nerves.webp",
+      "count": 4
+    },
+    {
+      "id": "c2",
+      "label": "2. ถอนฟัน (67x), คีม, รากหัก & Dry Socket",
+      "board": "omfs_board_2_exo_hemostasis.webp",
+      "count": 4
+    },
+    {
+      "id": "c3",
+      "label": "3. ฟันคุด, Rood–Shehab & IAN/LN",
+      "board": "omfs_board_3_impaction_nerve.webp",
+      "count": 4
+    },
+    {
+      "id": "c4",
+      "label": "4. OAC/OAF, Sinus Lift, Cyst & BSSO",
+      "board": "omfs_board_4_oac_cyst_preprosth.webp",
+      "count": 4
+    },
+    {
+      "id": "c5",
+      "label": "5. Fascial Spaces (25x!), Ludwig's & CST",
+      "board": "omfs_board_5_fascial_infections.webp",
+      "count": 5
+    },
+    {
+      "id": "c6",
+      "label": "6. Maxillofacial Trauma (ค้าง #8)",
+      "board": "omfs_board_6_maxfac_trauma.webp",
+      "count": 4
+    },
+    {
+      "id": "c7",
+      "label": "7. INR, MRONJ/ORN & Emergencies (23x!)",
+      "board": "omfs_board_7_medcomp_emergency.webp",
+      "count": 5
+    }
+  ],
+  "arrows": {
+    "om_c1_la": [],
+    "om_c1_ling": [
+      [
+        52,
+        56,
+        20,
+        22,
+        "#fbbf24",
+        "Lingula / IAN target"
+      ],
+      [
+        60,
+        74,
+        20,
+        82,
+        "#4ade80",
+        "2% Lido = 36mg/1.8mL"
+      ]
+    ],
+    "om_c1_epi": [],
+    "om_c1_jaun": [
+      [
+        32,
+        56,
+        20,
+        82,
+        "#fbbf24",
+        "Scleral icterus -> Liver!"
+      ],
+      [
+        72,
+        56,
+        80,
+        20,
+        "#f87171",
+        "Reduce Amide + check INR"
+      ]
+    ],
+    "om_c1_for": [],
+    "om_c1_bucc": [
+      [
+        36,
+        48,
+        18,
+        22,
+        "#c084fc",
+        "Pterygomand. raphe"
+      ],
+      [
+        64,
+        52,
+        82,
+        82,
+        "#4ade80",
+        "Needle pierces Buccinator!"
+      ]
+    ],
+    "om_c1_comp": [],
+    "om_c1_ptmf": [
+      [
+        78,
+        22,
+        24,
+        18,
+        "#f87171",
+        "Pterygomaxillary fissure"
+      ],
+      [
+        68,
+        38,
+        24,
+        80,
+        "#fbbf24",
+        "Risk: PSA Hematoma!"
+      ]
+    ],
+    "om_c2_for": [],
+    "om_c2_mand": [
+      [
+        40,
+        28,
+        18,
+        18,
+        "#38bdf8",
+        "Coronoid process"
+      ],
+      [
+        64,
+        48,
+        82,
+        22,
+        "#4ade80",
+        "#37/#48: Lingual thinner"
+      ],
+      [
+        78,
+        62,
+        82,
+        82,
+        "#fbbf24",
+        "Mental foramen"
+      ]
+    ],
+    "om_c2_flap": [],
+    "om_c2_r400": [
+      [
+        56,
+        54,
+        82,
+        20,
+        "#f87171",
+        "Mesial root near IAN!"
+      ],
+      [
+        30,
+        74,
+        18,
+        82,
+        "#4ade80",
+        "<=3-5mm clean -> OBSERVE!"
+      ]
+    ],
+    "om_c2_hemo": [],
+    "om_c2_bleed": [
+      [
+        52,
+        42,
+        82,
+        20,
+        "#f87171",
+        "Active bleeding lesion"
+      ],
+      [
+        52,
+        58,
+        20,
+        82,
+        "#4ade80",
+        "1st: Firm gauze packing!"
+      ]
+    ],
+    "om_c2_dry": [],
+    "om_c2_s1554": [
+      [
+        50,
+        48,
+        22,
+        82,
+        "#4ade80",
+        "0.12% CHX + No smoking!"
+      ]
+    ],
+    "om_c3_pg": [],
+    "om_c3_x38": [
+      [
+        56,
+        42,
+        18,
+        18,
+        "#38bdf8",
+        "All crown in ramus (Cl.III)"
+      ],
+      [
+        60,
+        56,
+        18,
+        82,
+        "#4ade80",
+        "Level w/ #37 occlusal (Pos A)"
+      ]
+    ],
+    "om_c3_r1350": [
+      [
+        54,
+        58,
+        18,
+        82,
+        "#f87171",
+        "Root overlaps IAN canal!"
+      ],
+      [
+        58,
+        42,
+        82,
+        20,
+        "#fbbf24",
+        "Order CBCT + Consent"
+      ]
+    ],
+    "om_c3_r2992": [
+      [
+        52,
+        56,
+        18,
+        22,
+        "#fbbf24",
+        "Darkening + Diversion!"
+      ],
+      [
+        48,
+        72,
+        82,
+        82,
+        "#4ade80",
+        "Consider Coronectomy!"
+      ]
+    ],
+    "om_c3_ncomp": [],
+    "om_c3_ln": [
+      [
+        52,
+        42,
+        18,
+        18,
+        "#f87171",
+        "Lingual nerve zone"
+      ],
+      [
+        48,
+        62,
+        82,
+        82,
+        "#fbbf24",
+        "Loss of taste = LN!"
+      ]
+    ],
+    "om_c3_sed": [],
+    "om_c3_sch": [
+      [
+        54,
+        62,
+        18,
+        82,
+        "#c084fc",
+        "IAN injured -> Schwann cell!"
+      ],
+      [
+        48,
+        42,
+        82,
+        18,
+        "#f87171",
+        "Horizontal #38 impaction"
+      ]
+    ],
+    "om_c4_oac": [],
+    "om_c4_wat": [
+      [
+        34,
+        62,
+        18,
+        82,
+        "#fbbf24",
+        "Check R/L sinus opacity"
+      ],
+      [
+        66,
+        62,
+        82,
+        82,
+        "#38bdf8",
+        "Compare fluid level"
+      ]
+    ],
+    "om_c4_tub": [],
+    "om_c4_sl": [
+      [
+        32,
+        34,
+        18,
+        18,
+        "#fbbf24",
+        "Pneumatized sinus"
+      ],
+      [
+        28,
+        50,
+        18,
+        82,
+        "#4ade80",
+        "Thin crest -> Sinus lift!"
+      ]
+    ],
+    "om_c4_sial": [
+      [
+        20,
+        42,
+        18,
+        82,
+        "#fbbf24",
+        "Radiopaque stones (Occl.)"
+      ],
+      [
+        66,
+        62,
+        82,
+        82,
+        "#4ade80",
+        "Rx: Sialolithotomy"
+      ]
+    ],
+    "om_c4_biop": [
+      [
+        56,
+        52,
+        82,
+        20,
+        "#f87171",
+        "Cut margin + normal!"
+      ],
+      [
+        38,
+        62,
+        20,
+        82,
+        "#fbbf24",
+        "AVOID necrotic center!"
+      ]
+    ],
+    "om_c4_pre": [],
+    "om_c4_pan": [
+      [
+        50,
+        56,
+        18,
+        82,
+        "#4ade80",
+        "Check bone/IAN before BSSO"
+      ]
+    ],
+    "om_c5_div": [],
+    "om_c5_id": [
+      [
+        52,
+        56,
+        20,
+        82,
+        "#fbbf24",
+        "Buccal/Submand pathway"
+      ],
+      [
+        60,
+        44,
+        82,
+        20,
+        "#4ade80",
+        "Block: IANB + Long buccal"
+      ]
+    ],
+    "om_c5_mast": [],
+    "om_c5_uv": [
+      [
+        52,
+        48,
+        82,
+        20,
+        "#c084fc",
+        "Uvula pushed opposite!"
+      ],
+      [
+        30,
+        50,
+        18,
+        82,
+        "#f87171",
+        "Pterygomand. space!"
+      ]
+    ],
+    "om_c5_lud": [],
+    "om_c5_sub": [
+      [
+        50,
+        62,
+        50,
+        18,
+        "#f87171",
+        "Board-like induration!"
+      ],
+      [
+        50,
+        74,
+        50,
+        86,
+        "#4ade80",
+        "1st: SECURE AIRWAY!"
+      ]
+    ],
+    "om_c5_cst": [],
+    "om_c5_w2": [
+      [
+        50,
+        36,
+        18,
+        18,
+        "#f87171",
+        "Orbit -> Cavernous sinus"
+      ],
+      [
+        58,
+        54,
+        82,
+        82,
+        "#fbbf24",
+        "Canine/Infraorbital zone"
+      ]
+    ],
+    "om_c5_abx": [],
+    "om_c5_p536": [
+      [
+        50,
+        62,
+        18,
+        82,
+        "#4ade80",
+        "Remove odontogenic source!"
+      ]
+    ],
+    "om_c6_sub": [
+      [
+        54,
+        58,
+        18,
+        82,
+        "#f87171",
+        "Coleman's sign (Fx!)"
+      ],
+      [
+        48,
+        36,
+        82,
+        20,
+        "#fbbf24",
+        "Check airway & C-spine!"
+      ]
+    ],
+    "om_c6_pan": [
+      [
+        14,
+        24,
+        22,
+        82,
+        "#f87171",
+        "Check R Condyle!"
+      ],
+      [
+        86,
+        24,
+        78,
+        82,
+        "#f87171",
+        "Check L Condyle!"
+      ],
+      [
+        50,
+        74,
+        50,
+        20,
+        "#fbbf24",
+        "Symphysis Fx"
+      ]
+    ],
+    "om_c6_cond": [],
+    "om_c6_m8": [
+      [
+        14,
+        30,
+        32,
+        18,
+        "#f87171",
+        "Condyle (Lat. Pterygoid)"
+      ],
+      [
+        38,
+        62,
+        18,
+        82,
+        "#fbbf24",
+        "Angle (Masseter pulls UP!)"
+      ]
+    ],
+    "om_c6_lf": [],
+    "om_c6_lfw": [
+      [
+        50,
+        42,
+        18,
+        18,
+        "#fbbf24",
+        "Inf. orbital rim (Le Fort II)"
+      ],
+      [
+        50,
+        64,
+        82,
+        82,
+        "#4ade80",
+        "Maxillary wall (Le Fort I)"
+      ]
+    ],
+    "om_c6_bo": [],
+    "om_c6_bow": [
+      [
+        36,
+        42,
+        18,
+        18,
+        "#f87171",
+        "Orbital floor (Teardrop?)"
+      ],
+      [
+        68,
+        42,
+        82,
+        82,
+        "#fbbf24",
+        "Check diplopia + V2!"
+      ]
+    ],
+    "om_c7_inr": [],
+    "om_c7_lab": [
+      [
+        50,
+        56,
+        18,
+        82,
+        "#fbbf24",
+        "Check INR / Coagulogram!"
+      ]
+    ],
+    "om_c7_mr": [],
+    "om_c7_mrx": [
+      [
+        36,
+        48,
+        18,
+        18,
+        "#f87171",
+        "Exposed necrotic bone >8wk"
+      ]
+    ],
+    "om_c7_sys": [],
+    "om_c7_opg2": [
+      [
+        50,
+        56,
+        18,
+        82,
+        "#fbbf24",
+        "Check BP / Labs / Consult"
+      ]
+    ],
+    "om_c7_em3": [],
+    "om_c7_alg": [
+      [
+        50,
+        56,
+        18,
+        82,
+        "#fbbf24",
+        "Check meds + vital signs!"
+      ]
+    ],
+    "om_c7_bls": [],
+    "om_c7_car": [
+      [
+        40,
+        42,
+        74,
+        24,
+        "#f87171",
+        "Carotid artery (<=10s)"
+      ],
+      [
+        38,
+        72,
+        76,
+        82,
+        "#4ade80",
+        "No pulse -> CPR 30:2!"
+      ]
+    ]
+  },
+  "rows": [
+    {
+      "id": 1,
+      "cluster": "c1",
+      "scope": "both",
+      "title": "1. LA Pharmacology & Thai 1.8 mL MRD (ค้างออก 2570 #7!)",
+      "nl_tag": "ค้าง 2570 #7 · NL 1/NL 2 (15x)",
+      "left_key": "om_c1_la",
+      "left_cap": "เทียบ Amide vs Ester & หลอดไทย 1.8 mL (Lidocaine / Articaine / Mepi / Bupi)",
+      "left_arrows": [],
+      "right_key": "om_c1_ling",
+      "right_cap": "ภาพจริง NL 1 2562 Q#4664: ตำแหน่ง Mandibular Foramen / Lingula (IANB)",
+      "right_arrows": [
+        [
+          52,
+          56,
+          20,
+          22,
+          "#fbbf24",
+          "Lingula / IAN target"
+        ],
+        [
+          60,
+          74,
+          20,
+          82,
+          "#4ade80",
+          "2% Lido = 36mg/1.8mL"
+        ]
+      ],
+      "key_l": "Amide เผาผลาญที่ ตับ (CYP) · Ester เผาผลาญในเลือด (PABA แพ้ง่าย!) · Articaine มี Ester side-chain เผาผลาญทั้งตับและเลือด (ห้ามเด็ก <4 ปี!)",
+      "key_r": "หลอดไทย 1.8 mL: 2% Lido = 36 mg · 4% Arti = 72 mg · 3% Mepi plain = 54 mg · 0.5% Bupi = 9 mg (pKa ต่ำ = Onset เร็ว!).",
+      "trap": "คนไข้มีโรคตับรุนแรง (Cirrhosis/ตัวเหลือง) -> ลดขนาด Amide ลง! · หลอดที่ไม่มี Epi (3% Mepi plain) ไม่มี Sodium bisulfite!"
+    },
+    {
+      "id": 2,
+      "cluster": "c1",
+      "scope": "both",
+      "title": "2. Vasoconstrictor Limits (Epi 0.2 vs 0.04 mg) & Drug Interactions",
+      "nl_tag": "NL 1 & NL 2 (Cardiac Epi)",
+      "left_key": "om_c1_epi",
+      "left_cap": "เพดาน Epinephrine: สุขภาพดี (0.2 mg) vs โรคหัวใจ (0.04 mg = ~2 หลอด!)",
+      "left_arrows": [],
+      "right_key": "om_c1_jaun",
+      "right_cap": "ภาพจริง NL 1 2567 Q#3308: Jaundice / โรคตับ (ระวัง Amide & เลือดออก!)",
+      "right_arrows": [
+        [
+          32,
+          56,
+          20,
+          82,
+          "#fbbf24",
+          "Scleral icterus -> Liver!"
+        ],
+        [
+          72,
+          56,
+          80,
+          20,
+          "#f87171",
+          "Reduce Amide + check INR"
+        ]
+      ],
+      "key_l": "1:100,000 Epinephrine = 0.018 mg / 1.8 mL -> สุขภาพดีสูงสุด 0.2 mg (~11 หลอด) · โรคหัวใจ/ASA III–IV สูงสุด 0.04 mg (~2 หลอด!)",
+      "key_r": "Non-selective Beta-blocker (Propranolol) + Epi -> alpha-1 หลอดเลือดตีบพุ่ง = ความดันกระฉูด + หัวใจเต้นช้าสะท้อน!",
+      "trap": "คนไข้แพ้ Sulfite / Bisulfite (สารกันเสียในยาชาที่มี Epi) -> เปลี่ยนเป็น 3% Mepivacaine plain ทันที!"
+    },
+    {
+      "id": 3,
+      "cluster": "c1",
+      "scope": "both",
+      "title": "3. Skull Foramina (V1–V3 / VII) & Mandibular Block (IANB · Gow-Gates · Akinosi)",
+      "nl_tag": "NL 1 & NL 2 (20x Anesthesia)",
+      "left_key": "om_c1_for",
+      "left_cap": "รูออกกะโหลก CN V/VII & เทียบ IANB vs Gow-Gates vs Vazirani-Akinosi",
+      "left_arrows": [],
+      "right_key": "om_c1_bucc",
+      "right_cap": "ภาพจริง NL 1 2563 Q#4431: Pterygomandibular Raphe & Buccinator (จุดแทง IANB)",
+      "right_arrows": [
+        [
+          36,
+          48,
+          18,
+          22,
+          "#c084fc",
+          "Pterygomand. raphe"
+        ],
+        [
+          64,
+          52,
+          82,
+          82,
+          "#4ade80",
+          "Needle pierces Buccinator!"
+        ]
+      ],
+      "key_l": "รูออกเส้นประสาท: V2 = Foramen rotundum · V3 = Foramen ovale · CN VII = Stylomastoid foramen!",
+      "key_r": "แทง IANB ผ่าน Buccinator ด้านข้างต่อ raphe · อ้ากว้างไม่ติด -> Gow-Gates (ชาทั้ง V3) · อ้าปากไม่ได้ (Trismus) -> Vazirani-Akinosi!",
+      "trap": "ถ้าคนไข้ยังเจ็บเฉพาะซี่ขณะกรอหลัง IANB (แม้ปากชาแล้ว!) = Accessory innervation (Mylohyoid) -> เสริม Intraligament (PDL)!"
+    },
+    {
+      "id": 4,
+      "cluster": "c1",
+      "scope": "nl2",
+      "title": "4. LA Complications: Facial Paralysis · Hematoma · Trismus · MetHb · LAST",
+      "nl_tag": "NL 2 (Complications)",
+      "left_key": "om_c1_comp",
+      "left_cap": "กลไกและการจัดการ 5 ภาวะแทรกซ้อนสำคัญของการฉีดยาชา",
+      "left_arrows": [],
+      "right_key": "om_c1_ptmf",
+      "right_cap": "ภาพจริง NL 1 2566 Q#3615: Pterygomaxillary Fissure (พื้นที่ PSA / V2)",
+      "right_arrows": [
+        [
+          78,
+          22,
+          24,
+          18,
+          "#f87171",
+          "Pterygomaxillary fissure"
+        ],
+        [
+          68,
+          38,
+          24,
+          80,
+          "#fbbf24",
+          "Risk: PSA Hematoma!"
+        ]
+      ],
+      "key_l": "แทง IANB ลึกทะลุเข้าต่อม Parotid -> CN VII Facial Paralysis (หลับตาไม่ได้ชั่วคราว -> Eye patch + อธิบาย หายเองในไม่กี่ชม.!)",
+      "key_r": "PSA แทงลึก/เบี่ยงโดน Pterygoid venous plexus = แก้มบวมช้ำทันที -> กดเย็น! · Prilocaine/Benzocaine -> MetHb แก้ด้วย Methylene blue!",
+      "trap": "LAST (พิษต่อระบบประสาทและหัวใจ): ให้ O2 + IV Diazepam (หยุดชัก) + 20% Lipid emulsion!"
+    },
+    {
+      "id": 5,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "5. Exodontia Biomechanics & Forceps Selection (67x อันดับ 1 ใน OMFS!)",
+      "nl_tag": "NL 2 (67x Exodontia!)",
+      "left_key": "om_c2_for",
+      "left_cap": "ตารางเบอร์คีมถอนฟัน (#150 / #151 / #17 / #23 Cowhorn / #88)",
+      "left_arrows": [],
+      "right_key": "om_c2_mand",
+      "right_cap": "ภาพจริง NL 1 2563 Q#4533: กายวิภาคขากรรไกรล่าง (Lingual บางที่ #37/#48)",
+      "right_arrows": [
+        [
+          40,
+          28,
+          18,
+          18,
+          "#38bdf8",
+          "Coronoid process"
+        ],
+        [
+          64,
+          48,
+          82,
+          22,
+          "#4ade80",
+          "#37/#48: Lingual thinner"
+        ],
+        [
+          78,
+          62,
+          82,
+          82,
+          "#fbbf24",
+          "Mental foramen"
+        ]
+      ],
+      "key_l": "คีมหลัก: #150 (บน Universal) · #151 (ล่าง Universal) · #23 Cowhorn (เกี่ยว Furcation กรามล่าง) · #88R/L (กรามบน 3 ราก) · Rongeur (เล็มกระดูกคม!)",
+      "key_r": "ฟันตัดบนรากกลมเดี่ยว = หมุน Rotation ได้ · แต่ #14/#24 (มี 2 ราก) ห้ามหมุน! · #37/#48 ขอบกระดูก Lingual บางกว่า!",
+      "trap": "หลัก Elevators: Wedge / Lever / Wheel & Axle — ห้ามใช้ ฟันข้างเคียงเป็น Fulcrum ยกเว้นกำลังจะถอนซี่นั้นด้วย!"
+    },
+    {
+      "id": 6,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "6. Flap Design & กฎเศษรากหักชิด Nerve / Sinus (Q#400: Observe!)",
+      "nl_tag": "NL 2 Q#400 / Q#939",
+      "left_key": "om_c2_flap",
+      "left_cap": "หลักการออกแบบ Mucoperiosteal Flap & ลำดับการจัดการรากหัก",
+      "left_arrows": [],
+      "right_key": "om_c2_r400",
+      "right_cap": "ภาพจริง NL 2 2564 Q#400: เศษราก M ชิด IAN Canal -> Observe!",
+      "right_arrows": [
+        [
+          56,
+          54,
+          82,
+          20,
+          "#f87171",
+          "Mesial root near IAN!"
+        ],
+        [
+          30,
+          74,
+          18,
+          82,
+          "#4ade80",
+          "<=3-5mm clean -> OBSERVE!"
+        ]
+      ],
+      "key_l": "Flap ที่ดี: ฐานกว้างกว่ายอด (Base > Apex), พักบนกระดูกแข็ง >=3–5 mm, หลบ Mental foramen (#34–#35) และ Lingual nerve!",
+      "key_r": "กฎทอง Q#400: เศษรากหัก <=3–5 mm ไม่มีรอยโรคติดเชื้อ และชิด IAN หรือ Maxillary sinus -> Observe + แจ้งผู้ป่วย + ติดตาม PA!",
+      "trap": "ห้ามกรีด Vertical releasing incision ด้าน Lingual ในกรามล่าง (เสี่ยงตัด Lingual nerve!)"
+    },
+    {
+      "id": 7,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "7. Hemostasis Ladder & Suturing (Gauze · Gelfoam · Figure-of-8 · Tranexamic)",
+      "nl_tag": "NL 2 Q#1848 / Q#2055",
+      "left_key": "om_c2_hemo",
+      "left_cap": "บันได 4 ขั้นห้ามเลือดหลังถอนฟัน & การเย็บ Figure-of-Eight",
+      "left_arrows": [],
+      "right_key": "om_c2_bleed",
+      "right_cap": "ภาพจริง NL 2 2568 Q#1848: รอยโรคหลอดเลือดเลือดไหล -> Gauze Packing ก่อน!",
+      "right_arrows": [
+        [
+          52,
+          42,
+          82,
+          20,
+          "#f87171",
+          "Active bleeding lesion"
+        ],
+        [
+          52,
+          58,
+          20,
+          82,
+          "#4ade80",
+          "1st: Firm gauze packing!"
+        ]
+      ],
+      "key_l": "ห้ามเลือดขั้นแรกเสมอ = Direct Pressure / Gauze Packing 20–30 นาที · ในเบ้าฟัน = Gelfoam / Surgicel + เย็บ Figure-of-eight suture!",
+      "key_r": "เลือดซึมจากกระดูก = Bone wax · ผู้ป่วยกินยาละลายลิ่มเลือด = เสริม 5% Tranexamic acid mouthwash!",
+      "trap": "ห้ามบ้วนปากแรงๆ หรือใช้หลอดดูดใน 24 ชม. แรก!"
+    },
+    {
+      "id": 8,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "8. Alveolar Osteitis (Dry Socket — วันที่ 3–5!) vs Infection (Q#1554)",
+      "nl_tag": "NL 2 Q#1554 (Dry Socket)",
+      "left_key": "om_c2_dry",
+      "left_cap": "แยก Dry Socket (ไม่ขูด! ไม่จ่าย ATB!) vs Post-Op Infection",
+      "left_arrows": [],
+      "right_key": "om_c2_s1554",
+      "right_cap": "ภาพจริง NL 2 2567 Q#1554: แผลหลังผ่าตัด -> CHX & งดสูบบุหรี่",
+      "right_arrows": [
+        [
+          50,
+          48,
+          22,
+          82,
+          "#4ade80",
+          "0.12% CHX + No smoking!"
+        ]
+      ],
+      "key_l": "Dry Socket: ปวดร้าวไปหูวันที่ 3–5, เบ้าฟันว่าง/กลิ่นเหม็น, ไม่มีไข้ ไม่มีหนอง -> ล้างน้ำเกลือเบาๆ + วาง Eugenol/Alvogyl!",
+      "key_r": "ป้องกัน (Q#1554): บ้วน 0.12% CHX + งดสูบบุหรี่/ยาคุม OCP (Estrogen เพิ่ม Fibrinolysis!)",
+      "trap": "ห้ามขูดเบ้าฟัน (NO Curettage) ใน Dry socket (เปิดกระดูกซ้ำ ปวดหนักกว่าเดิม!) และ ไม่ต้องจ่าย Antibiotics!"
+    },
+    {
+      "id": 9,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "9. Pell & Gregory (Class I–III / Pos A–C) & Winter's Classification (Q#1072)",
+      "nl_tag": "NL 2 Q#1072 (3x Cl I A / 2x II B)",
+      "left_key": "om_c3_pg",
+      "left_cap": "ตารางจำแนก Pell & Gregory + Winter (Mesioangular ง่ายสุด / Distoangular ยากสุด!)",
+      "left_arrows": [],
+      "right_key": "om_c3_x38",
+      "right_cap": "ภาพจริง NL 2 2566 Q#1072: Pell & Gregory #38 (Class III Position A!)",
+      "right_arrows": [
+        [
+          56,
+          42,
+          18,
+          18,
+          "#38bdf8",
+          "All crown in ramus (Cl.III)"
+        ],
+        [
+          60,
+          56,
+          18,
+          82,
+          "#4ade80",
+          "Level w/ #37 occlusal (Pos A)"
+        ]
+      ],
+      "key_l": "Class I/II/III = ช่องว่างหน้า Ramus เทียบความกว้าง M–D ซี่ 8 · Position A/B/C = ความลึกเทียบ Occlusal plane & CEJ ซี่ 7!",
+      "key_r": "Winter ฟันคุดล่าง: Mesioangular = พบบ่อย/ง่ายสุด · Distoangular = ยากสุด (แนวถอนชนกระดูก Ramus!)",
+      "trap": "ฟันคุดบน (#18/#28) กลับด้าน: Vertical ง่ายสุด แต่ Mesioangular ยากสุด!"
+    },
+    {
+      "id": 10,
+      "cluster": "c3",
+      "scope": "both",
+      "title": "10. Rood & Shehab Signs of IAN Proximity, CBCT & Coronectomy (Q#1350)",
+      "nl_tag": "NL 1 Q#2992 / NL 2 Q#1350",
+      "left_key": "om_c3_r1350",
+      "left_cap": "ภาพจริง NL 2 2567 Q#1350: รากฟันคุดทับซ้อน IAN -> ส่ง CBCT!",
+      "left_arrows": [
+        [
+          54,
+          58,
+          18,
+          82,
+          "#f87171",
+          "Root overlaps IAN canal!"
+        ],
+        [
+          58,
+          42,
+          82,
+          20,
+          "#fbbf24",
+          "Order CBCT + Consent"
+        ]
+      ],
+      "right_key": "om_c3_r2992",
+      "right_cap": "ภาพจริง NL 1 2568 Q#2992: ราก #38 โค้งพับจม IAN (Dilaceration)",
+      "right_arrows": [
+        [
+          52,
+          56,
+          18,
+          22,
+          "#fbbf24",
+          "Darkening + Diversion!"
+        ],
+        [
+          48,
+          72,
+          82,
+          82,
+          "#4ade80",
+          "Consider Coronectomy!"
+        ]
+      ],
+      "key_l": "3 สัญญาณ Rood & Shehab เสี่ยงสูงสุด: 1. Darkening of root · 2. Interruption of white cortical line · 3. Diversion of canal -> ส่ง CBCT!",
+      "key_r": "Coronectomy (ตัดเฉพาะ Crown ต่ำกว่าสันกระดูก 3 mm เก็บรากไว้): ลดเสี่ยง IAN ชาได้ดีมากในฟัน มีชีวิต ไม่ติดเชื้อ ไม่โยก!",
+      "trap": "ข้อห้าม Coronectomy: ฟันมี Pulp necrosis / รอยโรคปลายราก / โยก / หรือรากขยับระหว่างผ่า (ต้องเอาออกทั้งหมด!)"
+    },
+    {
+      "id": 11,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "11. แยกบาดเจ็บ IAN / Mental Nerve vs Lingual Nerve (Q#191 / Q#482 / Q#494)",
+      "nl_tag": "NL 2 Q#191 / Q#482 / Q#494",
+      "left_key": "om_c3_ncomp",
+      "left_cap": "ตารางเทียบอาการชา IAN vs Lingual Nerve (+ การรับรส Chorda Tympani!)",
+      "left_arrows": [],
+      "right_key": "om_c3_ln",
+      "right_cap": "ภาพจริง NL 2 2563 Q#191: พื้นปาก/สันเหงือก Lingual เสี่ยง Lingual Nerve",
+      "right_arrows": [
+        [
+          52,
+          42,
+          18,
+          18,
+          "#f87171",
+          "Lingual nerve zone"
+        ],
+        [
+          48,
+          62,
+          82,
+          82,
+          "#fbbf24",
+          "Loss of taste = LN!"
+        ]
+      ],
+      "key_l": "IAN / Mental nerve: ชา ริมฝีปากล่าง + ผิวหนังคาง + เหงือก Buccal (Q#482 — รับรสปกติ!)",
+      "key_r": "Lingual nerve (Q#191, Q#494): ชา ลิ้น 2/3 หน้า + เหงือก Lingual + เสียการรับรส (Chorda tympani ของ CN VII วิ่งเกาะมาด้วย!)",
+      "trap": "การกรีดและงัด Lingual flap ด้าน #38/#48 ต้องวาง Periosteal elevator กันไว้แนบกระดูก ตลอดเวลา!"
+    },
+    {
+      "id": 12,
+      "cluster": "c3",
+      "scope": "both",
+      "title": "12. Seddon Nerve Injury (Neurapraxia · Axonotmesis · Neurotmesis) & Schwann Cell",
+      "nl_tag": "NL 1 Q#4103 (Schwann cell)",
+      "left_key": "om_c3_sed",
+      "left_cap": "เทียบ 3 ระดับบาดเจ็บเส้นประสาท & กฎส่งต่อ Microsurgical Repair",
+      "left_arrows": [],
+      "right_key": "om_c3_sch",
+      "right_cap": "ภาพจริง NL 1 2564 Q#4103: #38 นอนขวางทับ IAN (เซลล์ซ่อม = Schwann cell)",
+      "right_arrows": [
+        [
+          54,
+          62,
+          18,
+          82,
+          "#c084fc",
+          "IAN injured -> Schwann cell!"
+        ],
+        [
+          48,
+          42,
+          82,
+          18,
+          "#f87171",
+          "Horizontal #38 impaction"
+        ]
+      ],
+      "key_l": "Neurapraxia (ช้ำ -> หายในไม่กี่สัปดาห์) · Axonotmesis (งอก ~1 mm/วัน อาศัย Schwann cell) · Neurotmesis (ขาดทั้งเส้น!)",
+      "key_r": "ส่งต่อทำ Microsurgical repair เมื่อ: รู้ว่าตัดขาดทันที หรือมี Anesthesia (ชาสนิท) ไม่ดีขึ้นภายใน 3 เดือน!",
+      "trap": "ต่างจาก CNS (Oligodendrocyte), เส้นประสาทส่วนปลาย (PNS / IAN) สร้างปลอกไมอีลินและนำทางการงอกใหม่ด้วย Schwann cell!"
+    },
+    {
+      "id": 13,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "13. Oroantral Communication (OAC) Protocol: <2 mm · 2–6 mm · >6 mm (Q#738)",
+      "nl_tag": "NL 2 (16x OAC/OAF!)",
+      "left_key": "om_c4_oac",
+      "left_cap": "ตารางปิด OAC ตามขนาด (<2 / 2–6 / >6 mm) & Sinus Precautions",
+      "left_arrows": [],
+      "right_key": "om_c4_wat",
+      "right_cap": "ภาพจริง NL 2 2569 Q#1966: Waters' View ตรวจความทึบ Maxillary Sinus!",
+      "right_arrows": [
+        [
+          34,
+          62,
+          18,
+          82,
+          "#fbbf24",
+          "Check R/L sinus opacity"
+        ],
+        [
+          66,
+          62,
+          82,
+          82,
+          "#38bdf8",
+          "Compare fluid level"
+        ]
+      ],
+      "key_l": "<2 mm = ลิ่มเลือด + Sinus precautions · 2–6 mm = Gelfoam + Figure-of-eight · >6 mm / OAF = Buccal Advancement Flap (Rehrmann) + Decongestant + ATB!",
+      "key_r": "คำสั่ง Sinus Precautions: ห้ามสั่งน้ำมูก, จามอ้าปาก, งดดูดหลอด, งดสูบบุหรี่ นาน 10–14 วัน!",
+      "trap": "ห้ามใช้ Probe แยงลึกเข้าไปเช็กรูทะลุ และถ้ามีรากฟันหลุดเข้าไซนัส -> ถ่าย Waters' view / CBCT แล้วเอาออก (อย่าควานสุ่ม!)"
+    },
+    {
+      "id": 14,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "14. Maxillary Tuberosity Fracture & Sinus Lift Augmentation (Q#1197)",
+      "nl_tag": "NL 2 Q#1197 (Sinus Lift)",
+      "left_key": "om_c4_tub",
+      "left_cap": "จัดการ Tuberosity หักขณะถอนฟันบน & เกณฑ์ทำ Sinus Lift ก่อนรากเทียม",
+      "left_arrows": [],
+      "right_key": "om_c4_sl",
+      "right_cap": "ภาพจริง NL 2 2566 Q#1197: CBCT กระดูกใต้ไซนัสเตี้ย -> Sinus Lift!",
+      "right_arrows": [
+        [
+          32,
+          34,
+          18,
+          18,
+          "#fbbf24",
+          "Pneumatized sinus"
+        ],
+        [
+          28,
+          50,
+          18,
+          82,
+          "#4ade80",
+          "Thin crest -> Sinus lift!"
+        ]
+      ],
+      "key_l": "กระดูก Tuberosity ขยับตามคีม: หยุดดึงทันที! แยกเหงือก/ตัดแบ่งฟัน ถ้าชิ้นใหญ่มี Periosteum ติดให้ดามเก็บไว้!",
+      "key_r": "Q#1197: กระดูกใต้ไซนัสเตี้ย (<5 mm) ก่อนฝังรากเทียม #17/#27 -> Sinus Lift Augmentation (ยกเยื่อ Schneiderian!)",
+      "trap": "ข้อห้าม Sinus Lift: Acute/uncontrolled sinusitis (ต้องรักษาการอักเสบไซนัสให้หายก่อนเสมอ!)"
+    },
+    {
+      "id": 15,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "15. Cyst Enucleation vs Marsupialization · Sialolithotomy · Biopsy (Q#2100/2171)",
+      "nl_tag": "NL 2 (4x Marsup. / Q#2171)",
+      "left_key": "om_c4_sial",
+      "left_cap": "ภาพจริง NL 2 2569 Q#2171: นิ่วท่อ Wharton (Occlusal X-ray) -> Sialolithotomy!",
+      "left_arrows": [
+        [
+          20,
+          42,
+          18,
+          82,
+          "#fbbf24",
+          "Radiopaque stones (Occl.)"
+        ],
+        [
+          66,
+          62,
+          82,
+          82,
+          "#4ade80",
+          "Rx: Sialolithotomy"
+        ]
+      ],
+      "right_key": "om_c4_biop",
+      "right_cap": "ภาพจริง NL 2 2569 Q#2100: แผลลิ้นสงสัยมะเร็ง -> Incisional Biopsy ขอบแผล!",
+      "right_arrows": [
+        [
+          56,
+          52,
+          82,
+          20,
+          "#f87171",
+          "Cut margin + normal!"
+        ],
+        [
+          38,
+          62,
+          20,
+          82,
+          "#fbbf24",
+          "AVOID necrotic center!"
+        ]
+      ],
+      "key_l": "ถุงน้ำเล็ก = Enucleation · ถุงน้ำใหญ่มากเสี่ยงกรามหัก/ทับ IAN/ทับหน่อฟันแท้ = Marsupialization (4x!) · นิ่ว Wharton's duct (80%) -> Sialolithotomy!",
+      "key_r": "Incisional Biopsy (Q#2100): ต้องตัด ขอบรอยโรคติดเนื้อดี (Margin + Normal) ลึกพอได้ Connective tissue (หลีกเลี่ยงตรงกลางที่ตาย/Necrotic!)",
+      "trap": "ถ้าทำ Sialolithotomy นิ่วใกล้รูเปิด -> ผ่าเปิดจากในปาก; ถ้านิ่วลึกในเนื้อต่อม/ติดเชื้อเรื้อรัง -> ตัดต่อม (Submandibular excision)!"
+    },
+    {
+      "id": 16,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "16. Pre-Prosthetic (Alveoloplasty / Torus) & Orthognathic (BSSO / Le Fort I)",
+      "nl_tag": "NL 2 (BSSO / Le Fort I)",
+      "left_key": "om_c4_pre",
+      "left_cap": "ศัลยกรรมก่อนใส่ฟัน (Torus / Vestibuloplasty) & ผ่าตัดขากรรไกร (BSSO / Le Fort I)",
+      "left_arrows": [],
+      "right_key": "om_c4_pan",
+      "right_cap": "ภาพจริง NL 2 2569 Q#2132: Panoramic ประเมินโครงสร้างกระดูกและขากรรไกร",
+      "right_arrows": [
+        [
+          50,
+          56,
+          18,
+          82,
+          "#4ade80",
+          "Check bone/IAN before BSSO"
+        ]
+      ],
+      "key_l": "ตัด Torus palatinus/mandibularis เมื่อ: ขวางฐานฟันเทียม, เยื่อเมือกบางเป็นแผลซ้ำ, ขวางพูด/กลืน, หรือ Undercut ลึก!",
+      "key_r": "BSSO = เลื่อนกรามล่างเดินหน้า/ถอยหลัง (เสี่ยงชา IAN สูงสุด!) · Le Fort I = เลื่อน/ยกขากรรไกรบน (Class III / Gummy smile)!",
+      "trap": "ข้อบ่งชี้ Alveoloplasty: กรอเฉพาะสันกระดูกคมให้มนหลังถอน (อย่ากรอออกมากเกินจำเป็น -> สูญเสียความสูงสันเหงือก!)"
+    },
+    {
+      "id": 17,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "17. เส้นแบ่งกายวิภาค Mylohyoid Line & Buccinator (Sublingual / Submand / Buccal)",
+      "nl_tag": "NL 2 (25x Infections! / 7x Buccal)",
+      "left_key": "om_c5_div",
+      "left_cap": "จุดทะลุรากฟันเทียบ Mylohyoid & Buccinator -> ช่องพังผืดเป้าหมาย",
+      "left_arrows": [],
+      "right_key": "om_c5_id",
+      "right_cap": "ภาพจริง NL 2 2569 Q#1977: การบวม/ติดเชื้อบริเวณ Vestibule ล่างก่อน I&D",
+      "right_arrows": [
+        [
+          52,
+          56,
+          20,
+          82,
+          "#fbbf24",
+          "Buccal/Submand pathway"
+        ],
+        [
+          60,
+          44,
+          82,
+          20,
+          "#4ade80",
+          "Block: IANB + Long buccal"
+        ]
+      ],
+      "key_l": "ราก #34–#36 อยู่ เหนือ Mylohyoid -> Sublingual space (พื้นปากยก!) · ราก #37/#38 อยู่ ใต้ Mylohyoid -> Submandibular space (ขอบล่างกรามคลำไม่ชัด!)",
+      "key_r": "Buccal space (7x!): รากฟันหลังบนทะลุเหนือ / ล่างทะลุใต้ Buccinator -> แก้มบวม แต่ยังคลำขอบล่างกรามได้!",
+      "trap": "การฉีดยาชาก่อนกรีด I&D ฝีบริเวณกรามล่าง (Q#1977): IAN block + Long buccal block + Infiltration รอบๆ (อย่าฉีดทะลุเข้าหนองตรงๆ เพราะกรดทำยาชาไม่ออกฤทธิ์!)"
+    },
+    {
+      "id": 18,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "18. Masticator Spaces: Pterygomandibular (8x!) · Submasseteric (5x!) & Trismus",
+      "nl_tag": "NL 2 #1 Space (8x Pterygom.!)",
+      "left_key": "om_c5_mast",
+      "left_cap": "เทียบ Pterygomandibular (8x!) vs Submasseteric (5x!) vs Temporal",
+      "left_arrows": [],
+      "right_key": "om_c5_uv",
+      "right_cap": "ภาพจริง NL 1 2563 Q#4431: ตำแหน่งเพดานอ่อน & Uvula (เบี่ยงหนีหนอง!)",
+      "right_arrows": [
+        [
+          52,
+          48,
+          82,
+          20,
+          "#c084fc",
+          "Uvula pushed opposite!"
+        ],
+        [
+          30,
+          50,
+          18,
+          82,
+          "#f87171",
+          "Pterygomand. space!"
+        ]
+      ],
+      "key_l": "Pterygomandibular space (8x อันดับ 1!): มักมาจากเข็ม IANB ปนเปื้อน หรือ #38/#48 -> อ้าปากไม่ได้ (Trismus), หน้าแทบไม่บวม, แต่ Uvula เบี่ยงไปฝั่งตรงข้าม!",
+      "key_r": "Submasseteric space (5x): จาก Pericoronitis #38/#48 -> บวมแข็งมุมกรามล่าง + Severe Trismus!",
+      "trap": "การกรีดระบาย Masticator space ที่ติดเชื้อลึก ต้องส่งเข้าโรงพยาบาลเพื่อระบายและเฝ้าระวัง Airway!"
+    },
+    {
+      "id": 19,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "19. Ludwig's Angina: Bilateral 5 Spaces & Secure Airway FIRST!",
+      "nl_tag": "NL 2 (AIRWAY EMERGENCY!)",
+      "left_key": "om_c5_lud",
+      "left_cap": "นิยาม Ludwig's Angina (5 ช่อง) & ลำดับการช่วยชีวิต 1 -> 2 -> 3",
+      "left_arrows": [],
+      "right_key": "om_c5_sub",
+      "right_cap": "ภาพจริง NL 2 2563 Q#77: พื้นที่ Submental / Anterior Mandible (ส่วนหนึ่งของ Ludwig)",
+      "right_arrows": [
+        [
+          50,
+          62,
+          50,
+          18,
+          "#f87171",
+          "Board-like induration!"
+        ],
+        [
+          50,
+          74,
+          50,
+          86,
+          "#4ade80",
+          "1st: SECURE AIRWAY!"
+        ]
+      ],
+      "key_l": "ต้องครบ 5 ช่อง: Bilateral Submandibular + Bilateral Sublingual + Submental · คอแข็งกระดาน (Brawny induration), ลิ้นคับปาก, น้ำลายไหล!",
+      "key_r": "ลำดับที่ 1 = SECURE AIRWAY (Awake fiberoptic intubation / Tracheostomy) ก่อนเสมอ! แล้วจึง IV Antibiotics + Surgical I&D!",
+      "trap": "ห้ามให้นอนหงายราบไปถ่าย CT/Panoramic ก่อนเปิดทางเดินหายใจ (ลิ้นตกอุดกั้นเสียชีวิตทันที!)"
+    },
+    {
+      "id": 20,
+      "cluster": "c5",
+      "scope": "both",
+      "title": "20. Canine (Infraorbital) Space & Cavernous Sinus Thrombosis (CN VI!)",
+      "nl_tag": "NL 1 & NL 2 (Valveless Vein!)",
+      "left_key": "om_c5_cst",
+      "left_cap": "เส้นทางการลุกลาม #13/#23 -> Canine -> Angular/Ophthalmic -> Cavernous Sinus",
+      "left_arrows": [],
+      "right_key": "om_c5_w2",
+      "right_cap": "ภาพจริง NL 2 2569 Q#2055: บริเวณไซนัสและ Danger Triangle บน Waters' View",
+      "right_arrows": [
+        [
+          50,
+          36,
+          18,
+          18,
+          "#f87171",
+          "Orbit -> Cavernous sinus"
+        ],
+        [
+          58,
+          54,
+          82,
+          82,
+          "#fbbf24",
+          "Canine/Infraorbital zone"
+        ]
+      ],
+      "key_l": "เขี้ยวบน #13/#23 -> Canine space (ร่องแก้มหาย) -> เชื้อวิ่งย้อนทาง Angular / Ophthalmic veins (ไม่มีลิ้นกั้น!) -> Cavernous Sinus Thrombosis!",
+      "key_r": "เส้นประสาทสมองเส้นแรกที่เสียใน CST คือ CN VI (Abducens) (กลอกตาออกข้างไม่ได้ เพราะลอยกลางโพรงติด ICA!) ตามด้วย III, IV, V1, V2!",
+      "trap": "การรักษา CST ต้องให้ High-dose IV Broad-spectrum Antibiotics + Drainage ในโรงพยาบาลเร่งด่วน!"
+    },
+    {
+      "id": 21,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "21. หลักการ Incision & Drainage (I&D) & เลือก Antibiotics (Clindamycin 5x!)",
+      "nl_tag": "NL 2 (5x Clinda / 5x Metro)",
+      "left_key": "om_c5_abx",
+      "left_cap": "หลัก I&D (จุดต่ำสุดผิวดี + Penrose Drain) & ตารางยาปฏิชีวนะ",
+      "left_arrows": [],
+      "right_key": "om_c5_p536",
+      "right_cap": "ภาพจริง NL 2 2564 Q#535: ตรวจรอยโรคและประเมิน Lab ก่อน I&D / ผ่าตัด",
+      "right_arrows": [
+        [
+          50,
+          62,
+          18,
+          82,
+          "#4ade80",
+          "Remove odontogenic source!"
+        ]
+      ],
+      "key_l": "กรีด I&D บน ผิวดีในจุดต่ำสุดตามแรงโน้มถ่วง, ถ่างทู่ด้วย Hemostat หลบ CN VII / Facial artery, ใส่ Penrose drain, และ กำจัดต้นตอฟัน!",
+      "key_r": "ยาหลัก: Amoxicillin / Augmentin (+ Metronidazole ถ้า anaerobe หนัก!) · แพ้ Penicillin ในการติดเชื้อช่องปาก = Clindamycin (5x!)",
+      "trap": "ระวังสับสน: Clindamycin ยังใช้รักษาการติดเชื้อ OMFS ได้ดี (ระวัง C. diff), แต่ AHA 2021 ยกเลิกใน IE Prophylaxis แล้ว (เปลี่ยนเป็น Azithromycin)!"
+    },
+    {
+      "id": 22,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "22. ATLS (ABCDE), Sublingual Hematoma (Q#1280) & Guardsman Chin Fracture!",
+      "nl_tag": "ค้าง 2570 #8 · Q#1280 (Coleman)",
+      "left_key": "om_c6_sub",
+      "left_cap": "ภาพจริง NL 2 2567 Q#1280: Sublingual Hematoma = Mandible Fracture!",
+      "left_arrows": [
+        [
+          54,
+          58,
+          18,
+          82,
+          "#f87171",
+          "Coleman's sign (Fx!)"
+        ],
+        [
+          48,
+          36,
+          82,
+          20,
+          "#fbbf24",
+          "Check airway & C-spine!"
+        ]
+      ],
+      "right_key": "om_c6_pan",
+      "right_cap": "ภาพจริง NL 2 2567 Q#1280: Panoramic ตรวจ Symphysis + Bilateral Condyles!",
+      "right_arrows": [
+        [
+          14,
+          24,
+          22,
+          82,
+          "#f87171",
+          "Check R Condyle!"
+        ],
+        [
+          86,
+          24,
+          78,
+          82,
+          "#f87171",
+          "Check L Condyle!"
+        ],
+        [
+          50,
+          74,
+          50,
+          20,
+          "#fbbf24",
+          "Symphysis Fx"
+        ]
+      ],
+      "key_l": "Sublingual ecchymosis / hematoma (Coleman's sign, Q#1280) = สัญญาณจำเพาะของ Mandibular fracture!",
+      "key_r": "Guardsman Fracture (กระแทกปลายคาง): ต้องตรวจ Symphysis/Parasymphysis + Bilateral Condylar Fractures เสมอ (ATLS: Airway + C-spine ก่อน!)",
+      "trap": "ถ้าผู้ป่วยกระแทกหน้าและหมดสติ -> ประคอง C-spine (Cervical collar) + เปิด Airway ก่อนเอกซเรย์ฟัน!"
+    },
+    {
+      "id": 23,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "23. Condylar Fracture Mechanics & Favorable vs Unfavorable Angle (ORIF!)",
+      "nl_tag": "ค้าง 2570 #8 · ORIF vs MMF",
+      "left_key": "om_c6_cond",
+      "left_cap": "กลไกคางเบี้ยว Condyle หักข้างเดียว vs Anterior Open Bite (หัก 2 ข้าง!)",
+      "left_arrows": [],
+      "right_key": "om_c6_m8",
+      "right_cap": "ภาพจริง NL 1 2563 Q#4533: ทิศทางแรงกล้ามเนื้อดึง Condyle & Angle",
+      "right_arrows": [
+        [
+          14,
+          30,
+          32,
+          18,
+          "#f87171",
+          "Condyle (Lat. Pterygoid)"
+        ],
+        [
+          38,
+          62,
+          18,
+          82,
+          "#fbbf24",
+          "Angle (Masseter pulls UP!)"
+        ]
+      ],
+      "key_l": "Condyle หัก 1 ข้าง: อ้าปากเบี้ยว ไปข้างที่หัก (Ipsilateral) · หัก 2 ข้าง: ฟันหลังสบชน -> Anterior Open Bite!",
+      "key_r": "Unfavorable Angle Fracture (กล้ามเนื้อ Masseter/Medial pterygoid ดึงชิ้นหลังขึ้นบน/เข้าใน) -> ต้องผ่าตัดดามแผ่น ORIF!",
+      "trap": "ข้อบ่งชี้ ORIF เพิ่มเติม: ไม่ฟันสบ, ชิ้นกระดูกเลื่อนหลุดหนัก, Edentulous, หรือหักหลายแห่งร่วม Midface!"
+    },
+    {
+      "id": 24,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "24. Midface Fractures: Le Fort I · Le Fort II (Pyramidal) · Le Fort III",
+      "nl_tag": "ค้าง 2570 #8 · Le Fort I-III",
+      "left_key": "om_c6_lf",
+      "left_cap": "เทียบ Le Fort I (Horizontal) vs II (Pyramidal/V2/CSF) vs III (Craniofacial)",
+      "left_arrows": [],
+      "right_key": "om_c6_lfw",
+      "right_cap": "ภาพจริง NL 2 2569 Q#1966: Waters' View ประเมินขอบตาล่าง & ไซนัส",
+      "right_arrows": [
+        [
+          50,
+          42,
+          18,
+          18,
+          "#fbbf24",
+          "Inf. orbital rim (Le Fort II)"
+        ],
+        [
+          50,
+          64,
+          82,
+          82,
+          "#4ade80",
+          "Maxillary wall (Le Fort I)"
+        ]
+      ],
+      "key_l": "Le Fort I = ขยับเฉพาะเพดาน/ฟันบน · Le Fort II (Pyramidal) = ผ่านสันจมูก+ขอบตาล่าง -> ชา V2 + Raccoon eyes! · Le Fort III = ทั้งใบหน้าแยกจากฐานกะโหลก (Dish-face)!",
+      "key_r": "น้ำใสไหลทางจมูก (CSF rhinorrhea, Halo ring / Beta-2 transferrin+): ห้ามอุดจมูกแน่น! และเลี่ยง NG tube ทางจมูก!",
+      "trap": "ทุกระดับของ Le Fort แตกผ่าน Pterygoid plates ด้านหลังเสมอ!"
+    },
+    {
+      "id": 25,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "25. ZMC, Orbital Floor Blow-Out (Waters' Teardrop!) & Zygomatic Arch (SMV)",
+      "nl_tag": "NL 2 (Waters' / SMV View)",
+      "left_key": "om_c6_bo",
+      "left_cap": "เทียบ Orbital Blow-Out (Diplopia!) vs Zygomatic Arch Depression",
+      "left_arrows": [],
+      "right_key": "om_c6_bow",
+      "right_cap": "ภาพจริง NL 2 2569 Q#2055: Waters' View สำหรับดู Blow-Out & Teardrop",
+      "right_arrows": [
+        [
+          36,
+          42,
+          18,
+          18,
+          "#f87171",
+          "Orbital floor (Teardrop?)"
+        ],
+        [
+          68,
+          42,
+          82,
+          82,
+          "#fbbf24",
+          "Check diplopia + V2!"
+        ]
+      ],
+      "key_l": "Blow-out fracture: พื้นเบ้าตาแตกเห็น Hanging Teardrop บน Waters' View -> Inferior rectus ติด ทำให้ มองขึ้นบนไม่ได้ + ภาพซ้อน (Diplopia)!",
+      "key_r": "Zygomatic arch ยุบ: ดูฟิล์ม Submentovertex (SMV / Jug-handle) -> ทำ Trismus เพราะชน Coronoid process! แก้ด้วย Gillies temporal lift!",
+      "trap": "ถ้าพบเลือดออกใต้เยื่อตาแบบ มองไม่เห็นขอบหลัง (No posterior limit) + ภาพซ้อน -> สงสัยกระดูกเบ้าตาแตก!"
+    },
+    {
+      "id": 26,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "26. Warfarin INR (<=3.5!) · Dual Antiplatelet & Pre-Op Lab Cutoffs (Q#535 / Q#2008)",
+      "nl_tag": "NL 2 (10x CBC / 5x INR)",
+      "left_key": "om_c7_inr",
+      "left_cap": "เกณฑ์ Lab ก่อนผ่าตัด & ข้อห้ามสั่งหยุด Warfarin / Dual Antiplatelet เอง!",
+      "left_arrows": [],
+      "right_key": "om_c7_lab",
+      "right_cap": "ภาพจริง NL 2 2564 Q#535: ประเมิน Panoramic + สั่ง Coagulogram ก่อนผ่าตัด",
+      "right_arrows": [
+        [
+          50,
+          56,
+          18,
+          82,
+          "#fbbf24",
+          "Check INR / Coagulogram!"
+        ]
+      ],
+      "key_l": "Warfarin (INR <= 3.0–3.5): ห้ามหยุดยาเอง! ถอนฟันได้โดยใช้ Gelfoam + Figure-of-eight + 5% Tranexamic acid mouthwash!",
+      "key_r": "Dual Antiplatelet (Stent): ห้ามหยุดเองเด็ดขาด! ส่งใบปรึกษาแพทย์โดยระบุ หัตถการที่วางแผนทำ (Q#2008) · เกล็ดเลือดถอนฟัน >= 50,000/uL!",
+      "trap": "การสั่ง CBC (10x สูงสุดใน OMFS!) + INR (5x) + Coagulogram (4x) เป็นคำตอบมาตรฐานก่อนผ่าตัดในผู้ป่วยกลุ่มเสี่ยง!"
+    },
+    {
+      "id": 27,
+      "cluster": "c7",
+      "scope": "both",
+      "title": "27. MRONJ (AAOMS >8 Weeks!) vs Osteoradionecrosis (ORN >=60 Gy) (Q#3771)",
+      "nl_tag": "NL 1 Q#3771 / NL 2 (3x MRONJ)",
+      "left_key": "om_c7_mr",
+      "left_cap": "เทียบ MRONJ (Bisphosphonate/Denosumab >8 wk) vs ORN (>=60 Gy Radiation)",
+      "left_arrows": [],
+      "right_key": "om_c7_mrx",
+      "right_cap": "ภาพจริง NL 1 2565 Q#3771: MRONJ (ผู้ป่วยได้รับ Alendronate sodium)",
+      "right_arrows": [
+        [
+          36,
+          48,
+          18,
+          18,
+          "#f87171",
+          "Exposed necrotic bone >8wk"
+        ]
+      ],
+      "key_l": "MRONJ (AAOMS 3 ข้อ): 1. ประวัติ Alendronate / Zoledronate / Denosumab · 2. กระดูกโผล่ >8 สัปดาห์ · 3. ไม่เคยฉายแสง!",
+      "key_r": "ORN: เคยฉายแสง >=60 Gy (กรามล่างเสี่ยงสุด!) -> ถอนฟันพยากรณ์แย่ก่อนฉายแสง 14–21 วัน (พิจารณา Hyperbaric oxygen!)",
+      "trap": "ถ้าผู้ป่วยกิน Bisphosphonate/ฉายแสงแล้วมีฟันผุลึกมาก -> เลี่ยงการถอน โดยทำ RCT + ตัดครอบต่ำระดับเหงือก แทน!"
+    },
+    {
+      "id": 28,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "28. HT (180/110) · MI · Hemodialysis (AV Shunt) · Adrenal Crisis",
+      "nl_tag": "NL 2 Systemic Med",
+      "left_key": "om_c7_sys",
+      "left_cap": "ตารางกฎเหล็กผู้ป่วยความดัน, โรคหัวใจ, ฟอกไต & สเตียรอยด์ระยะยาว",
+      "left_arrows": [],
+      "right_key": "om_c7_opg2",
+      "right_cap": "ภาพจริง NL 2 2563 Q#2551: ประเมินก่อนถอนฟันในผู้สูงอายุโรคประจำตัว",
+      "right_arrows": [
+        [
+          50,
+          56,
+          18,
+          82,
+          "#fbbf24",
+          "Check BP / Labs / Consult"
+        ]
+      ],
+      "key_l": "ความดัน >=180/110 mmHg = เลื่อนผ่าตัดที่ไม่ฉุกเฉิน! · ฟอกไต Hemodialysis: ทำฟัน วันรุ่งขึ้นหลังฟอกไต (ยา Heparin หมดแล้ว) และ ห้ามวัด BP แขน AV shunt!",
+      "key_r": "ผู้ป่วยกิน Steroid นานเสี่ยง Adrenal Crisis -> ช็อกความดันตก แก้ด้วย Hydrocortisone 100 mg IV + สารน้ำ + 1669!",
+      "trap": "เบาหวาน (DM): นัด ตอนเช้า หลังทานอาหารและฉีดยาปกติ เพื่อลดเสี่ยง Hypoglycemia กลางเก้าอี้!"
+    },
+    {
+      "id": 29,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "29. Chairside: Vasovagal Syncope vs Hypoglycemia (4x!) vs Hyperventilation",
+      "nl_tag": "NL 2 (23x Emergencies!)",
+      "left_key": "om_c7_em3",
+      "left_cap": "เทียบชีพจร อาการ & ปฐมพยาบาล: Syncope vs Hypoglycemia vs Hyperventilation",
+      "left_arrows": [],
+      "right_key": "om_c7_alg",
+      "right_cap": "ภาพจริง NL 1 2566 Q#3509: ตรวจลิ้น/อาการทั่วตัวในผู้สูงอายุหลายยา",
+      "right_arrows": [
+        [
+          50,
+          56,
+          18,
+          82,
+          "#fbbf24",
+          "Check meds + vital signs!"
+        ]
+      ],
+      "key_l": "Syncope = ชีพจรช้า (Bradycardia) -> Trendelenburg (นอนราบยกขาสูง) · Hypoglycemia (4x) = ชีพจรเร็ว (Tachycardia) -> น้ำหวาน 15 g (หมดสติ: D50W IV / Glucagon 1 mg IM)!",
+      "key_r": "Hyperventilation: มือจีบปากชา (Respiratory alkalosis) -> พูดปลอบให้หายใจช้าลง (ห้ามให้ 100% O2!)",
+      "trap": "ถ้าคนไข้มีประวัติเป็นลมซ้ำๆ (Q#1576) -> พิจารณา Conscious sedation + จัดนอนราบตอนฉีดยาชา!"
+    },
+    {
+      "id": 30,
+      "cluster": "c7",
+      "scope": "both",
+      "title": "30. Anaphylaxis (IM Epi!) · Heimlich Maneuver & BLS/CPR (Q#2051 / Q#3983)",
+      "nl_tag": "NL 2 Q#2051 / NL 1 Q#3983",
+      "left_key": "om_c7_bls",
+      "left_cap": "Anaphylaxis (Epi 0.3–0.5 mg IM) · Heimlich · CPR 30:2 (100–120/min)",
+      "left_arrows": [],
+      "right_key": "om_c7_car",
+      "right_cap": "ภาพจริง NL 1 2565 Q#3983: ตำแหน่งคลำชีพจร Carotid Artery (<=10 วินาที)",
+      "right_arrows": [
+        [
+          40,
+          42,
+          74,
+          24,
+          "#f87171",
+          "Carotid artery (<=10s)"
+        ],
+        [
+          38,
+          72,
+          76,
+          82,
+          "#4ade80",
+          "No pulse -> CPR 30:2!"
+        ]
+      ],
+      "key_l": "Anaphylaxis: ยาอันดับ 1 ทันที = Epinephrine 1:1,000 (0.3–0.5 mg) IM ที่ต้นขาด้านนอก (ไม่ใช่ Antihistamine/Steroid!) · สำลักเงียบรู้ตัว = Heimlich maneuver (3x)!",
+      "key_r": "Q#2051 หมดสติไม่หายใจ คลำ Carotid ไม่ได้ใน 10 วินาที: เริ่มกดหน้าอก Chest compressions (CPR 30:2, ลึก 5–6 cm, 100–120/min) + โทร 1669 + ติด AED ทันที!",
+      "trap": "การคลำชีพจรผู้ใหญ่หมดสติต้องคลำที่ Carotid artery (ไม่ใช่ Radial!) ใช้เวลาไม่เกิน 10 วินาที!"
+    }
+  ],
+  "triage_cases": [
+    {
+      "id": "om1",
+      "title": "เคส 1 · #48 Class II Pos B + Darkening of Root & Interrupted White Line (Q#1350)",
+      "chief": "หญิง 24 ปี ปวดเหงือกบวมซ้ำๆ รอบ #48 ฟันยังมีชีวิต ไม่โยก ไม่มีรอยโรคปลายราก ภาพ Panoramic พบปลายรากทับคลองประสาท IAN",
+      "maneuvers": [
+        {
+          "label": "ตรวจ Rood & Shehab Signs",
+          "result": "พบ Darkening of root + Interruption of white cortical line (เสี่ยง IAN บาดเจ็บสูงมาก!)"
+        },
+        {
+          "label": "ส่งตรวจภาพรังสีเพิ่ม",
+          "result": "CBCT เพื่อดูความสัมพันธ์ 3 มิติระหว่างปลายรากและคลองประสาท IAN!"
+        },
+        {
+          "label": "วางแผนลดเสี่ยง IAN",
+          "result": "Informed consent ความเสี่ยงชา + เสนอทางเลือก Coronectomy (ตัดเฉพาะตัวฟันต่ำกว่าสันกระดูก 3 mm เก็บรากไว้!)"
+        }
+      ],
+      "options": [
+        "ถอนออกทั้งซี่ทันทีโดยไม่ถ่าย CBCT และไม่แจ้งความเสี่ยง",
+        "ส่ง CBCT + แจ้งความเสี่ยง IAN + พิจารณา Coronectomy (ตัดเฉพาะ Crown ต่ำกว่ากระดูก 3 mm เก็บรากไว้)",
+        "จ่าย Amoxicillin ตลอดชีวิตแทนการผ่า",
+        "ทำ Endodontic apexification ในฟันคุด #48"
+      ],
+      "ans": 1,
+      "explain": "Darkening of root + Interrupted white cortical line เป็นสัญญาณเสี่ยงสูงสุดของ Rood & Shehab -> ส่ง CBCT และพิจารณา Coronectomy ในฟันมีชีวิต ไม่ติดเชื้อ ไม่โยก เพื่อป้องกัน IAN injury!"
+    },
+    {
+      "id": "om2",
+      "title": "เคส 2 · ปวดร้าวไปหูวันที่ 4 หลังผ่า #38 เบ้าว่าง ไม่มีหนอง (Dry Socket!)",
+      "chief": "หญิง 28 ปี สูบบุหรี่และทานยาคุมกำเนิด ผ่าฟันคุด #38 มา 4 วัน กลับมาร้องปวดตุ้บร้าวขึ้นหู มีกลิ่นเหม็นจากเบ้าฟัน",
+      "maneuvers": [
+        {
+          "label": "ตรวจสัญญาณชีพ & แผล",
+          "result": "ไม่มีไข้ ไม่มีบวมแดง ไม่มีหนอง! พบเบ้าฟันว่างเปล่าเห็นกระดูกขาว (ลิ่มเลือดหลุด!)"
+        },
+        {
+          "label": "การวินิจฉัย",
+          "result": "Alveolar Osteitis (Dry Socket) จากภาวะ Fibrinolysis"
+        },
+        {
+          "label": "ข้อห้ามสำคัญ",
+          "result": "ห้ามขูดเบ้าฟัน (NO Curettage!) เพราะทำให้เปิดกระดูกใหม่ ปวดหนักกว่าเดิม และไม่ต้องจ่าย ATB!"
+        }
+      ],
+      "options": [
+        "ขูดเบ้าฟันให้เลือดออกใหม่ (Curettage) + จ่าย Clindamycin 7 วัน",
+        "ล้างน้ำเกลืออุ่นเบาๆ + วางยาบรรเทาปวด Eugenol/Alvogyl dressing + NSAIDs (ไม่ขูด! ไม่จ่าย ATB!)",
+        "กรีด I&D ใส่ Penrose drain",
+        "เย็บปิดปากแผลทันทีด้วย Figure-of-eight"
+      ],
+      "ans": 1,
+      "explain": "Dry Socket (วันที่ 3–5, ปวดร้าวไปหู, ไม่มีไข้/หนอง) = รักษาแบบประคับประคองด้วยล้างน้ำเกลือเบาๆ + วาง Eugenol/Alvogyl + ยาแก้ปวด ห้าม Curettage!"
+    },
+    {
+      "id": "om3",
+      "title": "เคส 3 · คอแข็งเป็นไม้กระดาน ลิ้นยกคับปาก น้ำลายไหล (Ludwig's Angina!)",
+      "chief": "ชาย 42 ปี ปวดฟันกรามล่าง 4 วัน มาด้วยอาการคอบวมแข็งทั้ง 2 ข้าง พูดอู้อี้ กลืนน้ำลายไม่ได้ หายใจเสียงหวีด (Stridor)",
+      "maneuvers": [
+        {
+          "label": "ตรวจช่องพังผืด",
+          "result": "ติดเชื้อครบ 5 ช่อง: Bilateral Submandibular + Bilateral Sublingual + Submental!"
+        },
+        {
+          "label": "ประเมินทางเดินหายใจ",
+          "result": "Stridor + Drooling + Tongue elevation -> AIRWAY EMERGENCY!"
+        },
+        {
+          "label": "ลำดับที่ 1 ก่อนถ่าย CT/ผ่าตัด",
+          "result": "ห้ามนอนราบถ่าย CT! ต้องเปิดทางเดินหายใจ (Awake fiberoptic intubation / Tracheostomy) เป็นอันดับแรก!"
+        }
+      ],
+      "options": [
+        "ให้ผู้ป่วยนอนหงายราบไปถ่าย CT Neck ก่อนแล้วค่อยดูผล",
+        "จ่าย Amoxicillin กินกลับบ้านนัดติดตาม 3 วัน",
+        "Secure Airway FIRST (Awake fiberoptic / Tracheostomy) -> จากนั้น IV Antibiotics + Bilateral Surgical I&D",
+        "ถอนฟัน #38 ในคลินิกเดี๋ยวนั้นแล้วค่อยกลับ"
+      ],
+      "ans": 2,
+      "explain": "Ludwig's Angina มีความเสี่ยงเสียชีวิตสูงสุดจากทางเดินหายใจอุดกั้น! ลำดับที่ 1 เสมอคือ Secure Airway ก่อน X-ray หรือ I&D!"
+    },
+    {
+      "id": "om4",
+      "title": "เคส 4 · กระแทกปลายคาง + Sublingual Hematoma + Anterior Open Bite (Q#1280)",
+      "chief": "ชาย 22 ปี รถจักรยานยนต์ล้มกระแทกปลายคาง ตรวจในปากพบเลือดออกช้ำใต้ลิ้น (Sublingual hematoma) และฟันหน้าสบเปิด",
+      "maneuvers": [
+        {
+          "label": "ATLS Primary Survey",
+          "result": "ตรวจ Airway + Cervical spine (C-spine collar!) ก่อนถ่ายภาพรังสี"
+        },
+        {
+          "label": "สัญญาณ Coleman's sign",
+          "result": "Sublingual ecchymosis/hematoma = Pathognomonic ของ Mandibular fracture!"
+        },
+        {
+          "label": "Guardsman Fracture Pattern",
+          "result": "กระแทกปลายคาง -> ตรวจ Symphysis/Parasymphysis + Bilateral Condylar Fractures (ทำให้เกิด Anterior Open Bite!)"
+        }
+      ],
+      "options": [
+        "ไม่ต้องเอกซเรย์ ให้บ้วนน้ำเกลือและกินอาหารอ่อน",
+        "ทำ ATLS (Airway/C-spine) -> ตรวจ Symphysis + Bilateral Condyles (CT/OPG) -> เตรียม ORIF/MMF",
+        "จัดฟันปิด Anterior open bite ด้วยยางดึง",
+        "ถอนฟันหน้าล่างทันที"
+      ],
+      "ans": 1,
+      "explain": "Sublingual hematoma (Coleman's sign) + กระแทกปลายคาง + Anterior open bite = Guardsman Fracture (Symphysis + Bilateral Condylar fractures)! ต้องทำ ATLS และตรวจทั้งสอง condyle เสมอ!"
+    },
+    {
+      "id": "om5",
+      "title": "เคส 5 · ถอน #26 แล้วเกิด OAC ขนาด 7 mm ฟองลมปุดจากรูถอน!",
+      "chief": "ชาย 48 ปี หลังถอน #26 พบช่องเปิดทะลุเข้าสู่โพรงไซนัสขนาดประมาณ 7 mm ไซนัสปกติไม่มีหนอง",
+      "maneuvers": [
+        {
+          "label": "ข้อห้ามตรวจ",
+          "result": "ห้ามแยง Probe ลึกเข้าไซนัส และห้ามให้สั่งน้ำมูกแรงๆ!"
+        },
+        {
+          "label": "เลือกวิธีปิดตามขนาด",
+          "result": "<2 mm = ลิ่มเลือด | 2–6 mm = Gelfoam+Fig-8 | >6 mm = Buccal Advancement Flap (Rehrmann) / BFP!"
+        },
+        {
+          "label": "ยา & คำสั่งหลังผ่า",
+          "result": "Amoxicillin/Augmentin + Nasal decongestant + Sinus precautions (ห้ามสั่งน้ำมูก จามอ้าปาก งดดูดหลอด!)"
+        }
+      ],
+      "options": [
+        "อุดรูด้วย Wax และไม่ต้องให้คำแนะนำ",
+        "ปิดด้วย Buccal Advancement Flap (tension-free) + Antibiotics + Nasal decongestant + Sinus precautions",
+        "แยง Periodontal probe ลึกเข้าไปวัดความสูงไซนัสก่อน",
+        "ปล่อยเปิดทิ้งไว้เฉยๆ รอ 3 เดือน"
+      ],
+      "ans": 1,
+      "explain": "OAC >6 mm (หรือ OAF เรื้อรัง) ต้องปิดแบบ primary tension-free closure ด้วย Buccal Advancement Flap (หรือ Buccal Fat Pad) ร่วมกับ Antibiotics + Nasal decongestant + Sinus precautions!"
+    },
+    {
+      "id": "om6",
+      "title": "เคส 6 · ผู้ป่วยกิน Warfarin (INR = 2.6 วันนี้) ต้องถอน #36 ซี่เดียว!",
+      "chief": "หญิง 68 ปี เป็น Atrial Fibrillation ทาน Warfarin ประจำ ต้องการถอนฟัน #36 ที่โยกมาก ค่า INR วันนี้ = 2.6",
+      "maneuvers": [
+        {
+          "label": "เช็กเกณฑ์ INR",
+          "result": "INR 2.6 (<= 3.0–3.5!) อยู่ในช่วงปลอดภัยสำหรับการถอนฟันแบบไม่ซับซ้อน!"
+        },
+        {
+          "label": "ข้อห้ามสำคัญ",
+          "result": "ห้ามสั่งหยุด Warfarin เอง! (เสี่ยง Stroke / Thromboembolism เสียชีวิต!)"
+        },
+        {
+          "label": "ห้ามเลือดเฉพาะที่",
+          "result": "Atraumatic extraction + Gelfoam/Surgicel + Figure-of-eight suture + 5% Tranexamic acid mouthwash"
+        }
+      ],
+      "options": [
+        "สั่งหยุด Warfarin เอง 5 วันก่อนถอน",
+        "ถอนได้โดยไม่ต้องหยุด Warfarin! ใช้ Gelfoam + Figure-of-eight suture + 5% Tranexamic acid mouthwash",
+        "จ่าย Aspirin เพิ่มก่อนถอน",
+        "ห้ามถอนเด็ดขาดจนกว่า INR < 1.0"
+      ],
+      "ans": 1,
+      "explain": "ผู้ป่วย Warfarin ที่มี INR <= 3.0–3.5 สามารถถอนฟันไม่ซับซ้อนได้โดยไม่ต้องหยุดยา! ใช้มาตรการห้ามเลือดเฉพาะที่และน้ำยาบ้วนปาก 5% Tranexamic acid!"
+    },
+    {
+      "id": "om7",
+      "title": "เคส 7 · กิน Alendronate 6 ปี กระดูกโผล่ 10 สัปดาห์ ไม่มีประวัติฉายแสง (Q#3771)",
+      "chief": "หญิง 72 ปี เคยกิน Alendronate รักษากระดูกพรุน 6 ปี ถอนฟันไป 10 สัปดาห์ยังมีกระดูกตายสีเหลืองโผล่ เจ็บเล็กน้อย ไม่มีประวัติฉายแสง",
+      "maneuvers": [
+        {
+          "label": "เช็กเกณฑ์ AAOMS 3 ข้อ",
+          "result": "1. ประวัติ Antiresorptive (Alendronate) · 2. กระดูกโผล่ >8 สัปดาห์ (10 wk!) · 3. ไม่เคยฉายแสง -> MRONJ!"
+        },
+        {
+          "label": "แยกจาก ORN",
+          "result": "ORN ต้องมีประวัติฉายแสงศีรษะ-ลำคอ >=60 Gy!"
+        },
+        {
+          "label": "การจัดการระยะแรก",
+          "result": "Conservative! 0.12% CHX mouthwash + คุมอาการปวด/ติดเชื้อ + ลบขอบกระดูกคม (หลีกเลี่ยงขูด/ผ่าใหญ่!)"
+        }
+      ],
+      "options": [
+        "Osteoradionecrosis (ORN) — ผ่าตัดตัดขากรรไกรทันที",
+        "MRONJ (AAOMS Stage 1–2) — รักษาอนุรักษ์ด้วย 0.12% CHX + ยาแก้ปวด/ATB ถ้าติดเชื้อ + ลบคมกระดูกเท่านั้น",
+        "Dry socket — วาง Alvogyl 3 วัน",
+        "Alveoloplasty ขูดกระดูกออกให้ลึก"
+      ],
+      "ans": 1,
+      "explain": "ครบเกณฑ์ AAOMS ทั้ง 3 ข้อ (ยา Alendronate + กระดูกโผล่ >8 สัปดาห์ + ไม่เคยฉายแสง) = MRONJ! การรักษาเน้น Conservative 0.12% CHX และควบคุมการติดเชื้อ"
+    },
+    {
+      "id": "om8",
+      "title": "เคส 8 · ลมพิษทั้งตัว เสียงหวีด ความดันตก 75/40 หลังได้รับยา (Anaphylaxis!)",
+      "chief": "ชาย 35 ปี หลังรับประทานยา Amoxicillin 3 นาที เกิดผื่นลมพิษทั่วตัว ริมฝีปากบวม หายใจเสียงหวีด ความดัน 75/40 mmHg",
+      "maneuvers": [
+        {
+          "label": "การวินิจฉัย",
+          "result": "Anaphylactic Shock (Systemic Type I Hypersensitivity!)"
+        },
+        {
+          "label": "ยาช่วยชีวิตอันดับ 1",
+          "result": "Epinephrine 1:1,000 (1 mg/mL) 0.3–0.5 mg IM ที่ต้นขาด้านนอก (Anterolateral thigh / Vastus lateralis) ทันที!"
+        },
+        {
+          "label": "ท่า & การส่งต่อ",
+          "result": "นอนราบยกขาสูง + High-flow O2 + โทร 1669! (Antihistamine/Steroid เป็นตัวรองเท่านั้น!)"
+        }
+      ],
+      "options": [
+        "ให้กิน Chlorpheniramine แล้วนั่งรอดูอาการ 30 นาที",
+        "ฉีด Epinephrine 1:1,000 ขนาด 0.3–0.5 mg IM ต้นขาด้านนอกทันที + นอนราบยกขา + O2 + โทร 1669!",
+        "ให้ดื่มน้ำหวาน 15 g",
+        "ให้หายใจในถุงกระดาษ (Hyperventilation)"
+      ],
+      "ans": 1,
+      "explain": "Anaphylaxis ต้องให้ Epinephrine 1:1,000 (0.3–0.5 mg) IM ทันที! การรอใช้ Antihistamine หรือ Steroid ก่อนอาจทำให้ผู้ป่วยเสียชีวิตจากช็อกและหลอดลมตีบ!"
+    }
+  ],
+  "quiz": [
+    {
+      "id": 1,
+      "level": "NL1",
+      "q": "หลอดยาชาไทยขนาด 1.8 mL ของ 4% Articaine มีตัวยาเท่าไร และห้ามใช้ในเด็กอายุน้อยกว่ากี่ปี?",
+      "opts": [
+        "36 mg / <2 ปี",
+        "54 mg / <6 ปี",
+        "72 mg / <4 ปี",
+        "9 mg / <8 ปี"
+      ],
+      "ans": 2,
+      "why": "4% = 40 mg/mL x 1.8 = 72 mg/หลอด · ห้ามใช้ในเด็ก <4 ปี!"
+    },
+    {
+      "id": 2,
+      "level": "NL2",
+      "q": "ผู้ป่วยโรคหัวใจ ASA III ควรจำกัดปริมาณ Epinephrine สูงสุดไม่เกินกี่ mg ต่อครั้ง (กี่หลอด 1:100,000)?",
+      "opts": [
+        "0.2 mg (~11 หลอด)",
+        "0.04 mg (~2 หลอด)",
+        "1.0 mg (~50 หลอด)",
+        "ห้ามใช้ยาชาทุกชนิด"
+      ],
+      "ans": 1,
+      "why": "1:100,000 Epi = 0.018 mg/1.8 mL -> Cardiac limit 0.04 mg (~2 หลอด)!"
+    },
+    {
+      "id": 3,
+      "level": "NL1",
+      "q": "ผู้ป่วยกิน Propranolol (Non-selective Beta-blocker) ได้รับ Epinephrine จะเกิดผลอย่างไร?",
+      "opts": [
+        "ความดันตกมาก",
+        "ความดันพุ่งสูง + หัวใจเต้นช้าสะท้อน (Reflex bradycardia)",
+        "หลอดเลือดขยาย",
+        "ไม่ออกฤทธิ์เลย"
+      ],
+      "ans": 1,
+      "why": "Beta-2 ถูกปิดกั้น ทำให้เหลือฤทธิ์ Alpha-1 หดหลอดเลือดเต็มที่ -> BP พุ่ง + Reflex bradycardia!"
+    },
+    {
+      "id": 4,
+      "level": "NL1",
+      "q": "CN V2, CN V3 และ CN VII ออกจากกะโหลกศีรษะผ่านรูใดตามลำดับ?",
+      "opts": [
+        "Rotundum / Ovale / Stylomastoid",
+        "Ovale / Rotundum / Spinous",
+        "SOF / Rotundum / Ovale",
+        "Stylomastoid / Ovale / Rotundum"
+      ],
+      "ans": 0,
+      "why": "V2 = Foramen rotundum · V3 = Foramen ovale · CN VII = Stylomastoid foramen!"
+    },
+    {
+      "id": 5,
+      "level": "NL2",
+      "q": "ผู้ป่วยอ้าปากไม่ได้ (Trismus) แต่ต้องฉีดยาชาขากรรไกรล่าง ควรเลือกเทคนิคใด?",
+      "opts": [
+        "IANB ปกติ",
+        "Gow-Gates",
+        "Vazirani-Akinosi (Closed-mouth block)",
+        "PSA block"
+      ],
+      "ans": 2,
+      "why": "Vazirani-Akinosi ออกแบบมาสำหรับผู้ป่วย Trismus ที่อ้าปากไม่ได้!"
+    },
+    {
+      "id": 6,
+      "level": "NL2",
+      "q": "หลังฉีด IANB ผู้ป่วยหลับตาข้างเดียวกันไม่สนิทและปากเบี้ยวชั่วคราว เกิดจากเข็มแทงเข้าโครงสร้างใด?",
+      "opts": [
+        "Submandibular gland",
+        "Parotid gland (CN VII)",
+        "Maxillary sinus",
+        "Orbital apex"
+      ],
+      "ans": 1,
+      "why": "แทงลึกเกินไปเข้าต่อม Parotid โดนแขนง CN VII -> ปิดตา Eye patch + หายเองเมื่อยาชาหมด!"
+    },
+    {
+      "id": 7,
+      "level": "NL1",
+      "q": "Prilocaine หรือ Benzocaine เกินขนาดก่อภาวะเลือดสีช็อกโกแลต (Methemoglobinemia) แก้ด้วยยาใด?",
+      "opts": [
+        "Atropine",
+        "Flumazenil",
+        "Methylene blue 1–2 mg/kg IV",
+        "Naloxone"
+      ],
+      "ans": 2,
+      "why": "Methemoglobinemia แก้ด้วย Methylene blue IV!"
+    },
+    {
+      "id": 8,
+      "level": "NL2",
+      "q": "คีมเบอร์ใดเป็น Universal Forceps ของขากรรไกรล่าง และคีมใดเกี่ยว Furcation กรามล่าง?",
+      "opts": [
+        "#150 / #88",
+        "#151 / #23 Cowhorn",
+        "#65 / #69",
+        "#18R / #150"
+      ],
+      "ans": 1,
+      "why": "#151 = Lower Universal · #23 Cowhorn = เกี่ยว Furcation กรามล่าง!"
+    },
+    {
+      "id": 9,
+      "level": "NL2",
+      "q": "ฟันซี่ใดต่อไปนี้ 'ห้าม' ใช้แรงหมุน (Rotation) เพราะมักมี 2 รากแบนหักง่าย?",
+      "opts": [
+        "#11 ฟันตัดกลางบน",
+        "#23 เขี้ยวบน",
+        "#14 / #24 ฟันกรามน้อยบนซี่ 1",
+        "#35 ฟันกรามน้อยล่างซี่ 2"
+      ],
+      "ans": 2,
+      "why": "ฟันกรามน้อยบนซี่ 1 (#14/#24) มี 2 ราก (B/P) บางมาก ห้ามหมุน Rotation!"
+    },
+    {
+      "id": 10,
+      "level": "NL2",
+      "q": "ขณะถอนฟันล่าง เศษรากเล็ก <=3 mm ไม่มีติดเชื้อหักค้างชิด IAN canal (Q#400) ควรทำอย่างไร?",
+      "opts": [
+        "กรอแคะต่อจนกว่าจะออก",
+        "Observe + แจ้งผู้ป่วยและบันทึก + ติดตาม PA",
+        "ถอนฟันซี่ข้างเคียงออกด้วย",
+        "จ่าย Clindamycin 1 เดือน"
+      ],
+      "ans": 1,
+      "why": "เศษรากสะอาด <=3–5 mm ชิด IAN/Sinus -> Observe ปลอดภัยกว่าเสี่ยงเส้นประสาทขาด!"
+    },
+    {
+      "id": 11,
+      "level": "NL2",
+      "q": "หลังถอนฟันวันที่ 4 ปวดตุ้บร้าวไปหู เบ้าว่างมีกลิ่นเหม็น ไม่มีไข้ ไม่มีหนอง การรักษาที่ถูกต้องคือ?",
+      "opts": [
+        "ขูดเบ้าฟัน (Curettage) ให้เลือดออกใหม่",
+        "ล้างน้ำเกลือเบาๆ + วาง Eugenol/Alvogyl dressing + NSAIDs",
+        "กรีด I&D",
+        "จ่าย Metronidazole + Amoxicillin"
+      ],
+      "ans": 1,
+      "why": "Dry socket (Alveolar osteitis): ห้ามขูดเบ้าฟันและไม่ต้องจ่าย ATB!"
+    },
+    {
+      "id": 12,
+      "level": "NL2",
+      "q": "ฟันคุดล่าง #38 ตาม Pell & Gregory ที่จมอยู่ใน Ramus ทั้งหมดและยอดอยู่เสมอ Occlusal #37 (Q#1072) คือ?",
+      "opts": [
+        "Class I Position A",
+        "Class II Position B",
+        "Class III Position A",
+        "Class III Position C"
+      ],
+      "ans": 2,
+      "why": "ทั้งหมดอยู่ใน Ramus = Class III · ระดับเดียวกับ Occlusal #37 = Position A!"
+    },
+    {
+      "id": 13,
+      "level": "NL2",
+      "q": "ตาม Winter's classification ฟันคุดล่างแนวใดถอนยากที่สุด?",
+      "opts": [
+        "Mesioangular",
+        "Vertical",
+        "Distoangular",
+        "Superficial"
+      ],
+      "ans": 2,
+      "why": "Distoangular ล่างแนวถอนพุ่งชนกระดูก Ramus ทำให้ยากที่สุด! (ตรงข้ามฟันบนที่ Mesioangular ยากสุด)"
+    },
+    {
+      "id": 14,
+      "level": "NL2",
+      "q": "สัญญาณใดของ Rood & Shehab ที่บ่งชี้ความเสี่ยงบาดเจ็บ IAN สูงสุดและควรส่ง CBCT / พิจารณา Coronectomy?",
+      "opts": [
+        "Darkening of root + Interruption of white cortical line + Diversion of canal",
+        "Root length <10 mm",
+        "Crown wide",
+        "Caries occlusal"
+      ],
+      "ans": 0,
+      "why": "3 สัญญาณสำคัญสุดของ Rood & Shehab!"
+    },
+    {
+      "id": 15,
+      "level": "NL2",
+      "q": "หลังผ่าฟันคุด #38 ผู้ป่วยชาลิ้น 2/3 หน้า และ 'เสียการรับรส' (Q#494) เส้นประสาทใดบาดเจ็บ?",
+      "opts": [
+        "IAN",
+        "Mental nerve",
+        "Lingual nerve (มี Chorda tympani ร่วม)",
+        "CN XII Hypoglossal"
+      ],
+      "ans": 2,
+      "why": "Chorda tympani (CN VII) วิ่งเกาะ Lingual nerve จึงเสียรับรสพร้อมชาลิ้น!"
+    },
+    {
+      "id": 16,
+      "level": "NL1",
+      "q": "เซลล์ใดทำหน้าที่สร้างปลอกไมอีลินและนำทางการงอกใหม่ของ IAN หลังผ่าฟันคุด (Q#4103)?",
+      "opts": [
+        "Oligodendrocyte",
+        "Astrocyte",
+        "Schwann cell",
+        "Microglia"
+      ],
+      "ans": 2,
+      "why": "PNS (IAN/Lingual) ใช้ Schwann cell ส่วน CNS ใช้ Oligodendrocyte!"
+    },
+    {
+      "id": 17,
+      "level": "NL2",
+      "q": "OAC ขนาด 7 mm หลังถอน #26 (ไซนัสไม่มีหนอง) ควรรักษาด้วยวิธีใด?",
+      "opts": [
+        "ปล่อยทิ้งไว้เฉยๆ",
+        "Buccal flap advancement, antibiotics + nasal decongestant + sinus precautions",
+        "แยง Probe วัดความลึก",
+        "อุดด้วย Amalgam"
+      ],
+      "ans": 1,
+      "why": "OAC >6 mm ต้องปิดด้วย Buccal advancement flap (Rehrmann) หรือ Buccal fat pad!"
+    },
+    {
+      "id": 18,
+      "level": "NL2",
+      "q": "ถุงน้ำขนาดใหญ่มากในขากรรไกรเด็กที่หุ้มหน่อฟันแท้และชิด IAN ควรเลือกวิธีผ่าตัดใด?",
+      "opts": [
+        "Enucleation ทันทีทั้งหมด",
+        "Marsupialization (Decompression)",
+        "ถอนฟันทั้งหมด",
+        "Radiation therapy"
+      ],
+      "ans": 1,
+      "why": "Marsupialization ลดขนาดถุงน้ำและป้องกันกรามหัก/บาดเจ็บ IAN/หน่อฟันแท้!"
+    },
+    {
+      "id": 19,
+      "level": "NL2",
+      "q": "การผ่าตัด Orthognathic วิธีใดมีความเสี่ยงบาดเจ็บเส้นประสาท IAN สูงที่สุด?",
+      "opts": [
+        "Le Fort I osteotomy for advancement",
+        "Bilateral sagittal split ramus osteotomy (BSSO)",
+        "Genioplasty",
+        "Lingual frenectomy"
+      ],
+      "ans": 1,
+      "why": "BSSO ผ่าแยกกระดูก Ramus ใกล้คลอง IAN โดยตรง!"
+    },
+    {
+      "id": 20,
+      "level": "NL2",
+      "q": "การติดเชื้อจากปลายราก #38 มักทะลุลงสู่ช่องพังผืดใดเพราะอยู่ใต้จุดเกาะ Mylohyoid?",
+      "opts": [
+        "Sublingual space",
+        "Submandibular space",
+        "Canine space",
+        "Palatal space"
+      ],
+      "ans": 1,
+      "why": "ราก #37/#38 อยู่ใต้ Mylohyoid -> Submandibular space! (#36 เหนือ Mylohyoid -> Sublingual!)"
+    },
+    {
+      "id": 21,
+      "level": "NL2",
+      "q": "หลังฉีด IANB 3 วัน ผู้ป่วยอ้าปากไม่ได้รุนแรง หน้าไม่ค่อยบวม แต่ Uvula เบี่ยงฝั่งตรงข้าม ติดเชื้อที่ใด?",
+      "opts": [
+        "Buccal space",
+        "Submental space",
+        "Pterygomandibular space (8x NL 2!)",
+        "Canine space"
+      ],
+      "ans": 2,
+      "why": "Pterygomandibular space จากเข็ม IANB ปนเปื้อน = Trismus รุนแรง หน้าไม่บวม Uvula เบี่ยง!"
+    },
+    {
+      "id": 22,
+      "level": "NL2",
+      "q": "การรักษาอันดับ 1 ของผู้ป่วย Ludwig's Angina (คอแข็ง ลิ้นยก Stridor) คืออะไร?",
+      "opts": [
+        "ส่งถ่าย CT แบบนอนราบ",
+        "Secure Airway FIRST (Awake fiberoptic / Tracheostomy)",
+        "จ่ายยาปฏิชีวนะกินกลับบ้าน",
+        "ถอนฟันทันทีโดยไม่ดูแลทางเดินหายใจ"
+      ],
+      "ans": 1,
+      "why": "Airway emergency! ต้องเปิดทางเดินหายใจเป็นอันดับแรกเสมอ!"
+    },
+    {
+      "id": 23,
+      "level": "NL1",
+      "q": "ใน Cavernous Sinus Thrombosis เส้นประสาทสมองเส้นใดเสียการทำงานเป็น 'เส้นแรก'?",
+      "opts": [
+        "CN II",
+        "CN VI (Abducens)",
+        "CN VII",
+        "CN XII"
+      ],
+      "ans": 1,
+      "why": "CN VI วิ่งอยู่กลาง Cavernous sinus ติด ICA จึงเสียหายเป็นเส้นแรก (กลอกตาออกข้างไม่ได้)!"
+    },
+    {
+      "id": 24,
+      "level": "NL2",
+      "q": "พบ Sublingual hematoma (Coleman's sign) หลังรถล้มกระแทกคาง (Q#1280) บ่งชี้ถึงอะไร?",
+      "opts": [
+        "แผลร้อนใน",
+        "Mandibular fracture (ตรวจ Symphysis + Bilateral condyles!)",
+        "Xerostomia",
+        "Parotitis"
+      ],
+      "ans": 1,
+      "why": "Sublingual hematoma = Pathognomonic ของ Mandibular fracture!"
+    },
+    {
+      "id": 25,
+      "level": "NL2",
+      "q": "กระดูก Condyle หักข้างขวาข้างเดียว เมื่ออ้าปากคางจะเบี้ยวไปทางใด?",
+      "opts": [
+        "เบี้ยวไปข้างขวา (ข้างที่หัก!)",
+        "เบี้ยวไปข้างซ้าย",
+        "ไม่อ้าเบี้ยว",
+        "สบเปิดด้านหน้าสองข้าง"
+      ],
+      "ans": 0,
+      "why": "Lateral pterygoid ข้างซ้าย (ดี) ดันคางเบี้ยวไปข้างขวา (ข้างที่หัก)!"
+    },
+    {
+      "id": 26,
+      "level": "NL2",
+      "q": "ฟิล์ม Water's view เห็น Hanging teardrop sign ในไซนัส ร่วมกับมองขึ้นไม่ได้เห็นภาพซ้อน คือ?",
+      "opts": [
+        "Le Fort I",
+        "Orbital floor blow-out fracture",
+        "Zygomatic arch fracture",
+        "Mandibular angle fracture"
+      ],
+      "ans": 1,
+      "why": "Blow-out fracture ทำให้ Inferior rectus ติด -> Diplopia on upward gaze + Hanging teardrop!"
+    },
+    {
+      "id": 27,
+      "level": "NL2",
+      "q": "ผู้ป่วยใส่ขดลวดหัวใจกิน Dual antiplatelet (Q#2008) ต้องระบุอะไรสำคัญที่สุดในใบปรึกษาแพทย์?",
+      "opts": [
+        "อาชีพของผู้ป่วย",
+        "หัตถการที่จะทำและความเสี่ยงเลือดออก (ห้ามหยุดยาเอง!)",
+        "ราคาค่าทำฟัน",
+        "ยาสีฟันที่ใช้"
+      ],
+      "ans": 1,
+      "why": "ห้ามหยุด Dual antiplatelet เองเด็ดขาด! แพทย์ต้องรู้ชนิดหัตถการและความเสี่ยงเลือดออก"
+    },
+    {
+      "id": 28,
+      "level": "NL2",
+      "q": "ผู้ป่วยฟอกไต (Hemodialysis) ควรนัดถอนฟันวันใด และข้อควรระวังแขนข้างที่มี AV shunt?",
+      "opts": [
+        "วันก่อนฟอก / วัดแขน shunt",
+        "วันรุ่งขึ้นหลังฟอก (Heparin หมดฤทธิ์!) / ห้ามวัด BP แขน shunt",
+        "ขณะกำลังฟอกไต",
+        "ห้ามถอนฟันตลอดชีวิต"
+      ],
+      "ans": 1,
+      "why": "วันรุ่งขึ้นหลังฟอกไตยา Heparin หมดฤทธิ์แล้ว และห้ามวัด BP/เจาะเลือดแขนข้าง AV shunt!"
+    },
+    {
+      "id": 29,
+      "level": "NL2",
+      "q": "เทียบชีพจรระหว่าง Vasovagal Syncope กับ Hypoglycemia คือข้อใด?",
+      "opts": [
+        "Syncope ชีพจรช้า (Bradycardia) / Hypoglycemia ชีพจรเร็ว (Tachycardia)",
+        "Syncope เร็ว / Hypo ช้า",
+        "เร็วทั้งคู่",
+        "ช้าทั้งคู่"
+      ],
+      "ans": 0,
+      "why": "Syncope = Bradycardia (Trendelenburg) · Hypoglycemia = Tachycardia (น้ำหวาน 15g / D50W IV)!"
+    },
+    {
+      "id": 30,
+      "level": "NL2",
+      "q": "ผู้ป่วยหมดสติหลังสำลัก Alginate เอาออกแล้วคลำ Carotid ไม่ได้ใน 10 วินาที (Q#2051) ต้องทำอะไรทันที?",
+      "opts": [
+        "รอ 5 นาที",
+        "Heimlich maneuver",
+        "เริ่มกดหน้าอก Chest compression (CPR 30:2) + โทร 1669 + AED",
+        "ปรับ Trendelenburg อย่างเดียว"
+      ],
+      "ans": 2,
+      "why": "ไม่มีชีพจร = Cardiac arrest -> เริ่ม CPR 30:2 (ลึก 5–6 cm, 100–120/min) + 1669 + AED ทันที!"
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Pre-Op Labs & Medications (CBC / INR / Coagulogram / aPTT / LFT / Acetaminophen / Etoricoxib)",
+      "note": "CBC (10x NL 2!), INR (5x), Coagulogram (4x), aPTT (Hemophilia A Factor VIII prolonged aPTT / normal PT), Liver function test (3x) when cirrhosis/jaundice. Acetaminophen & Etoricoxib (COX-2) are safe analgesic options when NSAID GI/platelet risk exists; Ibuprofen 400 mg tid standard post-op. Small asymptomatic retained root tip (<3–4 mm, vital, no path) -> Observation + inform patient."
+    },
+    {
+      "term": "Exodontia Forceps & Elevators (#150 / #151 / #23 Cowhorn / Root forceps / Rongeur)",
+      "note": "Forcep no.151 = Lower Universal (#150 Upper Universal); #23 Cowhorn engages mandibular molar furcation; Root forceps (#65/#69) remove retained tips; Rongeur forceps trim sharp alveolar spikes; Alveoloplasty & Vestibuloplasty prepare edentulous ridges. Dry socket prophylaxis (Q#1554): 0.12% Chlorhexidine (CHX) mouthwash + no smoking."
+    },
+    {
+      "term": "LA Pharmacology (1.8 mL Thai · ค้าง 2570 #7) & Cleft Lip Rule of 10s (ค้าง 2570 #8)",
+      "note": "2% Lido 36mg, 4% Arti 72mg (<4y contra), 3% Mepi plain 54mg, 0.5% Bupivacaine (Bupi) 9mg (long-acting, cardiotoxic — avoid <12y!). Healthy Epi 0.2 mg vs Cardiac 0.04 mg (~2 carp). Rule of 10s cleft lip: 10 weeks, 10 lbs, Hb 10 g/dL. LAST -> O2 + IV Diazepam + 20% Lipid emulsion."
+    },
+    {
+      "term": "OAC/OAF · Sinus Lift · Cyst · Salivary · Biopsy · Orthognathic",
+      "note": "OAC <2mm clot | 2–6mm Gelfoam+Fig-8 | >6mm Buccal flap advancement / Buccal fat pad. Sinus lift (Q#1197) when subantral bone <5mm. Marsupialization decompresses large cysts near IAN/buds; Sialolithotomy removes Wharton's stones; Incisional biopsy samples border+normal."
+    },
+    {
+      "term": "Fascial Spaces (25x!) · Ludwig's Angina · Cavernous Sinus Thrombosis",
+      "note": "Pterygomandibular (8x, post-IANB trismus + uvula opposite), Buccal (7x), Submandibular (6x, #37/#38 below mylohyoid), Submasseteric (5x), Sublingual (#34–36 above mylohyoid), Submental. Ludwig's = 5 bilateral spaces -> Secure Airway FIRST! CST -> CN VI first!"
+    },
+    {
+      "term": "Maxillofacial Trauma (ค้าง 2570 #8): Guardsman · Le Fort I–III · Blow-Out",
+      "note": "Sublingual hematoma (Coleman's sign) = Mandible Fx; Guardsman = Symphysis + Bilateral Condyles. Unilateral condyle deviates ipsilateral; Unfavorable angle -> ORIF (vs MMF). Le Fort II (V2 + CSF); Blow-out = Waters' view Hanging Teardrop + Diplopia; Arch = Submentovertex."
+    },
+    {
+      "term": "Medically Compromised (Warfarin / DAPT / MRONJ / ORN) & Emergencies (23x!)",
+      "note": "Warfarin INR <=3.5 do NOT stop! Dual antiplatelet consult MD specifying procedure. MRONJ = Alendronate/Denosumab + >8wk bone + no RT; ORN >=60 Gy (Hyperbaric oxygen / 14–21d pre-RT exo). Syncope (bradycardia/Trendelenburg) vs Hypoglycemia (tachycardia/15g/Glucagon/D50W) vs Anaphylaxis (IM Epi 0.3–0.5 mg thigh!) vs Arrest (Carotid <=10s -> Chest compression + AED + 1669)."
+    }
+  ],
+  "references": [
+    {
+      "id": "Hupp7",
+      "cite": "Hupp JR, Ellis E, Tucker MR. Contemporary Oral and Maxillofacial Surgery. 7th ed. Elsevier; 2019."
+    },
+    {
+      "id": "Malamed7",
+      "cite": "Malamed SF. Handbook of Local Anesthesia. 7th ed. Elsevier; 2020."
+    },
+    {
+      "id": "AAOMS2022",
+      "cite": "Ruggiero SL et al. AAOMS Position Paper on Medication-Related Osteonecrosis of the Jaws — 2022 Update. J Oral Maxillofac Surg."
+    },
+    {
+      "id": "PMC10988245",
+      "cite": "Outcomes of Coronectomy and Total Odontectomy of Impacted Mandibular Third Molars (2024) PMC10988245 · DOI: 10.1016/j.identj.2023.07.015"
+    },
+    {
+      "id": "PMC11330377",
+      "cite": "The success rates and outcomes of mandibular third molar coronectomy: 167 cases (2024) PMC11330377 · DOI: 10.1007/s10006-024-01244-z"
+    },
+    {
+      "id": "PMC11808450",
+      "cite": "Autologous platelet concentrates as adjuvant in the surgical management of medication-related osteonecrosis of the jaw (2025) PMC11808450 · DOI: 10.1111/prd.12608"
+    },
+    {
+      "id": "PMC12066712",
+      "cite": "Time since last intravenous bisphosphonate and risk of osteonecrosis of the jaw in osteoporotic patients (2025) PMC12066712 · DOI: 10.1038/s41467-025-59718-x"
+    },
+    {
+      "id": "PMC11224866",
+      "cite": "Antimicrobial management of dental infections: Updated review (2024) PMC11224866 · DOI: 10.1097/md.0000000000038630"
+    },
+    {
+      "id": "PMC12457634",
+      "cite": "World Congress on Osteoporosis, Osteoarthritis and Musculoskeletal Diseases (WCO-IOF-ESCEO 2025) (2025) PMC12457634 · DOI: 10.1007/s40520-025-03119-z"
+    },
+    {
+      "id": "PMC11120370",
+      "cite": "The Treatment and Management of Oroantral Communications and Fistulas: A Systematic Review and Network Metanalysis (2024) PMC11120370 · DOI: 10.3390/dj12050147"
+    },
+    {
+      "id": "PMC11297747",
+      "cite": "How we manage medication-related osteonecrosis of the jaw (2024) PMC11297747 · DOI: 10.1186/s40001-024-01912-6"
+    },
+    {
+      "id": "PMC11594661",
+      "cite": "Management of Pediatric Mandibular Condyle Fractures: A Literature Review (2024) PMC11594661 · DOI: 10.3390/jcm13226921"
+    },
+    {
+      "id": "PMC11856410",
+      "cite": "A Systematic Review and Meta-Analysis of Fracture-Related Infections in Maxillofacial Trauma: Incidence, Risk Factors, and Management Strategies (2025) PMC11856410 · DOI: 10.3390/jcm14041332"
+    }
+  ]
+};
+    const IMG_DIR = 'omfs_assets/';
+
+    function makeCam(yaw = -0.35, pitch = 0.25, zoom = 1.0, fov = 440) { return { yaw, pitch, zoom, fov }; }
+    function rot3(p, yaw, pitch) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const x1 = p[0] * cy + p[2] * sy;
+      const z1 = -p[0] * sy + p[2] * cy;
+      const y2 = p[1] * cp - z1 * sp;
+      const z2 = p[1] * sp + z1 * cp;
+      return [x1, y2, z2];
+    }
+    function proj3(p, cam, cx, cy, scale) {
+      const [x, y, z] = rot3(p, cam.yaw, cam.pitch);
+      const d = 5.6 + z;
+      const f = (cam.fov * cam.zoom) / Math.max(1.2, d);
+      return [cx + x * f * scale, cy - y * f * scale, z, f * scale];
+    }
+    function getThemeColors() {
+      return {
+        bg: '#0f172a', grid: 'rgba(148,163,184,0.18)', fg: '#f1f5f9', muted: '#cbd5e1',
+        border: 'rgba(148,163,184,0.35)', primary: '#38bdf8', success: '#4ade80',
+        warn: '#fbbf24', danger: '#f87171', purple: '#c084fc',
+      };
+    }
+    function attachOrbit(canvas, cam, redraw) {
+      let dragging = false, lx = 0, ly = 0;
+      canvas.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        cam.yaw += (e.clientX - lx) * 0.011;
+        cam.pitch = Math.max(-1.15, Math.min(1.15, cam.pitch + (e.clientY - ly) * 0.011));
+        lx = e.clientX; ly = e.clientY; redraw();
+      });
+      const stop = () => { dragging = false; };
+      canvas.addEventListener('pointerup', stop); canvas.addEventListener('pointercancel', stop);
+      canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = Math.max(0.65, Math.min(1.65, cam.zoom * (e.deltaY > 0 ? 0.93 : 1.07))); redraw(); }, { passive: false });
+    }
+    function fitCanvas(canvas, cssHeight) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(260, canvas.clientWidth || canvas.parentElement.clientWidth || 520);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(cssHeight * dpr);
+      canvas.style.height = cssHeight + 'px';
+      const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssHeight };
+    }
+    function drawPoly3(ctx, pts, cam, cx, cy, scale, fill, stroke, lw = 1.5) {
+      const pp = pts.map(p => proj3(p, cam, cx, cy, scale));
+      ctx.beginPath(); ctx.moveTo(pp[0][0], pp[0][1]);
+      for (let i = 1; i < pp.length; i++) ctx.lineTo(pp[i][0], pp[i][1]);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+    function drawSphere3(ctx, p, r, cam, cx, cy, scale, colMain, colHi) {
+      const [sx, sy, , f] = proj3(p, cam, cx, cy, scale);
+      const sr = Math.max(2.5, r * f);
+      const g = ctx.createRadialGradient(sx - sr*0.3, sy - sr*0.3, sr*0.1, sx, sy, sr);
+      g.addColorStop(0, colHi || '#fff'); g.addColorStop(1, colMain);
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    }
+    function drawLine3(ctx, a, b, cam, cx, cy, sc, col, lw = 3, dash = []) {
+      const pa = proj3(a, cam, cx, cy, sc), pb = proj3(b, cam, cx, cy, sc);
+      ctx.save(); ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke(); ctx.restore();
+    }
+    function drawLabelPill(ctx, text, x, y, color, align = 'center') {
+      ctx.save(); ctx.font = '700 12px sans-serif';
+      const tw = ctx.measureText(text).width;
+      const padX = 6, boxW = tw + padX * 2, boxH = 20;
+      let bx = x - boxW / 2;
+      if (align === 'left') bx = x - padX;
+      else if (align === 'right') bx = x - boxW + padX;
+      const by = y - 14;
+      ctx.fillStyle = 'rgba(15,23,42,0.90)'; ctx.strokeStyle = color; ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 5); else ctx.rect(bx, by, boxW, boxH);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.fillText(text, bx + padX, y); ctx.restore();
+    }
+    function drawBox3(ctx, x0, x1, y0, y1, z0, z1, cam, cx, cy, sc, fills, stroke, lw = 1.2) {
+      const faces = [
+        { pts: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], f: fills.front || fills.all },
+        { pts: [[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]], f: fills.back || fills.all },
+        { pts: [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]], f: fills.left || fills.all },
+        { pts: [[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]], f: fills.right || fills.all },
+        { pts: [[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]], f: fills.top || fills.all },
+        { pts: [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], f: fills.bot || fills.all },
+      ];
+      faces.forEach(fc => { fc.z = fc.pts.reduce((acc, p) => acc + rot3(p, cam.yaw, cam.pitch)[2], 0) / 4; });
+      faces.sort((a, b) => b.z - a.z);
+      faces.forEach(fc => drawPoly3(ctx, fc.pts, cam, cx, cy, sc, fc.f, stroke, lw));
+    }
+
+    const state = {
+      tab: 'lab3d',
+      activeLab: 1,
+      scope: 'all', cluster: 'all', search: '',
+      arrowsOn: true, maskOn: false,
+      // Lab 1: Impacted #48 Pell & Gregory + Winter + Rood-Shehab
+      l1Cls: 2, // 1 | 2 | 3
+      l1Pos: 'B', // A | B | C
+      l1Ang: 'mesio', // mesio | vert | horiz | disto
+      l1Rood: 'coron', // safe | coron | tip
+      l1Cam: makeCam(-0.22, 0.16, 1.0, 440),
+      // Lab 2: Fascial Spaces & Ludwig's / CST
+      l2Space: 'pterygo', // subling | submand | buccal | pterygo | submass | ludwig | cst
+      l2Cam: makeCam(-0.32, 0.24, 1.0, 440),
+      // Lab 3: Maxillofacial Trauma (#8)
+      l3Mode: 'guardsman', // guardsman | condyle | lefort2 | blowout
+      l3Cam: makeCam(-0.26, 0.18, 1.0, 440),
+      // Lab 4: LA & Cardiac Epi / INR / Emergencies
+      l4Mode: 'epi', // epi | sys | emerg
+      l4Wt: 60, // 20..90 kg
+      l4Inr: 2.6, // 1.5..4.5
+      // Triage & Quiz
+      triageIdx: 0, triageRevealed: {}, triageAnswers: {},
+      quizAnswers: {}, quizFilter: 'all',
+    };
+
+    const badgeStyle = 'style="background:rgba(15,23,42,0.88);color:#f8fafc;border-color:rgba(148,163,184,0.45);"';
+    function arrowSvgMarkup(arrList) {
+      if (!arrList || !arrList.length) return '';
+      const defs = arrList.map((a, i) => `<marker id="ah-${i}-${a[4].slice(1)}" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="${a[4]}" /></marker>`).join('');
+      const body = arrList.map((a, i) => {
+        const [tx, ty, bx, by, col, lbl] = a;
+        const x1 = bx*6.4, y1 = by*4.4, x2 = tx*6.4, y2 = ty*4.4;
+        const cl = String(lbl).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+        const tw = Math.min(210, cl.length * 7.4 + 18);
+        const rx = Math.max(4, Math.min(636 - tw, x1 - tw/2));
+        const ry = Math.max(4, Math.min(412, y1 - 12));
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="5" stroke-opacity="0.7" />
+                <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2.6" marker-end="url(#ah-${i}-${col.slice(1)})" />
+                <rect x="${rx}" y="${ry}" width="${tw}" height="22" rx="6" fill="rgba(10,14,24,0.9)" stroke="${col}" stroke-width="1.6" />
+                <text x="${rx+tw/2}" y="${ry+15}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">${cl}</text>`;
+      }).join('');
+      return `<defs>${defs}</defs>${body}`;
+    }
+    function rk(t) { return `<span class="recall-key" tabindex="0">${t}</span>`; }
+    function updateRecallBar() {
+      const bar = document.getElementById('recallBar');
+      if (!state.maskOn) { bar.classList.add('hidden'); bar.classList.remove('flex'); return; }
+      bar.classList.remove('hidden'); bar.classList.add('flex');
+      document.getElementById('recallStats').textContent = `โหมดฝึกจำเปิดอยู่ · เฉลยแล้ว ${document.querySelectorAll('.recall-key.revealed').length} / ${document.querySelectorAll('.recall-key').length} จุด`;
+    }
+    function wIsMobile() { return window.innerWidth < 640; }
+
+    function renderLab3D() {
+      const pills = [
+        [1, 'Lab 1: ฟันคุด #48, Rood–Shehab & IAN/LN'],
+        [2, 'Lab 2: Fascial Spaces & Ludwig’s / CST'],
+        [3, 'Lab 3: Trauma (Guardsman / Le Fort / Blow-Out)'],
+        [4, 'Lab 4: LA 1.8mL / Cardiac Epi / INR / Emergencies'],
+      ].map(([id, l]) => `<button data-lab="${id}" type="button" class="lab-pill px-3 py-1.5 rounded-xl text-xs font-bold border shrink-0 ${state.activeLab===id?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('');
+
+      let inner = '';
+      if (state.activeLab === 1) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvO1" class="stage3d"></canvas>
+              <div id="o1Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap gap-1.5">
+                ${[['safe','Rood: ปลอดภัย'],['coron','Darkening/Broken -> Coronectomy'],['tip','Root Tip <=3mm (Q#400)']].map(([k,l])=>`<button data-o1r="${k}" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l1Rood===k?'border-[var(--warning)] bg-[var(--warning)] text-[#0f172a]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}
+              </div>
+              <button id="o1Reset" type="button" class="px-2.5 py-1.5 rounded-xl font-bold border border-[var(--border)] bg-[var(--background)]">รีเซ็ตมุม 3D</button>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">Pell &amp; Gregory + Winter (#48)</div>
+              <div class="flex gap-1.5">${[1,2,3].map(n=>`<button data-o1c="${n}" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.l1Cls===n?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">Class ${n===1?'I':n===2?'II':'III'}</button>`).join('')}</div>
+              <div class="flex gap-1.5">${['A','B','C'].map(p=>`<button data-o1p="${p}" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.l1Pos===p?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">Pos ${p}</button>`).join('')}</div>
+              <div class="flex flex-wrap gap-1.5">${[['mesio','Mesioangular'],['vert','Vertical'],['horiz','Horizontal'],['disto','Distoangular (ยากสุด!)']].map(([k,l])=>`<button data-o1a="${k}" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.l1Ang===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`).join('')}</div>
+            </div>
+            <div id="o1Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>`;
+      else if (state.activeLab === 2) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvO2" class="stage3d"></canvas>
+              <div id="o2Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+              <div class="text-xs font-bold">เลือกช่องพังผืดที่ติดเชื้อ (25x ใน NL 2!)</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[
+                  ['subling','Sublingual (#36)'],
+                  ['submand','Submandibular (#37/#38)'],
+                  ['buccal','Buccal (7x!)'],
+                  ['pterygo','Pterygomandibular (8x!)'],
+                  ['submass','Submasseteric (5x!)'],
+                  ['ludwig',"Ludwig's (5 ช่อง!)"],
+                  ['cst','Canine -> CST (CN VI)'],
+                ].map(([k,l])=>`<button data-o2s="${k}" type="button" class="px-2 py-1 rounded-lg text-xs font-bold border ${state.l2Space===k?'border-[var(--error)] bg-[var(--error)] text-[#fff]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`).join('')}
+              </div>
+              <button id="o2Reset" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">รีเซ็ตมุม 3D</button>
+            </div>
+            <div id="o2Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>`;
+      else if (state.activeLab === 3) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvO3" class="stage3d"></canvas>
+              <div id="o3Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+              <div class="text-xs font-bold">เลือกรูปแบบกระดูกใบหน้าหัก (ค้าง 2570 #8)</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[
+                  ['guardsman','Guardsman (คาง+2 Condyle)'],
+                  ['condyle','Unilat. Condyle / Unfav. Angle'],
+                  ['lefort2','Le Fort I / II / III (V2 + CSF)'],
+                  ['blowout',"Orbital Blow-Out (Waters')"],
+                ].map(([k,l])=>`<button data-o3m="${k}" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l3Mode===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`).join('')}
+              </div>
+              <button id="o3Reset" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">รีเซ็ตมุม 3D</button>
+            </div>
+            <div id="o3Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>`;
+      else inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvO4" class="stage3d"></canvas>
+              <div id="o4Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <label class="flex items-center gap-2 min-w-0 w-full bg-[var(--background)] border border-[var(--border)] rounded-xl px-3 py-1.5">
+                <span class="font-bold whitespace-nowrap">Weight:</span>
+                <input id="o4Wt" type="range" min="20" max="90" step="5" value="${state.l4Wt}" class="flex-1 min-w-0 accent-[var(--success)]" />
+                <span id="o4WtVal" class="font-mono font-bold whitespace-nowrap">${state.l4Wt}kg</span>
+              </label>
+              <label class="flex items-center gap-2 min-w-0 w-full bg-[var(--background)] border border-[var(--border)] rounded-xl px-3 py-1.5">
+                <span class="font-bold whitespace-nowrap">INR:</span>
+                <input id="o4Inr" type="range" min="1.5" max="4.5" step="0.1" value="${state.l4Inr}" class="flex-1 min-w-0 accent-[var(--warning)]" />
+                <span id="o4InrVal" class="font-mono font-bold whitespace-nowrap">${state.l4Inr.toFixed(1)}</span>
+              </label>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+              <div class="text-xs font-bold">เลือกโหมดคำนวณ &amp; คัดกรองฉุกเฉิน</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[
+                  ['epi','LA 1.8mL & Cardiac Epi (0.04)'],
+                  ['sys','Warfarin INR / MRONJ / ORN'],
+                  ['emerg','Syncope / Anaphylaxis / CPR'],
+                ].map(([k,l])=>`<button data-o4m="${k}" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l4Mode===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`).join('')}
+              </div>
+            </div>
+            <div id="o4Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>`;
+
+      return `<section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">${pills}</div>
+        ${inner}
+      </section>`;
+    }
+
+    function drawLab1() {
+      const c = document.getElementById('cvO1'); if (!c) return;
+      const th = getThemeColors();
+      const { ctx, w, h } = fitCanvas(c, wIsMobile() ? 270 : 370);
+      const cx = w * 0.5, cy = h * 0.55, sc = Math.min(w, h) * 0.0023;
+      const cam = state.l1Cam;
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      // Mandible body + ascending ramus
+      drawBox3(ctx, -1.5, 0.85, -1.05, 0.12, -0.45, 0.45, cam, cx, cy, sc, { all: 'rgba(148,163,184,0.16)' }, 'rgba(148,163,184,0.45)', 1.2);
+      drawBox3(ctx, 0.85, 1.55, -1.05, 1.15, -0.45, 0.45, cam, cx, cy, sc, { all: 'rgba(148,163,184,0.18)' }, 'rgba(148,163,184,0.45)', 1.2);
+      // Glowing IAN Canal & Lingual Nerve
+      drawLine3(ctx, [-1.55, -0.68, 0], [1.45, -0.42, 0], cam, cx, cy, sc, state.l1Rood === 'safe' ? th.warn : th.danger, 9);
+      drawLine3(ctx, [-1.55, -0.68, 0], [1.45, -0.42, 0], cam, cx, cy, sc, '#fef08a', 3);
+      drawLine3(ctx, [-1.35, 0.18, -0.56], [1.10, 0.58, -0.56], cam, cx, cy, sc, th.purple, 4, [6, 4]);
+
+      // #47 adjacent molar
+      drawBox3(ctx, -0.95, -0.35, 0.12, 0.88, -0.32, 0.32, cam, cx, cy, sc, { all: 'rgba(226,232,240,0.82)' }, '#cbd5e1', 1.3);
+
+      // #48 position driven by Class (X) & Position (Y)
+      const tx = state.l1Cls === 1 ? 0.18 : (state.l1Cls === 2 ? 0.62 : 1.08);
+      const ty = state.l1Pos === 'A' ? 0.32 : (state.l1Pos === 'B' ? 0.02 : -0.32);
+      const angLabel = { mesio: 'Mesioangular (ง่ายสุด)', vert: 'Vertical', horiz: 'Horizontal', disto: 'Distoangular (ยากสุด!)' }[state.l1Ang];
+      const col8 = state.l1Ang === 'disto' || state.l1Cls === 3 || state.l1Pos === 'C' ? th.danger : (state.l1Rood === 'coron' ? th.warn : th.primary);
+      drawBox3(ctx, tx - 0.28, tx + 0.28, ty, ty + 0.62, -0.28, 0.28, cam, cx, cy, sc, { all: state.l1Rood === 'coron' ? 'rgba(251,191,36,0.48)' : 'rgba(56,189,248,0.52)' }, col8, 1.8);
+      if (state.l1Rood !== 'safe') {
+        drawSphere3(ctx, [tx, -0.55, 0.08], 0.15, cam, cx, cy, sc, th.danger, '#fecaca');
+      }
+
+      const [lx1, ly1] = proj3([tx + 0.25, ty + 0.82, 0.15], cam, cx, cy, sc);
+      drawLabelPill(ctx, `#48 Cl.${state.l1Cls} Pos ${state.l1Pos}`, lx1 + 26, ly1 - 4, col8, 'center');
+      const [lx2, ly2] = proj3([-0.75, -0.95, 0.2], cam, cx, cy, sc);
+      drawLabelPill(ctx, 'IAN Canal (Lip/Chin)', lx2, ly2, th.warn, 'center');
+      const [lx3, ly3] = proj3([-0.68, 0.92, -0.55], cam, cx, cy, sc);
+      drawLabelPill(ctx, 'Lingual N. (Taste!)', lx3 - 10, ly3 - 12, th.purple, 'center');
+
+      ctx.textAlign = 'left'; ctx.fillStyle = th.muted; ctx.font = '600 12px sans-serif';
+      ctx.fillText(`ลากหมุน 3D · ${angLabel}`, 12, h - 12);
+
+      const roodMsg = state.l1Rood === 'coron'
+        ? '<span class="text-[var(--warning)] font-bold">Darkening / Broken White Line!</span> ส่ง <strong>CBCT</strong> + พิจารณา <strong>Coronectomy</strong> (ตัดต่ำกว่าสันกระดูก 3 mm เก็บรากไว้!)'
+        : state.l1Rood === 'tip'
+          ? '<span class="text-[var(--success)] font-bold">Q#400 เศษรากสะอาด &lt;=3–5 mm ชิด IAN:</span> <strong>Observe!</strong> แจ้งผู้ป่วย + ติดตาม PA'
+          : 'ห่าง IAN Canal -> ผ่าถอนตามปกติ (ระวัง Lingual nerve!)';
+      document.getElementById('o1Badge').textContent = `Class ${state.l1Cls===1?'I':state.l1Cls===2?'II':'III'} Pos ${state.l1Pos} · ${angLabel}`;
+      document.getElementById('o1Readout').innerHTML = `<div class="font-bold text-sm">แผนประเมินความยาก #48</div>
+        <div><strong>Class ${state.l1Cls===1?'I':state.l1Cls===2?'II':'III'} / Pos ${state.l1Pos}:</strong> ${state.l1Cls===3||state.l1Pos==='C'||state.l1Ang==='disto'?'<span class="text-[var(--error)] font-bold">ความยากสูง!</span> กรอแบ่งฟัน + แจ้งความเสี่ยง IAN':'ความยากน้อย–ปานกลาง (Mesioangular พบบ่อย 43%)'}</div>
+        <div class="pt-1 border-t border-[var(--border)]"><strong>Rood &amp; Shehab:</strong> ${roodMsg}</div>`;
+    }
+
+    function drawLab2() {
+      const c = document.getElementById('cvO2'); if (!c) return;
+      const th = getThemeColors();
+      const { ctx, w, h } = fitCanvas(c, wIsMobile() ? 270 : 370);
+      const cx = w * 0.5, cy = h * 0.53, sc = Math.min(w, h) * 0.0022;
+      const cam = state.l2Cam;
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const sp = state.l2Space;
+      // Jaw outline + Mylohyoid horizontal divider!
+      drawBox3(ctx, -1.65, 1.65, -0.05, 0.05, -0.75, 0.75, cam, cx, cy, sc, { all: 'rgba(56,189,248,0.22)' }, th.primary, 1.4);
+      // Jaw bone wall
+      drawBox3(ctx, -1.55, 1.55, -0.65, 0.75, 0.45, 0.65, cam, cx, cy, sc, { all: 'rgba(148,163,184,0.16)' }, 'rgba(148,163,184,0.45)', 1.2);
+      // Active infection glowing sphere(s)
+      if (sp === 'subling') drawSphere3(ctx, [-0.55, 0.45, -0.15], 0.42, cam, cx, cy, sc, th.warn, '#fef3c7');
+      else if (sp === 'submand') drawSphere3(ctx, [0.55, -0.58, -0.15], 0.46, cam, cx, cy, sc, th.danger, '#fecaca');
+      else if (sp === 'buccal') drawSphere3(ctx, [0.15, 0.25, 0.95], 0.48, cam, cx, cy, sc, th.warn, '#fef3c7');
+      else if (sp === 'pterygo') drawSphere3(ctx, [1.22, 0.42, -0.32], 0.44, cam, cx, cy, sc, th.purple, '#f3e8ff');
+      else if (sp === 'submass') drawSphere3(ctx, [1.35, -0.22, 0.65], 0.44, cam, cx, cy, sc, th.danger, '#fecaca');
+      else if (sp === 'ludwig') {
+        drawSphere3(ctx, [-0.75, -0.58, -0.15], 0.42, cam, cx, cy, sc, th.danger, '#fecaca');
+        drawSphere3(ctx, [0.75, -0.58, -0.15], 0.42, cam, cx, cy, sc, th.danger, '#fecaca');
+        drawSphere3(ctx, [0, -0.62, 0.35], 0.38, cam, cx, cy, sc, th.danger, '#fecaca');
+        drawSphere3(ctx, [-0.45, 0.45, -0.15], 0.36, cam, cx, cy, sc, th.danger, '#fecaca');
+        drawSphere3(ctx, [0.45, 0.45, -0.15], 0.36, cam, cx, cy, sc, th.danger, '#fecaca');
+      } else {
+        drawSphere3(ctx, [0.0, 1.05, 0.55], 0.32, cam, cx, cy, sc, th.warn, '#fef3c7');
+        drawSphere3(ctx, [0.0, 1.25, -0.55], 0.38, cam, cx, cy, sc, th.danger, '#fecaca');
+        drawLine3(ctx, [0, 1.05, 0.55], [0, 1.25, -0.55], cam, cx, cy, sc, th.danger, 5, [5, 4]);
+      }
+
+      const [mlX, mlY] = proj3([-1.4, 0.05, 0.72], cam, cx, cy, sc);
+      drawLabelPill(ctx, 'Mylohyoid Plane', mlX, mlY, th.primary, 'center');
+      const [tlX, tlY] = proj3([0, sp === 'cst' ? 1.55 : -1.18, 0.2], cam, cx, cy, sc);
+      const bTxt = {
+        subling: 'Sublingual (Above Mylohyoid)',
+        submand: 'Submandibular (Below Mylohyoid)',
+        buccal: 'Buccal Space (7x! Cheek Swell)',
+        pterygo: 'Pterygomand. (8x! Uvula Shifts)',
+        submass: 'Submasseteric (5x! Angle Trismus)',
+        ludwig: "LUDWIG'S ANGINA: AIRWAY FIRST!",
+        cst: 'Cavernous Sinus (CN VI First!)',
+      }[sp];
+      drawLabelPill(ctx, bTxt, tlX, tlY, sp === 'ludwig' || sp === 'cst' ? th.danger : th.warn, 'center');
+
+      ctx.textAlign = 'left'; ctx.fillStyle = th.muted; ctx.font = '600 12px sans-serif';
+      ctx.fillText('ลากหมุน 3D · แพ้ Penicillin (ติดเชื้อ OMFS) = Clindamycin (5x!)', 12, h - 12);
+      document.getElementById('o2Badge').textContent = bTxt;
+      const details = {
+        subling: 'ราก <strong>#34–#36 เหนือ Mylohyoid</strong> -> พื้นปากยกตัว ลิ้นโด่ง (หน้าภายนอกแทบไม่บวม!)',
+        submand: 'ราก <strong>#37/#38 ใต้ Mylohyoid</strong> -> บวมใต้กราม <strong>คลำขอบล่างกรามไม่ชัด!</strong>',
+        buccal: '<strong>Buccal space (7x!)</strong>: แก้มบวมตุ่ย ข้ามแนว <code>Buccinator</code> แต่ <strong>ยังคลำขอบล่างกรามได้!</strong>',
+        pterygo: '<strong>Pterygomandibular (8x!)</strong>: มักจากเข็ม <strong>IANB ปนเปื้อน</strong> -> <strong>Severe Trismus</strong> + หน้าไม่บวม + <strong>Uvula เบี่ยงฝั่งตรงข้าม!</strong>',
+        submass: '<strong>Submasseteric (5x!)</strong>: จาก Pericoronitis #38/#48 -> บวมแข็งมุมกราม + <strong>Trismus หนัก!</strong>',
+        ludwig: '<span class="text-[var(--error)] font-bold">AIRWAY EMERGENCY!</span> ครบ <strong>5 ช่อง</strong> (Bilateral Submand + Subling + Submental) -> <strong>1. SECURE AIRWAY FIRST</strong> (ห้ามนอนราบถ่าย CT!) -> 2. IV ATB -> 3. I&amp;D',
+        cst: '<span class="text-[var(--error)] font-bold">Valveless Vein!</span> #13/#23 -> Canine -> Angular/Ophthalmic vein -> <strong>Cavernous Sinus</strong> (ตาโปน + <strong>CN VI เสียก่อน!</strong>)',
+      }[sp];
+      document.getElementById('o2Readout').innerHTML = `<div class="font-bold text-sm">สรุปช่องพังผืด &amp; แผนฉุกเฉิน</div><div>${details}</div>`;
+    }
+
+    function drawLab3() {
+      const c = document.getElementById('cvO3'); if (!c) return;
+      const th = getThemeColors();
+      const { ctx, w, h } = fitCanvas(c, wIsMobile() ? 270 : 370);
+      const cx = w * 0.5, cy = h * 0.54, sc = Math.min(w, h) * 0.0022;
+      const cam = state.l3Cam;
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const m = state.l3Mode;
+      // Simplified 3D facial cranium/mandible frame
+      drawBox3(ctx, -1.1, 1.1, 0.25, 1.25, -0.5, 0.5, cam, cx, cy, sc, { all: 'rgba(148,163,184,0.14)' }, 'rgba(148,163,184,0.45)', 1.2); // Midface/orbit
+      drawBox3(ctx, -0.95, 0.95, -0.78, 0.15, -0.45, 0.45, cam, cx, cy, sc, { all: 'rgba(203,213,225,0.18)' }, 'rgba(203,213,225,0.5)', 1.2); // Mandible
+      if (m === 'guardsman') {
+        drawLine3(ctx, [0, -0.78, 0.48], [0, -0.15, 0.48], cam, cx, cy, sc, th.danger, 6);
+        drawSphere3(ctx, [-0.98, 0.18, -0.35], 0.20, cam, cx, cy, sc, th.danger, '#fecaca');
+        drawSphere3(ctx, [0.98, 0.18, -0.35], 0.20, cam, cx, cy, sc, th.danger, '#fecaca');
+        const [lx1, ly1] = proj3([0, -1.08, 0.52], cam, cx, cy, sc);
+        drawLabelPill(ctx, 'Symphysis + Sublingual Hematoma', lx1, ly1, th.danger, 'center');
+        const [lx2, ly2] = proj3([0, 0.58, -0.35], cam, cx, cy, sc);
+        drawLabelPill(ctx, 'Bilateral Condyles -> Open Bite!', lx2, ly2, th.warn, 'center');
+        document.getElementById('o3Badge').textContent = 'Guardsman Fracture (Q#1280)';
+        document.getElementById('o3Readout').innerHTML = `<div class="font-bold text-sm">Guardsman Fracture (กระแทกคาง)</div><div><strong>Sublingual hematoma (Coleman's sign)</strong> = Mandible Fx! · ตรวจ <strong>Symphysis + Bilateral Condyles</strong> (ทำให้เกิด <strong>Anterior Open Bite!</strong>) · ทำ <strong>ATLS Airway + C-spine</strong> ก่อนเสมอ!</div>`;
+      } else if (m === 'condyle') {
+        drawSphere3(ctx, [1.02, 0.18, -0.35], 0.24, cam, cx, cy, sc, th.danger, '#fecaca');
+        drawLine3(ctx, [0.85, -0.75, 0.45], [0.65, -0.05, 0.45], cam, cx, cy, sc, th.warn, 6);
+        drawLine3(ctx, [0, -0.78, 0.48], [0.55, -0.78, 0.48], cam, cx, cy, sc, th.primary, 5);
+        const [lx, ly] = proj3([0.55, -1.12, 0.52], cam, cx, cy, sc);
+        drawLabelPill(ctx, 'Jaw Deviates -> Fx Side!', lx, ly, th.primary, 'center');
+        document.getElementById('o3Badge').textContent = 'Unilat. Condyle / Unfav. Angle -> ORIF';
+        document.getElementById('o3Readout').innerHTML = `<div class="font-bold text-sm">Condyle &amp; Angle Mechanics</div><div><strong>Condyle หัก 1 ข้าง:</strong> อ้าปากเบี้ยว <strong>ไปข้างที่หัก (Ipsilateral)</strong> · <strong>Unfavorable Angle:</strong> Masseter + Medial pterygoid ดึงขึ้น -> ต้องดามแผ่นเหล็ก <strong>ORIF!</strong></div>`;
+      } else if (m === 'lefort2') {
+        drawLine3(ctx, [-0.95, 0.35, 0.54], [0.95, 0.35, 0.54], cam, cx, cy, sc, th.success, 4); // LF I
+        drawPoly3(ctx, [[-0.85,0.45,0.55],[0,1.08,0.55],[0.85,0.45,0.55]], cam, cx, cy, sc, 'rgba(251,191,36,0.18)', th.warn, 4); // LF II Pyramid
+        drawLine3(ctx, [-1.15, 1.05, 0.54], [1.15, 1.05, 0.54], cam, cx, cy, sc, th.danger, 4, [6, 4]); // LF III
+        const [lx1, ly1] = proj3([0, 1.32, 0.55], cam, cx, cy, sc);
+        drawLabelPill(ctx, 'LF II (Pyramid: V2 + CSF!)', lx1, ly1, th.warn, 'center');
+        document.getElementById('o3Badge').textContent = 'Le Fort I / II (Pyramidal) / III';
+        document.getElementById('o3Readout').innerHTML = `<div class="font-bold text-sm">Le Fort I–III (Pterygoid Plates ทุกแบบ!)</div><div><strong>I:</strong> Floating palate · <strong>II (พบบ่อยสุด):</strong> ชา <code>V2</code> + Raccoon eyes + <strong>CSF rhinorrhea (ห้ามอุดจมูกแน่น!)</strong> · <strong>III:</strong> Craniofacial disjunction (Dish-face)</div>`;
+      } else {
+        drawSphere3(ctx, [-0.45, 0.90, 0.45], 0.22, cam, cx, cy, sc, th.primary, '#e0f2fe');
+        drawSphere3(ctx, [0.45, 0.90, 0.45], 0.22, cam, cx, cy, sc, th.danger, '#fecaca');
+        drawSphere3(ctx, [0.45, 0.52, 0.52], 0.14, cam, cx, cy, sc, th.warn, '#fef08a');
+        const [lx, ly] = proj3([0.55, 0.18, 0.56], cam, cx, cy, sc);
+        drawLabelPill(ctx, "Teardrop (Waters') -> Diplopia!", lx, ly, th.warn, 'center');
+        document.getElementById('o3Badge').textContent = "Blow-Out Fracture (Waters' View)";
+        document.getElementById('o3Readout').innerHTML = `<div class="font-bold text-sm">Orbital Floor Blow-Out &amp; Arch</div><div>เห็น <strong>Hanging Teardrop Sign</strong> บน <strong>Waters' view</strong> · กล้ามเนื้อ <strong>Inferior rectus</strong> ติด -> <strong>มองขึ้นไม่ได้ + ภาพซ้อน (Diplopia)</strong> + ชา <code>V2</code> · (โหนกแก้มยุบดู <strong>SMV / Jug-handle!</strong>)</div>`;
+      }
+      ctx.textAlign = 'left'; ctx.fillStyle = th.muted; ctx.font = '600 12px sans-serif';
+      ctx.fillText('ลากหมุน 3D · Rule of 10s Cleft Lip: 10 wk · 10 lbs · Hb 10 g/dL', 12, h - 12);
+    }
+
+    function drawLab4() {
+      const c = document.getElementById('cvO4'); if (!c) return;
+      const th = getThemeColors();
+      const { ctx, w, h } = fitCanvas(c, wIsMobile() ? 270 : 370);
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+      const padX = Math.max(24, w * 0.07), barW = w - padX * 2;
+      const drawBar = (y, label, val, maxVal, col, note) => {
+        const pct = Math.max(0.04, Math.min(1, val / maxVal));
+        ctx.fillStyle = th.fg; ctx.font = '700 13px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(label, padX, y - 8);
+        ctx.textAlign = 'right'; ctx.fillStyle = col; ctx.fillText(note, padX + barW, y - 8);
+        ctx.fillStyle = 'rgba(148,163,184,0.20)';
+        if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(padX, y, barW, 24, 7); ctx.fill(); } else ctx.fillRect(padX, y, barW, 24);
+        ctx.fillStyle = col;
+        if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(padX, y, barW * pct, 24, 7); ctx.fill(); } else ctx.fillRect(padX, y, barW * pct, 24);
+      };
+      const wt = state.l4Wt, inr = state.l4Inr;
+      const lidoMax = Math.min(300, wt * 4.4);
+      const artiMax = Math.min(500, wt * 7.0);
+      if (state.l4Mode === 'epi') {
+        drawBar(92, '2% Lido (36 mg / 1.8mL · 4.4 mg/kg)', lidoMax / 36, 12, th.success, `${(lidoMax/36).toFixed(1)} หลอด (${lidoMax.toFixed(0)} mg)`);
+        drawBar(168, '4% Arti (72 mg / 1.8mL · 7.0 mg/kg)', artiMax / 72, 12, th.primary, `${(artiMax/72).toFixed(1)} หลอด (${artiMax.toFixed(0)} mg)`);
+        drawBar(244, 'Cardiac Epi 1:100k LIMIT (0.04 mg!)', 2.2, 12, th.danger, 'MAX ~2.2 หลอด (Healthy = 11!)');
+        document.getElementById('o4Badge').textContent = `Cardiac Epi Limit = ~2 หลอด (0.04 mg)!`;
+        document.getElementById('o4Readout').innerHTML = `<div class="font-bold text-sm">LA MRD &amp; Cardiac Epinephrine (ค้าง #7)</div><div><strong>1:100,000 Epi = 0.018 mg/1.8 mL:</strong> สุขภาพดี <code>0.2 mg</code> (~11 หลอด) vs <strong>โรคหัวใจ <code>0.04 mg</code> (~2 หลอด!)</strong> · แพ้ Sulfite -> <strong>3% Mepi Plain</strong></div>`;
+      } else if (state.l4Mode === 'sys') {
+        const inrOk = inr <= 3.5;
+        drawBar(100, `Warfarin INR = ${inr.toFixed(1)}`, inr, 5.0, inrOk ? th.success : th.danger, inrOk ? 'SAFE: ห้ามหยุด! Local hemo+TXA' : 'HIGH! ปรึกษาแพทย์ก่อน!');
+        drawBar(180, 'MRONJ Exposure Rule (AAOMS)', 8, 12, th.warn, 'Exposed Bone >8 Weeks (No RT!)');
+        drawBar(256, 'ORN Radiation Threshold', 60, 80, th.danger, '>=60 Gy (Exo 14–21d pre-RT!)');
+        document.getElementById('o4Badge').textContent = inrOk ? `INR ${inr.toFixed(1)} <= 3.5 (ถอนได้!)` : `INR ${inr.toFixed(1)} > 3.5 (เลื่อน/ปรึกษา!)`;
+        document.getElementById('o4Readout').innerHTML = `<div class="font-bold text-sm">Systemic Cutoffs</div><div><strong>Warfarin:</strong> ${inrOk?'<strong>ถอนได้เลยโดยไม่หยุดยา!</strong> + Gelfoam + Figure-8 + 5% TXA':'<span class="text-[var(--error)] font-bold">สูงเกินเกณฑ์!</span> ปรึกษาแพทย์ปรับยา'} · <strong>DAPT/Stent:</strong> ห้ามหยุดเอง! ปรึกษาแพทย์ระบุหัตถการ (Q#2008)</div>`;
+      } else {
+        drawBar(92, 'Syncope (BRADYCARDIA!)', 50, 140, th.primary, 'Trendelenburg + O2');
+        drawBar(168, 'Hypoglycemia (TACHYCARDIA!)', 115, 140, th.warn, '15g Sugar / D50W / Glucagon');
+        drawBar(244, 'Anaphylaxis / Arrest (Q#2051)', 140, 140, th.danger, 'Epi IM 0.3–0.5 / CPR 30:2!');
+        document.getElementById('o4Badge').textContent = 'Syncope ช้า · Hypo เร็ว · Epi IM · CPR!';
+        document.getElementById('o4Readout').innerHTML = `<div class="font-bold text-sm">Chairside Emergency Protocol (23x)</div><div><strong>Anaphylaxis:</strong> <code>Epinephrine 1:1,000</code> <strong>0.3–0.5 mg IM</strong> ต้นขาด้านนอกทันที! · <strong>หมดสติไม่มี Carotid &lt;=10s:</strong> <strong>CPR 30:2 (100–120/min) + 1669 + AED!</strong></div>`;
+      }
+      ctx.textAlign = 'left'; ctx.fillStyle = th.muted; ctx.font = '600 12px sans-serif';
+      ctx.fillText(`Weight ${wt} kg · INR ${inr.toFixed(1)} · BP >=180/110 = DEFER!`, padX, h - 14);
+    }
+
+    function drawCurrentLab() {
+      if (state.tab !== 'lab3d') return;
+      if (state.activeLab === 1) drawLab1();
+      else if (state.activeLab === 2) drawLab2();
+      else if (state.activeLab === 3) drawLab3();
+      else drawLab4();
+    }
+
+    function wireLabEvents() {
+      document.querySelectorAll('.lab-pill').forEach(b => b.addEventListener('click', () => { state.activeLab = Number(b.dataset.lab); render(); }));
+      if (state.activeLab === 1) {
+        attachOrbit(document.getElementById('cvO1'), state.l1Cam, drawLab1);
+        document.querySelectorAll('[data-o1c]').forEach(b => b.addEventListener('click', () => { state.l1Cls = Number(b.dataset.o1c); render(); }));
+        document.querySelectorAll('[data-o1p]').forEach(b => b.addEventListener('click', () => { state.l1Pos = b.dataset.o1p; render(); }));
+        document.querySelectorAll('[data-o1a]').forEach(b => b.addEventListener('click', () => { state.l1Ang = b.dataset.o1a; render(); }));
+        document.querySelectorAll('[data-o1r]').forEach(b => b.addEventListener('click', () => { state.l1Rood = b.dataset.o1r; render(); }));
+        document.getElementById('o1Reset').addEventListener('click', () => { state.l1Cam = makeCam(-0.22, 0.16, 1.0, 440); drawLab1(); });
+        drawLab1();
+      } else if (state.activeLab === 2) {
+        attachOrbit(document.getElementById('cvO2'), state.l2Cam, drawLab2);
+        document.querySelectorAll('[data-o2s]').forEach(b => b.addEventListener('click', () => { state.l2Space = b.dataset.o2s; render(); }));
+        document.getElementById('o2Reset').addEventListener('click', () => { state.l2Cam = makeCam(-0.32, 0.24, 1.0, 440); drawLab2(); });
+        drawLab2();
+      } else if (state.activeLab === 3) {
+        attachOrbit(document.getElementById('cvO3'), state.l3Cam, drawLab3);
+        document.querySelectorAll('[data-o3m]').forEach(b => b.addEventListener('click', () => { state.l3Mode = b.dataset.o3m; render(); }));
+        document.getElementById('o3Reset').addEventListener('click', () => { state.l3Cam = makeCam(-0.26, 0.18, 1.0, 440); drawLab3(); });
+        drawLab3();
+      } else {
+        document.querySelectorAll('[data-o4m]').forEach(b => b.addEventListener('click', () => { state.l4Mode = b.dataset.o4m; render(); }));
+        document.getElementById('o4Wt').addEventListener('input', e => { state.l4Wt = Number(e.target.value); document.getElementById('o4WtVal').textContent = state.l4Wt + 'kg'; drawLab4(); });
+        document.getElementById('o4Inr').addEventListener('input', e => { state.l4Inr = Number(e.target.value); document.getElementById('o4InrVal').textContent = state.l4Inr.toFixed(1); drawLab4(); });
+        drawLab4();
+      }
+    }
+
+    function renderMatrix() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = ATLAS_DATA.rows.filter(r => {
+        if (state.scope === 'nl2' && r.scope === 'nl1') return false;
+        if (state.scope === 'nl1' && r.scope === 'nl2') return false;
+        if (state.cluster !== 'all' && r.cluster !== state.cluster) return false;
+        if (!q) return true;
+        return [r.title, r.nl_tag, r.left_cap, r.right_cap, r.key_l, r.key_r, r.trap].join(' ').toLowerCase().includes(q);
+      });
+      const pills = [`<button data-cl="all" type="button" class="px-2.5 py-1 rounded-full text-xs font-bold border shrink-0 ${state.cluster==='all'?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">ทุกหมวด (30)</button>`]
+        .concat(ATLAS_DATA.clusters.map(c => `<button data-cl="${c.id}" type="button" class="px-2.5 py-1 rounded-full text-xs font-bold border shrink-0 ${state.cluster===c.id?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${c.label}</button>`)).join('');
+      const rowsHtml = filtered.map(r => `
+        <article class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 min-w-0">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <h2 class="text-sm font-bold leading-snug">${r.title}</h2>
+            <span class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] text-xs font-bold shrink-0">${r.nl_tag}</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="space-y-1.5 min-w-0">
+              <div class="plate-box" data-zoom="${r.left_key}" data-ztitle="${r.title} — ${r.left_cap}">
+                <img src="${IMG_DIR}norm_${r.left_key}.jpg" alt="${r.left_cap}" loading="lazy" class="w-full h-full object-contain bg-[var(--background)]" />
+                <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${arrowSvgMarkup(r.left_arrows)}</svg>
+              </div>
+              <div class="text-xs font-semibold text-[var(--muted-foreground)] leading-snug">${r.left_cap}</div>
+              <div class="text-xs leading-relaxed p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">${rk(r.key_l)}</div>
+            </div>
+            <div class="space-y-1.5 min-w-0">
+              <div class="plate-box" data-zoom="${r.right_key}" data-ztitle="${r.title} — ${r.right_cap}">
+                <img src="${IMG_DIR}norm_${r.right_key}.jpg" alt="${r.right_cap}" loading="lazy" class="w-full h-full object-contain bg-[var(--background)]" />
+                <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${arrowSvgMarkup(r.right_arrows)}</svg>
+              </div>
+              <div class="text-xs font-semibold text-[var(--muted-foreground)] leading-snug">${r.right_cap}</div>
+              <div class="text-xs leading-relaxed p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">${rk(r.key_r)}</div>
+            </div>
+          </div>
+          <div class="text-xs leading-relaxed px-3 py-2 rounded-xl border border-[var(--warning)] bg-[var(--warning)]/10"><strong>กับดักข้อสอบ:</strong> ${rk(r.trap)}</div>
+        </article>`).join('');
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="matrixSearch" type="search" value="${state.search.replace(/"/g,'&quot;')}" placeholder="ค้นหา IANB / Akinosi / Dry socket / Coronectomy / Ludwig / Blow-out / INR / MRONJ..."
+              class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+            <div class="flex flex-wrap gap-1">${[['all','ทั้งหมด (30)'],['nl2','เน้น NL 2'],['nl1','พื้นฐาน NL 1']].map(([k,l])=>`<button data-scope="${k}" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border ${state.scope===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}</div>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">${pills}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">แสดง <strong>${filtered.length}</strong> / 30 แถว · คลิกที่ภาพเพื่อขยายเต็มจอ Lightbox</div>
+        </section>
+        <div class="space-y-3">${rowsHtml || '<div class="p-6 text-center text-xs text-[var(--muted-foreground)] bg-[var(--card)] rounded-2xl border border-[var(--border)]">ไม่พบรายการที่ตรงกับคำค้นหา</div>'}</div>`;
+    }
+
+    function renderBoards() {
+      return `<section class="grid grid-cols-1 lg:grid-cols-2 gap-3 min-w-0">${ATLAS_DATA.clusters.map(c => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2 min-w-0">
+          <div class="flex items-center justify-between gap-2"><h2 class="text-sm font-bold">${c.label}</h2><span class="text-xs font-bold text-[var(--muted-foreground)] shrink-0">${c.count} คู่ · 1600px</span></div>
+          <div class="rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] cursor-zoom-in" data-zboard="${c.board}" data-ztitle="${c.label}">
+            <img src="${IMG_DIR}${c.board}" alt="${c.label}" loading="lazy" class="w-full h-auto block" />
+          </div>
+        </div>`).join('')}</section>`;
+    }
+
+    function renderTriage() {
+      const tc = ATLAS_DATA.triage_cases[state.triageIdx];
+      const rev = state.triageRevealed[tc.id] || {};
+      const chosen = state.triageAnswers[tc.id];
+      return `<section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+          ${ATLAS_DATA.triage_cases.map((c, i) => `<button data-tidx="${i}" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${i===state.triageIdx?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':state.triageAnswers[c.id]===c.ans?'border-[var(--success)] text-[var(--success)] bg-[var(--background)]':'border-[var(--border)] bg-[var(--background)]'}">เคส ${i+1}</button>`).join('')}
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5"><h2 class="text-sm font-bold">${tc.title}</h2><p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${tc.chief}</p></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${tc.maneuvers.map((m, mi) => `<button data-tman="${mi}" type="button" class="text-left p-3 rounded-xl border ${rev[mi]?'border-[var(--primary)] bg-[var(--background)]':'border-[var(--border)] bg-[var(--card)]'}"><div class="text-xs font-bold text-[var(--primary)]">${m.label}</div><div class="text-xs mt-1 leading-relaxed ${rev[mi]?'text-[var(--foreground)]':'text-[var(--muted-foreground)]'}">${rev[mi]?m.result:'คลิกเพื่อทำการตรวจข้อนี้'}</div></button>`).join('')}</div>
+        <div class="space-y-1.5">
+          ${tc.options.map((opt, oi) => {
+            let cls = 'border-[var(--border)] bg-[var(--background)]';
+            if (chosen !== undefined) { if (oi === tc.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15'; else if (oi === chosen) cls = 'border-[var(--error)] bg-[var(--error)]/15'; }
+            return `<button data-tans="${oi}" type="button" class="w-full text-left p-3 rounded-xl border text-xs font-semibold ${cls}">${opt}</button>`;
+          }).join('')}
+          ${chosen !== undefined ? `<div class="p-3 rounded-xl border text-xs leading-relaxed ${chosen===tc.ans?'border-[var(--success)] bg-[var(--success)]/10':'border-[var(--error)] bg-[var(--error)]/10'}"><strong>${chosen===tc.ans?'ถูกต้อง!':'ยังไม่ตรง — คำอธิบาย:'}</strong> ${tc.explain}</div>` : ''}
+        </div>
+      </section>`;
+    }
+
+    function renderQuiz() {
+      const qs = ATLAS_DATA.quiz.filter(q => state.quizFilter === 'all' || q.level.toLowerCase() === state.quizFilter);
+      const answered = Object.keys(state.quizAnswers).length;
+      const correct = ATLAS_DATA.quiz.filter(q => state.quizAnswers[q.id] === q.ans).length;
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-bold">Spotter &amp; Trap Quiz (30 ข้อ · NL 1 &amp; NL 2)</div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] font-bold">คะแนน: ${correct} / ${answered}</span>
+              ${[['all','ทั้งหมด'],['nl2','NL 2'],['nl1','NL 1']].map(([k,l])=>`<button data-qf="${k}" type="button" class="px-2.5 py-1 rounded-full border font-bold ${state.quizFilter===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}
+            </div>
+          </div>
+          <div class="space-y-2.5">${qs.map(q => {
+            const c = state.quizAnswers[q.id];
+            return `<div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="flex items-start justify-between gap-2 text-xs font-bold leading-snug"><span>${q.id}. ${q.q}</span><span class="px-2 py-0.5 rounded-full border border-[var(--border)] shrink-0">${q.level}</span></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${q.opts.map((o, oi) => {
+                let cls = 'border-[var(--border)] bg-[var(--card)]';
+                if (c !== undefined) { if (oi === q.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15 font-bold'; else if (oi === c) cls = 'border-[var(--error)] bg-[var(--error)]/15'; }
+                return `<button data-qid="${q.id}" data-qoi="${oi}" type="button" class="text-left px-3 py-2 rounded-lg border text-xs ${cls}">${o}</button>`;
+              }).join('')}</div>
+              ${c !== undefined ? `<div class="text-xs leading-relaxed text-[var(--muted-foreground)] border-t border-[var(--border)] pt-1.5"><strong class="text-[var(--foreground)]">เฉลย:</strong> ${q.why}</div>` : ''}
+            </div>`;
+          }).join('')}</div>
+        </section>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 min-w-0">
+          <h2 class="text-sm font-bold">Cross-Reference Glossary (ครบ ${ATLAS_DATA.meta.canonical_terms_total}/${ATLAS_DATA.meta.canonical_terms_total} คำสำคัญในตัวเลือกข้อสอบจริง)</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${ATLAS_DATA.glossary.map(g => `<div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed"><div class="font-bold text-[var(--primary)]">${g.term}</div><div class="text-[var(--muted-foreground)] mt-0.5">${g.note}</div></div>`).join('')}</div>
+        </section>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2 min-w-0">
+          <h2 class="text-sm font-bold">เอกสารอ้างอิงวิชาการ &amp; Open-Access Citations (DOI / PMCID)</h2>
+          <ul class="space-y-1 text-xs text-[var(--muted-foreground)] leading-relaxed list-disc pl-5">${ATLAS_DATA.references.map(r => `<li><strong class="text-[var(--foreground)]">[${r.id}]</strong> ${r.cite}</li>`).join('')}</ul>
+        </section>`;
+    }
+
+    function openLightbox(src, title, sub, arrowsKey) {
+      const lb = document.getElementById('lightbox');
+      document.getElementById('lbTitle').textContent = title;
+      document.getElementById('lbSub').textContent = sub || '';
+      document.getElementById('lbImg').src = src;
+      const svg = document.getElementById('lbSvg');
+      const arr = arrowsKey ? ATLAS_DATA.arrows[arrowsKey] : null;
+      svg.innerHTML = arr ? arrowSvgMarkup(arr) : '';
+      svg.style.display = (arr && state.arrowsOn) ? 'block' : 'none';
+      const btn = document.getElementById('lbArrowBtn');
+      btn.style.display = arr ? 'inline-flex' : 'none';
+      btn.textContent = state.arrowsOn ? 'ซ่อนลูกศร' : 'เปิดลูกศร';
+      document.getElementById('lbLegend').innerHTML = arr ? arr.map(a => `<span class="px-2 py-0.5 rounded-full border text-xs font-semibold" style="border-color:${a[4]}">${a[5]}</span>`).join('') : '';
+      lb.classList.remove('hidden'); lb.classList.add('flex');
+    }
+
+    function render() {
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.setAttribute('aria-selected', String(active));
+        btn.className = `main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${active?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'}`;
+      });
+      const area = document.getElementById('contentArea');
+      if (state.tab === 'lab3d') { area.innerHTML = renderLab3D(); wireLabEvents(); }
+      else if (state.tab === 'matrix') {
+        area.innerHTML = renderMatrix();
+        const s = document.getElementById('matrixSearch');
+        if (s) s.addEventListener('input', () => { state.search = s.value; const pos = s.selectionStart; render(); const ns = document.getElementById('matrixSearch'); if (ns) { ns.focus(); ns.setSelectionRange(pos, pos); } });
+        document.querySelectorAll('[data-scope]').forEach(b => b.addEventListener('click', () => { state.scope = b.dataset.scope; render(); }));
+        document.querySelectorAll('[data-cl]').forEach(b => b.addEventListener('click', () => { state.cluster = b.dataset.cl; render(); }));
+        document.querySelectorAll('[data-zoom]').forEach(el => el.addEventListener('click', () => openLightbox(`${IMG_DIR}norm_${el.dataset.zoom}.jpg`, el.dataset.ztitle, 'คลิก "ซ่อนลูกศร" เพื่อฝึกจำภาพเปล่า', el.dataset.zoom)));
+      } else if (state.tab === 'boards') {
+        area.innerHTML = renderBoards();
+        document.querySelectorAll('[data-zboard]').forEach(el => el.addEventListener('click', () => openLightbox(`${IMG_DIR}${el.dataset.zboard}`, el.dataset.ztitle, 'บอร์ดสรุปความละเอียดสูง 1600px PNG', null)));
+      } else if (state.tab === 'triage') {
+        area.innerHTML = renderTriage();
+        document.querySelectorAll('[data-tidx]').forEach(b => b.addEventListener('click', () => { state.triageIdx = Number(b.dataset.tidx); render(); }));
+        const tc = ATLAS_DATA.triage_cases[state.triageIdx];
+        document.querySelectorAll('[data-tman]').forEach(b => b.addEventListener('click', () => { state.triageRevealed[tc.id] = state.triageRevealed[tc.id] || {}; state.triageRevealed[tc.id][b.dataset.tman] = true; render(); }));
+        document.querySelectorAll('[data-tans]').forEach(b => b.addEventListener('click', () => { state.triageAnswers[tc.id] = Number(b.dataset.tans); render(); }));
+      } else {
+        area.innerHTML = renderQuiz();
+        document.querySelectorAll('[data-qf]').forEach(b => b.addEventListener('click', () => { state.quizFilter = b.dataset.qf; render(); }));
+        document.querySelectorAll('[data-qid]').forEach(b => b.addEventListener('click', () => { state.quizAnswers[Number(b.dataset.qid)] = Number(b.dataset.qoi); render(); }));
+      }
+      updateRecallBar();
+    }
+
+    document.getElementById('hdrTermCount').textContent = `${ATLAS_DATA.meta.canonical_terms_total}/${ATLAS_DATA.meta.canonical_terms_total} ตัวเลือกสำคัญ`;
+    document.querySelectorAll('.main-tab').forEach(btn => btn.addEventListener('click', () => { state.tab = btn.dataset.tab; render(); }));
+    document.getElementById('toggleArrowBtn').addEventListener('click', () => {
+      state.arrowsOn = !state.arrowsOn;
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrowsOn);
+      document.getElementById('toggleArrowBtn').textContent = state.arrowsOn ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+      document.getElementById('toggleArrowBtn').setAttribute('aria-pressed', String(state.arrowsOn));
+    });
+    document.getElementById('toggleMaskBtn').addEventListener('click', () => {
+      state.maskOn = !state.maskOn;
+      document.getElementById('appRoot').classList.toggle('mask-active', state.maskOn);
+      document.getElementById('toggleMaskBtn').textContent = state.maskOn ? 'Active Recall: เปิด' : 'Active Recall: ปิด';
+      document.getElementById('toggleMaskBtn').setAttribute('aria-pressed', String(state.maskOn));
+      updateRecallBar();
+    });
+    document.getElementById('recallResetBtn').addEventListener('click', () => { document.querySelectorAll('.recall-key.revealed').forEach(el => el.classList.remove('revealed')); updateRecallBar(); });
+    document.addEventListener('click', (e) => { if (state.maskOn && e.target.classList && e.target.classList.contains('recall-key')) { e.target.classList.toggle('revealed'); updateRecallBar(); } });
+    document.getElementById('lbClose').addEventListener('click', () => { const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex'); });
+    document.getElementById('lbArrowBtn').addEventListener('click', () => {
+      state.arrowsOn = !state.arrowsOn;
+      document.getElementById('lbSvg').style.display = state.arrowsOn ? 'block' : 'none';
+      document.getElementById('lbArrowBtn').textContent = state.arrowsOn ? 'ซ่อนลูกศร' : 'เปิดลูกศร';
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrowsOn);
+      document.getElementById('toggleArrowBtn').textContent = state.arrowsOn ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex'); } });
+    window.addEventListener('resize', drawCurrentLab);
+    window.addEventListener('themechange', drawCurrentLab);
+
+    render();
+  </script>
+<script id="oa-bridge">
+(function () {
+  const SLUG = "omfs";
+  function applyTheme(t) {
+    const next = (t === 'dark') ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.classList.toggle('dark', next === 'dark');
+    document.documentElement.classList.toggle('light', next === 'light');
+    try { window.dispatchEvent(new Event('themechange')); } catch (_) {}
+  }
+  let initTheme = 'light';
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    initTheme = sp.get('theme') || window.localStorage.getItem('nl_theme_pref') || 'light';
+  } catch (_) {}
+  applyTheme(initTheme);
+
+  let lastH = 0;
+  function postHeight() {
+    try {
+      if (window.parent === window) return;
+      const root = document.getElementById('appRoot') || document.body;
+      const rectH = Math.ceil(root.getBoundingClientRect().height);
+      const scrollH = Math.ceil(Math.max(root.scrollHeight, rectH));
+      const h = Math.max(760, scrollH + 24);
+      if (Math.abs(h - lastH) > 4) {
+        lastH = h;
+        window.parent.postMessage({ type: 'oa-atlas-height', slug: SLUG, height: h }, '*');
+      }
+    } catch (_) {}
+  }
+  window.addEventListener('message', function (e) {
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'oa-set-theme') {
+      applyTheme(d.theme);
+    } else if (d.type === 'oa-atlas-search') {
+      const mBtn = document.querySelector('[data-tab="matrix"]');
+      if (mBtn && mBtn.getAttribute('aria-selected') !== 'true') mBtn.click();
+      setTimeout(function () {
+        const inp = document.getElementById('matrixSearch');
+        if (inp) {
+          inp.value = String(d.query || '');
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          postHeight();
+        }
+      }, 80);
+    } else if (d.type === 'oa-ping-height') {
+      lastH = 0;
+      postHeight();
+    }
+  });
+  window.addEventListener('load', function () {
+    postHeight();
+    setTimeout(postHeight, 250);
+    setTimeout(postHeight, 900);
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(function () { postHeight(); });
+    ro.observe(document.documentElement);
+    const root = document.getElementById('appRoot');
+    if (root) ro.observe(root);
+  }
+  document.addEventListener('click', function () { setTimeout(postHeight, 160); });
+})();
+</script>
+</body>
+</html>

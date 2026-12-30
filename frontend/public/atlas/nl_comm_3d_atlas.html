@@ -1,0 +1,2470 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Community Dentistry &amp; Biostats — 3D Motion &amp; Visual Decision Atlas (ค้างออก 2570 #12 &amp; #13)</title>
+  <script src="./tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow-x: hidden; background: var(--background); color: var(--foreground); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Thonburi", "Sukhumvit Set", sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .stage3d { display: block; width: 100%; touch-action: none; cursor: grab; background: #0f172a; }
+    .stage3d:active { cursor: grabbing; }
+    .plate-box { position: relative; aspect-ratio: 640 / 440; overflow: hidden; border-radius: 12px; border: 1px solid var(--border); background: #0f172a; cursor: zoom-in; }
+    .hide-arrows .arrow-overlay { opacity: 0; pointer-events: none; }
+    .arrow-overlay { transition: opacity 150ms ease; }
+    .mask-active .recall-key { filter: blur(6px); background: var(--muted); color: transparent; border-radius: 5px; cursor: pointer; user-select: none; padding: 0 3px; transition: filter 150ms ease; }
+    .mask-active .recall-key.revealed { filter: none; background: transparent; color: inherit; }
+  </style>
+<style id="oa-web-theme">
+:root, :root[data-theme="light"], :root.light {
+  color-scheme: light;
+  --background: #f8fafc;
+  --content: #ffffff;
+  --card: #ffffff;
+  --sidebar: #f1f5f9;
+  --card-border: #e2e8f0;
+  --border: #cbd5e1;
+  --foreground: #0f172a;
+  --muted: #e2e8f0;
+  --muted-foreground: #475569;
+  --placeholder: #94a3b8;
+  --code-foreground: #0f172a;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --accent: #0ea5e9;
+  --link: #0284c7;
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+}
+:root[data-theme="dark"], :root.dark {
+  color-scheme: dark;
+  --background: #09090b;
+  --content: #111827;
+  --card: #111827;
+  --sidebar: #0f172a;
+  --card-border: #1e293b;
+  --border: #334155;
+  --foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --placeholder: #64748b;
+  --code-foreground: #e2e8f0;
+  --primary: #38bdf8;
+  --primary-foreground: #09090b;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --accent: #38bdf8;
+  --link: #38bdf8;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --error: #f87171;
+}
+html, body { background: var(--background); color: var(--foreground); margin: 0; padding: 0; overflow-x: hidden; }
+</style>
+</head>
+<body class="min-h-screen antialiased">
+  <div id="appRoot" class="max-w-7xl mx-auto p-2.5 sm:p-4 space-y-3 min-w-0">
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 min-w-0">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+        <div class="space-y-0.5 min-w-0">
+          <h1 class="text-base sm:text-xl font-extrabold leading-tight">Community Dentistry &amp; Biostats — ห้องทดลอง 3D Motion &amp; Visual Decision Atlas (ค้างออก 2570 #12 &amp; #13)</h1>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            ครบ <strong>245 ข้อสอบจริง</strong> (NL 2 = <strong>208</strong> รวมทันตกรรมชุมชน 170 · NL 1 = <strong>37</strong>) · <strong id="hdrTermCount">176/176 ตัวเลือกสำคัญ</strong> · <strong>4 ห้องทดลอง 3D</strong> · 30 คู่ภาพเทียบ (60 ภาพ) · 7 บอร์ด PNG · 8 เคสจริง · 30 ข้อ Spotter Quiz
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold border border-[var(--success)] text-[var(--success)]">Official Atlas · ครบทุกช้อยข้อสอบจริง</span>
+          <button id="toggleArrowBtn" type="button" aria-pressed="true" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">ลูกศรชี้จุด: เปิด</button>
+          <button id="toggleMaskBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">Active Recall: ปิด</button>
+        </div>
+      </div>
+      <nav role="tablist" aria-label="หมวดหมู่ Community 3D Atlas" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+        <button role="tab" data-tab="lab3d" class="main-tab">1. ห้องทดลอง 3D Community (4 Labs)</button>
+        <button role="tab" data-tab="matrix" class="main-tab">2. ตารางเทียบภาพชี้ลูกศร (30)</button>
+        <button role="tab" data-tab="boards" class="main-tab">3. บอร์ด PNG 7 หมวด</button>
+        <button role="tab" data-tab="triage" class="main-tab">4. จำลองเคสชุมชน (8)</button>
+        <button role="tab" data-tab="quiz" class="main-tab">5. Quiz (30) &amp; Glossary/DOI</button>
+      </nav>
+      <div id="recallBar" class="hidden items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+        <span id="recallStats" class="font-semibold"></span>
+        <button id="recallResetBtn" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] font-bold">ซ่อนคำตอบทั้งหมดอีกครั้ง</button>
+      </div>
+    </header>
+
+    <main id="contentArea" class="space-y-3 min-w-0"></main>
+  </div>
+
+  <div id="lightbox" class="hidden fixed inset-0 z-50 bg-black/85 items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-5xl w-full max-h-[94vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between gap-2 p-3 border-b border-[var(--border)]">
+        <div class="min-w-0"><div id="lbTitle" class="text-sm font-bold truncate"></div><div id="lbSub" class="text-xs text-[var(--muted-foreground)] truncate"></div></div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="lbArrowBtn" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">ซ่อนลูกศร</button>
+          <button id="lbClose" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--background)]">ปิด</button>
+        </div>
+      </div>
+      <div class="p-3 overflow-auto flex-1 flex flex-col items-center gap-2 bg-[#0f172a]">
+        <div class="relative w-full max-w-4xl">
+          <img id="lbImg" alt="Zoomed plate" class="w-full h-auto block rounded-xl" />
+          <svg id="lbSvg" viewBox="0 0 640 440" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
+        </div>
+        <div id="lbLegend" class="flex flex-wrap justify-center gap-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ATLAS_DATA = {
+  "meta": {
+    "title": "Community Dentistry & Biostats — 3D Motion & Visual Decision Atlas (ค้างออก 2570 #12 & #13)",
+    "version": "v1-review",
+    "exam_questions_covered": 245,
+    "nl2_count": 208,
+    "nl2_comm_cat": 170,
+    "nl1_count": 37,
+    "overdue_2570_topics": 2,
+    "rows_count": 30,
+    "plates_count": 60,
+    "boards_count": 7,
+    "canonical_terms_total": 176,
+    "canonical_terms_missing": []
+  },
+  "clusters": [
+    {
+      "id": "c1",
+      "label": "1. Ottawa (5+AEM), Nutbeam, Rose & Prevention",
+      "board": "comm_board_1_promo_ottawa_rose.webp",
+      "count": 4
+    },
+    {
+      "id": "c2",
+      "label": "2. [ค้าง #12] DMFT, Age-Strat., CPI & Dean's",
+      "board": "comm_board_2_indices_overdue12.webp",
+      "count": 5
+    },
+    {
+      "id": "c3",
+      "label": "3. 2x2 Sn/Sp (Q#2188), PPV, RR/OR & 95% CI",
+      "board": "comm_board_3_biostats_screening.webp",
+      "count": 5
+    },
+    {
+      "id": "c4",
+      "label": "4. [ค้าง #13] UCS, SSS 900฿, CSMBS & Econ",
+      "board": "comm_board_4_healthsys_overdue13.webp",
+      "count": 4
+    },
+    {
+      "id": "c5",
+      "label": "5. Water F <=0.7 ppm, PTD, 2-2-2 & Sealant",
+      "board": "comm_board_5_fluoride_222.webp",
+      "count": 4
+    },
+    {
+      "id": "c6",
+      "label": "6. Spaulding, Geobacillus, PEP & 4-Handed",
+      "board": "comm_board_6_infection_ergo_special.webp",
+      "count": 4
+    },
+    {
+      "id": "c7",
+      "label": "7. HBM/MI/OARS, Sampling, Skew & 13/13 Cutoffs",
+      "board": "comm_board_7_behavior_golden.webp",
+      "count": 4
+    }
+  ],
+  "arrows": {
+    "cm_c1_ott": [],
+    "cm_c1_2096": [
+      [
+        50,
+        32,
+        18,
+        82,
+        "#4ade80",
+        "Ban/regulate = Public Policy!"
+      ]
+    ],
+    "cm_c1_nut": [],
+    "cm_c1_crfa": [],
+    "cm_c1_ros": [],
+    "cm_c1_4097": [
+      [
+        44,
+        62,
+        18,
+        82,
+        "#f87171",
+        "Critical pH = 5.5!"
+      ],
+      [
+        66,
+        38,
+        82,
+        20,
+        "#4ade80",
+        "Shift curve = Population!"
+      ]
+    ],
+    "cm_c1_lvl": [],
+    "cm_c1_3796": [
+      [
+        52,
+        52,
+        18,
+        82,
+        "#fbbf24",
+        "Early Dx = Secondary Prev!"
+      ]
+    ],
+    "cm_c2_dmft": [],
+    "cm_c2_188": [
+      [
+        48,
+        52,
+        18,
+        82,
+        "#f87171",
+        "NOT D in WHO DMFT!"
+      ],
+      [
+        64,
+        52,
+        82,
+        20,
+        "#4ade80",
+        "Only DENTINAL caries = D!"
+      ]
+    ],
+    "cm_c2_age": [],
+    "cm_c2_4042": [
+      [
+        52,
+        34,
+        18,
+        82,
+        "#fbbf24",
+        "Cavitation = d in dmft!"
+      ],
+      [
+        48,
+        56,
+        82,
+        20,
+        "#38bdf8",
+        "Stratify by age!"
+      ]
+    ],
+    "cm_c2_cpi": [],
+    "cm_c2_cpitn": [],
+    "cm_c2_ohis": [],
+    "cm_c2_4524": [
+      [
+        52,
+        34,
+        18,
+        82,
+        "#38bdf8",
+        "Plaque thickness @ margin!"
+      ]
+    ],
+    "cm_c2_4519": [
+      [
+        46,
+        36,
+        18,
+        82,
+        "#fbbf24",
+        "Symmetric white/brown!"
+      ],
+      [
+        58,
+        52,
+        82,
+        20,
+        "#f87171",
+        "Score 2 worst teeth!"
+      ]
+    ],
+    "cm_c2_dean": [],
+    "cm_c3_2188": [
+      [
+        32,
+        32,
+        18,
+        82,
+        "#4ade80",
+        "TP=90 (Gold+)"
+      ],
+      [
+        32,
+        62,
+        82,
+        82,
+        "#f87171",
+        "FN=10 -> Missed disease!"
+      ]
+    ],
+    "cm_c3_snsp": [],
+    "cm_c3_ppv": [],
+    "cm_c3_val": [],
+    "cm_c3_des": [],
+    "cm_c3_pyr": [],
+    "cm_c3_ci": [],
+    "cm_c3_p": [],
+    "cm_c3_st": [],
+    "cm_c3_sc": [],
+    "cm_c4_ins": [],
+    "cm_c4_pol": [],
+    "cm_c4_brad": [],
+    "cm_c4_eval": [],
+    "cm_c4_pcu": [],
+    "cm_c4_eth": [],
+    "cm_c4_econ": [],
+    "cm_c4_don": [],
+    "cm_c5_wf": [],
+    "cm_c5_calc": [],
+    "cm_c5_222": [],
+    "cm_c5_ppm": [],
+    "cm_c5_seal": [],
+    "cm_c5_4681": [
+      [
+        30,
+        32,
+        18,
+        82,
+        "#38bdf8",
+        "E1/E2 -> F varnish!"
+      ],
+      [
+        74,
+        32,
+        82,
+        82,
+        "#4ade80",
+        "Deep fissure -> Sealant!"
+      ]
+    ],
+    "cm_c5_1137": [
+      [
+        48,
+        72,
+        18,
+        82,
+        "#4ade80",
+        "Salivary buffer pH test!"
+      ],
+      [
+        48,
+        32,
+        82,
+        20,
+        "#fbbf24",
+        "Flow <0.7 stim = LOW!"
+      ]
+    ],
+    "cm_c5_sal": [],
+    "cm_c6_sp": [],
+    "cm_c6_bio": [],
+    "cm_c6_pep": [],
+    "cm_c6_wst": [],
+    "cm_c6_erg": [],
+    "cm_c6_grp": [],
+    "cm_c6_lc": [],
+    "cm_c6_3887": [
+      [
+        48,
+        32,
+        18,
+        82,
+        "#c084fc",
+        "Stop mom->baby S. mutans!"
+      ]
+    ],
+    "cm_c7_beh": [],
+    "cm_c7_mi": [],
+    "cm_c7_smp": [],
+    "cm_c7_conf": [],
+    "cm_c7_dstat": [],
+    "cm_c7_th": [],
+    "cm_c7_gold": [],
+    "cm_c7_2188b": [
+      [
+        32,
+        32,
+        18,
+        82,
+        "#4ade80",
+        "Sn=90% Sp=87.5% FN=10!"
+      ]
+    ]
+  },
+  "rows": [
+    {
+      "id": 1,
+      "cluster": "c1",
+      "scope": "nl2",
+      "title": "1. Ottawa Charter (5 Actions + AEM) & Healthy Public Policy (Q#2096 E-Cig)",
+      "nl_tag": "NL 2 Q#2096 Policy!",
+      "left_key": "cm_c1_ott",
+      "left_cap": "Ottawa Charter 5 กลยุทธ์ (Policy · Environment · Community · Skill · Reorient) + AEM",
+      "left_arrows": [],
+      "right_key": "cm_c1_2096",
+      "right_cap": "ภาพจริง NL 2 2569 Q#2096: บุหรี่ไฟฟ้า Gen 5 Toy Pod -> นโยบายสาธารณะ!",
+      "right_arrows": [
+        [
+          50,
+          32,
+          18,
+          82,
+          "#4ade80",
+          "Ban/regulate = Public Policy!"
+        ]
+      ],
+      "key_l": "Ottawa Charter (5 ข้อ): Policy (ภาษีน้ำตาล/แบนบุหรี่ไฟฟ้า Q#2096!), Environment, Community, Personal Skills, Reorient!",
+      "key_r": "AEM (3 บทบาท): Advocate (ผลักดันนโยบาย) · Enable (เสริมพลัง) · Mediate (ไกล่เกลี่ยประสานภาคี)!",
+      "trap": "ถ้าสอนวิธีแปรงฟันอย่างเดียว = Develop Personal Skills (ไม่ใช่ Healthy Public Policy!)"
+    },
+    {
+      "id": 2,
+      "cluster": "c1",
+      "scope": "nl2",
+      "title": "2. Nutbeam (1998) Outcome Model & Common Risk Factor Approach",
+      "nl_tag": "NL 2 · Nutbeam!",
+      "left_key": "cm_c1_nut",
+      "left_cap": "3 ระดับผลลัพธ์ Nutbeam: Promotion Actions -> Intermediate (พฤติกรรม!) -> Health",
+      "left_arrows": [],
+      "right_key": "cm_c1_crfa",
+      "right_cap": "Common Risk Factor Approach (CRFA): คุมน้ำตาล/บุหรี่ครั้งเดียวได้ทั้งปากและกาย!",
+      "right_arrows": [],
+      "key_l": "Nutbeam Intermediate Outcome = พฤติกรรม/สิ่งแวดล้อมสุขภาพดี (เช่น ประเมิน พฤติกรรมถวายน้ำปานะแก่พระสงฆ์!)",
+      "key_r": "Common Risk Factor Approach: คุมปัจจัยร่วม (น้ำตาล, บุหรี่, เหล้า) ป้องกันได้ทั้งโรคช่องปากและ NCDs!",
+      "trap": "Final Health Outcome = DMFT ลดลง / คุณภาพชีวิตดีขึ้น (ไม่ใช่ ตัววัดพฤติกรรมระยะกลาง!)"
+    },
+    {
+      "id": 3,
+      "cluster": "c1",
+      "scope": "nl2",
+      "title": "3. Rose's Strategy: Population Approach vs High-Risk Strategy",
+      "nl_tag": "NL 2 · Rose Strategy",
+      "left_key": "cm_c1_ros",
+      "left_cap": "เทียบ Population (เลื่อนกราฟทั้งประชากร!) vs High-Risk (คัดกรองเฉพาะหาง!)",
+      "left_arrows": [],
+      "right_key": "cm_c1_4097",
+      "right_cap": "ภาพจริง NL 1 2564 Q#4097: Stephan Curve (Population ลดความถี่น้ำตาลทั้งโรงเรียน!)",
+      "right_arrows": [
+        [
+          44,
+          62,
+          18,
+          82,
+          "#f87171",
+          "Critical pH = 5.5!"
+        ],
+        [
+          66,
+          38,
+          82,
+          20,
+          "#4ade80",
+          "Shift curve = Population!"
+        ]
+      ],
+      "key_l": "Population Strategy: เลื่อนกราฟความเสี่ยง ทั้งประชากร (เช่น Water fluoridation, ภาษีน้ำตาล) · เกิด Prevention paradox!",
+      "key_r": "High-Risk Strategy: เจาะกลุ่มปลายหาง (เช่น Sealant, 38% SDF, 5% NaF varnish เฉพาะเด็กผุสูง!)",
+      "trap": "ข้อสอบถาม 'ยั่งยืนและลดจำนวนผู้ป่วยใหม่ได้มากสุด' = Population Strategy!"
+    },
+    {
+      "id": 4,
+      "cluster": "c1",
+      "scope": "both",
+      "title": "4. Leavell & Clark: Primary vs Secondary vs Tertiary Prevention",
+      "nl_tag": "NL 1 & NL 2 Levels",
+      "left_key": "cm_c1_lvl",
+      "left_cap": "เทียบ 3 ระดับป้องกัน (+ Primordial): ก่อนเป็นโรค vs ตรวจพบเร็ว vs ฟื้นฟู!",
+      "left_arrows": [],
+      "right_key": "cm_c1_3796",
+      "right_cap": "ภาพจริง NL 1 2565 Q#3796: ตรวจคัดกรองมะเร็งลิ้นระยะแรก (Secondary Prevention!)",
+      "right_arrows": [
+        [
+          52,
+          52,
+          18,
+          82,
+          "#fbbf24",
+          "Early Dx = Secondary Prev!"
+        ]
+      ],
+      "key_l": "Primary = ยังไม่เป็นโรค (Sealant, Water F, 2-2-2) · Secondary = ตรวจพบเร็ว/รีบอุด (คัดกรองมะเร็ง Q#3796, อุดฟัน, SRP)!",
+      "key_r": "Tertiary = ฟื้นฟูสมรรถภาพ/กันพิการ (RCT, RPD, Complete denture)!",
+      "trap": "การ อุดฟันระยะแรก / Sealant ต่างกัน: Sealant ป้องกัน = Primary · อุดฟัน รักษาเร็ว = Secondary!"
+    },
+    {
+      "id": 5,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "5. [ค้าง 2570 #12] WHO DMFT / dmft: D = Dentinal Caries ONLY (NO White Spot!)",
+      "nl_tag": "ค้าง 2570 #12 · DMFT!",
+      "left_key": "cm_c2_dmft",
+      "left_cap": "กฎนับ WHO DMFT: White spot = Sound (0)! Recurrent caries = D! สูงสุด 28/32!",
+      "left_arrows": [],
+      "right_key": "cm_c2_188",
+      "right_cap": "ภาพจริง NL 2 Q#188: White Spot 18 เดือน (ห้ามนับเป็น D ใน WHO DMFT!)",
+      "right_arrows": [
+        [
+          48,
+          52,
+          18,
+          82,
+          "#f87171",
+          "NOT D in WHO DMFT!"
+        ],
+        [
+          64,
+          52,
+          82,
+          20,
+          "#4ade80",
+          "Only DENTINAL caries = D!"
+        ]
+      ],
+      "key_l": "ค้าง 2570 #12: ใน WHO DMFT: D = Dentinal caries (เป็นรู/พื้นนิ่ม) เท่านั้น! — White spot (Q#188) = Sound (0)!",
+      "key_r": "ฟันซี่เดียวที่มี วัสดุอุด + ผุซ้ำ = นับเป็น D ตัวเดียว (ห้ามนับทั้ง D และ F!) · 1 ซี่ = สูงสุด 1 คะแนน!",
+      "trap": "เทียบ Q#4042 (เป็นรูน้ำตาลในเนื้อฟัน) -> นับ d! · ต่างจาก DMFS ที่นับเป็น ด้าน (Surface)!"
+    },
+    {
+      "id": 6,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "6. [ค้าง 2570 #12] Age-Stratified DMFT & พระสงฆ์ผุสูง (น้ำปานะหวาน!)",
+      "nl_tag": "ค้าง 2570 #12 · Monks!",
+      "left_key": "cm_c2_age",
+      "left_cap": "กลุ่มอายุมาตรฐาน WHO (5 · 12 · 15 · 35–44 · 65–74) & กฎ Age-Stratified!",
+      "left_arrows": [],
+      "right_key": "cm_c2_4042",
+      "right_cap": "ภาพจริง NL 1 2564 Q#4042: ECC 3 ขวบ (ตัวอย่างความถี่น้ำตาล -> d ใน dmft!)",
+      "right_arrows": [
+        [
+          52,
+          34,
+          18,
+          82,
+          "#fbbf24",
+          "Cavitation = d in dmft!"
+        ],
+        [
+          48,
+          56,
+          82,
+          20,
+          "#38bdf8",
+          "Stratify by age!"
+        ]
+      ],
+      "key_l": "ค้าง 2570 #12: เปรียบเทียบ DMFT ระหว่างพระสงฆ์กับค่าเฉลี่ยชาติ -> ต้องจำแนกตามช่วงอายุ (Age-Stratified) เสมอ! (อายุต่าง = เทียบตรงๆ ผิด!)",
+      "key_r": "สาเหตุฟันผุสูงในพระสงฆ์ = ความถี่ การดื่มน้ำปานะหวาน (Stephan curve ต่ำกว่า pH 5.5 ซ้ำทั้งบ่าย!)",
+      "trap": "กลุ่มอายุ Global Benchmark ที่ WHO ใช้เทียบฟันผุทั่วโลกคือ 12 ปี!"
+    },
+    {
+      "id": 7,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "7. [ค้าง 2570 #12] WHO CPI Ball-Tip Probe (3.5–5.5 mm · 20 g) & Codes 0–4!",
+      "nl_tag": "ค้าง 2570 #12 · CPI Probe!",
+      "left_key": "cm_c2_cpi",
+      "left_cap": "สเปก WHO CPI Probe (หัวกลม 0.5 mm · แถบดำ 3.5–5.5 mm · แรงกด <=20 g!)",
+      "left_arrows": [],
+      "right_key": "cm_c2_cpitn",
+      "right_cap": "เกณฑ์บันทึก Index Teeth (10 ซี่ในผู้ใหญ่ · 6 Sextants!) — คะแนนสูงสุดใน Sextant",
+      "right_arrows": [],
+      "key_l": "WHO CPI Probe: หัวกลม 0.5 mm, แถบดำ 3.5–5.5 mm, แรงกด <=20 g · 0 ปกติ, 1 เลือด, 2 หินปูน, 3 (4–5 mm เห็นแถบครึ่งเดียว), 4 (>=6 mm จมมิด!)",
+      "key_r": "เด็ก <15 ปี = ห้ามบันทึก Code 3–4 (กัน Pseudo-pocket!) · ผู้ใหญ่ตรวจ 6 Sextants (10 Index teeth)!",
+      "trap": "ถ้าใน Sextant นั้นมีทั้งซี่ Code 1 และ Code 3 -> ให้บันทึก คะแนนสูงสุด (Code 3) ของ Sextant!"
+    },
+    {
+      "id": 8,
+      "cluster": "c2",
+      "scope": "nl2",
+      "title": "8. OHI-S (6 Teeth) · Silness-Loe PI (No Dye!) vs Loe-Silness GI vs O'Leary %",
+      "nl_tag": "NL 2 · Hygiene Indices",
+      "left_key": "cm_c2_ohis",
+      "left_cap": "เทียบ OHI-S (DI-S + CI-S) vs PI (ความหนา ไม่ย้อมสี!) vs O'Leary (% ที่คอฟัน)",
+      "left_arrows": [],
+      "right_key": "cm_c2_4524",
+      "right_cap": "ภาพจริง NL 1 2563 Q#4524: คราบพลัคคอฟัน (วัดด้วย Silness-Loe PI / O'Leary %!)",
+      "right_arrows": [
+        [
+          52,
+          34,
+          18,
+          82,
+          "#38bdf8",
+          "Plaque thickness @ margin!"
+        ]
+      ],
+      "key_l": "OHI-S = DI-S + CI-S (0–6) บน 6 ซี่: บน Buccal (16,26) · ล่าง Lingual (36,46) · หน้า 11,31 Labial!",
+      "key_r": "Silness-Loe PI = วัด ความหนา ของพลัค (ไม่ย้อมสี!) · O'Leary % = ย้อมสี นับ 4 ด้าน/ซี่ (เป้า <10–20%!)",
+      "trap": "ข้อสอบ Loe-Silness GI: Code 2 = มีเลือดออกเมื่อ Probe (BOP) · Code 3 = เลือดออกเอง!"
+    },
+    {
+      "id": 9,
+      "cluster": "c2",
+      "scope": "both",
+      "title": "9. Dean's Fluorosis Index (0–4 · 2 Worst Teeth!) & CFI > 0.6 (Q#4519)",
+      "nl_tag": "NL 1 Q#4519 / NL 2 CFI",
+      "left_key": "cm_c2_4519",
+      "left_cap": "ภาพจริง NL 1 2563 Q#4519: Dental Fluorosis สมมาตรทั้งปาก (ให้คะแนน 2 ซี่แย่สุด!)",
+      "left_arrows": [
+        [
+          46,
+          36,
+          18,
+          82,
+          "#fbbf24",
+          "Symmetric white/brown!"
+        ],
+        [
+          58,
+          52,
+          82,
+          20,
+          "#f87171",
+          "Score 2 worst teeth!"
+        ]
+      ],
+      "right_key": "cm_c2_dean",
+      "right_cap": "เกณฑ์ Dean's Index (0, 0.5, 1, 2, 3 น้ำตาล, 4 หลุม Pitting!) & CFI > 0.6!",
+      "right_arrows": [],
+      "key_l": "Dean's Index: 2 (ขาว 25–50%), 3 Moderate (สีน้ำตาล), 4 Severe (หลุม Pitting!) · ใช้ 2 ซี่ที่รุนแรงสุด (เอาคะแนนต่ำกว่าในคู่นั้น!)",
+      "key_r": "CFI (Community Fluorosis Index) > 0.6 = ปัญหาสาธารณสุข (เช่น น้ำดื่ม F > 0.7 ppm!) · ฟลูออโรซิส สมมาตรทั้ง 2 ข้าง!",
+      "trap": "ถ้าพบจุดขาวเฉพาะ 1–2 ซี่ ไม่สมมาตร = สงสัย Enamel hypoplasia / Turner's tooth (ไม่ใช่ Fluorosis!)"
+    },
+    {
+      "id": 10,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "10. 2x2 Screening: Sensitivity (SnNOut!) vs Specificity (SpPIn!) (Q#2188!)",
+      "nl_tag": "NL 2 Q#2188 (REAL 2x2!)",
+      "left_key": "cm_c3_2188",
+      "left_cap": "ภาพจริง NL 2 2569 Q#2188: ตาราง 2x2 จริง (TP=90 · FP=50 · FN=10 · TN=350!)",
+      "left_arrows": [
+        [
+          32,
+          32,
+          18,
+          82,
+          "#4ade80",
+          "TP=90 (Gold+)"
+        ],
+        [
+          32,
+          62,
+          82,
+          82,
+          "#f87171",
+          "FN=10 -> Missed disease!"
+        ]
+      ],
+      "right_key": "cm_c3_snsp",
+      "right_cap": "สูตร Sn = TP/(TP+FN) (90%!) · Sp = TN/(TN+FP) (87.5%!) & SnNOut / SpPIn",
+      "right_arrows": [],
+      "key_l": "Q#2188 จริง! TP=90, FP=50, FN=10, TN=350 -> Sn = 90/100 = 90%, Sp = 350/400 = 87.5%, ป่วยจริงแต่ตรวจลบ = FN (10)!",
+      "key_r": "SnNOut = Sensitivity สูง ใช้ คัดกรอง (Screening) ไม่ให้หลุด · SpPIn = Specificity สูง ใช้ ยืนยัน (Confirm)!",
+      "trap": "การ ลดจุดตัด (Cutoff) จะเพิ่ม Sensitivity แต่ลด Specificity (Trade-off เสมอ!)"
+    },
+    {
+      "id": 11,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "11. PPV & NPV Shift With Prevalence! + Reliability (Cohen's Kappa >0.80)",
+      "nl_tag": "NL 2 · PPV / Kappa",
+      "left_key": "cm_c3_ppv",
+      "left_cap": "ผลของ Prevalence ต่อ PPV/NPV (Sn & Sp คงที่! ไม่ขึ้นกับ Prevalence!)",
+      "left_arrows": [],
+      "right_key": "cm_c3_val",
+      "right_cap": "เทียบ Validity (Accuracy = แม่น!) vs Reliability (Precision = แน่นอน/ทำซ้ำได้!)",
+      "right_arrows": [],
+      "key_l": "Prevalence เพิ่ม -> PPV เพิ่ม · NPV ลด! (ส่วน Sn & Sp คงที่ ไม่ขึ้นกับ Prevalence!)",
+      "key_r": "Cohen's Kappa = วัด Reliability ที่หักโอกาสเดาบังเอิญออกแล้ว (>0.80 ดีเยี่ยม — ต้อง Calibrate ก่อนสำรวจ!)",
+      "trap": "ความสอดคล้องคงที่แต่พลาดเป้าเดียวกัน = Reliable สูง แต่ Valid ต่ำ (มี Systematic bias!)"
+    },
+    {
+      "id": 12,
+      "cluster": "c3",
+      "scope": "both",
+      "title": "12. Study Design Hierarchy: RCT > Cohort (RR!) > Case-Control (OR!) > Cross-Sec",
+      "nl_tag": "NL 1 & NL 2 Biostats",
+      "left_key": "cm_c3_des",
+      "left_cap": "เทียบ 4 รูปแบบวิจัย: ทิศทางเวลา · ตัวชี้วัด (RR vs OR!) · จุดแข็ง/ข้อจำกัด",
+      "left_arrows": [],
+      "right_key": "cm_c3_pyr",
+      "right_cap": "พีระมิดหลักฐาน & Incidence vs Prevalence (Chronic Disease = High Prev!)",
+      "right_arrows": [],
+      "key_l": "Cohort = หา Incidence & Relative Risk (RR) · Case-Control = เหมาะกับ โรคหายาก, หาได้แค่ Odds Ratio (OR)!",
+      "key_r": "Cross-sectional = ภาพตัดขวาง (Prevalence อย่างเดียว บอกเหตุก่อนผลไม่ได้!) · Meta-analysis / SR = หลักฐานสูงสุด!",
+      "trap": "ข้อสอบหลอก: การเอา Prevalence ไปคำนวณ RR หรือ Incidence = ผิด!"
+    },
+    {
+      "id": 13,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "13. RR / OR & 95% CI Rule (คร่อม 1.0 = NS!) + ARR / NNT Calculation",
+      "nl_tag": "NL 2 · 95% CI Rule!",
+      "left_key": "cm_c3_ci",
+      "left_cap": "กฎตีความ 95% CI: Ratio (RR/OR) ห้ามคร่อม 1.0 | Mean Diff ห้ามคร่อม 0!",
+      "left_arrows": [],
+      "right_key": "cm_c3_p",
+      "right_cap": "ตารางตัดสิน Type I (alpha) vs Type II (beta) Error & Power (1 - beta)!",
+      "right_arrows": [],
+      "key_l": "95% CI ของ RR / OR คร่อม 1.0 = ไม่มีนัยสำคัญ (p >= 0.05)! · Mean difference คร่อม 0 = ไม่มีนัยสำคัญ!",
+      "key_r": "NNT = 1 / ARR (ปัดขึ้นเสมอ!) · Power (1-β) เป้า >=80% เพิ่มได้โดย เพิ่มขนาดตัวอย่าง (n)!",
+      "trap": "Type I (α) = False positive (ทักว่าต่างทั้งที่ไม่ต่าง!) · Type II (β) = False negative (พลาดของจริง!)"
+    },
+    {
+      "id": 14,
+      "cluster": "c3",
+      "scope": "nl2",
+      "title": "14. เลือกสถิติให้ตรงชนิดข้อมูล: Chi-Square · t-Test · ANOVA · Non-Parametric",
+      "nl_tag": "NL 2 · Stat Tests!",
+      "left_key": "cm_c3_st",
+      "left_cap": "ผังเลือกสถิติเปรียบเทียบ: Categorical (Chi-sq) vs Continuous (t-test / ANOVA)!",
+      "left_arrows": [],
+      "right_key": "cm_c3_sc",
+      "right_cap": "4 ระดับมาตราข้อมูล (NOIR): Nominal · Ordinal · Interval · Ratio & Correlation",
+      "right_arrows": [],
+      "key_l": "นับร้อยละ/Yes-No -> Chi-square (Paired = McNemar) · ตัวเลขปกติ 2 กลุ่ม -> t-test · >=3 กลุ่ม -> ANOVA!",
+      "key_r": "ข้อมูลเบ้/อันดับ (Ordinal เช่น CPI / Dean's): ใช้ Median + IQR และ Mann-Whitney U / Wilcoxon / Kruskal-Wallis!",
+      "trap": "ตาราง Chi-square ที่ Expected count < 5 -> เปลี่ยนไปใช้ Fisher's exact test!"
+    },
+    {
+      "id": 15,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "15. [ค้าง 2570 #13] 3 กองทุนไทย: UCS (บัตรทอง) · SSS (900฿/ปี!) · CSMBS",
+      "nl_tag": "ค้าง 2570 #13 · 900 THB!",
+      "left_key": "cm_c4_ins",
+      "left_cap": "เทียบสิทธิทันตกรรมไทย 3 กองทุน (UCS · SSS 900฿ + ฟันเทียม 5 ปี · CSMBS)",
+      "left_arrows": [],
+      "right_key": "cm_c4_pol",
+      "right_cap": "2 กฎทองข้อสอบ [ค้าง 2570 #13]: เก็บข้อมูลสิทธิ & ห้ามลดโครงการป้องกันเด็ก!",
+      "right_arrows": [],
+      "key_l": "ค้าง 2570 #13: UCS (บัตรทอง) ครอบคลุม อุด ราก ถอน ขูด ป้องกัน ฟันเทียม · SSS (ประกันสังคม) = 900 บาท/ปี (ฟันเทียมอะคริลิกแยกทุก 5 ปี!) · CSMBS = เบิกตรง รพ.รัฐ!",
+      "key_r": "เก็บข้อมูลสิทธิการรักษา = สัมภาษณ์ + สอบถาม/ตรวจสถานพยาบาล · เมื่อฟันผุเริ่มลดลง ห้ามลดโครงการป้องกันเด็ก!",
+      "trap": "ข้อสอบ Capitation (เหมาจ่ายรายหัว) = คุมงบได้ดี/เน้นป้องกัน · Fee-for-service = เสี่ยงทำเกินจำเป็น!"
+    },
+    {
+      "id": 16,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "16. Bradshaw's 4 Needs & Project Planning (SMART · Input/Process/Output/Outcome)",
+      "nl_tag": "NL 2 · Planning Cycle",
+      "left_key": "cm_c4_brad",
+      "left_cap": "เทียบ Bradshaw 4 Needs (Normative = หมอตัดสิน · Felt = อยาก · Expressed = มาขอ!)",
+      "left_arrows": [],
+      "right_key": "cm_c4_eval",
+      "right_cap": "5 ระยะประเมินผลโครงการ: Input -> Process -> Output -> Outcome -> Impact!",
+      "right_arrows": [],
+      "key_l": "Normative = หมอ/เกณฑ์วัด · Felt = รู้สึกอยาก · Expressed (Demand) = มาเข้าคิวขอรับบริการ · Comparative = เทียบ 2 ชุมชน!",
+      "key_r": "Logic Model: Input (งบ/คน) -> Process (จัดกิจกรรม) -> Output (จำนวนที่ทำได้) -> Outcome (พฤติกรรมเปลี่ยน) -> Impact (DMFT ลด!)",
+      "trap": "การนับ 'จำนวนเด็กที่ได้รับการเคลือบหลุมร่องฟัน 300 คน' = Output (ไม่ใช่ Impact!)"
+    },
+    {
+      "id": 17,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "17. Thai Primary Care System (CUP · รพ.สต.) & Dental Public Health Team",
+      "nl_tag": "NL 2 · Health System",
+      "left_key": "cm_c4_pcu",
+      "left_cap": "โครงสร้างบริการทันตกรรมไทย (รพ.สต. -> รพช. -> รพท. -> รพศ.) & CUP",
+      "left_arrows": [],
+      "right_key": "cm_c4_eth",
+      "right_cap": "หลักประเมินจัดลำดับปัญหา (Priority Matrix: Magnitude · Severity · Vuln. · Cost)",
+      "right_arrows": [],
+      "key_l": "เครือข่าย CUP: รพ.สต. (ส่งเสริมป้องกัน/ปฐมภูมิ) -> รพช./รพท. (ทันตกรรมทั่วไป/ทุติยภูมิ) -> รพศ./รพ.มหาวิทยาลัย (ตติยภูมิ/เฉพาะทาง)!",
+      "key_r": "จัดลำดับปัญหาชุมชน 4 เกณฑ์: ขนาด (Magnitude), ความรุนแรง (Severity), ความยากง่ายแก้ได้ (Feasibility), ความสนใจชุมชน!",
+      "trap": "หลัก จริยธรรมการส่งต่อ (Referral): เกินขีดความสามารถ -> ส่งต่อระดับสูงกว่าทันทีพร้อมประวัติครบถ้วน!"
+    },
+    {
+      "id": 18,
+      "cluster": "c4",
+      "scope": "nl2",
+      "title": "18. Health Economics (CEA · CUA · CBA) & Quality (Donabedian Structure-Process-Outcome)",
+      "nl_tag": "NL 2 · Health Econ",
+      "left_key": "cm_c4_econ",
+      "left_cap": "เทียบ 4 การวิเคราะห์เศรษฐศาสตร์: CMA · CEA · CUA (QALY!) · CBA (บาท/บาท!)",
+      "left_arrows": [],
+      "right_key": "cm_c4_don",
+      "right_cap": "Donabedian 3 มิติคุณภาพ: Structure -> Process -> Outcome",
+      "right_arrows": [],
+      "key_l": "ท่องง่าย: CEA = บาทต่อ DMFT ที่ลดได้ · CUA = บาทต่อ QALY / DALY · CBA = บาท เทียบ บาท!",
+      "key_r": "Donabedian 3 มิติคุณภาพ: Structure (เครื่องมือ/คน) -> Process (ขั้นตอนการรักษา) -> Outcome (ผลลัพธ์คนไข้)!",
+      "trap": "การเทียบ 'โครงการเคลือบหลุมร่องฟัน (ฟัน) กับ โครงการวัคซีน (ปอด)' ต้องใช้ CUA (QALY/DALY)!"
+    },
+    {
+      "id": 19,
+      "cluster": "c5",
+      "scope": "both",
+      "title": "19. Water Fluoride ไทย <=0.7 ppm (RO Defluor.) & PTD = 5 mg F/kg (ให้นม/Ca2+!)",
+      "nl_tag": "NL 2 · <=0.7 ppm & PTD",
+      "left_key": "cm_c5_wf",
+      "left_cap": "เกณฑ์น้ำบริโภคไทย (<=0.7 ppm!) — ต้มน้ำยิ่งเข้มข้น! แก้ด้วย Reverse Osmosis (RO)!",
+      "left_arrows": [],
+      "right_key": "cm_c5_calc",
+      "right_cap": "ตัวอย่างคำนวณ PTD (เด็ก 20 kg = 100 mg F) & ปริมาณยาสีฟัน 1,000–1,500 ppm!",
+      "right_arrows": [],
+      "key_l": "น้ำดื่มไทย <= 0.7 ppm F (ห้ามต้ม! เพราะน้ำระเหยทำให้ F- เข้มข้นขึ้น -> แก้ด้วย Reverse Osmosis (RO)!)",
+      "key_r": "PTD = 5 mg F / kg (เด็ก 20 kg = 100 mg F ≈ ยาสีฟัน 1,000 ppm 1 หลอด 100 g!) -> ให้ดื่มนม (Ca2+) ทันที! (>=5 mg/kg ส่ง ER!)",
+      "trap": "กลไกหลักของ Fluoride ป้องกันฟันผุยุคใหม่ = Topical post-eruptive (Remineralization + Fluorapatite pH 4.5)!"
+    },
+    {
+      "id": 20,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "20. สูตรแปรงฟัน 2-2-2 & ความเข้มข้น Fluoride (Varnish · APF · SDF!)",
+      "nl_tag": "NL 2 · สูตร 2-2-2!",
+      "left_key": "cm_c5_222",
+      "left_cap": "สูตรทองคำ สธ. 2-2-2 (แปรง 2 ครั้ง · นาน 2 นาที · งดอาหาร/น้ำ 2 ชม.!)",
+      "left_arrows": [],
+      "right_key": "cm_c5_ppm",
+      "right_cap": "ตาราง ppm Fluoride: 5% NaF Varnish (22,600) vs 1.23% APF Gel (12,300) vs SDF!",
+      "right_arrows": [],
+      "key_l": "สูตร 2-2-2: แปรง วันละ 2 ครั้ง · นาน 2 นาที (บ้วนฟองทิ้งไม่ล้างน้ำเยอะ) · งดอาหาร/น้ำหวานหลังแปรง 2 ชม.!",
+      "key_r": "5% NaF Varnish (22,600 ppm) ดีสุดในเด็ก <6 ปี · 1.23% APF Gel (12,300 ppm, pH 3.5) ห้ามใช้บน Ceramic/Composite/GIC!",
+      "trap": "ถ้ามีครอบ Porcelain / Composite ใช้ 2% Neutral NaF แทน APF!"
+    },
+    {
+      "id": 21,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "21. School Pit & Fissure Sealant (ป.1 ซี่ #6 · ป.6 ซี่ #7): Resin vs HVGIC",
+      "nl_tag": "NL 2 · School Sealant",
+      "left_key": "cm_c5_seal",
+      "left_cap": "โปรแกรมเคลือบหลุมร่องฟันโรงเรียน: กลุ่มเป้าหมาย & เลือก Resin vs HVGIC!",
+      "left_arrows": [],
+      "right_key": "cm_c5_4681",
+      "right_cap": "ภาพจริง NL 1 2562 Q#4681: Bitewing ตรวจรอยผุซอกฟันคู่กับโปรแกรมป้องกัน!",
+      "right_arrows": [
+        [
+          30,
+          32,
+          18,
+          82,
+          "#38bdf8",
+          "E1/E2 -> F varnish!"
+        ],
+        [
+          74,
+          32,
+          82,
+          82,
+          "#4ade80",
+          "Deep fissure -> Sealant!"
+        ]
+      ],
+      "key_l": "โรงเรียนไทย: ป.1 เคลือบ #16/#26/#36/#46 · ป.6 เคลือบ #17/#27/#37/#47 (ถือเป็น Primary Prevention!)",
+      "key_r": "ฟันขึ้นเต็มคุมชื้นได้ -> Resin sealant (ติดทนนานสุด!) · ฟันขึ้นไม่เต็มมีเหงือกคลุม -> HVGIC sealant!",
+      "trap": "ข้อสอบหลอก: เคลือบ Resin บนฟันที่ยังมีเหงือกคลุมเปียกน้ำลาย = หลุดไว -> เลือก HVGIC!"
+    },
+    {
+      "id": 22,
+      "cluster": "c5",
+      "scope": "nl2",
+      "title": "22. Dental Caries Risk Assessment (CAMBRA) & Salivary Tests (Q#1137 / Q#3887)",
+      "nl_tag": "NL 2 Q#1137 / NL 1 Q#3887",
+      "left_key": "cm_c5_1137",
+      "left_cap": "ภาพจริง NL 2 Q#1137: ชุดหลอดทดสอบค่า Salivary Buffer / Caries Risk!",
+      "left_arrows": [
+        [
+          48,
+          72,
+          18,
+          82,
+          "#4ade80",
+          "Salivary buffer pH test!"
+        ],
+        [
+          48,
+          32,
+          82,
+          20,
+          "#fbbf24",
+          "Flow <0.7 stim = LOW!"
+        ]
+      ],
+      "right_key": "cm_c5_sal",
+      "right_cap": "ค่าปกติอัตราการหลั่งน้ำลาย & การปรับระดับความเสี่ยง (High Risk!)",
+      "right_arrows": [],
+      "key_l": "เกณฑ์น้ำลายต่ำ (Hyposalivation): Unstimulated < 0.1 mL/min · Stimulated < 0.7 mL/min (Q#3887!)",
+      "key_r": "ตัวทำนายฟันผุในอนาคตที่แม่นที่สุด (#1 Predictor) = ประสบการณ์ฟันผุในอดีต (Past caries experience!)",
+      "trap": "ข้อสอบ Q#1137: ชุดทดสอบแถบสี/หลอดเขียว = Salivary buffer capacity (ความสามารถในการต้านกรดของน้ำลาย!)"
+    },
+    {
+      "id": 23,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "23. Spaulding Classification & Biological Spore Test (Geobacillus!)",
+      "nl_tag": "NL 2 · Autoclave QA!",
+      "left_key": "cm_c6_sp",
+      "left_cap": "เทียบ Critical / Semi-Critical / Non-Critical & วิธีพิสูจน์การปลอดเชื้อ!",
+      "left_arrows": [],
+      "right_key": "cm_c6_bio",
+      "right_cap": "3 ตัวชี้วัดการนึ่ง: Physical · Chemical · BIOLOGICAL (Geobacillus — แม่นสุด!)",
+      "right_arrows": [],
+      "key_l": "Autoclave พิสูจน์ปลอดเชื้อจริงด้วย Biological Indicator (สัปดาห์ละ 1 ครั้ง!) = Geobacillus stearothermophilus (121°C 15m / 134°C 3–4m!)",
+      "key_r": "Semi-critical (กระจก, Handpiece!) -> ควรนึ่งฆ่าเชื้อด้วยความร้อน (ฉีดน้ำมันกันสนิมก่อนนึ่ง Q#1024!)",
+      "trap": "เทปเปลี่ยนสี (Chemical indicator) ไม่พิสูจน์ว่าสปอร์ตาย — แค่บอกว่าโดนความร้อน!"
+    },
+    {
+      "id": 24,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "24. Needlestick / Sharps Injury PEP Protocol (Wash Soap · HIV <72h · Anti-HBs >=10!)",
+      "nl_tag": "NL 2 · Sharps PEP!",
+      "left_key": "cm_c6_pep",
+      "left_cap": "ลำดับช่วยตัวเองทันทีเมื่อถูกเข็มตำ (ห้ามบีบเค้น! ห้ามราด Bleach!)",
+      "left_arrows": [],
+      "right_key": "cm_c6_wst",
+      "right_cap": "การคัดแยกขยะติดเชื้อ/ของมีคม & ข้อควรจำการกำจัด",
+      "right_arrows": [],
+      "key_l": "ถูกเข็มตำ: 1. ล้างสบู่+น้ำไหลทันที (ห้ามบีบเค้น/ห้ามราด Bleach!) -> 2. รายงาน+เจาะเลือด HIV/HBV/HCV -> 3. HIV PEP ภายใน 1–2 ชม. (ช้าสุด 72 ชม., นาน 28 วัน)!",
+      "key_r": "Anti-HBs >= 10 mIU/mL = มีภูมิป้องกัน HBV แล้ว! (ถ้า <10 ให้ HBIG + วัคซีน) · HCV ไม่มีวัคซีน/PEP (ติดตามตรวจซ้ำ!)",
+      "trap": "ห้ามสวมปลอกเข็มคืนด้วย 2 มือ (ใช้ One-hand scoop technique หรือถอดด้วยที่คีบ!)"
+    },
+    {
+      "id": 25,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "25. 4-Handed Dentistry Ergonomics (Operator 7–12 · Static 12–2 · Asst 2–4 · Trans 4–7)",
+      "nl_tag": "NL 2 · Clock Zones!",
+      "left_key": "cm_c6_erg",
+      "left_cap": "หน้าปัดนาฬิกา 4 โซน (หมอถนัดขวา!) & ท่านั่ง Ergonomic ลดปวดหลัง/คอ",
+      "left_arrows": [],
+      "right_key": "cm_c6_grp",
+      "right_cap": "กฎป้องกัน MSK (ปวดคอ/หลัง/Carpal Tunnel) ของทันตแพทย์",
+      "right_arrows": [],
+      "key_l": "หมอถนัดขวา: Operator 7–12 · Static 12–2 · Assistant 2–4 (นั่งสูงกว่า 4–6 นิ้ว!) · Transfer 4–7 (ส่งใต้คาง ไม่ผ่านตา!)",
+      "key_r": "ป้องกัน Carpal tunnel & ปวดคอ: คอโน้ม <=20°, ข้อมือตรง, ใช้ Loupes, และ ต้นขาขนานพื้น!",
+      "trap": "ข้อสอบ Transfer Zone: ห้ามส่งเข็ม/เครื่องมือเหนือดวงตาคนไข้ (ต้องส่งใต้คาง 4–7 นาฬิกา!)"
+    },
+    {
+      "id": 26,
+      "cluster": "c6",
+      "scope": "nl2",
+      "title": "26. Life-Course Care: หญิงตั้งครรภ์ (ANC Tri 2) & ผู้สูงอายุ (>=20 ซี่ / >=4 คู่สบ!)",
+      "nl_tag": "NL 2 · Life-Course",
+      "left_key": "cm_c6_lc",
+      "left_cap": "แนวทางดูแลตามช่วงวัย: แม่ตั้งครรภ์ (ลดถ่ายทอด S. mutans!) -> เด็ก -> ผู้สูงอายุ",
+      "left_arrows": [],
+      "right_key": "cm_c6_3887",
+      "right_cap": "ภาพจริง NL 1 2565 Q#3887: ตรวจหญิงหลังคลอด (น้ำลายต่ำ/pH 6 -> ลดเสี่ยง ECC ลูก!)",
+      "right_arrows": [
+        [
+          48,
+          32,
+          18,
+          82,
+          "#c084fc",
+          "Stop mom->baby S. mutans!"
+        ]
+      ],
+      "key_l": "หญิงตั้งครรภ์: รักษาฟันปลอดภัยสุด ไตรมาสที่ 2 (wk 14–27) เพื่อลด การถ่ายทอด S. mutans แนวตั้ง (Vertical transmission) สู่ลูก!",
+      "key_r": "เป้าผู้สูงอายุไทย/WHO (65–74 ปี): >= 20 ซี่ใช้งานได้ หรือ >= 4 คู่สบฟันหลัง (Posterior occluding pairs)!",
+      "trap": "การ ชิมนม/เป่าอาหาร/จูบปากลูก = ถ่ายทอด S. mutans จากแม่สู่ทารก (Window of infectivity ~19–31 เดือน)!"
+    },
+    {
+      "id": 27,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "27. Behavior Change: HBM · Transtheoretical (5 Stages) · Motivational Interviewing",
+      "nl_tag": "NL 2 · Behavior Models",
+      "left_key": "cm_c7_beh",
+      "left_cap": "เทียบ Health Belief Model (HBM) & 5 ระยะการเปลี่ยนแปลงของ Prochaska!",
+      "left_arrows": [],
+      "right_key": "cm_c7_mi",
+      "right_cap": "หลักการสื่อสาร Motivational Interviewing (OARS) vs Lecture แบบเดิม",
+      "right_arrows": [],
+      "key_l": "Prochaska: Precontemplation (ยังไม่คิดเปลี่ยน -> สร้างความตระหนัก!) -> Contemplation -> Preparation -> Action -> Maintenance (>=6 เดือน!)",
+      "key_r": "Motivational Interviewing (OARS): ถามปลายเปิด + ยอมรับ + สะท้อนความรู้สึก + สรุป (ห้ามเทศนาสั่งสอน!)",
+      "trap": "ถ้าคนไข้ยัง Precontemplation ห้ามบังคับกำหนดวันเลิกบุหรี่ — ให้ ให้ข้อมูลอย่างไม่ตัดสิน!"
+    },
+    {
+      "id": 28,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "28. Sampling Methods (Simple · Systematic · Stratified · Cluster / WHO Pathfinder)",
+      "nl_tag": "NL 2 · Survey Design",
+      "left_key": "cm_c7_smp",
+      "left_cap": "เทียบ 4 วิธีสุ่มตัวอย่างแบบใช้ความน่าจะเป็น (Probability Sampling!)",
+      "left_arrows": [],
+      "right_key": "cm_c7_conf",
+      "right_cap": "3 วิธีคุม Confounder (ปัจจัยกวน): Randomization · Restriction · Stratification!",
+      "right_arrows": [],
+      "key_l": "Stratified = แบ่งกลุ่มย่อย (เช่น ช่วงอายุ/เมือง-ชนบท) แล้ว สุ่มทุกกลุ่ม · Cluster (WHO Pathfinder) = สุ่ม โรงเรียน/หมู่บ้าน (ประหยัด!)!",
+      "key_r": "คุม Confounder: ก่อนเก็บ = Randomization / Matching · หลังเก็บ = Stratification (เช่น แยกอายุพระสงฆ์!) / Regression!",
+      "trap": "Age คือ Confounder ตัวแม่ในข้อสอบ DMFT! (ต้อง Age-stratify เสมอ!)"
+    },
+    {
+      "id": 29,
+      "cluster": "c7",
+      "scope": "nl2",
+      "title": "29. Descriptive Stats (Mean/Median/SD/IQR) & Skewness + Thai Oral Health Survey",
+      "nl_tag": "NL 2 · Skewed DMFT!",
+      "left_key": "cm_c7_dstat",
+      "left_cap": "เทียบ Mean+SD (Normal!) vs Median+IQR (เบ้/Skewed เช่น DMFT!)",
+      "left_arrows": [],
+      "right_key": "cm_c7_th",
+      "right_cap": "4 จุดเด่นผลการสำรวจสภาวะสุขภาพช่องปากแห่งชาติ (ทุก 5 ปี!)",
+      "right_arrows": [],
+      "key_l": "กราฟปกติ (Bell curve): Mean = Median = Mode -> รายงาน Mean + SD · กราฟเบ้ขวา (เช่น DMFT!): Mean > Median -> รายงาน Median + IQR!",
+      "key_r": "สำรวจสุขภาพช่องปากไทย ทุก 5 ปี: 3–5 ปี เด่น ECC · 12 ปี = Global benchmark · 60–74 ปี เป้า >=20 ซี่!",
+      "trap": "ข้อสอบ DMFT ที่มีคนผุ 0 เยอะแต่มีบางคนผุ 14 ซี่ (Right-skewed) -> ห้ามตอบใช้ Mean, ต้องตอบ Median + IQR!"
+    },
+    {
+      "id": 30,
+      "cluster": "c7",
+      "scope": "both",
+      "title": "30. สรุปตัวเลขทองคำ Community & Biostats หน้าห้องสอบ NL 2 (ค้าง #12 & #13!)",
+      "nl_tag": "13/13 OVERDUE DONE!",
+      "left_key": "cm_c7_gold",
+      "left_cap": "รวมตัวเลขออกซ้ำ 100%: CPI · DMFT · 900฿ · <=0.7 ppm · 2-2-2 · 95% CI · PTD",
+      "left_arrows": [],
+      "right_key": "cm_c7_2188b",
+      "right_cap": "ภาพจริง NL 2 2569 Q#2188: ปิดท้ายด้วยการทบทวนตาราง 2x2 (Sn 90% / Sp 87.5%!)",
+      "right_arrows": [
+        [
+          32,
+          32,
+          18,
+          82,
+          "#4ade80",
+          "Sn=90% Sp=87.5% FN=10!"
+        ]
+      ],
+      "key_l": "ท่อง 6 ตัวเลขจบ: CPI 3.5–5.5 mm · SSS 900฿/ปี · F <=0.7 ppm · 2-2-2 · PTD 5 mg/kg · 95% CI คร่อม 1.0 = NS!",
+      "key_r": "ครบทั้ง 13/13 หัวข้อค้างออก 2570 (Endo #1–6, OMFS #7–8, Perio #9, Operative #10, Ortho #11, Community #12–#13)!",
+      "trap": "อย่าลืม: D = Dentinal caries, Case-control = OR, Cohort = RR, Mean diff null = 0!"
+    }
+  ],
+  "triage_cases": [
+    {
+      "id": 1,
+      "title": "Case 1: [ค้าง #12] WHO DMFT Survey — Monk With White Spot + Filled Tooth + Recurrent Caries",
+      "chief": "ตรวจพระสงฆ์ 1 รูป พบซี่ #11 มี White spot lesion (ไม่เป็นรู), ซี่ #36 มีอุดอมัลกัมและผุซ้ำข้างวัสดุ",
+      "maneuvers": [
+        {
+          "label": "เช็กกฎ WHO DMFT ของ White Spot",
+          "result": "White spot (Q#188) = SOUND (0)! ต้องนับเฉพาะ Dentinal caries เท่านั้น!"
+        },
+        {
+          "label": "เช็กกฎซี่อุดแล้วผุซ้ำ & การเทียบค่าชาติ",
+          "result": "#36 นับเป็น D ตัวเดียว (ไม่ใช่ทั้ง D และ F) · เทียบกับชาติต้อง Age-Stratified!"
+        }
+      ],
+      "options": [
+        "นับ #11 เป็น D และ #36 เป็นทั้ง D+F",
+        "D = 1 (#36 ตัวเดียว! #11 = Sound 0!) + เทียบกับค่าชาติแบบ Age-Stratified!",
+        "F = 1 อย่างเดียว",
+        "ไม่นับเลย"
+      ],
+      "ans": 1,
+      "explain": "ค้างออก 2570 #12! D = Dentinal caries เท่านั้น (White spot = 0) · 1 ซี่นับสูงสุด 1 · เทียบพระสงฆ์กับชาติต้อง Age-Stratified!"
+    },
+    {
+      "id": 2,
+      "title": "Case 2: [ค้าง #12] WHO CPI Probe — Pocket 6.5 mm in 40yo vs 5 mm in 13yo",
+      "chief": "ตรวจด้วย WHO CPI Ball-tip Probe (แถบดำ 3.5–5.5 mm, 20 g) ผู้ใหญ่แถบดำจมมิด / เด็ก 13 ปีพบคล้ายร่อง 5 mm",
+      "maneuvers": [
+        {
+          "label": "อ่านรหัสผู้ใหญ่ (แถบดำจมมิด!)",
+          "result": "ร่อง >= 6 mm -> แถบดำ 3.5–5.5 mm หายมิด = Code 4!"
+        },
+        {
+          "label": "เช็กข้อจำกัดอายุ <15 ปี",
+          "result": "เด็กอายุ <15 ปี ห้ามบันทึก Code 3–4 (ให้บันทึกแค่ 0, 1, 2 ป้องกัน False pseudo-pocket!)"
+        }
+      ],
+      "options": [
+        "ผู้ใหญ่ Code 2 / เด็ก Code 4",
+        "ผู้ใหญ่ Code 4 (>=6 mm แถบดำจมมิด!) / เด็ก <15 ปีบันทึกเฉพาะ 0–2!",
+        "ทั้งคู่ Code 3",
+        "ใช้แรงกด 80 g"
+      ],
+      "ans": 1,
+      "explain": "CPI Probe: หัวกลม 0.5 mm, แถบดำ 3.5–5.5 mm, 20 g! Code 4 = จมมิด (>=6 mm) · เด็ก <15y ห้ามให้ Code 3–4!"
+    },
+    {
+      "id": 3,
+      "title": "Case 3: [ค้าง #13] District Caries Drops — Director Wants to Cut Kids' Prevention!",
+      "chief": "ผอ.เห็นว่า DMFT เด็ก 12 ปีลดลง เลยเสนอตัดงบโครงการเคลือบหลุมร่องฟัน/แปรง 2-2-2 และจะเช็กสิทธิคนไข้ในหมู่บ้าน",
+      "maneuvers": [
+        {
+          "label": "พิจารณาข้อเสนอลดงบป้องกันเด็ก",
+          "result": "ห้ามลดโครงการป้องกันเด็กเมื่อโรคเริ่มลดลง (โรคจะดีดกลับมา Rebound ทันที!)"
+        },
+        {
+          "label": "เลือกวิธีเก็บข้อมูลสิทธิรักษา",
+          "result": "ใช้การสัมภาษณ์ (Interview) + สอบถาม/ตรวจฐานข้อมูลสถานพยาบาล!"
+        }
+      ],
+      "options": [
+        "ตัดงบโครงการเด็กทันที",
+        "ห้ามลดโครงการป้องกันเด็ก! + เก็บข้อมูลสิทธิด้วย Interview + Health Facility Verification!",
+        "เก็บข้อมูลจากโซเชียลอย่างเดียว",
+        "ยกเลิกสิทธิ SSS 900฿"
+      ],
+      "ans": 1,
+      "explain": "ค้างออก 2570 #13! ห้ามลดโครงการป้องกันเด็กเมื่อโรคเริ่มลด และเก็บข้อมูลสิทธิโดยสัมภาษณ์ร่วมกับตรวจสถานพยาบาล!"
+    },
+    {
+      "id": 4,
+      "title": "Case 4: Real NL2 2569 Q#2188 — 2x2 Screening Table (TP=90 · FP=50 · FN=10 · TN=350)",
+      "chief": "คัดกรองมะเร็งช่องปากด้วยชุดตรวจ A เทียบ Gold Standard ได้ TP=90, FP=50, FN=10, TN=350",
+      "maneuvers": [
+        {
+          "label": "คำนวณ Sensitivity & Specificity",
+          "result": "Sn = 90/(90+10) = 90% · Sp = 350/(350+50) = 87.5%!"
+        },
+        {
+          "label": "ระบุกลุ่ม Gold+ แต่ตรวจ A ได้ลบ",
+          "result": "= False Negative (FN = 10 คน!)"
+        }
+      ],
+      "options": [
+        "FN = 50 (Sn=64%)",
+        "FN = 10 คน! (Sn=90% · Sp=87.5% — เหมาะคัดกรอง SnNOut!)",
+        "TN = 10",
+        "FP = 90"
+      ],
+      "ans": 1,
+      "explain": "Q#2188 จริง! ป่วยจริงแต่ชุดคัดกรองพลาด = FN (10) · Sensitivity = 90%, Specificity = 87.5%!"
+    },
+    {
+      "id": 5,
+      "title": "Case 5: Cohort vs Case-Control & 95% CI = (0.78 – 1.32)",
+      "chief": "วิจัยหาความสัมพันธ์ระหว่างยาตัวใหม่กับการเกิดโรคมะเร็งช่องปากที่พบได้ยากมาก และได้ OR = 1.02 (95% CI: 0.78–1.32)",
+      "maneuvers": [
+        {
+          "label": "เลือกรูปแบบวิจัยสำหรับโรคหายาก",
+          "result": "Case-Control (คำนวณ Odds Ratio — OR เท่านั้น!)"
+        },
+        {
+          "label": "ตีความ 95% CI: 0.78–1.32",
+          "result": "คร่อม 1.0 -> ไม่มีนัยสำคัญทางสถิติ (NS, p >= 0.05)!"
+        }
+      ],
+      "options": [
+        "Cohort / มีนัยสำคัญ",
+        "Case-Control (OR!) / 95% CI คร่อม 1.0 = ไม่มีนัยสำคัญ (p >= 0.05)!",
+        "Cross-sectional / RR=1.02",
+        "ลดความเชื่อมั่นเหลือ 50%"
+      ],
+      "ans": 1,
+      "explain": "โรคหายาก -> Case-Control (OR)! · Ratio (RR/OR) มี 95% CI คร่อม 1.0 = No statistical significance!"
+    },
+    {
+      "id": 6,
+      "title": "Case 6: Well Water Fluoride = 2.4 ppm + Child 20 kg Eats Half Toothpaste Tube",
+      "chief": "หมู่บ้านใช้น้ำบาดาล F = 2.4 ppm (ชาวบ้านต้มน้ำกิน!) และเด็ก 20 kg กลืนยาสีฟัน 1,000 ppm ไป 50 g (=50 mg F)",
+      "maneuvers": [
+        {
+          "label": "ประเมินพิษเฉียบพลัน F (PTD = 5 mg/kg)",
+          "result": "PTD เด็ก 20 kg = 100 mg F -> กิน 50 mg F (< PTD แต่ควรให้ดื่มนม Ca2+ ทันที & สังเกต!)"
+        },
+        {
+          "label": "แก้ปัญหาน้ำบาดาล F สูง (>0.7 ppm)",
+          "result": "ห้ามต้ม! (น้ำระเหย F ยิ่งเข้ม!) -> ใช้ Reverse Osmosis (RO)!"
+        }
+      ],
+      "options": [
+        "ต้มน้ำบาดาลให้เด็กกิน",
+        "ห้ามต้ม (ใช้ RO!) ให้ F <=0.7 ppm · และให้เด็กดื่มนม (Ca2+) จับ F- ทันที! (PTD=100 mg)",
+        "ฉีด APF Gel เพิ่ม",
+        "จ่ายยาสีฟัน 5,000 ppm"
+      ],
+      "ans": 1,
+      "explain": "น้ำดื่มไทย <=0.7 ppm · การต้มทำให้ F- เข้มขึ้น! · PTD = 5 mg F/kg (20 kg = 100 mg F) -> ให้นม (Ca2+) ทันที!"
+    },
+    {
+      "id": 7,
+      "title": "Case 7: Dentist Suffers Needlestick While Recapping Needle From HIV+ Source",
+      "chief": "ทันตแพทย์ถูกเข็มยาชาตำขณะสวมปลอก 2 มือ เลือดซึมนิ้วชี้",
+      "maneuvers": [
+        {
+          "label": "การปฐมพยาบาลอันดับ 1 ทันที",
+          "result": "ล้างสบู่และน้ำไหลผ่านทันที! (ห้ามบีบเค้นเลือด / ห้ามราด Bleach!)"
+        },
+        {
+          "label": "เวลาทอง HIV PEP & เกณฑ์ HBV",
+          "result": "เริ่ม HIV PEP เร็วสุด <1–2 ชม. (ช้าสุด 72 ชม., กิน 28 วัน) · Anti-HBs >=10 = ปลอดภัย!"
+        }
+      ],
+      "options": [
+        "บีบเค้นแล้วราดน้ำยาฟอกขาว",
+        "ล้างสบู่+น้ำไหลทันที -> รายงาน/เจาะเลือด -> HIV PEP <1–2h (max 72h, 28d)!",
+        "รอ 2 สัปดาห์ค่อยตรวจ",
+        "ทิ้งเข็มในถุงแดง"
+      ],
+      "ans": 1,
+      "explain": "ห้ามบีบเค้น/ห้ามราด Bleach · ห้ามสวมปลอก 2 มือ (ใช้ one-hand scoop) · HIV PEP เร็วที่สุด <72 ชม.!"
+    },
+    {
+      "id": 8,
+      "title": "Case 8: Evaluating Ottawa Charter, Nutbeam & Program Output vs Impact",
+      "chief": "โครงการ 'โรงเรียนปลอดน้ำอัดลม + แบนบุหรี่ไฟฟ้า Gen 5 (Q#2096) + สอนพระสงฆ์เรื่องน้ำปานะ'",
+      "maneuvers": [
+        {
+          "label": "จัดกลุ่มภาษีน้ำตาล / แบนบุหรี่ไฟฟ้า",
+          "result": "Ottawa Charter = Build Healthy Public Policy!"
+        },
+        {
+          "label": "จัดกลุ่ม 'พฤติกรรมถวายอาหารพระสงฆ์เปลี่ยนไป'",
+          "result": "Nutbeam = Intermediate Outcome (พฤติกรรม/สิ่งแวดล้อม)!"
+        }
+      ],
+      "options": [
+        "Personal Skills / Output",
+        "Healthy Public Policy (Ottawa!) / Intermediate Outcome (Nutbeam!)",
+        "Reorient / Input",
+        "Tertiary Prevention / Structure"
+      ],
+      "ans": 1,
+      "explain": "ภาษีน้ำตาล/แบน Toy Pod = Healthy Public Policy · พฤติกรรมถวายอาหาร = Nutbeam Intermediate Outcome!"
+    }
+  ],
+  "quiz": [
+    {
+      "id": 1,
+      "level": "NL2",
+      "q": "การออกกฎหมายภาษีน้ำตาลและแบนบุหรี่ไฟฟ้า Gen 5 (Q#2096) จัดเป็นกลยุทธ์ใดของ Ottawa Charter?",
+      "opts": [
+        "Develop Personal Skills",
+        "Build Healthy Public Policy!",
+        "Reorient Health Services",
+        "Tertiary Prevention"
+      ],
+      "ans": 1,
+      "why": "กฎหมาย/ภาษี/ข้อบังคับโรงเรียน = Build Healthy Public Policy! (AEM: Advocate, Enable, Mediate)"
+    },
+    {
+      "id": 2,
+      "level": "NL2",
+      "q": "ตาม Nutbeam (1998) 'พฤติกรรมการถวายน้ำปานะแก่พระสงฆ์ที่เปลี่ยนไป' จัดเป็นผลลัพธ์ระดับใด?",
+      "opts": [
+        "Input",
+        "Intermediate Outcome! (พฤติกรรม/สิ่งแวดล้อม)",
+        "Final Health Outcome",
+        "Structure"
+      ],
+      "ans": 1,
+      "why": "Intermediate = พฤติกรรมสุขภาพและสิ่งแวดล้อมดี · Final = DMFT ลดลง/คุณภาพชีวิตดีขึ้น!"
+    },
+    {
+      "id": 3,
+      "level": "NL2",
+      "q": "กลยุทธ์ใดของ Rose ที่สามารถลดจำนวนผู้ป่วยใหม่ได้มากที่สุดและยั่งยืนที่สุด?",
+      "opts": [
+        "Population Strategy (เช่น Water F / Sugar Tax)!",
+        "High-Risk Strategy เท่านั้น",
+        "Tertiary Rehab",
+        "Case-Control"
+      ],
+      "ans": 0,
+      "why": "Population strategy เลื่อนกราฟความเสี่ยงทั้งประชากร! (เกิด Prevention paradox)"
+    },
+    {
+      "id": 4,
+      "level": "NL2",
+      "q": "การตรวจคัดกรองมะเร็งช่องปากระยะแรก (Q#3796) และการเคลือบหลุมร่องฟัน (Sealant) คือป้องกันระดับใด?",
+      "opts": [
+        "คัดกรอง = Secondary · Sealant = Primary!",
+        "ทั้งคู่ Primary",
+        "ทั้งคู่ Tertiary",
+        "คัดกรอง = Tertiary"
+      ],
+      "ans": 0,
+      "why": "ยังไม่เกิดโรค (Sealant/Water F) = Primary · ตรวจพบเร็ว/อุดฟัน = Secondary · RPD/CD = Tertiary!"
+    },
+    {
+      "id": 5,
+      "level": "NL2",
+      "q": "[ค้าง #12] ในดัชนี WHO DMFT ข้อใดถูกนับเป็น 'D' (Decayed)?",
+      "opts": [
+        "Enamel white spot lesion (Q#188)",
+        "Dentinal caries (เป็นรู/พื้นนิ่ม) & ฟันอุดที่ผุซ้ำ!",
+        "คราบสีน้ำตาลแข็ง",
+        "ฟันที่ถูกถอนจัดฟัน"
+      ],
+      "ans": 1,
+      "why": "WHO DMFT: D = Dentinal caries เท่านั้น (White spot = Sound 0)! ฟันอุด+ผุซ้ำนับเป็น D ตัวเดียว!"
+    },
+    {
+      "id": 6,
+      "level": "NL2",
+      "q": "[ค้าง #12] ต้องการเปรียบเทียบ DMFT ระหว่าง 'พระสงฆ์' กับ 'ค่าเฉลี่ยประเทศ' ต้องใช้วิธีใด?",
+      "opts": [
+        "เทียบค่าเฉลี่ยรวมตรงๆ",
+        "จำแนกตามช่วงอายุ (Age-Stratified)!",
+        "เทียบเฉพาะน้ำหนักตัว",
+        "ใช้ Mean ของอายุรวม"
+      ],
+      "ans": 1,
+      "why": "อายุเป็น Confounder สำคัญของ DMFT -> ต้อง Age-stratified เสมอ! (พระสงฆ์ผุสูงจากความถี่น้ำปานะหวาน!)"
+    },
+    {
+      "id": 7,
+      "level": "NL2",
+      "q": "[ค้าง #12] กลุ่มอายุใดที่ WHO ใช้เป็น Global Benchmark เทียบฟันผุทั่วโลก?",
+      "opts": [
+        "3 ปี",
+        "12 ปี!",
+        "25 ปี",
+        "80 ปี"
+      ],
+      "ans": 1,
+      "why": "WHO Index Ages: 5 (dmft), 12 (Global Benchmark!), 15, 35–44 (Adult Perio), 65–74 (>=20 teeth)!"
+    },
+    {
+      "id": 8,
+      "level": "NL2",
+      "q": "[ค้าง #12] แถบสีดำบน WHO CPI Probe อยู่ที่ระยะกี่ mm และ Code 4 หมายถึงอะไร?",
+      "opts": [
+        "3.5–5.5 mm · Code 4 = ร่อง >=6 mm (แถบดำจมมิด!)",
+        "1–3 mm · Code 4 = หินปูน",
+        "5–10 mm · Code 4 = ปกติ",
+        "2–4 mm · Code 4 = เลือดออก"
+      ],
+      "ans": 0,
+      "why": "หัวกลม 0.5 mm, แรงกด <=20 g, แถบดำ 3.5–5.5 mm · Code 3 = 4–5 mm · Code 4 = >=6 mm! (เด็ก <15y ให้ 0–2 เท่านั้น!)"
+    },
+    {
+      "id": 9,
+      "level": "NL2",
+      "q": "ดัชนีใดวัด 'ความหนา' ของคราบพลัคที่คอฟันโดย 'ไม่ใช้สีย้อม'?",
+      "opts": [
+        "O'Leary %",
+        "Silness-Loe PI!",
+        "Dean's Index",
+        "DMFS"
+      ],
+      "ans": 1,
+      "why": "Silness-Loe PI (0–3) ไม่ย้อมสี · O'Leary % ย้อมสีนับ 4 ด้าน/ซี่ · OHI-S (16B, 11F, 26B, 36L, 31F, 46L)!"
+    },
+    {
+      "id": 10,
+      "level": "NL1",
+      "q": "Dean's Fluorosis Index ระดับ 3 (Moderate) vs ระดับ 4 (Severe) ต่างกันอย่างไร?",
+      "opts": [
+        "3 = คราบสีน้ำตาล (Brown stain) · 4 = หลุม Pitting!",
+        "3 = ขาว <25%",
+        "4 = ฟันปกติ",
+        "ให้คะแนนซี่ที่ดีที่สุด"
+      ],
+      "ans": 0,
+      "why": "ให้คะแนนตาม 2 ซี่ที่แย่ที่สุด · CFI > 0.6 = ปัญหาสาธารณสุข!"
+    },
+    {
+      "id": 11,
+      "level": "NL2",
+      "q": "จากตาราง 2x2 จริง Q#2188 (TP=90, FP=50, FN=10, TN=350) ค่า Sn และ Sp คือ?",
+      "opts": [
+        "Sn = 90% · Sp = 87.5% (ป่วยจริงแต่ตรวจลบ = FN 10!)",
+        "Sn = 64% · Sp = 97%",
+        "Sn = 10% · Sp = 50%",
+        "Sn = 100% · Sp = 100%"
+      ],
+      "ans": 0,
+      "why": "Sn = 90/(90+10) = 90% · Sp = 350/(350+50) = 87.5% · SnNOut (Screen) / SpPIn (Confirm)!"
+    },
+    {
+      "id": 12,
+      "level": "NL2",
+      "q": "เมื่อความชุกของโรค (Prevalence) เพิ่มขึ้น ค่าใดจะเพิ่มขึ้น และค่าใดจะคงที่?",
+      "opts": [
+        "PPV เพิ่มขึ้น (NPV ลดลง) · Sn & Sp คงที่!",
+        "Sn เพิ่มขึ้น",
+        "PPV ลดลง",
+        "ทุกค่าคงที่"
+      ],
+      "ans": 0,
+      "why": "Prevalence กระทบเฉพาะ PPV/NPV · Sensitivity & Specificity เป็นคุณสมบัติคงที่ของเครื่องมือ!"
+    },
+    {
+      "id": 13,
+      "level": "NL2",
+      "q": "Cohen's Kappa ใช้ประเมินสิ่งใดในการสำรวจ DMFT?",
+      "opts": [
+        "Validity",
+        "Reliability / Agreement (หักโอกาสบังเอิญ, เป้า >0.80!)",
+        "Odds Ratio",
+        "Power"
+      ],
+      "ans": 1,
+      "why": "Intra/Inter-examiner calibration -> Kappa >0.80 (Almost Perfect Reliability)!"
+    },
+    {
+      "id": 14,
+      "level": "NL2",
+      "q": "ต้องการศึกษาปัจจัยเสี่ยงของ 'โรคหายาก' (Rare Disease) ควรเลือกวิจัยแบบใดและใช้ตัวชี้วัดใด?",
+      "opts": [
+        "Cohort (RR)",
+        "Case-Control (Odds Ratio — OR!)",
+        "Cross-Sectional (Incidence)",
+        "RCT เท่านั้น"
+      ],
+      "ans": 1,
+      "why": "Case-Control เหมาะกับโรคหายาก/ระยะฟักตัวยาว ได้เฉพาะ OR! (Cohort ได้ Incidence & RR!)"
+    },
+    {
+      "id": 15,
+      "level": "NL2",
+      "q": "ผลวิจัยได้ RR = 0.85 (95% CI: 0.65 – 1.18) แปลผลทางสถิติได้ว่าอย่างไร?",
+      "opts": [
+        "ลดความเสี่ยงอย่างมีนัยสำคัญ",
+        "ไม่มีนัยสำคัญทางสถิติ (95% CI คร่อม 1.0, p >= 0.05!)",
+        "เพิ่มความเสี่ยง 2 เท่า",
+        "ต้องใช้ Mean diff"
+      ],
+      "ans": 1,
+      "why": "Ratio (RR/OR) คร่อม 1.0 = NS! (Mean difference คร่อม 0 = NS!)"
+    },
+    {
+      "id": 16,
+      "level": "NL2",
+      "q": "ถ้า ARR = 0.20 (ลดความเสี่ยงสัมบูรณ์ได้ 20%) ค่า NNT (Number Needed to Treat) คือ?",
+      "opts": [
+        "5 คน! (1 / 0.20 = 5)",
+        "20 คน",
+        "0.2 คน",
+        "100 คน"
+      ],
+      "ans": 0,
+      "why": "NNT = 1 / ARR (ปัดขึ้นเป็นจำนวนเต็มเสมอ!)"
+    },
+    {
+      "id": 17,
+      "level": "NL2",
+      "q": "Type I Error (alpha) และ Power (1 - beta) ที่ต้องการมาตรฐานคือ?",
+      "opts": [
+        "Type I = False Positive (alpha=0.05) · Power >= 80%!",
+        "Type I = False Negative",
+        "Power = 5%",
+        "เพิ่ม n ทำให้ Power ลดลง"
+      ],
+      "ans": 0,
+      "why": "เพิ่มขนาดตัวอย่าง (n) -> เพิ่ม Power (1-beta) และทำให้ 95% CI แคบลง!"
+    },
+    {
+      "id": 18,
+      "level": "NL2",
+      "q": "ข้อมูลสัดส่วน (% Yes/No) อิสระ vs ข้อมูล DMFT ที่เบ้ขวา (2 กลุ่ม) ควรเลือกสถิติใด?",
+      "opts": [
+        "Chi-Square · Mann-Whitney U (Non-parametric!)",
+        "t-test ทั้งคู่",
+        "ANOVA ทั้งคู่",
+        "Paired t-test"
+      ],
+      "ans": 0,
+      "why": "Categorical = Chi-square (Expected <5 -> Fisher's exact) · Skewed 2 indep = Mann-Whitney U (Median+IQR)!"
+    },
+    {
+      "id": 19,
+      "level": "NL2",
+      "q": "[ค้าง #13] สิทธิทันตกรรมประกันสังคม (SSS) และฟันเทียมแยกจ่ายอยู่ที่เท่าใด?",
+      "opts": [
+        "900 บาท/ปี · ฟันเทียมอะคริลิกแยกทุก 5 ปี!",
+        "300 บาท/ปี",
+        "ไม่จำกัดวงเงิน",
+        "ไม่มีสิทธิฟันเทียม"
+      ],
+      "ans": 0,
+      "why": "SSS = 900 บาท/ปี ไม่ต้องสำรองจ่าย (ฟันเทียมแยกทุก 5 ปี) · UCS = อุด ราก ถอน ขูด ป้องกัน!"
+    },
+    {
+      "id": 20,
+      "level": "NL2",
+      "q": "[ค้าง #13] เมื่ออัตราฟันผุเด็กเริ่มลดลง และต้องการเก็บข้อมูลสิทธิผู้ป่วยในชุมชน ข้อใดถูกต้อง?",
+      "opts": [
+        "ลดโครงการเด็ก + สุ่มเดาสิทธิ",
+        "ห้ามลดโครงการป้องกันเด็ก! + เก็บสิทธิด้วย Interview + Health Facility!",
+        "ปิดคลินิก",
+        "ใช้แบบสอบถามออนไลน์เท่านั้น"
+      ],
+      "ans": 1,
+      "why": "2 กฎทองของค้าง 2570 #13: คงโครงการป้องกันเด็กไว้เสมอ + ยืนยันสิทธิจากคนไข้และสถานพยาบาล!"
+    },
+    {
+      "id": 21,
+      "level": "NL2",
+      "q": "ตาม Bradshaw (1972) 'รายชื่อคนไข้ที่เข้าคิวรอขูดหินปูน' และ 'การตรวจเจอ CPI 4' คือ?",
+      "opts": [
+        "คิวรอ = Expressed Need · CPI 4 = Normative Need!",
+        "ทั้งคู่ Felt Need",
+        "คิวรอ = Comparative",
+        "ไม่มีข้อถูก"
+      ],
+      "ans": 0,
+      "why": "Felt = รู้สึกอยาก · Expressed = มาขอรับบริการ (Demand) · Normative = เกณฑ์วิชาชีพ!"
+    },
+    {
+      "id": 22,
+      "level": "NL2",
+      "q": "การเทียบโครงการ 'เคลือบหลุมร่องฟัน' กับ 'วัคซีนปอด' โดยใช้หน่วย บาทต่อ QALY/DALY คือ?",
+      "opts": [
+        "CMA",
+        "CEA",
+        "CUA (Cost-Utility Analysis!)",
+        "CBA"
+      ],
+      "ans": 2,
+      "why": "CUA ใช้ QALY/DALY เทียบข้ามโรคได้ · CEA ใช้หน่วยโรคจริง (DMFT) · CBA ใช้บาทเทียบบาท!"
+    },
+    {
+      "id": 23,
+      "level": "NL2",
+      "q": "น้ำดื่มไทยควรมี Fluoride ไม่เกินกี่ ppm และการต้มน้ำบาดาลที่มี F สูงส่งผลอย่างไร?",
+      "opts": [
+        "<= 0.7 ppm · ต้มยิ่งทำให้ F เข้มข้นขึ้น! (แก้ด้วย RO!)",
+        "<= 4.0 ppm · ต้มแล้ว F หายหมด",
+        "1.5–2.0 ppm",
+        "ต้ม 10 นาทีปลอดภัย"
+      ],
+      "ans": 0,
+      "why": "ไทยอากาศร้อนดื่มน้ำเยอะ: F <= 0.7 ppm! การต้มน้ำระเหยน้ำทิ้งทำให้ F เข้มข้นขึ้น -> ใช้ RO!"
+    },
+    {
+      "id": 24,
+      "level": "NL2",
+      "q": "ค่า PTD (Probably Toxic Dose) ของ Fluoride และปฐมพยาบาลเด็ก 20 kg กลืนยาสีฟันคือ?",
+      "opts": [
+        "5 mg F/kg (20 kg = 100 mg F) -> ให้ดื่มนม (Ca2+) ทันที!",
+        "50 mg F/kg",
+        "ให้ดื่มน้ำอัดลม",
+        "รอให้หมดสติ"
+      ],
+      "ans": 0,
+      "why": "Ca2+ ในนมจับกับ F- เป็น CaF2 ไม่ละลายน้ำ · หาก >=5 mg/kg ส่ง ER ทันที!"
+    },
+    {
+      "id": 25,
+      "level": "NL2",
+      "q": "สูตร 2-2-2 และความเข้มข้นของ 5% NaF Varnish เทียบกับ 1.23% APF Gel คือ?",
+      "opts": [
+        "2x/วัน · 2 นาที · งด 2 ชม. · Varnish 22,600 ppm / APF 12,300 ppm (pH 3.5)!",
+        "1x/วัน · 1 นาที",
+        "APF ใช้ดีบน Porcelain",
+        "Varnish = 225 ppm"
+      ],
+      "ans": 0,
+      "why": "1.23% APF เป็นกรด pH 3.5 กัด Porcelain/Composite/GIC -> ใช้ 2% Neutral NaF (9,050 ppm) แทน!"
+    },
+    {
+      "id": 26,
+      "level": "NL2",
+      "q": "โรงเรียนไทยเคลือบหลุมร่องฟัน (Sealant) ในชั้นใด และหากฟันยังมีเหงือกคลุมเปียกใช้อะไร?",
+      "opts": [
+        "ป.1 (#6) & ป.6 (#7) · เปียกใช้ HVGIC!",
+        "ป.3 & ม.3",
+        "เปียกใช้ Resin",
+        "อนุบาล 1"
+      ],
+      "ans": 0,
+      "why": "Resin ยึดดีสุดเมื่อแห้งคุมชื้นได้ · HVGIC ทนชื้นกว่าในฟันที่กำลังงอกมี operculum คลุม!"
+    },
+    {
+      "id": 27,
+      "level": "NL2",
+      "q": "ตัวชี้วัดทางชีวภาพ (Biological Spore Test) ของ Autoclave คือเชื้อใด และต้องทำบ่อยแค่ไหน?",
+      "opts": [
+        "Geobacillus stearothermophilus · อย่างน้อยสัปดาห์ละ 1 ครั้ง!",
+        "E. coli · ปีละครั้ง",
+        "Bacillus atrophaeus",
+        "ดูแค่เทปเปลี่ยนสีพอ"
+      ],
+      "ans": 0,
+      "why": "Autoclave = Geobacillus stearothermophilus (121°C 15m / 134°C 3–4m) · เทปเปลี่ยนสีไม่พิสูจน์สปอร์ตาย!"
+    },
+    {
+      "id": 28,
+      "level": "NL2",
+      "q": "หลังถูกเข็มตำ ข้อใดคือขั้นตอนแรกสุด และเวลาทองในการเริ่ม HIV PEP?",
+      "opts": [
+        "ล้างสบู่+น้ำไหลทันที (ห้ามบีบ/Bleach!) · HIV PEP <1–2 ชม. (ช้าสุด 72 ชม.)!",
+        "บีบเลือด+ราดไฮเตอร์",
+        "รอผลเลือด 1 เดือน",
+        "Anti-HBs <10 ไม่ต้องฉีด"
+      ],
+      "ans": 0,
+      "why": "Anti-HBs >=10 mIU/mL = มีภูมิ HBV! (ถ้า <10 ให้ HBIG + วัคซีน) · กิน HIV PEP นาน 28 วัน!"
+    },
+    {
+      "id": 29,
+      "level": "NL2",
+      "q": "ระบบ 4-Handed Dentistry (หมอถนัดขวา) โซนส่งเครื่องมือ (Transfer Zone) อยู่ที่กี่นาฬิกา?",
+      "opts": [
+        "4–7 นาฬิกา (ใต้คาง ไม่ผ่านตา!)",
+        "12–2 นาฬิกา",
+        "2–4 นาฬิกา",
+        "7–12 นาฬิกา"
+      ],
+      "ans": 0,
+      "why": "Operator 7–12 · Static 12–2 · Assistant 2–4 (นั่งสูงกว่า 4–6 นิ้ว!) · Transfer 4–7!"
+    },
+    {
+      "id": 30,
+      "level": "NL2",
+      "q": "หากข้อมูล DMFT เบ้ขวา (Right-skewed) ควรรายงานค่ากลางแบบใด และเป้าผู้สูงอายุไทยคือ?",
+      "opts": [
+        "Median + IQR · >= 20 ซี่ใช้งานได้ (หรือ >= 4 คู่สบฟันหลัง!)",
+        "Mean + SD · 32 ซี่ครบ",
+        "Mode อย่างเดียว",
+        "5 ซี่"
+      ],
+      "ans": 0,
+      "why": "Right-skewed (Mean > Median) -> Median + IQR! · เป้า WHO/ไทย 60–74 ปี = >=20 teeth / >=4 pairs!"
+    }
+  ],
+  "glossary": [
+    {
+      "term": "Ottawa · Nutbeam · Rose · Prevention Levels",
+      "note": "Ottawa Charter 5: Healthy Public Policy, Supportive Environments, Community Action, Personal Skills, Reorient Health Services + AEM (Advocate/Enable/Mediate). Nutbeam: Intermediate Outcome -> Final Health Outcome. Common Risk Factor (FREE SUGARS). Rose: Population Strategy (Prevention paradox) vs High-Risk Strategy. Leavell & Clark: Primordial, Primary, Secondary, Tertiary."
+    },
+    {
+      "term": "Overdue #12: DMFT · CPI · OHI-S · Dean's",
+      "note": "WHO DMFT (D = Dentinal caries, NO White spot, Recurrent caries = D, Age-Stratified, Global Benchmark 12 ปี, Monks น้ำปานะ / Stephan Curve pH 5.5). WHO CPI Probe (0.5 mm ball, 3.5–5.5 mm band, 20 g, Code 4 >= 6 mm, 6 Sextants). OHI-S, Silness-Loe PI (no dye), Loe-Silness GI, O'Leary %. Dean's Index (3 Brown, 4 Pitting, CFI > 0.6)."
+    },
+    {
+      "term": "Biostats · Screening · Study Designs · 95% CI",
+      "note": "Q#2188 (TP=90, FP=50, FN=10, TN=350 -> Sn 90%, Sp 87.5%; SnNOut/SpPIn). PPV/NPV shift w/ Prevalence; Reliability (Kappa >0.80) vs Validity; Recall bias. RCT, Cohort (Incidence/RR), Case-Control (OR), Cross-sectional, Ecological Fallacy. 95% CI crossing 1.0 = NS; ARR/NNT; Type I (alpha), Type II (beta), Power 1-beta. Chi-Square / Fisher's exact / McNemar / t-test / ANOVA / Mann-Whitney / Wilcoxon / Kruskal-Wallis; NOIR; Pearson / Spearman. Right-skewed -> Median + IQR."
+    },
+    {
+      "term": "Overdue #13: Thai Schemes · Planning · Econ",
+      "note": "UCS (บัตรทอง), SSS (ประกันสังคม 900 บาท/ปี + ฟันเทียมแยก 5 ปี), CSMBS. Capitation vs Fee-for-service. Interview + health facility verification. Bradshaw: Normative, Felt, Expressed, Comparative. SMART; Input -> Process -> Output -> Outcome -> Impact. CUP / รพ.สต.; Magnitude / Severity. CEA / CUA (QALY/DALY) / CBA. Donabedian."
+    },
+    {
+      "term": "Fluoride · Sealants · Infection Control · Ergo · Behavior",
+      "note": "Water F <=0.7 ppm (RO, no boil); PTD = 5 mg F/kg (milk/Ca2+). 2-2-2; 5% NaF Varnish (22,600 ppm), 1.23% APF (12,300 ppm), 2% Neutral NaF, 38% SDF (44,800 ppm). P.1/P.6; Resin vs HVGIC. Stim <0.7 mL/min, Unstim <0.1 mL/min, Xylitol. Spaulding (Critical/Semi-critical/Non-critical), Geobacillus stearothermophilus (121C/134C) vs Bacillus atrophaeus. PEP (72 h, 28 วัน, Anti-HBs >=10 mIU/mL, HBIG, One-hand scoop). Operator 7–12, Static 12–2, Assistant 2–4, Transfer 4–7, Carpal tunnel. ANC ไตรมาสที่ 2 (Vertical transmission); Elderly >=20 ซี่ / >=4 คู่สบ. HBM, Prochaska (Precontemplation -> Maintenance), OARS. Sampling: Stratified, Cluster (WHO Pathfinder), Confounder."
+    }
+  ],
+  "references": [
+    {
+      "id": "WHO5",
+      "cite": "World Health Organization. Oral Health Surveys: Basic Methods. 5th ed. Geneva: WHO; 2013."
+    },
+    {
+      "id": "Burt",
+      "cite": "Burt BA, Eklund SA. Dentistry, Dental Practice, and the Community. 6th ed. Elsevier."
+    },
+    {
+      "id": "PMC10819217",
+      "cite": "The Evolving Microbiome of Dental Caries. (2024) PMC10819217 · DOI: 10.3390/microorganisms12010121"
+    },
+    {
+      "id": "PMC12185596",
+      "cite": "Epidemiology of oral health in older adults aged 65 or over: prevalence, risk factors and prevention. (2025) PMC12185596 · DOI: 10.1007/s40520-025-03110-8"
+    },
+    {
+      "id": "PMC11515730",
+      "cite": "Impact of oral health literacy on oral health behaviors and outcomes among the older adults: a scoping review. (2024) PMC11515730 · DOI: 10.1186/s12877-024-05469-1"
+    },
+    {
+      "id": "PMC11027550",
+      "cite": "Recent advances in nanomaterial-based biosensor for periodontitis detection. (2024) PMC11027550 · DOI: 10.1186/s13036-024-00423-6"
+    },
+    {
+      "id": "PMC11877182",
+      "cite": "Fluoride Exposure and Children's IQ Scores: A Systematic Review and Meta-Analysis. (2025) PMC11877182 · DOI: 10.1001/jamapediatrics.2024.5542"
+    },
+    {
+      "id": "PMC11914039",
+      "cite": "Herbal remedies for oral and dental health: a comprehensive review of their multifaceted mechanisms including antimicrobial, anti-inflammatory, and antioxidant pathways. (2025) PMC11914039 · DOI: 10.1007/s10787-024-01631-8"
+    },
+    {
+      "id": "PMC11718157",
+      "cite": "Global burden of bacterial antimicrobial resistance 1990-2021: a systematic analysis with forecasts to 2050. (2024) PMC11718157 · DOI: 10.1016/s0140-6736(24)01867-1"
+    },
+    {
+      "id": "PMC12535840",
+      "cite": "Burden of 375 diseases and injuries, risk-attributable burden of 88 risk factors, and healthy life expectancy in 204 countries and territories, including 660 subnational locations, 1990-2023: a systematic analysis for the Global Burden of Disease Study 2023. (2025) PMC12535840 · DOI: 10.1016/s0140-6736(25)01637-x"
+    },
+    {
+      "id": "PMC11121150",
+      "cite": "Medical Interpreting Services for Refugees in Canada: Current State of Practice and Considerations in Promoting this Essential Human Right for All. (2024) PMC11121150 · DOI: 10.3390/ijerph21050588"
+    },
+    {
+      "id": "PMC12044665",
+      "cite": "Special Issue: Abstract Supplement HIV Glasgow 10-13 November 2024, Glasgow, UK/Virtual. (2024) PMC12044665 · DOI: 10.1002/jia2.26370"
+    }
+  ]
+};
+    const IMG_DIR = 'comm_assets/';
+
+    function makeCam(yaw, pitch, zoom, dist) { return { yaw, pitch, zoom, dist }; }
+    function rot3(p, yaw, pitch) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const x1 = p[0] * cy - p[2] * sy;
+      const z1 = p[0] * sy + p[2] * cy;
+      const y2 = p[1] * cp - z1 * sp;
+      const z2 = p[1] * sp + z1 * cp;
+      return [x1, y2, z2];
+    }
+    function proj3(p, cam, cx, cy, sc) {
+      const [x, y, z] = rot3(p, cam.yaw, cam.pitch);
+      const f = (cam.dist * cam.zoom) / (cam.dist + z * sc);
+      return [cx + x * sc * f, cy - y * sc * f, z, f];
+    }
+    function getThemeColors() {
+      return {
+        bg: '#0f172a', text: '#f8fafc', muted: '#cbd5e1',
+        primary: '#38bdf8', success: '#4ade80', warn: '#fbbf24', danger: '#f87171', purple: '#c084fc',
+      };
+    }
+    function attachOrbit(canvas, cam, redraw) {
+      let dragging = false, lx = 0, ly = 0;
+      canvas.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        cam.yaw += (e.clientX - lx) * 0.011;
+        cam.pitch = Math.max(-1.15, Math.min(1.15, cam.pitch + (e.clientY - ly) * 0.011));
+        lx = e.clientX; ly = e.clientY; redraw();
+      });
+      const stop = () => { dragging = false; };
+      canvas.addEventListener('pointerup', stop); canvas.addEventListener('pointercancel', stop);
+      canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = Math.max(0.65, Math.min(1.65, cam.zoom * (e.deltaY > 0 ? 0.93 : 1.07))); redraw(); }, { passive: false });
+    }
+    function fitCanvas(canvas, cssHeight) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(260, canvas.clientWidth || canvas.parentElement.clientWidth || 520);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(cssHeight * dpr);
+      canvas.style.height = cssHeight + 'px';
+      const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: cssHeight };
+    }
+    function drawPoly3(ctx, pts, cam, cx, cy, scale, fill, stroke, lw = 1.5) {
+      const pp = pts.map(p => proj3(p, cam, cx, cy, scale));
+      ctx.beginPath(); ctx.moveTo(pp[0][0], pp[0][1]);
+      for (let i = 1; i < pp.length; i++) ctx.lineTo(pp[i][0], pp[i][1]);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+    function drawSphere3(ctx, p, r, cam, cx, cy, scale, colMain, colHi) {
+      const [sx, sy, , f] = proj3(p, cam, cx, cy, scale);
+      const sr = Math.max(2.5, r * f);
+      const g = ctx.createRadialGradient(sx - sr*0.3, sy - sr*0.3, sr*0.1, sx, sy, sr);
+      g.addColorStop(0, colHi || '#fff'); g.addColorStop(1, colMain);
+      ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    }
+    function drawLine3(ctx, a, b, cam, cx, cy, sc, col, lw = 3, dash = []) {
+      const pa = proj3(a, cam, cx, cy, sc), pb = proj3(b, cam, cx, cy, sc);
+      ctx.save(); ctx.setLineDash(dash); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke(); ctx.restore();
+    }
+    function drawLabelPill(ctx, text, x, y, color, align = 'center') {
+      ctx.save(); ctx.font = '700 12px sans-serif';
+      const tw = ctx.measureText(text).width;
+      const padX = 6, boxW = tw + padX * 2, boxH = 20;
+      let bx = x - boxW / 2;
+      if (align === 'left') bx = x - padX;
+      else if (align === 'right') bx = x - boxW + padX;
+      const cw = (ctx.canvas && ctx.canvas.clientWidth) ? ctx.canvas.clientWidth : 320;
+      bx = Math.max(6, Math.min(cw - boxW - 6, bx));
+      const by = Math.max(4, y - 14);
+      ctx.fillStyle = 'rgba(15,23,42,0.92)'; ctx.strokeStyle = color; ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 5); else ctx.rect(bx, by, boxW, boxH);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.fillText(text, bx + padX, by + 14); ctx.restore();
+    }
+    function drawBox3(ctx, x0, x1, y0, y1, z0, z1, cam, cx, cy, sc, fills, stroke, lw = 1.2) {
+      const faces = [
+        { pts: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], f: fills.front || fills.all },
+        { pts: [[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]], f: fills.back || fills.all },
+        { pts: [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]], f: fills.left || fills.all },
+        { pts: [[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]], f: fills.right || fills.all },
+        { pts: [[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]], f: fills.top || fills.all },
+        { pts: [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], f: fills.bot || fills.all },
+      ];
+      faces.forEach(fc => { fc.z = fc.pts.reduce((acc, p) => acc + rot3(p, cam.yaw, cam.pitch)[2], 0) / 4; });
+      faces.sort((a, b) => b.z - a.z);
+      faces.forEach(fc => drawPoly3(ctx, fc.pts, cam, cx, cy, sc, fc.f, stroke, lw));
+    }
+
+    const state = {
+      tab: 'lab3d',
+      activeLab: 1,
+      scope: 'all', cluster: 'all', search: '',
+      arrowsOn: true, maskOn: false,
+      // Lab 1: [OVERDUE #12] 3D WHO CPI Ball-Tip Probe (3.5-5.5 mm) & DMFT Dentinal Rule
+      l1Pd: 4.5, // 1.0..7.0 mm
+      l1Bop: true,
+      l1Calc: false,
+      l1Dmft: 'white', // white | cavity | rec | filled
+      l1Cam: makeCam(-0.24, 0.16, 1.0, 440),
+      // Lab 2: 2x2 Screening (Q#2188 TP90/FP50/FN10/TN350) & Prevalence -> PPV/NPV Curve
+      l2Sn: 90, // 50..99 %
+      l2Sp: 87.5, // 50..99 %
+      l2Prev: 20, // 1..50 %
+      // Lab 3: Forest Plot RR/OR & 95% CI Crossing 1.0
+      l3Design: 'rct', // rct | cc
+      l3Est: 0.70, // 0.30..2.50
+      l3Half: 0.22, // 0.08..0.80
+      // Lab 4: [OVERDUE #13] UCS / SSS 900B / CSMBS & Water F <=0.7 ppm / PTD 5 mg/kg
+      l4Fund: 'sss', // ucs | sss | csmbs
+      l4Ppm: 0.7, // 0.0..2.0 ppm
+      l4Wt: 15, // 5..40 kg
+      // Triage & Quiz
+      triageIdx: 0, triageRevealed: {}, triageAnswers: {},
+      quizAnswers: {}, quizFilter: 'all',
+    };
+
+    const badgeStyle = 'style="background:rgba(15,23,42,0.90);color:#f8fafc;border-color:rgba(148,163,184,0.45);"';
+    function arrowSvgMarkup(arrList) {
+      if (!arrList || !arrList.length) return '';
+      const defs = arrList.map((a, i) => `<marker id="ah-${i}-${a[4].slice(1)}" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="${a[4]}" /></marker>`).join('');
+      const body = arrList.map((a, i) => {
+        const [tx, ty, bx, by, col, lbl] = a;
+        const x1 = bx*6.4, y1 = by*4.4, x2 = tx*6.4, y2 = ty*4.4;
+        const cl = String(lbl).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+        const tw = Math.min(220, cl.length * 7.4 + 18);
+        const rx = Math.max(4, Math.min(636 - tw, x1 - tw/2));
+        const ry = Math.max(4, Math.min(412, y1 - 12));
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="5" stroke-opacity="0.7" />
+                <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2.6" marker-end="url(#ah-${i}-${col.slice(1)})" />
+                <rect x="${rx}" y="${ry}" width="${tw}" height="22" rx="6" fill="rgba(10,14,24,0.9)" stroke="${col}" stroke-width="1.6" />
+                <text x="${rx+tw/2}" y="${ry+15}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">${cl}</text>`;
+      }).join('');
+      return `<defs>${defs}</defs>${body}`;
+    }
+    function rk(t) { return `<span class="recall-key" tabindex="0">${t}</span>`; }
+    function updateRecallBar() {
+      const bar = document.getElementById('recallBar');
+      if (!state.maskOn) { bar.classList.add('hidden'); bar.classList.remove('flex'); return; }
+      bar.classList.remove('hidden'); bar.classList.add('flex');
+      document.getElementById('recallStats').textContent = `โหมดฝึกจำเปิดอยู่ · เฉลยแล้ว ${document.querySelectorAll('.recall-key.revealed').length} / ${document.querySelectorAll('.recall-key').length} จุด`;
+    }
+    function wIsMobile() { return window.innerWidth < 640; }
+
+    function renderLab3D() {
+      const pills = [
+        [1, 'Lab 1: [ค้าง #12] 3D WHO CPI Probe & DMFT'],
+        [2, 'Lab 2: 2×2 Screening (Q#2188) & PPV/NPV'],
+        [3, 'Lab 3: Forest Plot RR/OR & 95% CI'],
+        [4, 'Lab 4: [ค้าง #13] UCS/SSS/CSMBS & F⁻ PTD'],
+      ].map(([id, l]) => `<button data-lab="${id}" type="button" class="lab-pill px-3 py-1.5 rounded-xl text-xs font-bold border shrink-0 ${state.activeLab===id?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('');
+
+      let inner = '';
+      if (state.activeLab === 1) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvCm1" class="stage3d"></canvas>
+              <div id="cm1Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] text-xs min-w-0">
+              <span class="font-bold shrink-0">ความลึกร่องเหงือก:</span>
+              <input id="cm1Pd" type="range" min="1.0" max="7.0" step="0.5" value="${state.l1Pd}" class="flex-1 min-w-0" />
+              <span id="cm1PdVal" class="font-bold shrink-0">${state.l1Pd.toFixed(1)}mm</span>
+            </label>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="text-xs font-bold">[ค้าง #12] WHO CPI &amp; DMFT Dentinal Rule</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="cm1BopBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l1Bop?'border-[var(--error)] bg-[var(--error)] text-white':'border-[var(--border)] bg-[var(--card)]'}">BOP: ${state.l1Bop?'มี':'ไม่มี'}</button>
+                <button id="cm1CalcBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l1Calc?'border-[var(--warning)] bg-[var(--warning)] text-[#0f172a]':'border-[var(--border)] bg-[var(--card)]'}">Calculus: ${state.l1Calc?'มี':'ไม่มี'}</button>
+                <button id="cm1Reset" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">รีเซ็ต 3D</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5 pt-1 border-t border-[var(--border)]">
+                ${[['white','White Spot'],['cavity','Cavitation'],['rec','Filled+Caries'],['filled','Filled Sound']].map(([k,l])=>`<button data-cm1d="${k}" type="button" class="px-2 py-1 rounded-lg text-xs font-bold border ${state.l1Dmft===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--card)]'}">${l}</button>`).join('')}
+              </div>
+            </div>
+            <div id="cm1Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+          </div>
+        </div>`;
+      else if (state.activeLab === 2) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvCm2" class="stage3d"></canvas>
+              <div id="cm2Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">Sn:</span>
+                <input id="cm2Sn" type="range" min="50" max="99" step="1" value="${state.l2Sn}" class="flex-1 min-w-0" />
+                <span id="cm2SnVal" class="font-bold shrink-0">${state.l2Sn}%</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">Sp:</span>
+                <input id="cm2Sp" type="range" min="50" max="99" step="0.5" value="${state.l2Sp}" class="flex-1 min-w-0" />
+                <span id="cm2SpVal" class="font-bold shrink-0">${state.l2Sp}%</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">Prev:</span>
+                <input id="cm2Prev" type="range" min="1" max="50" step="1" value="${state.l2Prev}" class="flex-1 min-w-0" />
+                <span id="cm2PrevVal" class="font-bold shrink-0">${state.l2Prev}%</span>
+              </label>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div id="cm2Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-1.5"></div>
+            <button id="cm2Preset" type="button" class="w-full px-3 py-1.5 rounded-xl text-xs font-bold border border-[var(--primary)] text-[var(--primary)] bg-[var(--background)]">รีเซ็ตเป็นโจทย์ Q#2188 (TP90/FP50/FN10/TN350)</button>
+          </div>
+        </div>`;
+      else if (state.activeLab === 3) inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvCm3" class="stage3d"></canvas>
+              <div id="cm3Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">Estimate:</span>
+                <input id="cm3Est" type="range" min="0.30" max="2.50" step="0.05" value="${state.l3Est}" class="flex-1 min-w-0" />
+                <span id="cm3EstVal" class="font-bold shrink-0">${state.l3Est.toFixed(2)}</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">CI ±:</span>
+                <input id="cm3Half" type="range" min="0.08" max="0.80" step="0.02" value="${state.l3Half}" class="flex-1 min-w-0" />
+                <span id="cm3HalfVal" class="font-bold shrink-0">±${state.l3Half.toFixed(2)}</span>
+              </label>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="flex flex-wrap gap-1.5">
+              ${[['rct','RCT / Cohort → RR'],['cc','Case-Control → OR']].map(([k,l])=>`<button data-cm3d="${k}" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l3Design===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}
+            </div>
+            <div id="cm3Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-2"></div>
+          </div>
+        </div>`;
+      else inner = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+          <div class="lg:col-span-8 space-y-2 min-w-0">
+            <div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[#0f172a] relative">
+              <canvas id="cvCm4" class="stage3d"></canvas>
+              <div id="cm4Badge" class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-xs font-bold border pointer-events-none" ${badgeStyle}></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">Water F⁻:</span>
+                <input id="cm4Ppm" type="range" min="0.0" max="2.0" step="0.1" value="${state.l4Ppm}" class="flex-1 min-w-0" />
+                <span id="cm4PpmVal" class="font-bold shrink-0">${state.l4Ppm.toFixed(1)} ppm</span>
+              </label>
+              <label class="flex items-center gap-2 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] min-w-0">
+                <span class="font-bold shrink-0">น้ำหนักเด็ก:</span>
+                <input id="cm4Wt" type="range" min="5" max="40" step="1" value="${state.l4Wt}" class="flex-1 min-w-0" />
+                <span id="cm4WtVal" class="font-bold shrink-0">${state.l4Wt} kg</span>
+              </label>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-2.5 min-w-0">
+            <div class="flex flex-wrap gap-1.5">
+              ${[['ucs','UCS (บัตรทอง)'],['sss','SSS (900฿/ปี)'],['csmbs','CSMBS (ข้าราชการ)']].map(([k,l])=>`<button data-cm4f="${k}" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${state.l4Fund===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}
+            </div>
+            <div id="cm4Readout" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed space-y-2"></div>
+          </div>
+        </div>`;
+
+      return `<section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-3 min-w-0">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">${pills}</div>
+        ${inner}
+      </section>`;
+    }
+
+    function drawCm1() {
+      const cv = document.getElementById('cvCm1'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 270 : 340);
+      const th = getThemeColors(), cam = state.l1Cam, cx = w/2, cy = h*0.56, sc = Math.min(w, h) * 0.27;
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const pd = state.l1Pd;
+      let score = 0, scol = th.success, stxt = 'Score 0: Healthy';
+      if (pd >= 6.0) { score = 4; scol = th.danger; stxt = 'Score 4: Pocket >=6 mm (Band gone!)'; }
+      else if (pd >= 3.5) { score = 3; scol = th.warn; stxt = 'Score 3: Pocket 4–5 mm (Partial band!)'; }
+      else if (state.l1Calc) { score = 2; scol = '#fb923c'; stxt = 'Score 2: Calculus / Overhang'; }
+      else if (state.l1Bop) { score = 1; scol = th.primary; stxt = 'Score 1: Bleeding on probing'; }
+
+      // Tooth crown + root
+      drawBox3(ctx, -0.85, 0.05, -0.25, 0.85, -0.45, 0.45, cam, cx, cy, sc, { all: 'rgba(248,250,252,0.78)' }, '#cbd5e1', 1.2);
+      drawBox3(ctx, -0.78, -0.02, -1.15, -0.25, -0.35, 0.35, cam, cx, cy, sc, { all: 'rgba(253,224,71,0.52)' }, th.warn, 1.1);
+      // Gingiva wall leaving a visible pocket sulcus
+      drawBox3(ctx, 0.25, 1.15, -1.15, -0.15, -0.5, 0.5, cam, cx, cy, sc, { all: 'rgba(244,114,182,0.48)' }, '#f472b6', 1.3);
+      // WHO CPI Probe tip descending by PD (1..7 mm -> mapped to vertical offset)
+      const tipY = -0.15 - (pd / 7.0) * 0.90;
+      const bandBot = tipY + 0.45; // 3.5 mm mark
+      const bandTop = tipY + 0.71; // 5.5 mm mark
+      // Probe shaft (silver) + black band (3.5-5.5 mm) + 0.5 mm ball tip
+      drawLine3(ctx, [0.15, tipY, 0.2], [0.15, 1.05, 0.2], cam, cx, cy, sc, '#cbd5e1', 6);
+      drawLine3(ctx, [0.15, bandBot, 0.2], [0.15, bandTop, 0.2], cam, cx, cy, sc, '#0f172a', 8);
+      drawSphere3(ctx, [0.15, tipY, 0.2], 0.08, cam, cx, cy, sc, '#f8fafc', '#fff');
+
+      const [lx1, ly1] = proj3([0.15, 1.15, 0.2], cam, cx, cy, sc);
+      drawLabelPill(ctx, `CPI Score ${score} (PD ${pd.toFixed(1)} mm)`, lx1, ly1, scol, 'center');
+      const [lx2, ly2] = proj3([-0.4, -0.78, 0.45], cam, cx, cy, sc);
+      const dmftMap = { white: ['DMFT = 0 (Sound!)', th.success], cavity: ['DMFT = D (Cavitation!)', th.danger], rec: ['DMFT = D (NOT F!)', th.warn], filled: ['DMFT = F (Sound)', th.primary] };
+      drawLabelPill(ctx, dmftMap[state.l1Dmft][0], lx2, ly2, dmftMap[state.l1Dmft][1], 'center');
+
+      document.getElementById('cm1Badge').textContent = `CPI ${score} · ${dmftMap[state.l1Dmft][0]}`;
+      document.getElementById('cm1Readout').innerHTML = `<div class="font-bold text-sm">[ค้าง #12] WHO CPI &amp; DMFT Rules</div>
+        <div><strong>${stxt}</strong></div>
+        <div><strong>Probe:</strong> ปลายกลม <strong>0.5 mm</strong> · แถบดำ <strong>3.5–5.5 mm</strong> · วง 8.5 / 11.5 mm</div>
+        <div class="pt-1 border-t border-[var(--border)]"><strong>DMFT Dentinal Rule:</strong> ${state.l1Dmft==='white'?'<strong>White spot (ยังไม่ทะลุ Dentin) = นับ 0 Sound!</strong>':state.l1Dmft==='cavity'?'โพรงผุเห็นเนื้อฟันชัดเจน = <strong>D</strong>':state.l1Dmft==='rec'?'ฟันอุดมีผุซ้ำ = <strong>นับเป็น D (ห้าม F!)</strong>':'ฟันอุดเรียบร้อยไม่มีผุ = <strong>F</strong>'}</div>
+        <div class="text-[var(--muted-foreground)]">M = หายจากผุ (อายุ &lt;30y ถามประวัติ/แยก Ortho &amp; Perio)</div>`;
+    }
+
+    function drawCm2() {
+      const cv = document.getElementById('cvCm2'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 270 : 330);
+      const th = getThemeColors();
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const sn = state.l2Sn / 100, sp = state.l2Sp / 100, prev = state.l2Prev / 100;
+      const ppvAt = (pv) => (sn * pv) / (sn * pv + (1 - sp) * (1 - pv));
+      const npvAt = (pv) => (sp * (1 - pv)) / (sp * (1 - pv) + (1 - sn) * pv);
+      const curPpv = ppvAt(prev), curNpv = npvAt(prev);
+
+      const pl = 52, pr = w - 26, pt = 54, pb = h - 42;
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = pt + (pb - pt) * (i / 4);
+        ctx.beginPath(); ctx.moveTo(pl, y); ctx.lineTo(pr, y); ctx.stroke();
+        ctx.fillStyle = th.muted; ctx.font = '600 12px sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText(`${100 - i * 25}%`, pl - 6, y + 4);
+      }
+      // X-axis ticks
+      [1, 10, 20, 30, 40, 50].forEach(pv => {
+        const x = pl + ((pv - 1) / 49) * (pr - pl);
+        ctx.fillStyle = th.muted; ctx.textAlign = 'center';
+        ctx.fillText(`${pv}%`, x, pb + 18);
+      });
+      // Curves
+      const drawCurve = (fn, col) => {
+        ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath();
+        for (let pv = 1; pv <= 50; pv++) {
+          const x = pl + ((pv - 1) / 49) * (pr - pl);
+          const y = pb - fn(pv / 100) * (pb - pt);
+          if (pv === 1) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      };
+      drawCurve(ppvAt, th.primary);
+      drawCurve(npvAt, th.success);
+      // Current marker
+      const mx = pl + ((state.l2Prev - 1) / 49) * (pr - pl);
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = th.warn; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(mx, pt); ctx.lineTo(mx, pb); ctx.stroke(); ctx.setLineDash([]);
+      const py1 = pb - curPpv * (pb - pt), py2 = pb - curNpv * (pb - pt);
+      ctx.fillStyle = th.primary; ctx.beginPath(); ctx.arc(mx, py1, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = th.success; ctx.beginPath(); ctx.arc(mx, py2, 5.5, 0, Math.PI * 2); ctx.fill();
+      drawLabelPill(ctx, `PPV ${(curPpv*100).toFixed(1)}%`, mx, Math.max(pt + 14, py1 - 12), th.primary, 'center');
+      drawLabelPill(ctx, `NPV ${(curNpv*100).toFixed(1)}%`, mx, Math.min(pb - 22, py2 + 24), th.success, 'center');
+
+      // 2x2 counts for N=500
+      const N = 500, Dp = Math.round(N * prev), Dn = N - Dp;
+      const tp = Math.round(Dp * sn), fn = Dp - tp, tn = Math.round(Dn * sp), fp = Dn - tn;
+      document.getElementById('cm2Badge').textContent = `Prev ${state.l2Prev}% · PPV ${(curPpv*100).toFixed(1)}% · NPV ${(curNpv*100).toFixed(1)}%`;
+      document.getElementById('cm2Readout').innerHTML = `<div class="font-bold text-sm">ตาราง 2×2 (N = 500 · Q#2188)</div>
+        <div class="grid grid-cols-3 gap-1 text-center font-mono text-xs pt-1">
+          <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)]"></div>
+          <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)] font-bold">โรค (+)</div>
+          <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)] font-bold">ปกติ (-)</div>
+          <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)] font-bold">Test (+)</div>
+          <div class="p-1.5 rounded bg-[var(--success)]/20 border border-[var(--success)] font-bold">TP ${tp}</div>
+          <div class="p-1.5 rounded bg-[var(--error)]/20 border border-[var(--error)]">FP ${fp}</div>
+          <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)] font-bold">Test (-)</div>
+          <div class="p-1.5 rounded bg-[var(--warning)]/20 border border-[var(--warning)]">FN ${fn}</div>
+          <div class="p-1.5 rounded bg-[var(--primary)]/20 border border-[var(--primary)] font-bold">TN ${tn}</div>
+        </div>
+        <div class="pt-1"><strong>Sn = ${state.l2Sn}%</strong> · <strong>Sp = ${state.l2Sp}%</strong> (คงที่เมื่อเปลี่ยน Prev!)</div>
+        <div><strong>PPV = ${(curPpv*100).toFixed(1)}%</strong> · <strong>NPV = ${(curNpv*100).toFixed(1)}%</strong> (Prev ต่ำ -> PPV ร่วง!)</div>`;
+    }
+
+    function drawCm3() {
+      const cv = document.getElementById('cvCm3'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 250 : 310);
+      const th = getThemeColors();
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const est = state.l3Est, half = state.l3Half;
+      const lo = Math.max(0.05, est - half), hi = est + half;
+      const crosses = lo <= 1.0 && hi >= 1.0;
+      const col = crosses ? th.warn : (hi < 1.0 ? th.success : th.danger);
+      const lbl = crosses ? 'Not Sig (Crosses 1.0!)' : (hi < 1.0 ? 'Protective (p < 0.05)' : 'Risk Factor (p < 0.05)');
+      const statName = state.l3Design === 'rct' ? 'RR' : 'OR';
+
+      const pl = 40, pr = w - 40, maxX = 3.2;
+      const xOf = (v) => pl + (Math.min(maxX, Math.max(0, v)) / maxX) * (pr - pl);
+      const x1 = xOf(1.0);
+      ctx.setLineDash([6, 5]); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x1, 48); ctx.lineTo(x1, h - 46); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#e2e8f0'; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Null = 1.0', x1, 38);
+
+      [0.5, 1.0, 1.5, 2.0, 2.5, 3.0].forEach(v => {
+        ctx.fillStyle = th.muted; ctx.fillText(v.toFixed(1), xOf(v), h - 22);
+      });
+      const cy = h * 0.50;
+      ctx.strokeStyle = col; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(xOf(lo), cy); ctx.lineTo(xOf(hi), cy); ctx.stroke();
+      [lo, hi].forEach(v => {
+        ctx.beginPath(); ctx.moveTo(xOf(v), cy - 12); ctx.lineTo(xOf(v), cy + 12); ctx.stroke();
+      });
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(xOf(est), cy, 9, 0, Math.PI * 2); ctx.fill();
+      drawLabelPill(ctx, `${statName} ${est.toFixed(2)} (95% CI ${lo.toFixed(2)}–${hi.toFixed(2)})`, xOf(est), cy - 28, col, 'center');
+      drawLabelPill(ctx, lbl, w / 2, cy + 46, col, 'center');
+
+      document.getElementById('cm3Badge').textContent = `${statName} ${est.toFixed(2)} · ${crosses ? 'NS (Crosses 1.0)' : 'Significant!'}`;
+      document.getElementById('cm3Readout').innerHTML = `<div class="font-bold text-sm">ตีความ ${statName} &amp; 95% CI</div>
+        <div><strong>รูปแบบวิจัย:</strong> ${state.l3Design === 'rct' ? 'RCT / Cohort → ใช้ <strong>Risk Ratio (RR)</strong>' : 'Case-Control → ใช้ <strong>Odds Ratio (OR)</strong> (วัดอุบัติการณ์ไม่ได้!)'}</div>
+        <div><strong>ผล:</strong> <span class="font-bold" style="color:${col}">${lbl}</span></div>
+        <div class="pt-1 border-t border-[var(--border)]"><strong>สูตร NNT:</strong> NNT = 1 / ARR (เช่น ลดเสี่ยง 30% -> 10% = ARR 0.20 -> <strong>NNT = 5</strong>)</div>
+        <div class="text-[var(--muted-foreground)]">p &lt; 0.05 = Reject H0 · Type I (α) = False positive · Type II (β) = False negative</div>`;
+    }
+
+    function drawCm4() {
+      const cv = document.getElementById('cvCm4'); if (!cv) return;
+      const { ctx, w, h } = fitCanvas(cv, wIsMobile() ? 250 : 310);
+      const th = getThemeColors();
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+
+      const ppm = state.l4Ppm, wt = state.l4Wt;
+      const ptd = wt * 5;
+      const cldMin = wt * 32;
+      const ppmCol = ppm <= 0.7 ? th.success : (ppm <= 1.0 ? th.warn : th.danger);
+      const ppmLbl = ppm <= 0.7 ? 'Optimal (Tropical <=0.7)' : (ppm <= 1.0 ? 'Borderline' : 'FLUOROSIS RISK!');
+
+      const rows = [
+        [`Water Fluoride = ${ppm.toFixed(1)} ppm`, Math.min(1, ppm / 2.0), ppmCol, ppmLbl],
+        [`PTD (5 mg/kg) for ${wt} kg child`, Math.min(1, ptd / 200), th.primary, `${ptd} mg F- (1450ppm ~${Math.round(ptd/1.45)}g paste!)`],
+        [`CLD Min (32 mg/kg)`, Math.min(1, cldMin / 1280), th.danger, `${cldMin}–${wt*64} mg F- (Lethal!)`],
+      ];
+      rows.forEach((b, i) => {
+        const y = 72 + i * 66;
+        ctx.fillStyle = th.text; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(b[0], 24, y - 8);
+        ctx.textAlign = 'right'; ctx.fillStyle = b[2]; ctx.fillText(b[3], w - 24, y - 8);
+        ctx.fillStyle = 'rgba(148,163,184,0.22)'; ctx.fillRect(24, y, w - 48, 22);
+        ctx.fillStyle = b[2]; ctx.fillRect(24, y, (w - 48) * b[1], 22);
+      });
+
+      const fundNotes = {
+        ucs: '<strong>UCS (บัตรทอง / สปสช.):</strong> OP = <strong>Capitation</strong> (เหมาจ่ายรายหัว) · IP = <strong>DRG</strong> · ครอบคลุมอุด ถอน ขูด ฟันเทียมถอดได้/P&P',
+        sss: '<strong>SSS (ประกันสังคม):</strong> ทันตกรรม <strong>900 บาท/ปี ไม่ต้องสำรองจ่าย</strong> (รพ./คลินิกเข้าร่วม · ขูด อุด ถอน ผ่าฟันคุด)',
+        csmbs: '<strong>CSMBS (ข้าราชการ / กรมบัญชีกลาง):</strong> <strong>Fee-for-Service</strong> (จ่ายตามรายการอัตราเพดานกรมบัญชีกลาง)',
+      }[state.l4Fund];
+
+      document.getElementById('cm4Badge').textContent = `${state.l4Fund.toUpperCase()} · Water F- ${ppm.toFixed(1)} ppm · PTD ${ptd} mg`;
+      document.getElementById('cm4Readout').innerHTML = `<div class="font-bold text-sm">[ค้าง #13] กองทุนสุขภาพ &amp; Fluoride</div>
+        <div>${fundNotes}</div>
+        <div class="pt-1 border-t border-[var(--border)]"><strong>Water F⁻ ${ppm.toFixed(1)} ppm:</strong> <span class="font-bold" style="color:${ppmCol}">${ppmLbl}</span></div>
+        <div><strong>PTD (${wt} kg):</strong> <strong>${ptd} mg F⁻</strong> · <strong>สูตรแปรง 2-2-2:</strong> 2 ครั้ง/วัน · 2 นาที · งดกิน/ดื่ม <strong>2 ชม.</strong> (ยาสีฟัน 1000–1500 ppm!)</div>`;
+    }
+
+    function drawCurrentLab() {
+      if (state.tab !== 'lab3d') return;
+      if (state.activeLab === 1) drawCm1();
+      else if (state.activeLab === 2) drawCm2();
+      else if (state.activeLab === 3) drawCm3();
+      else drawCm4();
+    }
+
+    function wireLabEvents() {
+      document.querySelectorAll('[data-lab]').forEach(b => b.addEventListener('click', () => { state.activeLab = Number(b.dataset.lab); render(); }));
+      if (state.activeLab === 1) {
+        attachOrbit(document.getElementById('cvCm1'), state.l1Cam, drawCm1);
+        document.getElementById('cm1Pd').addEventListener('input', (e) => { state.l1Pd = Number(e.target.value); document.getElementById('cm1PdVal').textContent = state.l1Pd.toFixed(1)+'mm'; drawCm1(); });
+        document.getElementById('cm1BopBtn').addEventListener('click', () => { state.l1Bop = !state.l1Bop; render(); });
+        document.getElementById('cm1CalcBtn').addEventListener('click', () => { state.l1Calc = !state.l1Calc; render(); });
+        document.querySelectorAll('[data-cm1d]').forEach(b => b.addEventListener('click', () => { state.l1Dmft = b.dataset.cm1d; render(); }));
+        document.getElementById('cm1Reset').addEventListener('click', () => { state.l1Cam = makeCam(-0.24, 0.16, 1.0, 440); drawCm1(); });
+        drawCm1();
+      } else if (state.activeLab === 2) {
+        document.getElementById('cm2Sn').addEventListener('input', (e) => { state.l2Sn = Number(e.target.value); document.getElementById('cm2SnVal').textContent = state.l2Sn+'%'; drawCm2(); });
+        document.getElementById('cm2Sp').addEventListener('input', (e) => { state.l2Sp = Number(e.target.value); document.getElementById('cm2SpVal').textContent = state.l2Sp+'%'; drawCm2(); });
+        document.getElementById('cm2Prev').addEventListener('input', (e) => { state.l2Prev = Number(e.target.value); document.getElementById('cm2PrevVal').textContent = state.l2Prev+'%'; drawCm2(); });
+        document.getElementById('cm2Preset').addEventListener('click', () => { state.l2Sn = 90; state.l2Sp = 87.5; state.l2Prev = 20; render(); });
+        drawCm2();
+      } else if (state.activeLab === 3) {
+        document.querySelectorAll('[data-cm3d]').forEach(b => b.addEventListener('click', () => { state.l3Design = b.dataset.cm3d; render(); }));
+        document.getElementById('cm3Est').addEventListener('input', (e) => { state.l3Est = Number(e.target.value); document.getElementById('cm3EstVal').textContent = state.l3Est.toFixed(2); drawCm3(); });
+        document.getElementById('cm3Half').addEventListener('input', (e) => { state.l3Half = Number(e.target.value); document.getElementById('cm3HalfVal').textContent = '±'+state.l3Half.toFixed(2); drawCm3(); });
+        drawCm3();
+      } else {
+        document.querySelectorAll('[data-cm4f]').forEach(b => b.addEventListener('click', () => { state.l4Fund = b.dataset.cm4f; render(); }));
+        document.getElementById('cm4Ppm').addEventListener('input', (e) => { state.l4Ppm = Number(e.target.value); document.getElementById('cm4PpmVal').textContent = state.l4Ppm.toFixed(1)+' ppm'; drawCm4(); });
+        document.getElementById('cm4Wt').addEventListener('input', (e) => { state.l4Wt = Number(e.target.value); document.getElementById('cm4WtVal').textContent = state.l4Wt+' kg'; drawCm4(); });
+        drawCm4();
+      }
+    }
+
+    function renderMatrix() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = ATLAS_DATA.rows.filter(r => {
+        if (state.scope !== 'all' && r.scope !== 'both' && r.scope !== state.scope) return false;
+        if (state.cluster !== 'all' && r.cluster !== state.cluster) return false;
+        if (!q) return true;
+        return [r.title, r.nl_tag, r.left_cap, r.right_cap, r.key_l, r.key_r, r.trap].join(' ').toLowerCase().includes(q);
+      });
+      const pills = [['all', 'ทั้งหมด (30)'], ...ATLAS_DATA.clusters.map(c => [c.id, c.label])].map(([id, l]) =>
+        `<button data-cl="${id}" type="button" class="px-2.5 py-1 rounded-full text-xs font-bold border shrink-0 ${state.cluster===id?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('');
+      const rowsHtml = filtered.map(r => `
+        <article class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold leading-snug">${r.title}</h3>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border border-[var(--primary)] text-[var(--primary)] shrink-0">${r.nl_tag}</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 min-w-0">
+            <div class="space-y-1.5 min-w-0">
+              <div class="plate-box" data-zoom="${r.left_key}" data-ztitle="${r.title} — ${r.left_cap}">
+                <img src="${IMG_DIR}norm_${r.left_key}.jpg" alt="${r.left_cap}" loading="lazy" class="w-full h-full object-contain bg-[var(--background)]" />
+                <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${arrowSvgMarkup(r.left_arrows)}</svg>
+              </div>
+              <div class="text-xs font-semibold text-[var(--muted-foreground)] leading-snug">${r.left_cap}</div>
+              <div class="text-xs leading-relaxed p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">${rk(r.key_l)}</div>
+            </div>
+            <div class="space-y-1.5 min-w-0">
+              <div class="plate-box" data-zoom="${r.right_key}" data-ztitle="${r.title} — ${r.right_cap}">
+                <img src="${IMG_DIR}norm_${r.right_key}.jpg" alt="${r.right_cap}" loading="lazy" class="w-full h-full object-contain bg-[var(--background)]" />
+                <svg viewBox="0 0 640 440" class="arrow-overlay absolute inset-0 w-full h-full pointer-events-none">${arrowSvgMarkup(r.right_arrows)}</svg>
+              </div>
+              <div class="text-xs font-semibold text-[var(--muted-foreground)] leading-snug">${r.right_cap}</div>
+              <div class="text-xs leading-relaxed p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">${rk(r.key_r)}</div>
+            </div>
+          </div>
+          <div class="text-xs leading-relaxed px-3 py-2 rounded-xl border border-[var(--warning)] bg-[var(--warning)]/10"><strong>กับดักข้อสอบ:</strong> ${rk(r.trap)}</div>
+        </article>`).join('');
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="matrixSearch" type="search" value="${state.search.replace(/"/g,'&quot;')}" placeholder="ค้นหา DMFT / CPI / Dean / PPV / RR / OR / UCS / SSS / CSMBS / Fluoride / Ottawa / Autoclave..."
+              class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+            <div class="flex flex-wrap gap-1">${[['all','ทั้งหมด (30)'],['nl2','เน้น NL 2'],['nl1','พื้นฐาน NL 1']].map(([k,l])=>`<button data-scope="${k}" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border ${state.scope===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}</div>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">${pills}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">แสดง <strong>${filtered.length}</strong> / 30 แถว · คลิกที่ภาพเพื่อขยายเต็มจอ Lightbox</div>
+        </section>
+        <div class="space-y-3">${rowsHtml || '<div class="p-6 text-center text-xs text-[var(--muted-foreground)] bg-[var(--card)] rounded-2xl border border-[var(--border)]">ไม่พบรายการที่ตรงกับคำค้นหา</div>'}</div>`;
+    }
+
+    function renderBoards() {
+      return `<section class="grid grid-cols-1 lg:grid-cols-2 gap-3 min-w-0">${ATLAS_DATA.clusters.map(c => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-2 min-w-0">
+          <div class="flex items-center justify-between gap-2"><h2 class="text-sm font-bold">${c.label}</h2><span class="text-xs font-bold text-[var(--muted-foreground)] shrink-0">${c.count} คู่ · 1600px</span></div>
+          <div class="rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] cursor-zoom-in" data-zboard="${c.board}" data-ztitle="${c.label}">
+            <img src="${IMG_DIR}${c.board}" alt="${c.label}" loading="lazy" class="w-full h-auto block" />
+          </div>
+        </div>`).join('')}</section>`;
+    }
+
+    function renderTriage() {
+      const tc = ATLAS_DATA.triage_cases[state.triageIdx];
+      const rev = state.triageRevealed[tc.id] || {};
+      const chosen = state.triageAnswers[tc.id];
+      return `<section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
+          ${ATLAS_DATA.triage_cases.map((c, i) => `<button data-tidx="${i}" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${i===state.triageIdx?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':state.triageAnswers[c.id]===c.ans?'border-[var(--success)] text-[var(--success)] bg-[var(--background)]':'border-[var(--border)] bg-[var(--background)]'}">เคส ${i+1}</button>`).join('')}
+        </div>
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5"><h2 class="text-sm font-bold">${tc.title}</h2><p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${tc.chief}</p></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${tc.maneuvers.map((m, mi) => `<button data-tman="${mi}" type="button" class="text-left p-3 rounded-xl border ${rev[mi]?'border-[var(--primary)] bg-[var(--background)]':'border-[var(--border)] bg-[var(--card)]'}"><div class="text-xs font-bold text-[var(--primary)]">${m.label}</div><div class="text-xs mt-1 leading-relaxed ${rev[mi]?'text-[var(--foreground)]':'text-[var(--muted-foreground)]'}">${rev[mi]?m.result:'คลิกเพื่อทำการตรวจข้อนี้'}</div></button>`).join('')}</div>
+        <div class="space-y-1.5">
+          ${tc.options.map((opt, oi) => {
+            let cls = 'border-[var(--border)] bg-[var(--background)]';
+            if (chosen !== undefined) { if (oi === tc.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15'; else if (oi === chosen) cls = 'border-[var(--error)] bg-[var(--error)]/15'; }
+            return `<button data-tans="${oi}" type="button" class="w-full text-left p-3 rounded-xl border text-xs font-semibold ${cls}">${opt}</button>`;
+          }).join('')}
+          ${chosen !== undefined ? `<div class="p-3 rounded-xl border text-xs leading-relaxed ${chosen===tc.ans?'border-[var(--success)] bg-[var(--success)]/10':'border-[var(--error)] bg-[var(--error)]/10'}"><strong>${chosen===tc.ans?'ถูกต้อง!':'ยังไม่ตรง — คำอธิบาย:'}</strong> ${tc.explain}</div>` : ''}
+        </div>
+      </section>`;
+    }
+
+    function renderQuiz() {
+      const qs = ATLAS_DATA.quiz.filter(q => state.quizFilter === 'all' || q.level.toLowerCase() === state.quizFilter);
+      const answered = Object.keys(state.quizAnswers).length;
+      const correct = ATLAS_DATA.quiz.filter(q => state.quizAnswers[q.id] === q.ans).length;
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-bold">Spotter &amp; Trap Quiz (30 ข้อ · NL 1 &amp; NL 2)</div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] font-bold">คะแนน: ${correct} / ${answered}</span>
+              ${[['all','ทั้งหมด'],['nl2','NL 2'],['nl1','NL 1']].map(([k,l])=>`<button data-qf="${k}" type="button" class="px-2.5 py-1 rounded-full border font-bold ${state.quizFilter===k?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)]'}">${l}</button>`).join('')}
+            </div>
+          </div>
+          <div class="space-y-2.5">${qs.map(q => {
+            const c = state.quizAnswers[q.id];
+            return `<div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="flex items-start justify-between gap-2 text-xs font-bold leading-snug"><span>${q.id}. ${q.q}</span><span class="px-2 py-0.5 rounded-full border border-[var(--border)] shrink-0">${q.level}</span></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${q.opts.map((o, oi) => {
+                let cls = 'border-[var(--border)] bg-[var(--card)]';
+                if (c !== undefined) { if (oi === q.ans) cls = 'border-[var(--success)] bg-[var(--success)]/15 font-bold'; else if (oi === c) cls = 'border-[var(--error)] bg-[var(--error)]/15'; }
+                return `<button data-qid="${q.id}" data-qoi="${oi}" type="button" class="text-left px-3 py-2 rounded-lg border text-xs ${cls}">${o}</button>`;
+              }).join('')}</div>
+              ${c !== undefined ? `<div class="text-xs leading-relaxed text-[var(--muted-foreground)] border-t border-[var(--border)] pt-1.5"><strong class="text-[var(--foreground)]">เฉลย:</strong> ${q.why}</div>` : ''}
+            </div>`;
+          }).join('')}</div>
+        </section>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2.5 min-w-0">
+          <h2 class="text-sm font-bold">Cross-Reference Glossary (ครบ ${ATLAS_DATA.meta.canonical_terms_total}/${ATLAS_DATA.meta.canonical_terms_total} คำสำคัญในตัวเลือกข้อสอบจริง)</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${ATLAS_DATA.glossary.map(g => `<div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs leading-relaxed"><div class="font-bold text-[var(--primary)]">${g.term}</div><div class="text-[var(--muted-foreground)] mt-0.5">${g.note}</div></div>`).join('')}</div>
+        </section>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-2 min-w-0">
+          <h2 class="text-sm font-bold">เอกสารอ้างอิงวิชาการ &amp; Open-Access Citations (DOI / PMCID)</h2>
+          <ul class="space-y-1 text-xs text-[var(--muted-foreground)] leading-relaxed list-disc pl-5">${ATLAS_DATA.references.map(r => `<li><strong class="text-[var(--foreground)]">[${r.id}]</strong> ${r.cite}</li>`).join('')}</ul>
+        </section>`;
+    }
+
+    function openLightbox(src, title, sub, arrowsKey) {
+      const lb = document.getElementById('lightbox');
+      document.getElementById('lbTitle').textContent = title;
+      document.getElementById('lbSub').textContent = sub || '';
+      document.getElementById('lbImg').src = src;
+      const svg = document.getElementById('lbSvg');
+      const arr = arrowsKey ? ATLAS_DATA.arrows[arrowsKey] : null;
+      svg.innerHTML = arr ? arrowSvgMarkup(arr) : '';
+      svg.style.display = (arr && state.arrowsOn) ? 'block' : 'none';
+      const btn = document.getElementById('lbArrowBtn');
+      btn.style.display = arr ? 'inline-flex' : 'none';
+      btn.textContent = state.arrowsOn ? 'ซ่อนลูกศร' : 'เปิดลูกศร';
+      document.getElementById('lbLegend').innerHTML = arr ? arr.map(a => `<span class="px-2 py-0.5 rounded-full border text-xs font-semibold" style="border-color:${a[4]};color:#f8fafc;">${a[5]}</span>`).join('') : '';
+      lb.classList.remove('hidden'); lb.classList.add('flex');
+    }
+
+    function render() {
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.setAttribute('aria-selected', String(active));
+        btn.className = `main-tab px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${active?'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]':'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]'}`;
+      });
+      const area = document.getElementById('contentArea');
+      if (state.tab === 'lab3d') { area.innerHTML = renderLab3D(); wireLabEvents(); }
+      else if (state.tab === 'matrix') {
+        area.innerHTML = renderMatrix();
+        const s = document.getElementById('matrixSearch');
+        if (s) s.addEventListener('input', () => { state.search = s.value; const pos = s.selectionStart; render(); const ns = document.getElementById('matrixSearch'); if (ns) { ns.focus(); ns.setSelectionRange(pos, pos); } });
+        document.querySelectorAll('[data-scope]').forEach(b => b.addEventListener('click', () => { state.scope = b.dataset.scope; render(); }));
+        document.querySelectorAll('[data-cl]').forEach(b => b.addEventListener('click', () => { state.cluster = b.dataset.cl; render(); }));
+        document.querySelectorAll('[data-zoom]').forEach(el => el.addEventListener('click', () => openLightbox(`${IMG_DIR}norm_${el.dataset.zoom}.jpg`, el.dataset.ztitle, 'คลิก "ซ่อนลูกศร" เพื่อฝึกจำภาพเปล่า', el.dataset.zoom)));
+      } else if (state.tab === 'boards') {
+        area.innerHTML = renderBoards();
+        document.querySelectorAll('[data-zboard]').forEach(el => el.addEventListener('click', () => openLightbox(`${IMG_DIR}${el.dataset.zboard}`, el.dataset.ztitle, 'บอร์ดสรุปความละเอียดสูง 1600px PNG', null)));
+      } else if (state.tab === 'triage') {
+        area.innerHTML = renderTriage();
+        document.querySelectorAll('[data-tidx]').forEach(b => b.addEventListener('click', () => { state.triageIdx = Number(b.dataset.tidx); render(); }));
+        const tc = ATLAS_DATA.triage_cases[state.triageIdx];
+        document.querySelectorAll('[data-tman]').forEach(b => b.addEventListener('click', () => { state.triageRevealed[tc.id] = state.triageRevealed[tc.id] || {}; state.triageRevealed[tc.id][b.dataset.tman] = true; render(); }));
+        document.querySelectorAll('[data-tans]').forEach(b => b.addEventListener('click', () => { state.triageAnswers[tc.id] = Number(b.dataset.tans); render(); }));
+      } else {
+        area.innerHTML = renderQuiz();
+        document.querySelectorAll('[data-qf]').forEach(b => b.addEventListener('click', () => { state.quizFilter = b.dataset.qf; render(); }));
+        document.querySelectorAll('[data-qid]').forEach(b => b.addEventListener('click', () => { state.quizAnswers[Number(b.dataset.qid)] = Number(b.dataset.qoi); render(); }));
+      }
+      updateRecallBar();
+    }
+
+    document.getElementById('hdrTermCount').textContent = `${ATLAS_DATA.meta.canonical_terms_total}/${ATLAS_DATA.meta.canonical_terms_total} ตัวเลือกสำคัญ`;
+    document.querySelectorAll('.main-tab').forEach(btn => btn.addEventListener('click', () => { state.tab = btn.dataset.tab; render(); }));
+    document.getElementById('toggleArrowBtn').addEventListener('click', () => {
+      state.arrowsOn = !state.arrowsOn;
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrowsOn);
+      document.getElementById('toggleArrowBtn').textContent = state.arrowsOn ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+      document.getElementById('toggleArrowBtn').setAttribute('aria-pressed', String(state.arrowsOn));
+    });
+    document.getElementById('toggleMaskBtn').addEventListener('click', () => {
+      state.maskOn = !state.maskOn;
+      document.getElementById('appRoot').classList.toggle('mask-active', state.maskOn);
+      document.getElementById('toggleMaskBtn').textContent = state.maskOn ? 'Active Recall: เปิด' : 'Active Recall: ปิด';
+      document.getElementById('toggleMaskBtn').setAttribute('aria-pressed', String(state.maskOn));
+      updateRecallBar();
+    });
+    document.getElementById('recallResetBtn').addEventListener('click', () => { document.querySelectorAll('.recall-key.revealed').forEach(el => el.classList.remove('revealed')); updateRecallBar(); });
+    document.addEventListener('click', (e) => { if (state.maskOn && e.target.classList && e.target.classList.contains('recall-key')) { e.target.classList.toggle('revealed'); updateRecallBar(); } });
+    document.getElementById('lbClose').addEventListener('click', () => { const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex'); });
+    document.getElementById('lbArrowBtn').addEventListener('click', () => {
+      state.arrowsOn = !state.arrowsOn;
+      document.getElementById('lbSvg').style.display = state.arrowsOn ? 'block' : 'none';
+      document.getElementById('lbArrowBtn').textContent = state.arrowsOn ? 'ซ่อนลูกศร' : 'เปิดลูกศร';
+      document.getElementById('appRoot').classList.toggle('hide-arrows', !state.arrowsOn);
+      document.getElementById('toggleArrowBtn').textContent = state.arrowsOn ? 'ลูกศรชี้จุด: เปิด' : 'ลูกศรชี้จุด: ปิด';
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const lb = document.getElementById('lightbox'); lb.classList.add('hidden'); lb.classList.remove('flex'); } });
+    window.addEventListener('resize', drawCurrentLab);
+    window.addEventListener('themechange', drawCurrentLab);
+
+    render();
+  </script>
+<script id="oa-bridge">
+(function () {
+  const SLUG = "comm";
+  function applyTheme(t) {
+    const next = (t === 'dark') ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.classList.toggle('dark', next === 'dark');
+    document.documentElement.classList.toggle('light', next === 'light');
+    try { window.dispatchEvent(new Event('themechange')); } catch (_) {}
+  }
+  let initTheme = 'light';
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    initTheme = sp.get('theme') || window.localStorage.getItem('nl_theme_pref') || 'light';
+  } catch (_) {}
+  applyTheme(initTheme);
+
+  let lastH = 0;
+  function postHeight() {
+    try {
+      if (window.parent === window) return;
+      const root = document.getElementById('appRoot') || document.body;
+      const rectH = Math.ceil(root.getBoundingClientRect().height);
+      const scrollH = Math.ceil(Math.max(root.scrollHeight, rectH));
+      const h = Math.max(760, scrollH + 24);
+      if (Math.abs(h - lastH) > 4) {
+        lastH = h;
+        window.parent.postMessage({ type: 'oa-atlas-height', slug: SLUG, height: h }, '*');
+      }
+    } catch (_) {}
+  }
+  window.addEventListener('message', function (e) {
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'oa-set-theme') {
+      applyTheme(d.theme);
+    } else if (d.type === 'oa-atlas-search') {
+      const mBtn = document.querySelector('[data-tab="matrix"]');
+      if (mBtn && mBtn.getAttribute('aria-selected') !== 'true') mBtn.click();
+      setTimeout(function () {
+        const inp = document.getElementById('matrixSearch');
+        if (inp) {
+          inp.value = String(d.query || '');
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          postHeight();
+        }
+      }, 80);
+    } else if (d.type === 'oa-ping-height') {
+      lastH = 0;
+      postHeight();
+    }
+  });
+  window.addEventListener('load', function () {
+    postHeight();
+    setTimeout(postHeight, 250);
+    setTimeout(postHeight, 900);
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(function () { postHeight(); });
+    ro.observe(document.documentElement);
+    const root = document.getElementById('appRoot');
+    if (root) ro.observe(root);
+  }
+  document.addEventListener('click', function () { setTimeout(postHeight, 160); });
+})();
+</script>
+</body>
+</html>

@@ -858,6 +858,15 @@ export default function LawStudyHub({
               type="button"
               className="btn btn-secondary oa-btn-secondary"
               style={{ minHeight: '44px' }}
+              onClick={() => { window.location.hash = '#/law/atlas'; }}
+              title="เปิด Visual Atlas & ห้องทดลอง 3D กฎหมายและนิติทันตวิทยา"
+            >
+              <Compass size={15} /> Visual Atlas &amp; 3D
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary oa-btn-secondary"
+              style={{ minHeight: '44px' }}
               onClick={() => window.print()}
               title="บันทึกหน้าสรุปกฎหมายเป็น PDF (รองรับ GoodNotes บน iPad)"
             >

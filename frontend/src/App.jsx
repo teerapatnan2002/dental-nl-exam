@@ -47,6 +47,7 @@ const VALID_TABS = [
   'custom',
   'study_hub',
   'mind_map',
+  'visual_atlas',
   'cram',
   'labs',
   'tos_analytics',
@@ -61,6 +62,8 @@ const HASH_SECTION_ALIASES = {
   exams: 'fullExam',
   study: 'study_hub',
   mindmap: 'mind_map',
+  atlas: 'visual_atlas',
+  '3d_atlas': 'visual_atlas',
   survival: 'cram',
   tos: 'tos_analytics',
 };

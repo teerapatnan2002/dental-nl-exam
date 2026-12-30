@@ -13,6 +13,7 @@ import {
   ArrowRight,
   Sparkles,
   Zap,
+  Compass,
 } from 'lucide-react';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import {
@@ -71,6 +72,7 @@ export default function NL2MindMapHub({
   initialTab = 'endo',
   initialViewMode = 'deep',
   onStartExam = null,
+  onOpenVisualAtlas = null,
   embedded = false,
 }) {
   const validInitial = MINDMAP_DOMAINS[initialTab] ? initialTab : 'endo';
@@ -256,6 +258,17 @@ export default function NL2MindMapHub({
                 <Zap size={14} aria-hidden="true" />
                 <span>หน้าห้องสอบ 60 นาที</span>
               </button>
+              {onOpenVisualAtlas && (
+                <button
+                  type="button"
+                  className="mm-mode-btn"
+                  onClick={() => onOpenVisualAtlas(activeTab === 'oralmed' ? 'radio_histo' : (activeTab === 'tmd' ? 'tmd_occlusion' : activeTab))}
+                  title="เปิด Visual Atlas & ห้องทดลอง 3D ของสาขานี้"
+                >
+                  <Compass size={14} aria-hidden="true" />
+                  <span>3D Atlas</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
