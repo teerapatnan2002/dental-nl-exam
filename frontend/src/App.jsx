@@ -371,8 +371,8 @@ function AppContent() {
       } catch {}
     };
 
-    sendHeartbeat(true);
-    const intervalId = window.setInterval(() => sendHeartbeat(false), 35000);
+    const initialTimerId = window.setTimeout(() => sendHeartbeat(true), 1500);
+    const intervalId = window.setInterval(() => sendHeartbeat(false), 45000);
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -398,6 +398,7 @@ function AppContent() {
 
     return () => {
       active = false;
+      window.clearTimeout(initialTimerId);
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('nl-presence-refresh', onRefreshEvent);
@@ -477,6 +478,26 @@ function AppContent() {
       return null;
     };
 
+    const cacheKey = `nl_boot_cache_v2_${apiExamLevel}`;
+    try {
+      const rawCache = window.sessionStorage.getItem(cacheKey);
+      if (rawCache) {
+        const parsed = JSON.parse(rawCache);
+        if (parsed && typeof parsed === 'object') {
+          if (parsed.catData && Array.isArray(parsed.catData.categories)) {
+            setCategories(parsed.catData);
+          }
+          if (Array.isArray(parsed.nextStats)) setStats(parsed.nextStats);
+          if (Array.isArray(parsed.taskStats)) setTaskStats(parsed.taskStats);
+          if (parsed.categoryTasks && typeof parsed.categoryTasks === 'object') {
+            setCategoryTasks(parsed.categoryTasks);
+          }
+          if (parsed.nextMock !== undefined) setMockSummary(parsed.nextMock);
+          if (Array.isArray(parsed.nextYears)) setYears(parsed.nextYears);
+        }
+      }
+    } catch {}
+
     const qs = `?exam_level=${encodeURIComponent(apiExamLevel)}`;
     Promise.all([
       fetchJsonSafe(`${API_BASE}/api/categories${qs}`),
@@ -488,24 +509,43 @@ function AppContent() {
         setCategories(catData);
       }
       let nextStats = [];
+      let nextTaskStats = [];
+      let nextCategoryTasks = {};
       let nextMock = null;
       if (statsData && typeof statsData === 'object') {
         nextStats = Array.isArray(statsData.categories)
           ? statsData.categories
           : (Array.isArray(statsData) ? statsData : []);
-        nextMock = statsData.mock_summary || null;
-        setStats(nextStats);
-        setTaskStats(Array.isArray(statsData.tasks) ? statsData.tasks : []);
-        setCategoryTasks(
+        nextTaskStats = Array.isArray(statsData.tasks) ? statsData.tasks : [];
+        nextCategoryTasks =
           statsData.category_tasks && typeof statsData.category_tasks === 'object' && !Array.isArray(statsData.category_tasks)
             ? statsData.category_tasks
-            : {}
-        );
+            : {};
+        nextMock = statsData.mock_summary || null;
+        setStats(nextStats);
+        setTaskStats(nextTaskStats);
+        setCategoryTasks(nextCategoryTasks);
         setMockSummary(nextMock);
       }
       const nextYears = yearsData && Array.isArray(yearsData.years_data) ? yearsData.years_data : [];
       if (yearsData && Array.isArray(yearsData.years_data)) {
         setYears(nextYears);
+      }
+      if (catData && statsData && yearsData) {
+        try {
+          window.sessionStorage.setItem(
+            cacheKey,
+            JSON.stringify({
+              catData,
+              nextStats,
+              taskStats: nextTaskStats,
+              categoryTasks: nextCategoryTasks,
+              nextMock,
+              nextYears,
+              savedAt: Date.now(),
+            })
+          );
+        } catch {}
       }
 
       // Update live track badge counts from real fetched payloads
@@ -887,55 +927,68 @@ function AppContent() {
     const durationSec = Math.floor(duration / 1000);
     const timeLimitSec = examConfig?.timeLimit ? Math.floor(examConfig.timeLimit / 1000) : null;
 
-    if (user && token) {
+    // Fire /api/analysis immediately so score & explanations render without waiting for DB persistence
+    const analysisPromise = (async () => {
       try {
-        let correctCount = 0;
-        const mappedAnswers = questions.map((q) => {
-          const is_correct = q.correct_answer && answers[q.id] === q.correct_answer;
-          if (is_correct) correctCount += 1;
-          return {
-            question_id: q.id,
-            selected_choice: answers[q.id] || null,
-            is_correct: !!is_correct,
-            time_spent_seconds: questionTimes[q.id] != null ? Math.round(questionTimes[q.id] / 1000) : null,
-            confidence: confidenceMap[q.id] || null,
-          };
-        });
-
-        await authFetch(`${API_BASE}/api/tracking/session`, {
+        const res = await authFetch(`${API_BASE}/api/analysis`, {
           method: 'POST',
           body: JSON.stringify({
-            start_time: Math.floor((Date.now() - duration) / 1000),
-            end_time: Math.floor(Date.now() / 1000),
-            exam_type: examMode,
-            score: correctCount,
-            total_questions: questions.length,
-            time_limit_seconds: timeLimitSec,
-            time_spent_seconds: durationSec,
-            exam_level: examConfig?.exam_level || apiExamLevel,
-            answers: mappedAnswers,
+            question_ids: questions.map((q) => q.id),
+            user_answers: answers,
           }),
         });
+        if (res.ok) {
+          const data = await res.json();
+          setAnalysisData(data);
+        }
       } catch (err) {
-        console.error('Failed to save session history', err);
+        console.error('Analysis fetch failed:', err);
       }
+    })();
+
+    // Persist history & SM-2 concurrently in the background (with 1 silent retry on transient failure)
+    if (user && token) {
+      let correctCount = 0;
+      const mappedAnswers = questions.map((q) => {
+        const is_correct = q.correct_answer && answers[q.id] === q.correct_answer;
+        if (is_correct) correctCount += 1;
+        return {
+          question_id: q.id,
+          selected_choice: answers[q.id] || null,
+          is_correct: !!is_correct,
+          time_spent_seconds: questionTimes[q.id] != null ? Math.round(questionTimes[q.id] / 1000) : null,
+          confidence: confidenceMap[q.id] || null,
+        };
+      });
+      const sessionBody = JSON.stringify({
+        start_time: Math.floor((Date.now() - duration) / 1000),
+        end_time: Math.floor(Date.now() / 1000),
+        exam_type: examMode,
+        score: correctCount,
+        total_questions: questions.length,
+        time_limit_seconds: timeLimitSec,
+        time_spent_seconds: durationSec,
+        exam_level: examConfig?.exam_level || apiExamLevel,
+        answers: mappedAnswers,
+      });
+
+      (async () => {
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            const res = await authFetch(`${API_BASE}/api/tracking/session`, {
+              method: 'POST',
+              body: sessionBody,
+            });
+            if (res.ok || (res.status < 500 && res.status !== 429)) break;
+          } catch (err) {
+            if (attempt === 1) console.error('Failed to save session history', err);
+          }
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 800));
+        }
+      })();
     }
 
-    try {
-      const res = await authFetch(`${API_BASE}/api/analysis`, {
-        method: 'POST',
-        body: JSON.stringify({
-          question_ids: questions.map((q) => q.id),
-          user_answers: answers,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setAnalysisData(data);
-      }
-    } catch (err) {
-      console.error('Analysis fetch failed:', err);
-    }
+    await analysisPromise;
   };
 
   const userInitial = useMemo(() => {

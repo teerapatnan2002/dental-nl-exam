@@ -325,13 +325,14 @@ export default function Dashboard({
   );
 
   useEffect(() => {
+    if (mock70TimeLeft.isPassed || !isLaw || activeTab !== 'fullExam') return undefined;
     const timer = setInterval(() => {
       setMock70TimeLeft(
         calculateTimeRemaining('2026-09-26T13:00:00+07:00', '2026-09-26T14:00:00+07:00')
       );
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [mock70TimeLeft.isPassed, isLaw, activeTab]);
 
   // Sync custom tab seamlessly into Practice & Custom view
   useEffect(() => {

@@ -145,6 +145,12 @@ _INDEX_MIGRATIONS = [
     "CREATE INDEX IF NOT EXISTS ix_pwd_reset_user_created ON password_reset_tokens (user_id, created_at)",
     "CREATE INDEX IF NOT EXISTS ix_pwd_reset_ip_created ON password_reset_tokens (request_ip, created_at)",
     "CREATE INDEX IF NOT EXISTS ix_pwd_reset_expires ON password_reset_tokens (expires_at)",
+    "CREATE INDEX IF NOT EXISTS ix_choices_question_id ON choices (question_id)",
+    "CREATE INDEX IF NOT EXISTS ix_exam_sessions_user_start ON exam_sessions (user_id, start_time)",
+    "CREATE INDEX IF NOT EXISTS ix_user_answers_session_id ON user_answers (session_id)",
+    "CREATE INDEX IF NOT EXISTS ix_user_answers_question_id ON user_answers (question_id)",
+    "CREATE INDEX IF NOT EXISTS ix_user_qstat_user_qid ON user_question_stats (user_id, question_id)",
+    "CREATE INDEX IF NOT EXISTS ix_reported_questions_user_id ON reported_questions (user_id)",
 ]
 
 

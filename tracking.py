@@ -7,7 +7,7 @@ from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, selectinload, defer
 
 import models
 import schema
@@ -508,8 +508,7 @@ def submit_exam_session(
         time_spent_seconds=session.time_spent_seconds,
     )
     db.add(db_session)
-    db.commit()
-    db.refresh(db_session)
+    db.flush()
 
     now_ts = int(time.time())
 
@@ -527,17 +526,20 @@ def submit_exam_session(
     )
     stat_by_qid = {s.question_id: s for s in existing_stats}
 
+    new_answers = []
+    new_stats = []
     for ans, is_corr_bool in verified_records:
         conf = ans.confidence if ans.confidence in _VALID_CONFIDENCE else None
-        db_ans = models.UserAnswer(
-            session_id=db_session.id,
-            question_id=ans.question_id,
-            selected_choice=ans.selected_choice,
-            is_correct=1 if is_corr_bool else 0,
-            time_spent_seconds=ans.time_spent_seconds,
-            confidence=conf,
+        new_answers.append(
+            models.UserAnswer(
+                session_id=db_session.id,
+                question_id=ans.question_id,
+                selected_choice=ans.selected_choice,
+                is_correct=1 if is_corr_bool else 0,
+                time_spent_seconds=ans.time_spent_seconds,
+                confidence=conf,
+            )
         )
-        db.add(db_ans)
 
         stat = stat_by_qid.get(ans.question_id)
         if not stat:
@@ -550,7 +552,7 @@ def submit_exam_session(
                 lapse_count=0,
                 next_review_date=now_ts,
             )
-            db.add(stat)
+            new_stats.append(stat)
             stat_by_qid[ans.question_id] = stat
 
         q_score = _question_sm2_quality(is_corr_bool, conf, ans.time_spent_seconds)
@@ -558,8 +560,24 @@ def submit_exam_session(
         stat.last_reviewed_at = now_ts
         _apply_sm2(stat, q_score, now_ts)
 
+    if new_answers:
+        db.add_all(new_answers)
+    if new_stats:
+        db.add_all(new_stats)
+
+    response_payload = {
+        "id": db_session.id,
+        "start_time": db_session.start_time,
+        "end_time": db_session.end_time,
+        "exam_type": db_session.exam_type,
+        "exam_level": db_session.exam_level,
+        "score": db_session.score,
+        "total_questions": db_session.total_questions,
+        "time_limit_seconds": db_session.time_limit_seconds,
+        "time_spent_seconds": db_session.time_spent_seconds,
+    }
     db.commit()
-    return db_session
+    return response_payload
 
 
 @router.get("/history", response_model=List[schema.ExamSessionResponse])
@@ -685,7 +703,7 @@ def get_questions_due_for_review(
     review_ids = due_question_ids[:limit]
     questions = (
         db.query(models.Question)
-        .options(selectinload(models.Question.choices))
+        .options(selectinload(models.Question.choices), defer(models.Question.explanation))
         .filter(
             models.Question.id.in_(review_ids),
             models.Question.exam_origin != "duplicate_archive",

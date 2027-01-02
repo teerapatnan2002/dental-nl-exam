@@ -68,6 +68,36 @@ function readExamDraft(key) {
   }
 }
 
+const ExamTimerChip = React.memo(function ExamTimerChip({ startTime, timeLimit, onTimeUp }) {
+  const [elapsed, setElapsed] = useState(0);
+  const firedRef = useRef(false);
+
+  useEffect(() => {
+    if (!startTime) return undefined;
+    const tick = () => {
+      const next = Date.now() - startTime;
+      setElapsed(next);
+      if (timeLimit && timeLimit - next <= 0 && !firedRef.current) {
+        firedRef.current = true;
+        if (onTimeUp) onTimeUp();
+      }
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [startTime, timeLimit, onTimeUp]);
+
+  const timeLeft = timeLimit ? Math.max(0, timeLimit - elapsed) : null;
+  const isTimeRunningOut = Boolean(timeLimit && timeLeft > 0 && timeLeft <= 5 * 60 * 1000);
+
+  return (
+    <span className={`exam-timer-chip ${isTimeRunningOut ? 'exam-timer-chip--danger' : ''}`}>
+      <Clock size={14} />
+      {timeLimit ? formatTime(timeLeft) : formatTime(elapsed)}
+    </span>
+  );
+});
+
 export default function ExamSession({ questions, mode = 'exam', config = {}, startTime, onFinish, onPracticeTopic = null }) {
   const { token, authFetch, user } = useAuth();
   const draftKey = startTime ? `nl_v4_exam_draft_${startTime}` : null;
@@ -83,7 +113,6 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
       ? initialDraft.answers
       : {}
   ));
-  const [elapsed, setElapsed] = useState(0);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const isSubmittingRef = useRef(false);
 
@@ -343,32 +372,26 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
   const [explanations, setExplanations] = useState({});
   const [reportingQuestionId, setReportingQuestionId] = useState(null);
 
-  useEffect(() => {
-    if (!startTime) return;
-    const tick = () => setElapsed(Date.now() - startTime);
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, [startTime]);
-
   const timeLimit = config?.timeLimit;
-  const timeLeft = timeLimit ? Math.max(0, timeLimit - elapsed) : null;
-  const isTimeRunningOut = timeLimit && timeLeft > 0 && timeLeft <= 5 * 60 * 1000;
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
+  const confidenceRef = useRef(confidence);
+  confidenceRef.current = confidence;
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
+  const buildQuestionTimesRef = useRef(null);
 
-  // Auto-submit when time is up
-  const [hasAutoSubmitted, setHasAutoSubmitted] = useState(false);
-  useEffect(() => {
-    if (timeLimit && timeLeft <= 0 && !hasAutoSubmitted) {
-      setHasAutoSubmitted(true);
-      isSubmittingRef.current = true;
-      setShowSubmitModal(false);
-      if (draftKey) {
-        try { window.sessionStorage.removeItem(draftKey); } catch {}
-      }
-      alert('หมดเวลาทำข้อสอบแล้ว! ระบบจะทำการส่งข้อสอบให้คุณโดยอัตโนมัติ');
-      onFinish(answers, startTime ? Date.now() - startTime : 0, buildQuestionTimes(), confidence);
+  const handleTimeUp = React.useCallback(() => {
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+    setShowSubmitModal(false);
+    if (draftKey) {
+      try { window.sessionStorage.removeItem(draftKey); } catch {}
     }
-  }, [timeLeft, timeLimit, hasAutoSubmitted, onFinish, answers, startTime, confidence, draftKey]);
+    alert('หมดเวลาทำข้อสอบแล้ว! ระบบจะทำการส่งข้อสอบให้คุณโดยอัตโนมัติ');
+    const qTimes = buildQuestionTimesRef.current ? buildQuestionTimesRef.current() : {};
+    onFinishRef.current(answersRef.current, startTime ? Date.now() - startTime : 0, qTimes, confidenceRef.current);
+  }, [draftKey, startTime]);
 
   const handleSelectChoice = (questionId, choiceLabel) => {
     setAnswers({ ...answers, [questionId]: choiceLabel });
@@ -460,6 +483,7 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
     const elapsedMs = startTime ? Math.max(0, Date.now() - startTime) : 0;
     onFinish(answers, elapsedMs, buildQuestionTimes(), confidence);
   };
+  buildQuestionTimesRef.current = buildQuestionTimes;
 
   const handleSubmit = () => {
     if (mode === 'practice') {
@@ -967,10 +991,7 @@ export default function ExamSession({ questions, mode = 'exam', config = {}, sta
           {/* Right: Telemetry, Shortcuts, Font size, Stepper */}
           <div className="exam-sticky-right">
             {mode === 'exam' && (
-              <span className={`exam-timer-chip ${isTimeRunningOut ? 'exam-timer-chip--danger' : ''}`}>
-                <Clock size={14} />
-                {timeLimit ? formatTime(timeLeft) : formatTime(elapsed)}
-              </span>
+              <ExamTimerChip startTime={startTime} timeLimit={timeLimit} onTimeUp={handleTimeUp} />
             )}
             <span className="exam-mode-chip tabular-nums" title="จำนวนข้อที่ตอบแล้ว">
               <Check size={13} strokeWidth={2.2} style={{ color: 'var(--primary-light)' }} />

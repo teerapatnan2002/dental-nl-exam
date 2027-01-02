@@ -35,8 +35,12 @@ def _sanitize_key(raw: Optional[str], field_name: str) -> Optional[str]:
     return cleaned
 
 
-def _resolve_optional_user_id(request: Request, db: Session) -> Optional[int]:
-    """Resolve authenticated user_id if a valid Bearer access token is present."""
+_REG_COUNT_CACHE = {"ts": 0.0, "count": 0}
+_REG_COUNT_TTL_SECONDS = 300
+
+
+def _resolve_optional_user_key(request: Request) -> Optional[str]:
+    """Resolve authenticated identity key directly from verified JWT without a DB lookup."""
     auth_header = request.headers.get("Authorization") or ""
     if not auth_header.lower().startswith("bearer "):
         return None
@@ -48,14 +52,13 @@ def _resolve_optional_user_id(request: Request, db: Session) -> Optional[int]:
         username = payload.get("sub")
         if not username:
             return None
-        row = db.query(models.User.id).filter(models.User.username == username).first()
-        return int(row[0]) if row else None
+        return f"u_sub:{username}"
     except HTTPException:
         return None
 
 
 def _read_presence_snapshot(db: Session, now_ts: int) -> dict:
-    """Return distinct active online visitors and total registered members."""
+    """Return distinct active online visitors and cached registered members count."""
     cutoff = now_ts - ONLINE_WINDOW_SECONDS
     online_count = (
         db.query(func.count(func.distinct(models.ActivePresence.identity_key)))
@@ -63,7 +66,13 @@ def _read_presence_snapshot(db: Session, now_ts: int) -> dict:
         .scalar()
         or 0
     )
-    registered_members = db.query(func.count(models.User.id)).scalar() or 0
+    now_mono = time.monotonic()
+    if _REG_COUNT_CACHE["ts"] > 0 and (now_mono - _REG_COUNT_CACHE["ts"]) < _REG_COUNT_TTL_SECONDS:
+        registered_members = _REG_COUNT_CACHE["count"]
+    else:
+        registered_members = int(db.query(func.count(models.User.id)).scalar() or 0)
+        _REG_COUNT_CACHE["ts"] = now_mono
+        _REG_COUNT_CACHE["count"] = registered_members
     return {
         "online_count": int(online_count),
         "registered_members": int(registered_members),
@@ -116,10 +125,10 @@ def ping_presence(
     _check_rate_limit(f"presence-ping:{_get_client_ip(request)}", max_attempts=60, window_seconds=300)
     session_key = _sanitize_key(payload.session_key, "session_key")
     visitor_key = _sanitize_key(payload.visitor_key, "visitor_key") if payload.visitor_key else None
-    user_id = _resolve_optional_user_id(request, db)
+    user_key = _resolve_optional_user_key(request)
 
-    if user_id is not None:
-        identity_key = f"u:{user_id}"
+    if user_key is not None:
+        identity_key = user_key
     elif visitor_key:
         identity_key = f"v:{visitor_key}"
     else:

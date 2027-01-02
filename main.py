@@ -1,9 +1,11 @@
 import os
 import re
 import json
+import time
 import hashlib
 import random
 import logging
+import threading
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional
 
@@ -24,9 +26,9 @@ from fastapi.responses import FileResponse, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, selectinload, defer
 from sqlalchemy.sql.expression import func
-from sqlalchemy import or_, text
+from sqlalchemy import or_, text, case, and_
 from pydantic import BaseModel, Field
 
 from database import (
@@ -48,15 +50,44 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# Create tables if not exist, then apply lightweight column/FTS migrations
-try:
-    Base.metadata.create_all(bind=engine)
-    run_migrations()
-    run_fts_migration()
-except Exception as e:
-    logger.warning("Startup DB migration deferred: %s", e)
-
 _is_prod = bool(os.environ.get("VERCEL") or os.environ.get("ENV") == "production")
+
+# Run startup DDL migrations only in local/dev or when explicitly requested,
+# avoiding repeated cross-table inspection queries on production cold starts.
+if not _is_prod or os.environ.get("RUN_STARTUP_MIGRATIONS", "").strip().lower() in ("1", "true", "yes"):
+    try:
+        Base.metadata.create_all(bind=engine)
+        run_migrations()
+        run_fts_migration()
+    except Exception as e:
+        logger.warning("Startup DB migration deferred: %s", e)
+
+# Lightweight in-process TTL cache for read-only exam bank metadata
+_PUBLIC_CACHE_TTL = 300
+_PUBLIC_CACHE: dict[tuple[str, str], tuple[float, dict]] = {}
+_PUBLIC_CACHE_LOCK = threading.Lock()
+
+
+def _cache_get(key: tuple[str, str]) -> Optional[dict]:
+    now = time.monotonic()
+    with _PUBLIC_CACHE_LOCK:
+        entry = _PUBLIC_CACHE.get(key)
+        if entry and (now - entry[0]) < _PUBLIC_CACHE_TTL:
+            return entry[1]
+    return None
+
+
+def _cache_set(key: tuple[str, str], value: dict) -> dict:
+    with _PUBLIC_CACHE_LOCK:
+        _PUBLIC_CACHE[key] = (time.monotonic(), value)
+    return value
+
+
+def clear_public_metadata_cache() -> None:
+    with _PUBLIC_CACHE_LOCK:
+        _PUBLIC_CACHE.clear()
+
+
 app = FastAPI(
     title="Dental Exam API",
     docs_url=None if _is_prod else "/docs",
@@ -162,7 +193,20 @@ async def add_security_headers(request: Request, call_next):
         "connect-src 'self' https://*.vercel-insights.com https://vitals.vercel-insights.com https://va.vercel-scripts.com; "
         f"object-src 'none'; frame-ancestors {frame_ancestors}; base-uri 'self'; form-action 'self'"
     )
-    if request.url.path.startswith("/api/"):
+    _PUBLIC_CACHEABLE_API_PATHS = (
+        "/api/categories",
+        "/api/stats",
+        "/api/years",
+        "/api/analytics/tos",
+    )
+    if (
+        request.method == "GET"
+        and request.url.path in _PUBLIC_CACHEABLE_API_PATHS
+        and response.status_code == 200
+    ):
+        response.headers["Cache-Control"] = "public, max-age=60, s-maxage=300, stale-while-revalidate=600"
+        response.headers["CDN-Cache-Control"] = "public, s-maxage=300, stale-while-revalidate=600"
+    elif request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store, max-age=0"
     elif request.url.path in ("/", "/index.html") or response.headers.get("content-type", "").startswith("text/html"):
         response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
@@ -287,82 +331,82 @@ def get_categories(exam_level: str = Query("nl2")):
 @app.get("/api/stats")
 def get_stats(exam_level: str = Query("nl2"), db: Session = Depends(get_db)):
     level = _resolve_exam_level(exam_level)
-    real_filter = (models.Question.exam_origin == "real_exam") & (models.Question.exam_level == level)
-    cat_stats = (
-        db.query(models.Question.category, func.count(models.Question.id))
-        .filter(real_filter)
-        .group_by(models.Question.category)
-        .all()
-    )
-    task_stats = (
-        db.query(models.Question.task, func.count(models.Question.id))
-        .filter(real_filter)
-        .group_by(models.Question.task)
-        .all()
-    )
-    # Breakdown of tasks per category (Real NL Exams only)
-    cat_task_rows = (
-        db.query(models.Question.category, models.Question.task, func.count(models.Question.id))
-        .filter(real_filter)
-        .group_by(models.Question.category, models.Question.task)
-        .all()
-    )
-    category_tasks = {}
-    for cat, task, count in cat_task_rows:
-        if not cat:
-            continue
-        if cat not in category_tasks:
-            category_tasks[cat] = []
-        if task:
-            category_tasks[cat].append({"task": task, "count": count})
+    cache_key = ("stats", level)
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return cached
 
-    for cat in category_tasks:
-        category_tasks[cat].sort(key=lambda x: x["count"], reverse=True)
-
-    # Separated summary of Mock sets (excluded from Real Exam stats)
-    mock_rows = (
+    # Single grouped SQL query across real + mock origins (replaces 4 sequential round-trips)
+    rows = (
         db.query(
             models.Question.exam_origin,
             models.Question.source_exam,
             models.Question.category,
+            models.Question.task,
             func.count(models.Question.id),
         )
         .filter(
-            models.Question.exam_origin.in_(["dsat_mock", "ai_mock"]),
             models.Question.exam_level == level,
+            models.Question.exam_origin.in_(["real_exam", "dsat_mock", "ai_mock"]),
         )
-        .group_by(models.Question.exam_origin, models.Question.source_exam, models.Question.category)
+        .group_by(
+            models.Question.exam_origin,
+            models.Question.source_exam,
+            models.Question.category,
+            models.Question.task,
+        )
         .all()
     )
+
+    cat_counts: dict[str, int] = {}
+    task_counts: dict[str, int] = {}
+    cat_task_counts: dict[str, dict[str, int]] = {}
     dsat_total = 0
     ai_total = 0
-    mock_sets_map = {}
-    for origin, src, cat, cnt in mock_rows:
-        if origin == "dsat_mock":
-            dsat_total += cnt
-        else:
-            ai_total += cnt
-        key = (origin, src or "")
-        entry = mock_sets_map.setdefault(
-            key,
-            {
-                "source_exam": src or "",
-                "exam_origin": origin,
-                "is_law": cat == "กฎหมายและจรรยาบรรณ",
-                "count": 0,
-            },
-        )
-        entry["count"] += cnt
+    mock_sets_map: dict[tuple[str, str], dict] = {}
 
+    for origin, src, cat, task, cnt in rows:
+        if origin == "real_exam":
+            if cat is not None:
+                cat_counts[cat] = cat_counts.get(cat, 0) + cnt
+            if task is not None:
+                task_counts[task] = task_counts.get(task, 0) + cnt
+            if cat and task:
+                inner = cat_task_counts.setdefault(cat, {})
+                inner[task] = inner.get(task, 0) + cnt
+        else:
+            if origin == "dsat_mock":
+                dsat_total += cnt
+            else:
+                ai_total += cnt
+            key = (origin, src or "")
+            entry = mock_sets_map.setdefault(
+                key,
+                {
+                    "source_exam": src or "",
+                    "exam_origin": origin,
+                    "is_law": cat == "กฎหมายและจรรยาบรรณ",
+                    "count": 0,
+                },
+            )
+            entry["count"] += cnt
+
+    category_tasks = {
+        cat: [
+            {"task": t, "count": c}
+            for t, c in sorted(t_map.items(), key=lambda x: x[1], reverse=True)
+        ]
+        for cat, t_map in cat_task_counts.items()
+    }
     mock_sets = sorted(
         mock_sets_map.values(),
         key=lambda x: (0 if x["exam_origin"] == "dsat_mock" else 1, x["source_exam"]),
     )
 
-    return {
+    payload = {
         "exam_level": level,
-        "categories": [{"category": c, "count": count} for c, count in cat_stats],
-        "tasks": [{"task": t, "count": count} for t, count in task_stats],
+        "categories": [{"category": c, "count": count} for c, count in cat_counts.items()],
+        "tasks": [{"task": t, "count": count} for t, count in task_counts.items()],
         "category_tasks": category_tasks,
         "mock_summary": {
             "total_mock": dsat_total + ai_total,
@@ -371,6 +415,7 @@ def get_stats(exam_level: str = Query("nl2"), db: Session = Depends(get_db)):
             "sets": mock_sets,
         },
     }
+    return _cache_set(cache_key, payload)
 
 
 @app.get("/api/analytics/my-readiness")
@@ -388,6 +433,10 @@ def get_analytics_my_readiness(
 @app.get("/api/analytics/tos")
 def get_tos_analytics(exam_level: str = Query("nl2"), db: Session = Depends(get_db)):
     level = _resolve_exam_level(exam_level)
+    cache_key = ("tos", level)
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return cached
     bp = get_tos_blueprint(level)
     tos_categories = bp["categories"]
     tos_tasks = bp["tasks"]
@@ -505,7 +554,7 @@ def get_tos_analytics(exam_level: str = Query("nl2"), db: Session = Depends(get_
         for t, cnt in sorted(topic_counts.items(), key=lambda x: -x[1])[:20]
     ]
 
-    return {
+    payload = {
         "summary": {
             "exam_level": level,
             "total_questions": total_q,
@@ -524,29 +573,73 @@ def get_tos_analytics(exam_level: str = Query("nl2"), db: Session = Depends(get_
             for cat, t_dict in topics_by_cat.items()
         }
     }
+    return _cache_set(cache_key, payload)
 
 
 @app.get("/api/years")
 def get_years(exam_level: str = Query("nl2"), db: Session = Depends(get_db)):
     level = _resolve_exam_level(exam_level)
-    questions = (
-        db.query(
-            models.Question.id,
-            models.Question.source_exam,
-            models.Question.category,
-            models.Question.task,
-            models.Question.stem,
-            models.Question.question_text,
+    cache_key = ("years", level)
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        return cached
+
+    is_pg = db.bind is not None and db.bind.dialect.name == "postgresql"
+    if is_pg:
+        stem_expr = case(
+            (
+                and_(
+                    models.Question.stem.isnot(None),
+                    func.btrim(models.Question.stem) != "",
+                    func.btrim(models.Question.stem)
+                    != func.btrim(func.coalesce(models.Question.question_text, "")),
+                ),
+                func.md5(func.btrim(models.Question.stem)),
+            ),
+            else_=None,
         )
-        .filter(
-            models.Question.exam_origin == "real_exam",
-            models.Question.exam_level == level,
+        questions = (
+            db.query(
+                models.Question.id,
+                models.Question.source_exam,
+                models.Question.category,
+                models.Question.task,
+                stem_expr.label("stem_hash"),
+            )
+            .filter(
+                models.Question.exam_origin == "real_exam",
+                models.Question.exam_level == level,
+            )
+            .all()
         )
-        .all()
-    )
+    else:
+        questions = (
+            db.query(
+                models.Question.id,
+                models.Question.source_exam,
+                models.Question.category,
+                models.Question.task,
+                models.Question.stem,
+                models.Question.question_text,
+            )
+            .filter(
+                models.Question.exam_origin == "real_exam",
+                models.Question.exam_level == level,
+            )
+            .all()
+        )
 
     year_stats = {}
-    for qid, exam, cat, task, stem, qtxt in questions:
+    for row in questions:
+        if is_pg:
+            qid, exam, cat, task, stem_key = row
+        else:
+            qid, exam, cat, task, stem, qtxt = row
+            stem_key = (
+                stem.strip()
+                if stem and stem.strip() and stem.strip() != (qtxt or "").strip()
+                else None
+            )
         if not exam:
             continue
         match = re.search(r"(20\d{2}|25\d{2})", exam)
@@ -585,8 +678,8 @@ def get_years(exam_level: str = Query("nl2"), db: Session = Depends(get_db)):
                 if pm and pm.group(1) in ["1", "2", "3", "4"]:
                     p_num = pm.group(1)
                     s["parts"][p_num]["count"] += 1
-                    if stem and stem.strip() and stem.strip() != (qtxt or "").strip():
-                        s["parts"][p_num]["stems"].add(stem.strip())
+                    if stem_key:
+                        s["parts"][p_num]["stems"].add(stem_key)
                 else:
                     # Generic / combined exam: distribute by STEM index or quarter
                     pass
@@ -633,7 +726,7 @@ def get_years(exam_level: str = Query("nl2"), db: Session = Depends(get_db)):
                 "parts": parts_data,
             }
         )
-    return {"years_data": result}
+    return _cache_set(cache_key, {"years_data": result})
 
 
 @app.get("/api/questions", response_model=List[QuestionResponse])
@@ -651,7 +744,7 @@ def get_questions(
     level = _resolve_exam_level(exam_level)
     query = (
         db.query(models.Question)
-        .options(selectinload(models.Question.choices))
+        .options(selectinload(models.Question.choices), defer(models.Question.explanation))
         .filter(models.Question.exam_level == level)
     )
     if exam_origin == "mock":
@@ -691,7 +784,7 @@ def get_questions_by_ids(
         return []
     query = (
         db.query(models.Question)
-        .options(selectinload(models.Question.choices))
+        .options(selectinload(models.Question.choices), defer(models.Question.explanation))
         .filter(models.Question.id.in_(requested))
     )
     if is_mock_70_locked():
@@ -741,7 +834,7 @@ def search_questions(
 
     query = (
         db.query(models.Question)
-        .options(selectinload(models.Question.choices))
+        .options(selectinload(models.Question.choices), defer(models.Question.explanation))
         .filter(
             models.Question.exam_origin == "real_exam",
             models.Question.exam_level == level,
@@ -792,7 +885,7 @@ def generate_random_exam(
     level = _resolve_exam_level(exam_level)
     query = (
         db.query(models.Question)
-        .options(selectinload(models.Question.choices))
+        .options(selectinload(models.Question.choices), defer(models.Question.explanation))
         .filter(
             models.Question.exam_origin != "duplicate_archive",
             models.Question.exam_level == level,
@@ -1281,12 +1374,23 @@ def get_exam_analysis(
     else:
         _check_rate_limit(f"analysis-ip:{_get_client_ip(request)}", max_attempts=25, window_seconds=300)
 
+    from learning import get_topic_meta
+
     requested_ids = [int(qid) for qid in (req.question_ids or [])[:500] if int(qid) > 0]
     unique_ids = list(dict.fromkeys(requested_ids))
-    q_map: dict[int, models.Question] = {}
+    q_map = {}
     if unique_ids:
         db_qs = (
-            db.query(models.Question)
+            db.query(
+                models.Question.id,
+                models.Question.correct_answer,
+                models.Question.category,
+                models.Question.task,
+                models.Question.cognitive_level,
+                models.Question.must_know_topic,
+                models.Question.source_exam,
+                models.Question.explanation,
+            )
             .filter(
                 models.Question.id.in_(unique_ids),
                 models.Question.exam_origin != "duplicate_archive",
@@ -1321,7 +1425,6 @@ def get_exam_analysis(
         if is_correct:
             category_stats[cat]["correct"] += 1
 
-        from learning import get_topic_meta
         t_meta = get_topic_meta(q.must_know_topic or "", q.category or "") if q.must_know_topic else None
         results.append(
             {
