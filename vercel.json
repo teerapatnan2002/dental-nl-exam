@@ -1,10 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "cd frontend && npm install && npm run build",
+  "buildCommand": "cd frontend && npm install && npm run build && if [ -n \"$VERCEL\" ]; then rm -rf ../public && mkdir -p ../public && mv dist/images dist/atlas ../public/ && rm -rf public/images public/atlas; fi",
   "outputDirectory": "frontend/dist",
   "functions": {
-    "api/**/*.py": {
-      "excludeFiles": "{images,frontend,data,tests,scripts,nl1_kb_notes}/**"
+    "main.py": {
+      "excludeFiles": "{public/**,frontend/public/**,frontend/node_modules/**,images/**,data/*.db,tests/**,scripts/**,nl1_kb_notes/**}"
     }
   },
   "headers": [
@@ -17,6 +17,14 @@
     {
       "source": "/data/(.*)\\.json",
       "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=300, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/atlas/(.*)\\.html",
+      "headers": [
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Content-Security-Policy", "value": "frame-ancestors 'self'" },
         { "key": "Cache-Control", "value": "public, max-age=300, must-revalidate" }
       ]
     }
