@@ -32,3 +32,5 @@ create_user.py
 migrate_to_supabase.py
 migrate_and_secure_supabase.py
 test_upgrade_backend.py
+!/public/
+!/public/**

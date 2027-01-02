@@ -13,7 +13,6 @@ build/
 
 # Node / Frontend
 frontend/node_modules/
-/public/
 
 # Database files
 *.db
@@ -49,6 +48,8 @@ exam_bank.json
 applicant_emails.*
 
 # Images (keep clinical images in repo)
+!public/
+!public/**
 !images/
 !images/**
 !frontend/public/images/

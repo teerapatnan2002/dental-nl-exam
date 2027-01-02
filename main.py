@@ -176,10 +176,13 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 # Serve static images (local dev/Docker only; on Vercel, CDN serves frontend/dist/images/)
 if not os.environ.get("VERCEL"):
     try:
-        os.makedirs("images", exist_ok=True)
-        app.mount("/images", StaticFiles(directory="images"), name="images")
+        img_dir = "public/images" if os.path.isdir("public/images") else "images"
+        os.makedirs(img_dir, exist_ok=True)
+        app.mount("/images", StaticFiles(directory=img_dir), name="images")
+        if os.path.isdir("public/atlas"):
+            app.mount("/atlas", StaticFiles(directory="public/atlas"), name="atlas")
     except Exception as e:
-        logger.warning("Could not mount /images: %s", e)
+        logger.warning("Could not mount local static dirs: %s", e)
 
 
 # ── Response Schemas ──
