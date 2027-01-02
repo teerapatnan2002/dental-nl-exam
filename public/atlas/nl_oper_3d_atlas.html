@@ -2925,6 +2925,90 @@ html, body { background: var(--background); color: var(--foreground); margin: 0;
     if (root) ro.observe(root);
   }
   document.addEventListener('click', function () { setTimeout(postHeight, 160); });
+  // Forward #lightbox opens to parent viewport portal so images never appear off-screen in auto-resized iframes
+  if (window.parent !== window) {
+    function setupLightboxBridge() {
+      const lb = document.getElementById('lightbox');
+      if (!lb || lb.dataset.oaLbWired === '1') return;
+      lb.dataset.oaLbWired = '1';
+      let forwarding = false;
+      function emitIfOpen() {
+        if (forwarding) return;
+        const isOpen = !lb.classList.contains('hidden') && (lb.classList.contains('flex') || getComputedStyle(lb).display !== 'none');
+        if (!isOpen) return;
+        const lbImg = document.getElementById('lbImg');
+        if (!lbImg) return;
+        const rawSrc = lbImg.currentSrc || lbImg.getAttribute('src') || lbImg.src || '';
+        if (!rawSrc) return;
+        let absSrc = rawSrc;
+        try { absSrc = new URL(rawSrc, window.location.href).href; } catch (_) {}
+        const lbTitle = document.getElementById('lbTitle');
+        const lbSubEl = document.getElementById('lbCite') || document.getElementById('lbSub');
+        const lbSvg = document.getElementById('lbSvg');
+        const lbFrame = document.getElementById('lbFrame');
+        const lbLegend = document.getElementById('lbLegend');
+        const svgHtml = lbSvg ? lbSvg.innerHTML : '';
+        const hasArrows = Boolean(svgHtml && svgHtml.trim());
+        const arrowsOn = Boolean(
+          hasArrows &&
+          !lbSvg.classList.contains('hidden') &&
+          lbSvg.style.display !== 'none' &&
+          !(lbFrame && lbFrame.classList.contains('hide-arrows'))
+        );
+        const legend = [];
+        if (lbLegend) {
+          Array.from(lbLegend.children).forEach(function (el) {
+            const spans = el.querySelectorAll('span');
+            if (spans.length >= 2) {
+              legend.push({
+                num: (spans[0].textContent || '').trim(),
+                label: (spans[1].textContent || '').trim(),
+                color: spans[0].style.background || spans[0].style.backgroundColor || el.style.borderColor || '#0284c7',
+                fg: spans[0].style.color || '#ffffff',
+              });
+            } else {
+              const txt = (el.textContent || '').trim();
+              if (txt) {
+                legend.push({
+                  num: null,
+                  label: txt,
+                  color: el.style.borderColor || '#0284c7',
+                  fg: '',
+                });
+              }
+            }
+          });
+        }
+        forwarding = true;
+        lb.classList.add('hidden');
+        lb.classList.remove('flex');
+        forwarding = false;
+        window.parent.postMessage({
+          type: 'oa-atlas-lightbox',
+          slug: SLUG,
+          payload: {
+            src: absSrc,
+            alt: lbImg.alt || (lbTitle ? lbTitle.textContent : '') || '',
+            title: lbTitle ? (lbTitle.textContent || '').trim() : '',
+            sub: lbSubEl ? (lbSubEl.textContent || '').trim() : '',
+            svgHtml: svgHtml,
+            svgViewBox: (lbSvg && lbSvg.getAttribute('viewBox')) || '0 0 640 440',
+            hasArrows: hasArrows,
+            arrowsOn: arrowsOn,
+            legend: legend,
+          },
+        }, window.location.origin);
+      }
+      const lbObs = new MutationObserver(emitIfOpen);
+      lbObs.observe(lb, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', setupLightboxBridge);
+    } else {
+      setupLightboxBridge();
+    }
+    window.addEventListener('load', setupLightboxBridge);
+  }
 })();
 </script>
 </body>

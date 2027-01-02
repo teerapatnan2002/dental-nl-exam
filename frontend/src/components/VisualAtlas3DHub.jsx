@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Compass,
   Search,
@@ -11,6 +12,10 @@ import {
   ExternalLink,
   X,
   Box,
+  ZoomIn,
+  ZoomOut,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   VISUAL_ATLAS_SUITES,
@@ -53,6 +58,9 @@ export default function VisualAtlas3DHub({
   const [theme, setTheme] = useState(getCurrentTheme);
   const [iframeHeight, setIframeHeight] = useState(920);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [lightbox, setLightbox] = useState(null);
+  const [lbArrowsOn, setLbArrowsOn] = useState(true);
+  const [lbZoom, setLbZoom] = useState(1);
   const iframeRef = useRef(null);
 
   useEffect(() => {
@@ -90,28 +98,46 @@ export default function VisualAtlas3DHub({
     return () => obs.disconnect();
   }, []);
 
-  // Listen to auto-height messages from active iframe
+  // Listen to auto-height and viewport lightbox messages from active iframe
   useEffect(() => {
     const onMsg = (e) => {
       const d = e.data;
       if (!d || typeof d !== 'object') return;
       if (d.type === 'oa-atlas-height' && typeof d.height === 'number') {
         setIframeHeight(Math.max(760, Math.min(24000, Math.ceil(d.height) + 12)));
+      } else if (d.type === 'oa-atlas-lightbox' && d.payload?.src) {
+        if (e.origin !== window.location.origin) return;
+        setLightbox(d.payload);
+        setLbArrowsOn(d.payload.arrowsOn !== false);
+        setLbZoom(1);
       }
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
   }, []);
 
-  // Escape closes fullscreen modal
+  // Lock page scroll while viewport lightbox modal is open
   useEffect(() => {
-    if (!isFullscreen) return undefined;
+    if (!lightbox) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [lightbox]);
+
+  // Escape closes lightbox first, then fullscreen modal
+  useEffect(() => {
+    if (!isFullscreen && !lightbox) return undefined;
     const onKey = (e) => {
-      if (e.key === 'Escape') setIsFullscreen(false);
+      if (e.key === 'Escape') {
+        if (lightbox) setLightbox(null);
+        else setIsFullscreen(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isFullscreen]);
+  }, [isFullscreen, lightbox]);
 
   const queryLower = searchQuery.trim().toLowerCase();
 
@@ -142,6 +168,7 @@ export default function VisualAtlas3DHub({
 
   const handleSelectSuite = (suiteId) => {
     setSelectedId(suiteId);
+    setLightbox(null);
     setIframeHeight(920);
   };
 
@@ -344,6 +371,101 @@ export default function VisualAtlas3DHub({
           allow="fullscreen"
         />
       </div>
+
+      {/* ── Viewport-Centered Lightbox Portal (fixes off-screen iframe position:fixed) ── */}
+      {lightbox && typeof document !== 'undefined' && createPortal(
+        <div
+          className="va-lb-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightbox.title || 'ดูภาพขยาย'}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setLightbox(null);
+          }}
+        >
+          <div className="va-lb-dialog">
+            <div className="va-lb-header">
+              <div className="va-lb-title-wrap">
+                <div className="va-lb-title">{lightbox.title || 'ภาพขยาย'}</div>
+                {lightbox.sub && <div className="va-lb-sub">{lightbox.sub}</div>}
+              </div>
+              <div className="va-lb-controls">
+                <button
+                  type="button"
+                  className="va-lb-btn"
+                  onClick={() => setLbZoom((z) => (z === 1 ? 1.5 : z === 1.5 ? 2 : 1))}
+                  title="ซูมเข้า/ออก"
+                >
+                  {lbZoom > 1 ? <ZoomOut size={14} aria-hidden="true" /> : <ZoomIn size={14} aria-hidden="true" />}
+                  <span>{lbZoom}×</span>
+                </button>
+                {lightbox.hasArrows && (
+                  <button
+                    type="button"
+                    className={`va-lb-btn ${lbArrowsOn ? 'is-primary' : ''}`}
+                    onClick={() => setLbArrowsOn((prev) => !prev)}
+                  >
+                    {lbArrowsOn ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
+                    <span>{lbArrowsOn ? 'ซ่อนลูกศร' : 'แสดงลูกศร'}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="va-lb-btn va-lb-close"
+                  onClick={() => setLightbox(null)}
+                >
+                  <X size={14} aria-hidden="true" />
+                  <span>ปิด (Esc)</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="va-lb-body">
+              <div
+                className="va-lb-stage"
+                style={lbZoom > 1 ? { width: `${lbZoom * 100}%`, maxWidth: 'none' } : undefined}
+              >
+                <img
+                  src={lightbox.src}
+                  alt={lightbox.alt || lightbox.title || 'Atlas plate'}
+                  className="va-lb-img"
+                  style={lbZoom > 1 ? { maxHeight: 'none', width: '100%' } : undefined}
+                />
+                {lightbox.hasArrows && lbArrowsOn && (
+                  <svg
+                    viewBox={lightbox.svgViewBox || '0 0 640 440'}
+                    className="va-lb-svg"
+                    dangerouslySetInnerHTML={{ __html: lightbox.svgHtml }}
+                  />
+                )}
+              </div>
+            </div>
+
+            {Array.isArray(lightbox.legend) && lightbox.legend.length > 0 && (
+              <div className="va-lb-legend">
+                {lightbox.legend.map((item, idx) => (
+                  <span
+                    key={`${idx}-${item.label}`}
+                    className="va-lb-chip"
+                    style={item.num ? undefined : { borderColor: item.color }}
+                  >
+                    {item.num && (
+                      <span
+                        className="va-lb-chip-dot"
+                        style={{ background: item.color, color: item.fg || '#ffffff' }}
+                      >
+                        {item.num}
+                      </span>
+                    )}
+                    <span>{item.label}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

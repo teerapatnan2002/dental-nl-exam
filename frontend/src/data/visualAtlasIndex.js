@@ -1,5 +1,5 @@
 // Auto-generated index for Visual Atlas & 3D Motion Lab (Suites 0-10)
-export const VISUAL_ATLAS_VERSION = '20261230-v1';
+export const VISUAL_ATLAS_VERSION = '20270102-v2';
 export const VISUAL_ATLAS_SUITES = [
   {
     "id": "radio_histo",
